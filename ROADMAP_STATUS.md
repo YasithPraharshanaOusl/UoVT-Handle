@@ -19,8 +19,8 @@ All TODO except what the earlier update already covered (S1, S3 doc, S4, S5 part
 - Developer SQL console with code suggestions: DONE (needs a check against the real Supabase database)
 - Eye-care themes + text size: DONE (visual check in a browser needed)
 - Developer UI "international standard" rework (command palette, overview health cards, feature flags, backups, audit viewer): TODO
-- Student editable profile page + richer student UI: TODO
-- More admin features: TODO
+- Student editable profile page: DONE in session 2 (/account/settings; needs staging test). Richer student UI (favourites, search, dashboard): TODO
+- Admin edits About / Services / Contact + cached SSR pages: DONE in session 2. Other admin features (audit log, CSV import, bulk approve, announcements): TODO
 
 ## Suggested next session
 P2 first (split portal-store.js + tests), as the roadmap advises, or P3 security (CSRF, CSP, session binding) — your choice.

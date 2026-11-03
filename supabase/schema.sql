@@ -640,3 +640,17 @@ ALTER TABLE public.portal_migrations                 ENABLE ROW LEVEL SECURITY;
 -- Marks this database as prepared, so the app skips its own startup checks (saves time on every cold start).
 -- Keep the id equal to PLATFORM_SCHEMA_VERSION in lib/portal-store.js.
 INSERT INTO public.portal_migrations (migration_id) VALUES ('platform-schema-v3') ON CONFLICT DO NOTHING;
+
+-- ---------------------------------------------------------------------------
+-- Session 2: student display name + editable About / Services / Contact pages.
+-- The app also creates these automatically on start (platform-schema-v4); this copy is for manual setup.
+-- ---------------------------------------------------------------------------
+ALTER TABLE public.portal_users ADD COLUMN IF NOT EXISTS display_name TEXT;
+
+CREATE TABLE IF NOT EXISTS public.portal_site_content (
+    content_key TEXT PRIMARY KEY,
+    content JSONB NOT NULL,
+    updated_by TEXT,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+ALTER TABLE public.portal_site_content ENABLE ROW LEVEL SECURITY;

@@ -1,4 +1,42 @@
-# What changed — Student Learning Space v2.0 (session 1)
+# What changed — session 2
+
+## 1. Supabase CA certificate is now an environment variable (no file)
+- `certs/` folder and the `readFileSync` fallback are removed; `vercel.json` no longer ships it.
+- `SUPABASE_DB_CA_CERT` accepts the certificate pasted any way: real new lines, literal `\n`, one line with spaces, with quotes, or just the base64 body (`normalizeCaCertificate()` in `lib/config.js`).
+- Startup warns (names only) when the variable is missing for a Supabase URL or does not contain a readable certificate.
+- Local development: put the same text in `.env`.
+
+## 2. Student profile & settings — `/account/settings`
+- Students can change: **their name** (new `display_name`, shown in the welcome line), university index number, **campus / faculty / department** (new entries still go to admin approval), semester, gender, birthday, telephone, and **password** (current password required, other devices are signed out).
+- E-mail is shown but stays read-only (changing it needs re-verification; ask an admin). Link added in the library sidebar.
+- New column `portal_users.display_name` (created automatically, also in `supabase/schema.sql`).
+
+## 3. Admin-editable About, Services and Contact pages — Admin > **Site pages**
+- Admin edits all text, and adds / removes / reorders: About steps, **Services cards**, Services steps, Contact side links; Contact has e-mail, phone, WhatsApp, Telegram, address, hours (empty = hidden). `CONTACT_EMAIL` env still works as a fallback.
+- Services cards are generated from the list: a card either opens a library category (link built automatically) or any https / site address, and can show “N resources available” (counts only, refreshed every 5 minutes).
+- Every save is validated in `cleanContent()` (https links only, length limits, max items), escaped on output, and written to the security log. “Reset to original text” restores the defaults.
+- New table `portal_site_content` (created automatically).
+
+## 4. Speed: server-rendered, cached public pages
+- The finished HTML of About / Services / Contact is kept in memory; content is read memory -> Redis (if configured) -> database, and a database outage still shows the last good copy or the original text.
+- These three pages skip the per-visitor device cookie so the host CDN may cache them: `Cache-Control: public, s-maxage=60, stale-while-revalidate=600`. After an admin saves, visitors see the change within about a minute.
+
+## Files
+New: `lib/site-content.js`, `lib/site-pages.js`, `pages/admin/site.jsx`, `pages/js/site-editor.js`, `pages/css/site-editor.css`, `tests/site-content.test.js`.
+Changed: `lib/config.js`, `lib/portal-store.js`, `lib/admin-layout.js`, `server.js`, `pages/about.jsx`, `pages/services.jsx`, `pages/contact.jsx`, `pages/account.jsx`, `pages/js/organization-selector.js`, `pages/css/account.css`, `pages/css/content.css`, `supabase/schema.sql`, `vercel.json`, `.env.example`, `ARCHITECTURE.md`, docs.
+Removed: `certs/`.
+
+## Vercel steps
+1. Add `SUPABASE_DB_CA_CERT` (Production + Preview) with the certificate text. Remove unused `SUPABASE_URL`, `SUPABASE_HOST`, `SUPABASE_ANON_KEY` if you like (the app ignores them).
+2. Redeploy. The first request creates the new table/column automatically.
+3. Optional: `CONTACT_EMAIL`.
+
+## Not verified here
+The sandbox had no network, so `npm install` was impossible: the new tests for config / content / caching ran and pass (8), but the page-compile test and the database SQL were **not** run. Run `npm install && npm test` once, then open /admin/site, /account/settings and /services on staging.
+
+---
+
+# Session 1 (earlier)
 
 Name: **UoVT Student Learning Space Handle** (short: **Student Learning Space**).
 
@@ -14,7 +52,7 @@ Name: **UoVT Student Learning Space Handle** (short: **Student Learning Space**)
 **Config (P0, I25, S16)**
 - `lib/config.js`: required vs optional variables, trims stray spaces in variable names (`SUPABASE_HOST =`), warns about half-configured SMTP / developer / Redis, `envReport()` lists names only.
 - `.env.example`, `.gitignore` (the real `.env` / `_env` must never be zipped or committed).
-- Supabase CA certificate shipped in `certs/` and used automatically for Supabase connections (override with `SUPABASE_DB_CA_CERT`).
+- Supabase CA certificate: see session 2 (now read from the `SUPABASE_DB_CA_CERT` variable; `certs/` removed).
 
 **Developer console**
 - New **SQL console** (`/develop/console`): read-only (SELECT / WITH / EXPLAIN / SHOW), one statement, READ ONLY transaction, 5 s timeout, 500-row cap, secret columns hidden, login-secret tables blocked, every query written to the security log. Code suggestions for keywords, tables and columns (context aware), history, example queries, CSV download (formula-safe).

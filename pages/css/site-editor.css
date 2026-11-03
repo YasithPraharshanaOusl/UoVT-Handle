@@ -1,0 +1,29 @@
+/* Admin > Site pages editor (uses the shared admin look; only layout is defined here). */
+.site-form { display: grid; gap: 20px; margin-top: 18px; }
+.site-section { border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px 20px 20px; background: #fff; min-width: 0; }
+.site-section legend { padding: 0 8px; font-weight: 800; color: #102a43; }
+.site-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.site-field { display: grid; gap: 6px; font-size: 14px; font-weight: 700; color: #334e68; min-width: 0; }
+.site-field span { font-weight: 700; }
+.site-field input, .site-field textarea, .site-field select {
+    width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 9px;
+    font: inherit; font-weight: 400; background: #fff; color: #102a43;
+}
+.site-field textarea { resize: vertical; }
+.site-field input:focus, .site-field textarea:focus, .site-field select:focus { border-color: #2563eb; outline: 3px solid rgba(37, 99, 235, .16); }
+.site-list { margin-top: 18px; }
+.site-list h3 { margin: 0 0 10px; font-size: 15px; }
+.site-list ol { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 12px; }
+.site-row { border: 1px solid #dbe4ef; border-radius: 12px; padding: 12px 14px; background: #f8fafc; }
+.site-row-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.site-row-head span { display: inline-flex; gap: 6px; }
+.site-row-head button { border: 1px solid #cbd5e1; background: #fff; border-radius: 8px; padding: 5px 10px; cursor: pointer; font: inherit; color: #334e68; }
+.site-row-head .site-remove { color: #b42318; border-color: #f2b8b5; }
+.site-row-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.site-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.site-actions .admin-button { width: auto; padding: 11px 22px; }
+.site-reset { margin-top: 26px; }
+[data-theme="dark"] .site-section, [data-theme="dark"] .site-row { background: #111a2e; border-color: #223152; }
+[data-theme="dark"] .site-section legend, [data-theme="dark"] .site-field, [data-theme="dark"] .site-row-head button { color: #dbe8ff; }
+[data-theme="dark"] .site-field input, [data-theme="dark"] .site-field textarea, [data-theme="dark"] .site-field select,
+[data-theme="dark"] .site-row-head button { background: #0b1220; border-color: #2b3c63; color: #e6edf7; }

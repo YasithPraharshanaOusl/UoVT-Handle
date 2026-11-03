@@ -13,6 +13,7 @@ export default async function(req, res) {
         const store = req.app.locals.portalStore;
         const action = req.params?.action || 'index';
 
+        if (action === 'settings') return await handleSettings(req, res, store);
         if (action === 'complete-profile') return await handleCompleteProfile(req, res, store);
         if (action === 'login') return await handleLogin(req, res, store);
         if (action === 'signup') return await handleSignup(req, res, store);
@@ -61,6 +62,8 @@ export default async function(req, res) {
                 <li><a href="?class=lecturePresenNote&semNumber=${semNumber}" data-category="lecturePresenNote" class="${pageClass === 'lecturePresenNote' ? 'active' : ''}"><span aria-hidden="true">▧</span> Lecture notes</a></li>
                 <li><a href="?class=shortNote&semNumber=${semNumber}" data-category="shortNote" class="${pageClass === 'shortNote' ? 'active' : ''}"><span aria-hidden="true">▤</span> Short notes</a></li>
             </ul>
+            <p class="sidebar-eyebrow sidebar-eyebrow-spaced">MY ACCOUNT</p>
+            <ul><li><a href="/account/settings"><span aria-hidden="true">⚙</span> Profile &amp; settings</a></li></ul>
             <form class="account-logout" action="/account/logout" method="POST">
                 <button type="submit">Log out</button>
             </form>
@@ -68,7 +71,7 @@ export default async function(req, res) {
         <main class="content portal-content">
             <section class="account-hero">
                 <p class="account-eyebrow">UoVT STUDENT LEARNING PORTAL</p>
-                <h1>Welcome back, ${escapeHtml(username)}.</h1>
+                <h1>Welcome back, ${escapeHtml(studentProfile.display_name || username)}.</h1>
                 <p>Find your next study resource. Choose a collection and semester to explore.</p>
             </section>
             <div class="content-heading" aria-live="polite">
@@ -528,6 +531,167 @@ async function handleCompleteProfile(req, res, store) {
         throw error;
     }
     return res.redirect(303, '/account');
+}
+
+// ---- Student settings: change name, study details, campus and password ----
+async function handleSettings(req, res, store) {
+    res.setHeader('Cache-Control', 'no-store');
+    const username = await getSessionUsername(req, store);
+    if (!username) return res.redirect(302, '/account/login');
+    const profile = await store.getStudentProfile(username);
+    if (!isStudentProfileComplete(profile)) return res.redirect(302, '/account/complete-profile');
+    if (req.method === 'GET') {
+        const saved = ['profile', 'password'].includes(req.query.saved) ? req.query.saved : '';
+        return renderSettingsPage(res, profile, { saved });
+    }
+    if (req.method !== 'POST') return res.status(405).send('Method not allowed.');
+
+    if (req.body?.section === 'password') {
+        const current = req.body?.currentPassword;
+        const next = req.body?.password;
+        if (typeof current !== 'string' || typeof next !== 'string' || typeof req.body?.passwordConfirm !== 'string') {
+            return renderSettingsPage(res.status(400), profile, { passwordError: 'Fill in all three password boxes.' });
+        }
+        if (next.length < 8 || next.length > 128) return renderSettingsPage(res.status(400), profile, { passwordError: 'The new password must be between 8 and 128 characters.' });
+        if (next !== req.body.passwordConfirm) return renderSettingsPage(res.status(400), profile, { passwordError: 'The new passwords do not match.' });
+        if (next === current) return renderSettingsPage(res.status(400), profile, { passwordError: 'Choose a password that is different from the current one.' });
+        const security = req.app.locals.security;
+        const user = await store.findUser(username);
+        const allowed = await security.rateLimit(req, res, 'password-change', 10, 3600);
+        if (!allowed) return;
+        if (!user || user.legacy || !await verifyPassword(current, user)) {
+            return renderSettingsPage(res.status(400), profile, { passwordError: 'The current password is not correct.' });
+        }
+        const salt = randomBytes(16).toString('hex');
+        const hash = (await scrypt(next, salt, 64)).toString('hex');
+        await store.changeStudentPassword(username, salt, hash, getSessionToken(req));
+        return res.redirect(303, '/account/settings?saved=password');
+    }
+
+    // Profile section. Email and terms stay as they are; everything else can be changed.
+    const displayName = normalizeDisplayName(req.body?.displayName);
+    if (displayName === false) {
+        return renderSettingsPage(res.status(400), profile, { error: 'Your name must be 2 to 60 characters and cannot contain < or >.', form: req.body });
+    }
+    const organizationOptions = await store.getSignupOrganizationOptions();
+    const result = validateStudentProfile({ ...req.body, universityEmail: profile.university_email, termsAccepted: 'yes' }, organizationOptions);
+    if (result.error) return renderSettingsPage(res.status(400), profile, { error: result.error, form: req.body });
+    try {
+        const updated = await store.updateStudentProfile(username, {
+            ...result.profile,
+            displayName: displayName || null,
+            termsAcceptedAt: profile.terms_accepted_at || new Date().toISOString(),
+            termsVersion: profile.terms_version || TERMS_VERSION
+        });
+        if (!updated) throw new Error('Student account no longer exists.');
+    } catch (error) {
+        if (error.code === '23505') {
+            return renderSettingsPage(res.status(409), profile, { error: 'That university index number is already linked to another account.', form: req.body });
+        }
+        throw error;
+    }
+    return res.redirect(303, '/account/settings?saved=profile');
+}
+
+// '' = no name; false = invalid; otherwise the cleaned name.
+function normalizeDisplayName(value) {
+    if (typeof value !== 'string') return '';
+    const name = value.trim().replace(/\s+/g, ' ');
+    if (!name) return '';
+    return name.length >= 2 && name.length <= 60 && !/[<>\u0000-\u001F]/.test(name) ? name : false;
+}
+
+function renderSettingsPage(res, profile, { saved = '', error = '', passwordError = '', form = null } = {}) {
+    const value = (field, fallback) => escapeHtml(String(form?.[field] ?? fallback ?? ''));
+    const dob = profile.date_of_birth instanceof Date ? profile.date_of_birth.toISOString().slice(0, 10) : String(profile.date_of_birth || '').slice(0, 10);
+    const semester = Number(form?.currentSemester ?? profile.current_semester);
+    const gender = form?.gender ?? profile.gender;
+    const semesterOptions = Array.from({ length: 8 }, (_, index) =>
+        `<option value="${index + 1}"${semester === index + 1 ? ' selected' : ''}>Semester ${index + 1}</option>`).join('');
+    const genderOptions = [['female', 'Female'], ['male', 'Male'], ['other', 'Other'], ['prefer_not_to_say', 'Prefer not to say']]
+        .map(([id, label]) => `<option value="${id}"${gender === id ? ' selected' : ''}>${label}</option>`).join('');
+    const notice = (text, kind) => text ? `<p class="${kind === 'ok' ? 'auth-success' : 'auth-message'}" role="${kind === 'ok' ? 'status' : 'alert'}">${escapeHtml(text)}</p>` : '';
+    return res.send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Profile &amp; settings - UoVT Student Learning Space Handle</title>
+    <link href="/css/global.css" rel="stylesheet">
+    <link href="/css/account.css" rel="stylesheet">
+</head>
+<body>
+    <nav.comp></nav.comp>
+    <main class="auth-container"><section class="auth-card signup-card completion-card">
+        <p class="account-eyebrow">MY ACCOUNT</p>
+        <h2>Profile &amp; settings</h2>
+        <p class="auth-intro"><a href="/account">← Back to the learning library</a></p>
+        ${saved === 'profile' ? notice('Your details were saved.', 'ok') : ''}
+        ${notice(error, 'error')}
+        <form action="/account/settings" method="POST">
+            <input type="hidden" name="section" value="profile">
+            <div class="signup-grid">
+                <div class="form-group form-group-wide">
+                    <label for="displayName">Your name <span class="optional-label">Shown instead of your username</span></label>
+                    <input type="text" id="displayName" name="displayName" minlength="2" maxlength="60" autocomplete="name" value="${value('displayName', profile.display_name)}" placeholder="e.g. Nimal Perera">
+                </div>
+                <div class="form-group">
+                    <label for="usernameShown">Username</label>
+                    <input type="text" id="usernameShown" value="${escapeHtml(profile.username || '')}" disabled>
+                </div>
+                <div class="form-group">
+                    <label for="universityIndexNo">University index number</label>
+                    <input type="text" id="universityIndexNo" name="universityIndexNo" minlength="3" maxlength="32" autocomplete="off" value="${value('universityIndexNo', profile.university_index_no)}" required>
+                </div>
+                <fieldset class="organization-selectors" data-organization-form data-university="${escapeHtml(String(form?.universityId ?? profile.university_id ?? ''))}" data-department="${escapeHtml(String(form?.departmentId ?? profile.department_id ?? ''))}">
+                    <legend>University / campus → faculty → department</legend>
+                    <div class="form-group"><label for="universityId">University / campus</label>
+                        <select id="universityId" name="universityId" required disabled><option value="">Loading campuses...</option></select>
+                        <input id="universityName" name="universityName" maxlength="100" placeholder="Enter campus name" hidden disabled></div>
+                    <div class="form-group"><label for="facultyId">Faculty</label>
+                        <select id="facultyId" name="facultyId" required disabled><option value="">Choose your campus first</option></select>
+                        <input id="facultyName" name="facultyName" maxlength="100" placeholder="Enter faculty name" hidden disabled></div>
+                    <div class="form-group"><label for="departmentId">Department</label>
+                        <select id="departmentId" name="departmentId" required disabled><option value="">Choose your faculty first</option></select>
+                        <input id="departmentName" name="departmentName" maxlength="100" placeholder="Enter department name" hidden disabled></div>
+                    <small data-organization-status aria-live="polite" hidden></small>
+                </fieldset>
+                <div class="form-group"><label for="currentSemester">Current semester</label>
+                    <select id="currentSemester" name="currentSemester" required>${semesterOptions}</select></div>
+                <div class="form-group"><label for="gender">Gender</label>
+                    <select id="gender" name="gender" required>${genderOptions}</select></div>
+                <div class="form-group"><label for="dateOfBirth">Birthday</label>
+                    <input type="date" id="dateOfBirth" name="dateOfBirth" max="${new Date().toISOString().slice(0, 10)}" value="${value('dateOfBirth', dob)}" autocomplete="bday" required></div>
+                <div class="form-group"><label for="telephone">Telephone <span class="optional-label">Optional</span></label>
+                    <input type="tel" id="telephone" name="telephone" maxlength="24" autocomplete="tel" value="${value('telephone', profile.telephone)}" placeholder="+94 7X XXX XXXX"></div>
+                <div class="form-group form-group-wide"><label for="emailShown">Email address</label>
+                    <input type="email" id="emailShown" value="${escapeHtml(profile.university_email || '')}" disabled>
+                    <small>To change your email address, ask an administrator.</small></div>
+            </div>
+            <button type="submit">Save details</button>
+        </form>
+        <hr>
+        <h3>Change password</h3>
+        ${saved === 'password' ? notice('Password changed. Other devices were signed out.', 'ok') : ''}
+        ${notice(passwordError, 'error')}
+        <form action="/account/settings" method="POST">
+            <input type="hidden" name="section" value="password">
+            <div class="signup-grid">
+                <div class="form-group form-group-wide"><label for="currentPassword">Current password</label>
+                    <input type="password" id="currentPassword" name="currentPassword" autocomplete="current-password" maxlength="128" required></div>
+                <div class="form-group"><label for="newPassword">New password</label>
+                    <input type="password" id="newPassword" name="password" autocomplete="new-password" minlength="8" maxlength="128" required></div>
+                <div class="form-group"><label for="newPasswordConfirm">Repeat new password</label>
+                    <input type="password" id="newPasswordConfirm" name="passwordConfirm" autocomplete="new-password" minlength="8" maxlength="128" required></div>
+            </div>
+            <button type="submit">Change password</button>
+        </form>
+    </section></main>
+    <footer.comp></footer.comp>
+    <script src="/js/organization-selector.js" defer></script>
+</body>
+</html>`);
 }
 
 async function handleVerifyEmail(req, res, store) {

@@ -34,7 +34,8 @@ browser ──> server.js ──> middleware (gzip, security headers, device blo
 | `lib/developer-auth.js`, `lib/developer-ui.js` | Developer console login + layout | developer login |
 | `lib/dev-console.js` | Safety rules for the read-only SQL console (allowed statements, hidden tables/columns, suggestions) | change what the console may run |
 | `pages/develop/console.jsx` | SQL console page (editor, code suggestions, results, CSV) | change the console UI |
-| `certs/` | Public CA certificate for Supabase TLS | rarely |
+| `lib/site-content.js`, `lib/site-pages.js` | Editable About / Services / Contact text: defaults, validation, rendering, memory + Redis cache | when adding a field |
+| `pages/admin/site.jsx`, `pages/js/site-editor.js` | Admin > Site pages editor | when adding a field |
 | `lib/mail-service.js` | Sending e-mails (SMTP) | e-mail wording |
 | `supabase/schema.sql` | Database tables, indexes, Row Level Security | add a table/column (see below) |
 | `tests/*.test.js` | Quick tests (`npm test`) | add a test after fixing a bug |

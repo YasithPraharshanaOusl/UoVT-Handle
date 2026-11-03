@@ -908,3 +908,8 @@
         margin-top: 18px;
     }
 }
+
+/* ---- Session 2: pieces rendered from Admin > Site pages ---- */
+.services-count { margin: 6px 0 0; font-size: 13px; font-weight: 700; opacity: .75; }
+.contact-row { margin: 10px 0 0; }
+.contact-row span { display: inline-block; min-width: 76px; font-weight: 700; opacity: .7; }

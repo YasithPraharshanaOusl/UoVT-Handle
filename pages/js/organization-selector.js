@@ -82,6 +82,20 @@
         university.disabled = false;
         faculty.disabled = true;
         department.disabled = true;
+        // Settings page: start with the student's current campus / faculty / department chosen.
+        const wantedUniversity = form.dataset.university;
+        const wantedDepartment = form.dataset.department;
+        if (wantedUniversity && data.universities.some(item => String(item.id) === wantedUniversity)) {
+            university.value = wantedUniversity;
+            updateUniversity();
+            const current = data.departments.find(item => String(item.id) === wantedDepartment);
+            if (current) {
+                faculty.value = String(current.faculty_id);
+                updateFaculty();
+                department.value = String(current.id);
+                updateDepartment();
+            }
+        }
         university.addEventListener('change', updateUniversity);
         faculty.addEventListener('change', updateFaculty);
         department.addEventListener('change', updateDepartment);

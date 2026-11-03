@@ -41,7 +41,7 @@ The same schema also creates the translation table used by the admin translator.
 
 If the login or sign-up page says **“Student accounts are not connected yet”**, the server cannot see a database connection setting. Check that `SUPABASE_DB_CONNECTION_STRING` is present in `.env.local` (local development) or in the hosting provider's environment-variable settings (deployed site), then restart the local server or redeploy.
 
-If it says the **Supabase connection certificate needs setting up**, download your database CA certificate from **Supabase → Project Settings → Database → SSL Configuration**. Set `SUPABASE_DB_CA_CERT` to the certificate file's full path, PEM contents, or base64-encoded certificate. The app verifies the certificate and does not disable TLS verification.
+If it says the **Supabase connection certificate needs setting up**, copy your database CA certificate from **Supabase → Project Settings → Database → SSL Configuration** and paste its text (the whole `-----BEGIN CERTIFICATE-----` block) into the `SUPABASE_DB_CA_CERT` variable (Vercel → Settings → Environment Variables, or `.env` locally). No certificate file is used. The app verifies the certificate and does not disable TLS verification.
 
 ## Add a learning resource
 

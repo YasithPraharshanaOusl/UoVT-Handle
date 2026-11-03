@@ -14,6 +14,7 @@ import { createMailService } from './lib/mail-service.js';
 import { createSecurity } from './lib/security.js';
 import { createDeveloperAuth } from './lib/developer-auth.js';
 import * as developerUi from './lib/developer-ui.js';
+import { createSiteContent } from './lib/site-content.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -38,6 +39,7 @@ app.locals.developerAuth = createDeveloperAuth({
     mailService: app.locals.mailService
 });
 app.locals.devUi = developerUi;
+app.locals.siteContent = createSiteContent({ store: app.locals.portalStore });
 app.use((req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'DENY');
@@ -103,7 +105,11 @@ app.get('/healthz', (req, res) => {
 });
 
 // Bot protection: refuse blocked devices everywhere and cap how fast one address can hit the sign-in forms.
-app.use(app.locals.security.deviceGate);
+// About / Services / Contact are the same for everybody. They skip the device cookie so the host's CDN can cache them.
+const CACHEABLE_PAGES = new Set(['/about', '/services', '/contact']);
+app.use((req, res, next) => (req.method === 'GET' && CACHEABLE_PAGES.has(req.path.replace(/\/+$/, ''))
+    ? next()
+    : app.locals.security.deviceGate(req, res, next)));
 const AUTH_RATE_LIMITS = {
     '/account/login': ['student-login', 60, 600],
     '/account/signup': ['student-signup', 40, 3600],
@@ -369,6 +375,7 @@ app.all('/admin/:action?', async (req, res, next) => {
         translator: 'admin/translator',
         submit: 'admin/submit',
         settings: 'admin/settings',
+        site: 'admin/site',
         login: 'admin/login',
         logout: 'admin/login'
     };

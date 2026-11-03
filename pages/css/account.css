@@ -758,3 +758,11 @@
         margin-top: 7px;
     }
 }
+
+/* ---- Session 2: profile & settings page ---- */
+.auth-success { margin: 0 0 16px; padding: 11px 14px; border-radius: 10px; background: #e7f7ee; color: #14532d; border: 1px solid #b7e4c7; font-weight: 600; }
+.sidebar-eyebrow-spaced { margin-top: 22px; }
+.completion-card hr { border: 0; border-top: 1px solid rgba(100, 116, 139, .3); margin: 28px 0 18px; }
+.completion-card h3 { margin: 0 0 12px; }
+.completion-card .form-group small { display: block; margin-top: 6px; opacity: .75; }
+[data-theme="dark"] .auth-success, [data-theme="night"] .auth-success { background: #12301f; color: #b7f0c9; border-color: #1f5a37; }
