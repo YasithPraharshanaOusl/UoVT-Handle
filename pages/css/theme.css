@@ -855,10 +855,26 @@ html[data-tone="lavender"] {
     --t-grad: linear-gradient(120deg, #9775fa, #7950f2 55%, #5f3dc4);
     --t-glow: rgba(151, 117, 250, 0.22);
 }
+html[data-tone="eyecare"] {
+    --t-accent: #9a5b13; --t-accent-dark: #713f12; --t-soft: #fff7e6; --t-border: #f0c987;
+    --t-bg: #fffaf0; --t-text: #3f2d1f; --t-muted: #755f4a;
+    --t-grad: linear-gradient(120deg, #d99a3d, #b87318 55%, #8e4f0e);
+    --t-glow: rgba(217, 154, 61, 0.2);
+}
+html[data-tone="sepia"] {
+    --t-accent: #8b5e34; --t-accent-dark: #62401f; --t-soft: #f6ecd9; --t-border: #d7bd93;
+    --t-bg: #f4ecd8; --t-text: #3b2f20; --t-muted: #725d43;
+    --t-grad: linear-gradient(120deg, #b98a5b, #8b5e34 55%, #62401f);
+    --t-glow: rgba(139, 94, 52, 0.18);
+}
 html[data-tone="rose"] body,
-html[data-tone="lavender"] body { background-color: var(--t-bg); color: var(--t-text); }
+html[data-tone="lavender"] body,
+html[data-tone="eyecare"] body,
+html[data-tone="sepia"] body { background-color: var(--t-bg); color: var(--t-text); }
 html[data-tone="rose"] .main-layout,
-html[data-tone="lavender"] .main-layout {
+html[data-tone="lavender"] .main-layout,
+html[data-tone="eyecare"] .main-layout,
+html[data-tone="sepia"] .main-layout {
     background: radial-gradient(circle at 85% 4%, var(--t-glow), transparent 32%), var(--t-bg);
 }
 html[data-tone="rose"] .navbar,
@@ -909,3 +925,31 @@ html[data-tone="rose"] .site-footer, html[data-tone="lavender"] .site-footer { b
 html[data-tone="rose"] .site-footer a, html[data-tone="lavender"] .site-footer a { color: #fff; }
 html[data-tone="rose"] .site-preference-trigger, html[data-tone="lavender"] .site-preference-trigger { background: var(--t-grad); box-shadow: 0 8px 24px var(--t-glow), 0 0 0 4px var(--t-glow); }
 html[data-tone="rose"] :focus-visible, html[data-tone="lavender"] :focus-visible { outline-color: var(--t-accent); }
+html[data-tone="eyecare"] .account-hero, html[data-tone="sepia"] .account-hero { background: radial-gradient(circle at 86% 20%, rgba(255,255,255,.3), transparent 25%), var(--t-grad); box-shadow: 0 22px 48px var(--t-glow); }
+html[data-tone="eyecare"] .portal-sidebar, html[data-tone="sepia"] .portal-sidebar,
+html[data-tone="eyecare"] .auth-card, html[data-tone="sepia"] .auth-card,
+html[data-tone="eyecare"] .dash-stat, html[data-tone="sepia"] .dash-stat,
+html[data-tone="eyecare"] .dash-panel, html[data-tone="sepia"] .dash-panel,
+html[data-tone="eyecare"] .subject-card, html[data-tone="sepia"] .subject-card {
+    border-color: var(--t-border);
+    background: var(--t-soft);
+    color: var(--t-text);
+    box-shadow: 0 12px 30px var(--t-glow);
+}
+html[data-tone="eyecare"] h1, html[data-tone="eyecare"] h2, html[data-tone="eyecare"] h3,
+html[data-tone="sepia"] h1, html[data-tone="sepia"] h2, html[data-tone="sepia"] h3,
+html[data-tone="eyecare"] .sidebar-title, html[data-tone="sepia"] .sidebar-title,
+html[data-tone="eyecare"] .dash-stat-value, html[data-tone="sepia"] .dash-stat-value { color: var(--t-accent-dark); }
+html[data-tone="eyecare"] .account-eyebrow, html[data-tone="sepia"] .account-eyebrow,
+html[data-tone="eyecare"] .sidebar-eyebrow, html[data-tone="sepia"] .sidebar-eyebrow { color: var(--t-accent); }
+html[data-tone="eyecare"] .portal-sidebar ul li a:hover, html[data-tone="eyecare"] .portal-sidebar ul li a.active,
+html[data-tone="sepia"] .portal-sidebar ul li a:hover, html[data-tone="sepia"] .portal-sidebar ul li a.active {
+    border-color: var(--t-border); background: var(--t-soft); color: var(--t-accent-dark);
+}
+html[data-tone="eyecare"] .auth-card button, html[data-tone="sepia"] .auth-card button { background: var(--t-accent); }
+html[data-tone="eyecare"] .settings-tab.is-active, html[data-tone="sepia"] .settings-tab.is-active { background: var(--t-accent); }
+html[data-tone="eyecare"] .form-group input, html[data-tone="eyecare"] .form-group select,
+html[data-tone="eyecare"] .resource-tools input, html[data-tone="sepia"] .form-group input,
+html[data-tone="sepia"] .form-group select, html[data-tone="sepia"] .resource-tools input { border-color: var(--t-border); background: #fffdf7; color: var(--t-text); }
+html[data-tone="eyecare"] a, html[data-tone="sepia"] a { color: var(--t-accent-dark); }
+html[data-tone="eyecare"] :focus-visible, html[data-tone="sepia"] :focus-visible { outline-color: var(--t-accent); }

@@ -59,7 +59,7 @@ app.use((req, res, next) => {
             return send(body);
         }
         const head = '<link rel="stylesheet" href="/css/theme.css">';
-        const scripts = '<script src="/js/site-preferences.js" defer></script>';
+        const scripts = '<script src="/js/site-preferences.js" defer></script><script src="/js/loading.js" defer></script>';
         const html = body
             .replace('</head>', head + '</head>')
             .replace('</body>', scripts + '</body>');

@@ -13,7 +13,7 @@ export default async function(req, res) {
         const store = req.app.locals.portalStore;
         const action = req.params?.action || 'index';
 
-        if (action === 'dashboard') return await handleDashboard(req, res, store);
+        if (action === 'dashboard' || action === 'index') return await handleDashboard(req, res, store);
         if (action === 'settings') return await handleSettings(req, res, store);
         if (action === 'complete-profile') return await handleCompleteProfile(req, res, store);
         if (action === 'login') return await handleLogin(req, res, store);
@@ -23,7 +23,7 @@ export default async function(req, res) {
         if (action === 'verify-email') return await handleVerifyEmail(req, res, store);
         if (action === 'resend-verification') return await handleResendVerification(req, res, store);
         if (action === 'logout') return await handleLogout(req, res, store);
-        if (action !== 'index') return res.status(404).send('Account page not found.');
+        if (action !== 'learn') return res.status(404).send('Account page not found.');
 
         const username = await getSessionUsername(req, store);
         if (!username) {
@@ -65,7 +65,7 @@ export default async function(req, res) {
             </ul>
             <p class="sidebar-eyebrow sidebar-eyebrow-spaced">MY ACCOUNT</p>
             <ul>
-                <li><a href="/account/dashboard"><span aria-hidden="true">◈</span> My dashboard</a></li>
+                <li><a href="/account"><span aria-hidden="true">◈</span> My dashboard</a></li>
                 <li><a href="/account/settings"><span aria-hidden="true">⚙</span> Profile &amp; settings</a></li>
             </ul>
             <form class="account-logout" action="/account/logout" method="POST">
@@ -712,7 +712,7 @@ async function handleDashboard(req, res, store) {
         ? '<p class="auth-success" role="status">Welcome back! Your account has been reactivated.</p>' : '';
     const statCard = (label, value, hint = '') => `<div class="dash-stat"><span class="dash-stat-label">${escapeHtml(label)}</span><strong class="dash-stat-value">${escapeHtml(String(value))}</strong>${hint ? `<small>${escapeHtml(hint)}</small>` : ''}</div>`;
     const categoryCards = stats.categories.map(item => `
-        <a class="dash-category" href="/account?class=${item.id}&amp;semNumber=${stats.semester}">
+        <a class="dash-category" href="/account/learn?class=${item.id}&amp;semNumber=${stats.semester}">
             <span class="dash-category-icon" aria-hidden="true">${item.icon}</span>
             <span class="dash-category-text"><strong>${escapeHtml(item.label)}</strong>
             <small>${item.subjects} subject${item.subjects === 1 ? '' : 's'} · ${item.links} link${item.links === 1 ? '' : 's'}</small></span>
@@ -740,8 +740,8 @@ async function handleDashboard(req, res, store) {
             <p class="sidebar-eyebrow">STUDENT PORTAL</p>
             <h2 class="sidebar-title">My dashboard</h2>
             <ul>
-                <li><a href="/account/dashboard" class="active"><span aria-hidden="true">◈</span> Overview</a></li>
-                <li><a href="/account?class=lectureVideo&amp;semNumber=${stats.semester}"><span aria-hidden="true">▶</span> Learning library</a></li>
+                <li><a href="/account" class="active"><span aria-hidden="true">◈</span> Overview</a></li>
+                <li><a href="/account/learn?class=lectureVideo&amp;semNumber=${stats.semester}"><span aria-hidden="true">▶</span> Learning library</a></li>
             </ul>
             <p class="sidebar-eyebrow sidebar-eyebrow-spaced">MY ACCOUNT</p>
             <ul><li><a href="/account/settings"><span aria-hidden="true">⚙</span> Profile &amp; settings</a></li></ul>
@@ -810,9 +810,15 @@ function renderSettingsPage(res, profile, { saved = '', error = '', passwordErro
     <main class="auth-container"><section class="auth-card signup-card completion-card">
         <p class="account-eyebrow">MY ACCOUNT</p>
         <h2>Profile &amp; settings</h2>
-        <p class="auth-intro"><a href="/account">← Back to the learning library</a> · <a href="/account/dashboard">My dashboard</a></p>
+        <p class="auth-intro"><a href="/account/learn">← Learning library</a> · <a href="/account">My dashboard</a></p>
+        <nav class="settings-tabs" aria-label="Settings sections">
+            <button type="button" class="settings-tab is-active" data-settings-tab="profile" aria-selected="true">Profile details</button>
+            <button type="button" class="settings-tab" data-settings-tab="security" aria-selected="false">Password &amp; security</button>
+            <button type="button" class="settings-tab" data-settings-tab="danger" aria-selected="false">Account controls</button>
+        </nav>
         ${saved === 'profile' ? notice('Your details were saved.', 'ok') : ''}
         ${notice(error, 'error')}
+        <section class="settings-tab-panel is-active" data-settings-panel="profile">
         <form action="/account/settings" method="POST">
             <input type="hidden" name="section" value="profile">
             <div class="signup-grid">
@@ -855,7 +861,9 @@ function renderSettingsPage(res, profile, { saved = '', error = '', passwordErro
             </div>
             <button type="submit">Save details</button>
         </form>
+        </section>
         <hr>
+        <section class="settings-tab-panel" data-settings-panel="security" hidden>
         <h3>Change password</h3>
         ${saved === 'password' ? notice('Password changed. Other devices were signed out.', 'ok') : ''}
         ${notice(passwordError, 'error')}
@@ -871,7 +879,9 @@ function renderSettingsPage(res, profile, { saved = '', error = '', passwordErro
             </div>
             <button type="submit">Change password</button>
         </form>
+        </section>
         <hr>
+        <section class="settings-tab-panel" data-settings-panel="danger" hidden>
         <h3>Deactivate or delete my account</h3>
         ${notice(dangerError, 'error')}
         <details class="danger-zone"${dangerKind === 'deactivate' ? ' open' : ''}>
@@ -896,9 +906,27 @@ function renderSettingsPage(res, profile, { saved = '', error = '', passwordErro
                 <button type="submit" class="danger-hard">Delete my account</button>
             </form>
         </details>
+        </section>
     </section></main>
     <footer.comp></footer.comp>
     <script src="/js/organization-selector.js" defer></script>
+    <script>
+        document.querySelectorAll('[data-settings-tab]').forEach(tab => tab.addEventListener('click', () => {
+            const name = tab.dataset.settingsTab;
+            document.querySelectorAll('[data-settings-tab]').forEach(item => {
+                const active = item === tab;
+                item.classList.toggle('is-active', active);
+                item.setAttribute('aria-selected', String(active));
+            });
+            document.querySelectorAll('[data-settings-panel]').forEach(panel => {
+                const active = panel.dataset.settingsPanel === name;
+                panel.classList.toggle('is-active', active);
+                panel.hidden = !active;
+            });
+        }));
+        const requestedTab = new URLSearchParams(window.location.search).get('tab');
+        if (requestedTab) document.querySelector('[data-settings-tab="' + requestedTab + '"]')?.click();
+    </script>
 </body>
 </html>`);
 }
@@ -1581,6 +1609,8 @@ function escapeHtml(value) {
     })[character]);
 }
 
+const DATABASE_CACHE = new Map();
+
 class content {
     static getPageHeader(pageClass) {
         const headers = {
@@ -1625,7 +1655,12 @@ class content {
     }
 
     static async getDatabase(store, departmentId) {
-        return store.getPortalDatabase(departmentId);
+        const key = String(departmentId || 'all');
+        const cached = DATABASE_CACHE.get(key);
+        if (cached && cached.expiresAt > Date.now()) return cached.value;
+        const value = await store.getPortalDatabase(departmentId);
+        DATABASE_CACHE.set(key, { value, expiresAt: Date.now() + 30_000 });
+        return value;
     }
 
     static renderSubjectsContent(db, pageClass, semNumber) {
@@ -1636,6 +1671,7 @@ class content {
                 <p>මෙම සෙමෙස්ටර් එක සඳහා තවදුරටත් දත්ත එකතු කර නොමැත.</p>
             </div>`;
         }
+
 
         let html = `<h2 class="subject-list-title">Semester ${semNumber} subjects</h2><section class="subject-grid" aria-label="Learning resources">`;
         subjects.forEach(sub => {

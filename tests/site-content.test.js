@@ -81,7 +81,7 @@ test('public pages escape everything and respect admin choices', () => {
     }), { lectureVideo: 12 });
     assert.doesNotMatch(services, /Hidden/);
     assert.match(services, /href="https:\/\/example\.com\/plan"[^>]*rel="noopener noreferrer"/);
-    assert.match(services, /href="\/account\?class=lectureVideo&amp;semNumber=1"/);
+    assert.match(services, /href="\/account\/learn\?class=lectureVideo&amp;semNumber=1"/);
     assert.match(services, /12 resources available/);
 
     const empty = renderContactMain(DEFAULTS.contact, '');
