@@ -55,6 +55,9 @@ body:has(.admin-topbar) { background: var(--admin-bg); }
 /* Single-form pages stay readable instead of stretching across a wide screen */
 .admin-topbar ~ .admin-form-container { max-width: 820px; }
 .admin-form-container form { display: grid; gap: 4px; }
+.admin-inline-category-form { display: flex; gap: 6px; align-items: center; }
+.admin-inline-category-form input { max-width: 220px; }
+.admin-category-add-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
 
 /* ---- Dashboard fixes ---- */
 .admin-stat-grid { grid-template-columns: repeat(auto-fit, minmax(235px, 1fr)); }

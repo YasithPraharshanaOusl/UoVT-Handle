@@ -10,6 +10,10 @@ export default function LoginForm() {
                 <label for="password">Password:</label>
                 <input type="password" id="password" name="password" autocomplete="current-password" required>
             </div>
+            <label class="trust-device-option">
+                <input type="checkbox" name="trustDevice" value="yes">
+                <span>Trust this device for 30 days</span>
+            </label>
             <p class="forgot-password-link"><a href="/account/forgot-password">Forgot your password?</a></p>
             <button type="submit">Log in</button>
         </form>
