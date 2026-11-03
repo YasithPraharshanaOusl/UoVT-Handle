@@ -12,6 +12,10 @@ export default async function(req, res) {
             return res.status(405).send('Method not allowed.');
         }
         await store.initialize();
+        const featureSettings = await store.getSystemSettings();
+        if (featureSettings.featureSubmissions === false) {
+            return res.status(503).send('Resource submissions are temporarily disabled by the developer.');
+        }
         const [departments, categories] = await Promise.all([
             store.getActiveDepartments(),
             store.getResourceCategories()

@@ -77,6 +77,8 @@ export default async function(req, res) {
             ${chip('Site', settings.maintenanceMode ? 'Maintenance' : 'Online', settings.maintenanceMode ? 'warn' : 'ok')}
             ${chip('Email verification', settings.emailVerificationRequired ? 'Required' : 'Optional', settings.emailVerificationRequired ? 'ok' : 'warn')}
             ${chip('New accounts', settings.requireAdminApproval ? 'Need approval' : 'Active immediately', 'ok')}
+            ${chip('Registrations', settings.featureRegistrations ? 'Enabled' : 'Paused', settings.featureRegistrations ? 'ok' : 'warn')}
+            ${chip('Downloads', settings.featureResourceDownloads ? 'Enabled' : 'Paused', settings.featureResourceDownloads ? 'ok' : 'warn')}
         </div>`;
 
         const segmented = (name, label, options, current) =>
@@ -105,6 +107,17 @@ export default async function(req, res) {
             </div>
         </section>
 
+        <section class="dev-section">
+            ${sectionHead('Health', 'Live request performance', 'Bounded in-process metrics · refreshes every 30 seconds')}
+            <div class="dev-stats">
+                ${statCard({ label: 'Requests / min', icon: 'activity', tone: 'blue', valueId: 'requestsPerMinute', hint: 'Recent traffic' })}
+                ${statCard({ label: 'Error rate', icon: 'alert', tone: 'red', valueId: 'errorRate', hint: 'HTTP 4xx/5xx in the last minute' })}
+                ${statCard({ label: 'P95 latency', icon: 'clock', tone: 'amber', valueId: 'p95Latency', hint: 'Milliseconds' })}
+                ${statCard({ label: 'Recent exceptions', icon: 'shield', tone: 'violet', valueId: 'recentErrors', hint: 'Last five minutes' })}
+            </div>
+            <div class="dev-card dev-prose" id="deploymentStatus">Deployment status is loading…</div>
+        </section>
+
         <section class="dev-section dev-grid-2">
             <article class="dev-card">
                 <div class="dev-card-head">
@@ -131,6 +144,18 @@ export default async function(req, res) {
                     <div class="dev-setting">
                         <div class="dev-setting-text"><h3>Email verification</h3><p>Require students to verify their email before they can sign in. Needs SMTP configured on the server.</p></div>
                         ${segmented('emailVerificationRequired', 'Email verification', [['true', 'Required'], ['false', 'Optional']], settings.emailVerificationRequired ? 'true' : 'false')}
+                    </div>
+                    <div class="dev-setting">
+                        <div class="dev-setting-text"><h3>Student registrations</h3><p>Kill switch for new student account creation. Existing users are not affected.</p></div>
+                        ${segmented('featureRegistrations', 'Student registrations', [['true', 'Enabled'], ['false', 'Paused', true]], settings.featureRegistrations ? 'true' : 'false')}
+                    </div>
+                    <div class="dev-setting">
+                        <div class="dev-setting-text"><h3>Resource submissions</h3><p>Disable admin resource creation during maintenance or an incident.</p></div>
+                        ${segmented('featureSubmissions', 'Resource submissions', [['true', 'Enabled'], ['false', 'Paused', true]], settings.featureSubmissions ? 'true' : 'false')}
+                    </div>
+                    <div class="dev-setting">
+                        <div class="dev-setting-text"><h3>Resource downloads</h3><p>Disable tracked resource access immediately while preserving the library.</p></div>
+                        ${segmented('featureResourceDownloads', 'Resource downloads', [['true', 'Enabled'], ['false', 'Paused', true]], settings.featureResourceDownloads ? 'true' : 'false')}
                     </div>
                     <div class="dev-setting">
                         <div class="dev-setting-text"><h3>Admin approval for new accounts</h3><p>When on, every new sign-up stays inactive until an admin approves it. Locked accounts always need admin approval.</p></div>
@@ -222,6 +247,16 @@ export default async function(req, res) {
                 document.getElementById('failedLogins').textContent = 'Failed sign-ins (24h): ' + numberFormat.format(Number(overview.failed_logins_24h) || 0);
                 setNumber('newUsersWeek', totals.new_users_7_days);
                 setNumber('totalResources', totals.total_resources);
+                const health = data.health || {};
+                setNumber('requestsPerMinute', health.requestsLastMinute);
+                document.getElementById('errorRate').textContent = (Number(health.errorRatePercent) || 0).toFixed(2) + '%';
+                document.getElementById('p95Latency').textContent = numberFormat.format(Number(health.latencyMs?.p95) || 0) + ' ms';
+                setNumber('recentErrors', health.errorsWindow);
+                const deployment = data.deployment || {};
+                document.getElementById('deploymentStatus').textContent = 'Deployment: ' + (deployment.status || 'unknown')
+                    + ' · ' + (deployment.provider || 'runtime')
+                    + (deployment.commit ? ' · commit ' + deployment.commit.slice(0, 12) : '')
+                    + (deployment.branch ? ' · ' + deployment.branch : '');
                 const capacity = data.capacity || {};
                 const meter = document.getElementById('capacityMeter');
                 if (capacity.effectiveLimit) {

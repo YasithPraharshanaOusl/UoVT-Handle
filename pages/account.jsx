@@ -31,6 +31,7 @@ export default async function(req, res) {
         if (action === 'logout') return await handleLogout(req, res, store);
         if (action !== 'learn') return res.status(404).send('Account page not found.');
 
+        res.setHeader('Cache-Control', 'no-store');
         const username = await getSessionUsername(req, store);
         if (!username) {
             return res.redirect(302, '/account/login');
@@ -51,6 +52,9 @@ export default async function(req, res) {
         const dbData = await content.getDatabase(store, studentProfile.department_id);
         const pins = typeof store.getStudentPins === 'function'
             ? await store.getStudentPins(username, studentProfile.department_id)
+            : [];
+        const announcements = typeof store.getStudentAnnouncements === 'function'
+            ? await store.getStudentAnnouncements(username)
             : [];
         const appVersion = req.app.locals.appVersion || 'dev';
 
@@ -73,6 +77,7 @@ export default async function(req, res) {
                 <h1>Learning library</h1>
                 <p>Choose a collection and semester to explore your study resources.</p>
             </section>
+            ${renderAnnouncementBanner(announcements)}
             <div class="content-heading" aria-live="polite">
                 ${content.getPageHeader(pageClass)}
             </div>
@@ -508,6 +513,10 @@ async function handleLogin(req, res, store) {
 async function handleSignup(req, res, store) {
     if (await getSessionUsername(req, store)) return res.redirect(302, '/account');
     if (req.method === 'POST') {
+        const featureSettings = await store.getSystemSettings();
+        if (featureSettings.featureRegistrations === false) {
+            return renderAuthPage(res, 'signup', 'New student registrations are temporarily paused by the developer.', 'error');
+        }
         const username = normalizeUsername(req.body?.username);
         const password = req.body?.password;
         const passwordConfirm = req.body?.passwordConfirm;

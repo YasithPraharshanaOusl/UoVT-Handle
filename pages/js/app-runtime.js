@@ -2,26 +2,49 @@
     const root = document.documentElement;
     const version = root.dataset.appVersion || 'dev';
     const versionKey = 'uovt-app-version';
-    const cachePrefix = 'uovt-cache-';
-    const previous = sessionStorage.getItem(versionKey);
+    const readSession = key => {
+        try { return sessionStorage.getItem(key); } catch { return null; }
+    };
+    const removeOwnedState = () => {
+        try {
+            Object.keys(sessionStorage)
+                .filter(key => key.startsWith('uovt-'))
+                .forEach(key => sessionStorage.removeItem(key));
+        } catch (error) {
+            console.warn('Session cache cleanup failed:', error.message);
+        }
+        try {
+            Object.keys(localStorage)
+                .filter(key => key.startsWith('uovt-cache-'))
+                .forEach(key => localStorage.removeItem(key));
+        } catch (error) {
+            console.warn('Persistent cache cleanup failed:', error.message);
+        }
+    };
+    const clearBrowserCaches = () => {
+        if ('caches' in window) {
+            caches.keys().then(keys => Promise.all(keys.map(key => caches.delete(key)))).catch(() => {});
+        }
+        if (navigator.serviceWorker?.controller) {
+            navigator.serviceWorker.controller.postMessage({ type: 'clear-caches' });
+        }
+    };
+    const previous = readSession(versionKey);
     if (previous && previous !== version) {
-        Object.keys(sessionStorage)
-            .filter(key => key.startsWith('uovt-') && key !== versionKey)
-            .forEach(key => sessionStorage.removeItem(key));
-        if ('caches' in window) caches.keys().then(keys => Promise.all(keys.map(key => caches.delete(key)))).catch(() => {});
-        if (navigator.serviceWorker?.controller) navigator.serviceWorker.controller.postMessage({ type: 'clear-caches' });
+        removeOwnedState();
+        clearBrowserCaches();
     }
-    sessionStorage.setItem(versionKey, version);
+    try { sessionStorage.setItem(versionKey, version); } catch {}
 
     function clearClientState() {
-        Object.keys(sessionStorage).filter(key => key.startsWith('uovt-')).forEach(key => sessionStorage.removeItem(key));
-        Object.keys(localStorage).filter(key => key.startsWith('uovt-cache-')).forEach(key => localStorage.removeItem(key));
-        localStorage.setItem('uovt-logout', String(Date.now()));
-        if ('caches' in window) caches.keys().then(keys => Promise.all(keys.map(key => caches.delete(key)))).catch(() => {});
+        removeOwnedState();
+        clearBrowserCaches();
+        try { localStorage.setItem('uovt-logout', String(Date.now())); } catch {}
     }
     window.addEventListener('storage', event => {
         if (event.key === 'uovt-logout') {
-            Object.keys(sessionStorage).filter(key => key.startsWith('uovt-')).forEach(key => sessionStorage.removeItem(key));
+            removeOwnedState();
+            clearBrowserCaches();
             window.location.assign('/account/login');
         }
     });

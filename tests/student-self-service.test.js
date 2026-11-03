@@ -24,6 +24,7 @@ function harness(overrides = {}) {
             university_email: 'n@example.com', terms_accepted_at: '2026-01-01', telephone: null
         }),
         getStudentActivity: async () => ({ created_at: new Date(Date.now() - 10 * 86400000), previous_login_at: null, login_count: 3 }),
+        getStudentAnnouncements: async () => [{ id: 7, severity: 'warning', title: 'Exam notice', message: 'Read the timetable.' }],
         getPortalDatabase: async () => ({
             lectureVideo: { 2: [{ title: 'Maths', links: [{ type: 'yt', label: 'a', url: 'https://x.y' }, { type: 'yt', label: 'b', url: 'https://x.z' }] }] },
             pastPaper: {}, lecturePresenNote: {}, shortNote: {}
@@ -62,6 +63,13 @@ test('dashboard shows account numbers and this semester\'s library counts', asyn
     assert.match(page.html, /Total sign-ins/);
     assert.match(page.html, /1 subject · 2 links/);
     assert.match(page.html, /Profile complete/);
+});
+
+test('learning pages include active announcements and disable browser caching', async () => {
+    const page = await run('learn', { query: { class: 'lectureVideo', semNumber: '2' } });
+    assert.equal(page.status, 200);
+    assert.match(page.html, /Exam notice/);
+    assert.equal(page.headers['Cache-Control'], 'no-store');
 });
 
 test('dashboard sends signed-out visitors to the login page', async () => {
