@@ -1,0 +1,68 @@
+# Architecture guide (read this first)
+
+A one-page map so you can change things without reading the whole project.
+
+## How a request flows
+
+```
+browser ──> server.js ──> middleware (gzip, security headers, device block check, rate limit, maintenance mode)
+                     └──> lib/page-renderer.js  loads pages/<name>.jsx  (compiled ONCE, then cached)
+                                 └──> the page function(req, res) asks lib/portal-store.js for data and calls res.send(html)
+```
+
+`.jsx` files here are plain JavaScript functions that return HTML in a template string. There is no React.
+
+## Folders
+
+| Folder / file | What it is | Edit it when you want to… |
+|---|---|---|
+| `server.js` | Routes, middleware, public API (`/api/...`), `/healthz` | add a route or change headers |
+| `pages/*.jsx` | Public pages (`index`, `about`, `services`, `contact`, `privacy`, `terms`) | change page wording/layout |
+| `pages/account.jsx` | Student sign-up, login, library | change the student experience |
+| `pages/admin/*.jsx` | Admin console pages | change an admin screen |
+| `pages/develop/*.jsx` | Developer console (`/develop`) | change developer tools |
+| `component/*.comp.jsx` | Shared pieces used as `<nav.comp></nav.comp>` / `<footer.comp></footer.comp>` | change the menu or footer |
+| `pages/css/*.css` | Styles. `admin-polish.css` = admin look (colours at the top in `:root`) | change colours/spacing |
+| `pages/js/*.js` | Browser scripts (language + dark mode switch) | change browser behaviour |
+| `lib/html.js` | `escapeHtml`, `getCookie` | (import these – never copy them into a page) |
+| `lib/admin-auth.js` | `isAdminAuthenticated(req, store)` | admin session rules |
+| `lib/admin-layout.js` | Admin `<head>` + top menu (`ADMIN_LINKS`) | add an admin menu item |
+| `lib/page-renderer.js` | Compiles + caches pages | rarely |
+| `lib/config.js` | Startup warnings for bad environment variables | add a new check |
+| `lib/portal-store.js` | **Every database query** | add/change data logic |
+| `lib/security.js` | Device ids, blocks, rate limits, same-origin check | security rules |
+| `lib/developer-auth.js`, `lib/developer-ui.js` | Developer console login + layout | developer login |
+| `lib/mail-service.js` | Sending e-mails (SMTP) | e-mail wording |
+| `supabase/schema.sql` | Database tables, indexes, Row Level Security | add a table/column (see below) |
+| `tests/*.test.js` | Quick tests (`npm test`) | add a test after fixing a bug |
+
+## Recipes
+
+**Add an admin page** – copy `pages/admin/translator.jsx`, keep its first 3 `import` lines, change the `adminTopbar('translator')` id, add `{ id, href, label }` to `ADMIN_LINKS` in `lib/admin-layout.js`, and add the name to the `pages` list in `server.js` (`app.all('/admin/:action?'`).
+
+**Use an import in a page** – pages are bundled, so `import { escapeHtml } from '../lib/html.js'` works (`../../lib/...` inside `pages/admin`). npm packages and `node:` modules work too.
+
+**Add a database column**
+1. Add `ALTER TABLE ... ADD COLUMN IF NOT EXISTS ...` to `supabase/schema.sql` (and run the file in the Supabase SQL editor – it is safe to run again).
+2. Add the same statement to `ensurePlatformSchema()` in `lib/portal-store.js` and change `PLATFORM_SCHEMA_VERSION` (e.g. `v3` → `v4`) in that file **and** the last `INSERT` in `schema.sql`. The app then applies the change itself once per database.
+3. Use the column in a function in `lib/portal-store.js`.
+
+**Add a new table** – same as above, and add its name to `PROTECTED_TABLES` in `lib/portal-store.js` plus an `ENABLE ROW LEVEL SECURITY` line in `schema.sql` (otherwise the public Supabase API can read it).
+
+**Show new data faster/slower** – `MEMO_SECONDS` at the top of `lib/portal-store.js` controls how long departments, translations and resource lists are remembered. Any admin change clears this memory automatically (`CACHE_BREAKERS` at the bottom of the store).
+
+## Speed notes (what makes the site fast)
+
+* Pages are compiled once and reused (before: every request ran esbuild and leaked a module).
+* Responses are gzip-compressed. CSS/JS links get `?v=<hash>` so browsers can cache them for a year; editing a file changes the hash automatically.
+* `/api/translations`, `/api/departments`, `/api/organization-options` are cached in the server **and** the browser for 60 s.
+* The database is prepared once (`portal_migrations` marker) – a cold start does one `SELECT` instead of ~25 `ALTER/CREATE` statements.
+* Use the Supabase **transaction pooler (port 6543)** string on Vercel. `DB_POOL_MAX` (default 3) controls connections per instance.
+
+## Environment variables
+
+See `.env.example`. Required: `SUPABASE_DB_CONNECTION_STRING`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`. Developer console: `DEV_USERNAME`, `DEV_PASSWORD`, `DEV_VERIFY_TOKEN` (+ optional `DEV_EMAIL`). E-mail: `SMTP_*`, `APP_BASE_URL`. Optional: `DB_POOL_MAX`, `LOGIN_MAX_ATTEMPTS`, `SECURITY_HASH_SECRET`, `SUPABASE_PLAN`. For a local database without SSL: `DB_SSL=off` (ignored in production). The server prints `[config]` warnings at startup for common mistakes.
+
+## Running and testing
+
+`npm run dev` · `npm test` · health check: `GET /healthz`.

@@ -1,3 +1,7 @@
+import { escapeHtml } from '../../lib/html.js';
+import { isAdminAuthenticated } from '../../lib/admin-auth.js';
+import { adminHead, adminTopbar } from '../../lib/admin-layout.js';
+
 export default async function(req, res) {
     try {
         const store = req.app.locals.portalStore;
@@ -403,25 +407,13 @@ function renderSettingsPage(universities, faculties, departments, resources, pen
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin universities and settings - UoVT Student Hub</title>
-    <link href="/css/global.css" rel="stylesheet">
-    <link href="/css/admin.css" rel="stylesheet">
+${adminHead('Universities & links')}
 </head>
 <body>
+    ${adminTopbar('settings')}
     <main class="admin-container admin-settings-container">
-        <p class="admin-eyebrow">UoVT STUDENT HUB</p>
         <h1>Universities &amp; settings</h1>
-        <nav class="admin-navigation" aria-label="Admin pages">
-            <a href="/admin/dashboard">Overview</a>
-            <a href="/admin/users">User management</a>
-            <a href="/admin/submit">Add resource</a>
-            <a class="active" href="/admin/settings" aria-current="page">Universities &amp; settings</a>
-            <a href="/admin/translator">Translator</a>
-            <a href="#manage-organization">Faculties &amp; departments</a>
-            <a href="#link-access">Manage links</a>
-        </nav>
+        <nav class="admin-subnav" aria-label="On this page"><a href="#organization-requests">Campus requests</a><a href="#manage-organization">Faculties &amp; departments</a><a href="#link-access">Manage links</a></nav>
         ${message ? `<div class="admin-alert ${messageType}" role="${messageType === 'success' ? 'status' : 'alert'}">${escapeHtml(message)}</div>` : ''}
         <section class="admin-settings-section" id="manage-organization">
             <h2>Faculties and departments</h2>
@@ -528,10 +520,6 @@ function renderSettingsPage(universities, faculties, departments, resources, pen
             <div class="admin-resource-list" id="resourceList">${resourceRows}</div>
             <div class="admin-pagination" id="resourcePagination"></div>
         </section>
-        <form class="admin-logout" action="/admin/logout" method="POST">
-            <button class="admin-secondary-button" type="submit">Admin logout</button>
-        </form>
-        <a class="admin-back-link" href="/">Back to website</a>
     </main>
     <script>
         function setupPagedList(name, rowSelector, pageSize) {
@@ -641,13 +629,6 @@ function renderSettingsPage(universities, faculties, departments, resources, pen
 </html>`;
 }
 
-async function isAdminAuthenticated(req, store) {
-    const cookieHeader = req.headers?.cookie || '';
-    const cookie = cookieHeader.split(';').map(value => value.trim()).find(value => value.startsWith('adminSessionToken='));
-    if (!cookie) return false;
-    const username = await store.getSession(cookie.slice('adminSessionToken='.length), 'admin');
-    return typeof username === 'string' && username === process.env.ADMIN_USERNAME;
-}
 
 function normalizeName(value, maxLength = 80) {
     if (typeof value !== 'string') return null;
@@ -682,12 +663,3 @@ function parseActiveValue(value) {
     return null;
 }
 
-function escapeHtml(value) {
-    return String(value).replace(/[&<>"']/g, character => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#39;'
-    })[character]);
-}

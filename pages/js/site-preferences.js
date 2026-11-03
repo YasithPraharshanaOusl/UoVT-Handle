@@ -94,8 +94,7 @@
         localStorage.setItem(storage.locale, locale);
         try {
             const response = await fetch('/api/translations?locale=' + encodeURIComponent(locale), {
-                headers: { Accept: 'application/json' },
-                cache: 'no-store'
+                headers: { Accept: 'application/json' }
             });
             if (!response.ok) throw new Error('Language translations could not be loaded.');
             const payload = await response.json();

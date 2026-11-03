@@ -1,3 +1,7 @@
+import { escapeHtml } from '../../lib/html.js';
+import { isAdminAuthenticated } from '../../lib/admin-auth.js';
+import { adminHead, adminTopbar } from '../../lib/admin-layout.js';
+
 const PAGE_CLASSES = ['lectureVideo', 'pastPaper', 'lecturePresenNote', 'shortNote'];
 const LINK_TYPES = ['yt', 'telegram', 'drive', 'whatsapp', 'default'];
 
@@ -44,23 +48,14 @@ export default async function(req, res) {
         return res.send(`<!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin - Add learning resource</title>
-    <link href="/css/global.css" rel="stylesheet">
-    <link href="/css/admin.css" rel="stylesheet">
+${adminHead('Add learning resource')}
 </head>
 <body>
-    <main class="admin-container">
-        <h1>Admin: add a learning resource</h1>
+    ${adminTopbar('submit')}
+    <main class="admin-container admin-form-container">
+        <h1>Add a learning resource</h1>
+        <p class="admin-page-intro">Choose who may see the link, then paste the full https:// address. Students see it in their library straight away.</p>
         ${message ? `<div class="admin-alert ${messageType}">${escapeHtml(message)}</div>` : ''}
-        <nav class="admin-navigation" aria-label="Admin pages">
-            <a href="/admin/dashboard">Overview</a>
-            <a href="/admin/users">User management</a>
-            <a class="active" href="/admin/submit">Add resource</a>
-            <a href="/admin/settings">Universities &amp; settings</a>
-            <a href="/admin/translator">Translator</a>
-        </nav>
         <form method="POST" action="/admin/submit">
             <div class="admin-form-group">
                 <label for="pageClass">අංශය (Category)</label>
@@ -117,10 +112,6 @@ export default async function(req, res) {
             </fieldset>
             <button class="admin-button" type="submit">දත්ත සුරකින්න (Submit)</button>
         </form>
-        <a class="admin-back-link" href="/">මුල් පිටුවට යන්න</a>
-        <form class="admin-logout" action="/admin/logout" method="POST">
-            <button class="admin-button" type="submit">Admin logout</button>
-        </form>
     </main>
     <script>
         const departmentChoices = document.getElementById('departmentChoices');
@@ -147,14 +138,6 @@ export default async function(req, res) {
     }
 }
 
-async function isAdminAuthenticated(req, store) {
-    const cookieHeader = req.headers?.cookie || '';
-    const cookie = cookieHeader.split(';').map(value => value.trim()).find(value => value.startsWith('adminSessionToken='));
-    if (!cookie) return false;
-
-    const username = await store.getSession(cookie.slice('adminSessionToken='.length), 'admin');
-    return typeof username === 'string' && username === process.env.ADMIN_USERNAME;
-}
 
 function normalizeDepartmentIds(value) {
     const values = Array.isArray(value) ? value : value === undefined ? [] : [value];
@@ -170,12 +153,3 @@ function isValidUrl(value) {
     }
 }
 
-function escapeHtml(value) {
-    return value.replace(/[&<>"']/g, character => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#39;'
-    })[character]);
-}

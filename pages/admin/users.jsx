@@ -1,3 +1,7 @@
+import { escapeHtml } from '../../lib/html.js';
+import { isAdminAuthenticated } from '../../lib/admin-auth.js';
+import { adminHead, adminTopbar } from '../../lib/admin-layout.js';
+
 export default async function(req, res) {
     try {
         const store = req.app.locals.portalStore;
@@ -127,24 +131,13 @@ function renderUsersPage(users, universities, departments, filters) {
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>User management - UoVT Student Hub</title>
-    <link href="/css/global.css" rel="stylesheet">
-    <link href="/css/admin.css" rel="stylesheet">
+${adminHead('Student management')}
 </head>
 <body>
+    ${adminTopbar('users')}
     <main class="admin-container admin-users-container">
-        <p class="admin-eyebrow">UOVT STUDENT HUB · ADMIN</p>
         <h1>User management</h1>
         <p class="admin-page-intro">Search student accounts, review their university and department, or disable access. Disabled students are signed out immediately.</p>
-        <nav class="admin-navigation" aria-label="Admin pages">
-            <a href="/admin/dashboard">Overview</a>
-            <a class="active" href="/admin/users" aria-current="page">User management</a>
-            <a href="/admin/submit">Add resource</a>
-            <a href="/admin/settings">Universities &amp; settings</a>
-            <a href="/admin/translator">Translator</a>
-        </nav>
         ${filters.message ? `<div class="admin-alert ${filters.messageType}" role="${filters.messageType === 'success' ? 'status' : 'alert'}">${escapeHtml(filters.message)}</div>` : ''}
         <section class="admin-users-summary">
             <strong>${new Intl.NumberFormat().format(users.length)}</strong>
@@ -188,8 +181,6 @@ function renderUsersPage(users, universities, departments, filters) {
             </table>
         </div>
         <div class="admin-pagination" id="userPagination" aria-label="User table pages"></div>
-        <form class="admin-logout" action="/admin/logout" method="POST"><button class="admin-secondary-button" type="submit">Admin logout</button></form>
-        <a class="admin-back-link" href="/">Back to website</a>
     </main>
     <script>
         const numberFormat = new Intl.NumberFormat();
@@ -242,20 +233,4 @@ function parsePositiveId(value) {
     return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
-function isAdminAuthenticated(req, store) {
-    const cookieHeader = req.headers?.cookie || '';
-    const cookie = cookieHeader.split(';').map(value => value.trim()).find(value => value.startsWith('adminSessionToken='));
-    if (!cookie) return false;
-    return store.getSession(cookie.slice('adminSessionToken='.length), 'admin')
-        .then(username => typeof username === 'string' && username === process.env.ADMIN_USERNAME);
-}
 
-function escapeHtml(value) {
-    return String(value).replace(/[&<>"']/g, character => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#39;'
-    })[character]);
-}

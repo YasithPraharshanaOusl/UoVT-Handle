@@ -1,3 +1,7 @@
+import { escapeHtml } from '../../lib/html.js';
+import { isAdminAuthenticated } from '../../lib/admin-auth.js';
+import { adminHead, adminTopbar } from '../../lib/admin-layout.js';
+
 export default async function(req, res) {
     try {
         const store = req.app.locals.portalStore;
@@ -65,24 +69,13 @@ function renderTranslatorPage(translations, message, messageType) {
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Language translator - UoVT Student Hub</title>
-    <link href="/css/global.css" rel="stylesheet">
-    <link href="/css/admin.css" rel="stylesheet">
+${adminHead('Translator')}
 </head>
 <body>
+    ${adminTopbar('translator')}
     <main class="admin-container admin-translator-container">
-        <p class="admin-eyebrow">UOVT STUDENT HUB · ADMIN</p>
         <h1>Language translator</h1>
         <p class="admin-page-intro">Add or improve Sinhala and English labels used around the website. Combined language uses the custom combined phrase when provided; otherwise it falls back to Sinhala, then English.</p>
-        <nav class="admin-navigation" aria-label="Admin pages">
-            <a href="/admin/dashboard">Overview</a>
-            <a href="/admin/users">User management</a>
-            <a href="/admin/submit">Add resource</a>
-            <a href="/admin/settings">Universities &amp; settings</a>
-            <a class="active" href="/admin/translator" aria-current="page">Translator</a>
-        </nav>
         ${message ? `<div class="admin-alert ${messageType}" role="${messageType === 'success' ? 'status' : 'alert'}">${escapeHtml(message)}</div>` : ''}
         <form class="admin-translation-form" method="POST" action="/admin/translator">
             <input type="hidden" name="action" value="save">
@@ -115,8 +108,6 @@ function renderTranslatorPage(translations, message, messageType) {
                 </table>
             </div>
         </section>
-        <form class="admin-logout" action="/admin/logout" method="POST"><button class="admin-secondary-button" type="submit">Admin logout</button></form>
-        <a class="admin-back-link" href="/">Back to website</a>
     </main>
     <script>
         const search = document.getElementById('translationSearch');
@@ -146,20 +137,4 @@ function parsePositiveId(value) {
     return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
-async function isAdminAuthenticated(req, store) {
-    const cookieHeader = req.headers?.cookie || '';
-    const cookie = cookieHeader.split(';').map(value => value.trim()).find(value => value.startsWith('adminSessionToken='));
-    if (!cookie) return false;
-    const username = await store.getSession(cookie.slice('adminSessionToken='.length), 'admin');
-    return typeof username === 'string' && username === process.env.ADMIN_USERNAME;
-}
 
-function escapeHtml(value) {
-    return String(value).replace(/[&<>"']/g, character => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#39;'
-    })[character]);
-}

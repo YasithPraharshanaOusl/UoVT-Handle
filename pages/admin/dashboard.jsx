@@ -1,3 +1,7 @@
+import { escapeHtml } from '../../lib/html.js';
+import { isAdminAuthenticated } from '../../lib/admin-auth.js';
+import { adminHead, adminTopbar } from '../../lib/admin-layout.js';
+
 export default async function(req, res) {
     try {
         const store = req.app.locals.portalStore;
@@ -48,15 +52,11 @@ export default async function(req, res) {
         return res.send(`<!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin dashboard - UoVT Student Hub</title>
-    <link href="/css/global.css" rel="stylesheet">
-    <link href="/css/admin.css" rel="stylesheet">
+${adminHead('Overview')}
 </head>
 <body>
+    ${adminTopbar('dashboard')}
     <main class="admin-container admin-dashboard-container">
-        <p class="admin-eyebrow">UOVT STUDENT HUB · ADMIN</p>
         <header class="admin-dashboard-heading">
             <div>
                 <h1>Overview</h1>
@@ -64,13 +64,6 @@ export default async function(req, res) {
             </div>
             <div class="admin-live-status"><span class="admin-live-dot"></span><span id="refreshStatus" aria-live="polite">Loading live statistics…</span></div>
         </header>
-        <nav class="admin-navigation" aria-label="Admin pages">
-            <a class="active" href="/admin/dashboard" aria-current="page">Overview</a>
-            <a href="/admin/users">User management</a>
-            <a href="/admin/submit">Add resource</a>
-            <a href="/admin/settings">Universities &amp; settings</a>
-            <a href="/admin/translator">Translator</a>
-        </nav>
         <div id="dashboardError" class="admin-alert" role="alert" hidden></div>
         ${alertsSection}
         <section class="admin-stat-grid" aria-label="Student account totals">
@@ -110,8 +103,6 @@ export default async function(req, res) {
             <div><span>Active departments</span><strong id="activeDepartments">—</strong></div>
             <div><span>Learning resources</span><strong id="totalResources">—</strong></div>
         </section>
-        <form class="admin-logout" action="/admin/logout" method="POST"><button class="admin-secondary-button" type="submit">Admin logout</button></form>
-        <a class="admin-back-link" href="/">Back to website</a>
     </main>
     <script>
         const numberFormat = new Intl.NumberFormat();
@@ -272,20 +263,4 @@ export default async function(req, res) {
     }
 }
 
-async function isAdminAuthenticated(req, store) {
-    const cookieHeader = req.headers?.cookie || '';
-    const cookie = cookieHeader.split(';').map(value => value.trim()).find(value => value.startsWith('adminSessionToken='));
-    if (!cookie) return false;
-    const username = await store.getSession(cookie.slice('adminSessionToken='.length), 'admin');
-    return typeof username === 'string' && username === process.env.ADMIN_USERNAME;
-}
 
-function escapeHtml(value) {
-    return String(value ?? '').replace(/[&<>"']/g, character => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#39;'
-    })[character]);
-}

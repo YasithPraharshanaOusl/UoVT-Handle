@@ -15,7 +15,8 @@ export default async function(req, res) {
             if (req.method === 'GET') {
                 if (!isAuthenticated) return res.redirect(302, `${basePath}/login`);
                 return res.send(`<!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Admin logout</title><link href="/css/global.css" rel="stylesheet"><link href="/css/admin.css" rel="stylesheet"></head>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Admin logout</title><link href="/css/global.css" rel="stylesheet"><link href="/css/admin.css" rel="stylesheet">
+    <link href="/css/admin-polish.css" rel="stylesheet"></head>
 <body><main class="admin-auth-container"><section class="admin-auth-card"><h1>${panelLabel} logout</h1><form action="${basePath}/logout" method="POST"><button class="admin-button" type="submit">Logout</button></form><a class="admin-back-link" href="${basePath}/dashboard">Cancel</a></section></main></body></html>`);
             }
             if (req.method !== 'POST') return res.status(405).send('Method not allowed.');
@@ -87,6 +88,7 @@ function renderLogin(res, errorMessage = '', basePath = '/admin') {
     <title>${panelLabel} login - UOVt Handle</title>
     <link href="/css/global.css" rel="stylesheet">
     <link href="/css/admin.css" rel="stylesheet">
+    <link href="/css/admin-polish.css" rel="stylesheet">
 </head>
 <body>
     <main class="admin-auth-container">

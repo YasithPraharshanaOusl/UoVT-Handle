@@ -87,6 +87,11 @@ CREATE TABLE IF NOT EXISTS public.portal_universities (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+ALTER TABLE public.portal_universities
+    ADD COLUMN IF NOT EXISTS is_uovt BOOLEAN NOT NULL DEFAULT FALSE,
+    ADD COLUMN IF NOT EXISTS active BOOLEAN NOT NULL DEFAULT TRUE,
+    ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+
 CREATE UNIQUE INDEX IF NOT EXISTS portal_universities_name_unique
     ON public.portal_universities (LOWER(name));
 
@@ -106,7 +111,9 @@ CREATE TABLE IF NOT EXISTS public.portal_faculties (
 );
 
 ALTER TABLE public.portal_faculties
-    ADD COLUMN IF NOT EXISTS university_id BIGINT REFERENCES public.portal_universities(id) ON DELETE RESTRICT;
+    ADD COLUMN IF NOT EXISTS university_id BIGINT REFERENCES public.portal_universities(id) ON DELETE RESTRICT,
+    ADD COLUMN IF NOT EXISTS active BOOLEAN NOT NULL DEFAULT TRUE,
+    ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 
 UPDATE public.portal_faculties AS faculty
 SET university_id = university.id
@@ -147,7 +154,9 @@ CREATE TABLE IF NOT EXISTS public.portal_departments (
 );
 
 ALTER TABLE public.portal_departments
-    ADD COLUMN IF NOT EXISTS faculty_id BIGINT REFERENCES public.portal_faculties(id) ON DELETE RESTRICT;
+    ADD COLUMN IF NOT EXISTS faculty_id BIGINT REFERENCES public.portal_faculties(id) ON DELETE RESTRICT,
+    ADD COLUMN IF NOT EXISTS active BOOLEAN NOT NULL DEFAULT TRUE,
+    ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 
 INSERT INTO public.portal_faculties (name, university_id)
 SELECT DISTINCT department.name, university.id
@@ -459,7 +468,8 @@ CREATE TABLE IF NOT EXISTS public.portal_resources (
 
 ALTER TABLE public.portal_resources
     ADD COLUMN IF NOT EXISTS active BOOLEAN NOT NULL DEFAULT TRUE,
-    ADD COLUMN IF NOT EXISTS visible_to_all_departments BOOLEAN NOT NULL DEFAULT FALSE;
+    ADD COLUMN IF NOT EXISTS visible_to_all_departments BOOLEAN NOT NULL DEFAULT FALSE,
+    ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 
 CREATE UNIQUE INDEX IF NOT EXISTS portal_resources_unique_link
     ON public.portal_resources (category, semester, LOWER(subject_title), link_url);
@@ -569,3 +579,64 @@ CREATE TABLE IF NOT EXISTS public.portal_migrations (
     migration_id TEXT PRIMARY KEY,
     applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- =====================================================================================================
+-- Performance indexes (safe to run many times)
+-- =====================================================================================================
+CREATE INDEX IF NOT EXISTS portal_sessions_username_type ON public.portal_sessions (username, session_type);
+CREATE INDEX IF NOT EXISTS portal_users_created_at ON public.portal_users (created_at DESC);
+CREATE INDEX IF NOT EXISTS portal_users_organization_request ON public.portal_users (organization_request_id) WHERE organization_request_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS portal_users_locked ON public.portal_users (locked_at DESC) WHERE account_locked;
+CREATE INDEX IF NOT EXISTS portal_faculties_university_id ON public.portal_faculties (university_id);
+CREATE INDEX IF NOT EXISTS portal_departments_faculty_id ON public.portal_departments (faculty_id);
+CREATE INDEX IF NOT EXISTS portal_resources_active_lookup ON public.portal_resources (category, semester) WHERE active;
+CREATE INDEX IF NOT EXISTS portal_auth_throttles_last_failure ON public.portal_auth_throttles (last_failure_at);
+CREATE INDEX IF NOT EXISTS portal_request_limits_window ON public.portal_request_limits (window_started_at);
+CREATE INDEX IF NOT EXISTS portal_blocked_devices_created ON public.portal_blocked_devices (created_at DESC);
+CREATE INDEX IF NOT EXISTS portal_notifications_unread ON public.portal_notifications (audience) WHERE read_at IS NULL;
+
+-- Databases made by older versions added current_semester / gender with ADD COLUMN, which skipped the checks
+-- that CREATE TABLE has. NOT VALID keeps old rows untouched but checks every new or changed row.
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'portal_users_semester_range' AND conrelid = 'public.portal_users'::regclass) THEN
+        ALTER TABLE public.portal_users ADD CONSTRAINT portal_users_semester_range
+            CHECK (current_semester IS NULL OR current_semester BETWEEN 1 AND 8) NOT VALID;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'portal_users_gender_values' AND conrelid = 'public.portal_users'::regclass) THEN
+        ALTER TABLE public.portal_users ADD CONSTRAINT portal_users_gender_values
+            CHECK (gender IS NULL OR gender IN ('female', 'male', 'other', 'prefer_not_to_say')) NOT VALID;
+    END IF;
+END
+$$;
+
+-- =====================================================================================================
+-- Row Level Security  (IMPORTANT)
+-- Supabase publishes every table in the "public" schema through its REST API. Without RLS anybody who has
+-- your project's anon key could read portal_users (including password hashes) and portal_sessions.
+-- This app never uses that API: it connects directly with the database connection string, which bypasses
+-- RLS. Enabling RLS with no policies therefore blocks the public API and changes nothing for the app.
+-- =====================================================================================================
+ALTER TABLE public.portal_organization_requests      ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.portal_users                      ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.portal_universities               ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.portal_faculties                  ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.portal_departments                ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.portal_translations               ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.portal_sessions                   ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.portal_system_settings            ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.portal_email_verifications        ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.portal_developer_login_challenges ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.portal_auth_throttles             ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.portal_blocked_devices            ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.portal_notifications              ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.portal_security_events            ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.portal_request_limits             ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.portal_password_resets            ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.portal_resources                  ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.portal_resource_departments       ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.portal_migrations                 ENABLE ROW LEVEL SECURITY;
+
+-- Marks this database as prepared, so the app skips its own startup checks (saves time on every cold start).
+-- Keep the id equal to PLATFORM_SCHEMA_VERSION in lib/portal-store.js.
+INSERT INTO public.portal_migrations (migration_id) VALUES ('platform-schema-v3') ON CONFLICT DO NOTHING;

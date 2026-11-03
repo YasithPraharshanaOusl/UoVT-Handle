@@ -3,7 +3,12 @@ import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
-import esbuild from 'esbuild';
+import crypto from 'crypto';
+import compression from 'compression';
+import { createPageRenderer } from './lib/page-renderer.js';
+import { escapeHtml } from './lib/html.js';
+import { isAdminAuthenticated as checkAdminSession } from './lib/admin-auth.js';
+import { checkConfig } from './lib/config.js';
 import { createPortalStore } from './lib/portal-store.js';
 import { createMailService } from './lib/mail-service.js';
 import { createSecurity } from './lib/security.js';
@@ -16,8 +21,12 @@ const __dirname = path.dirname(__filename);
 dotenv.config({ path: path.join(__dirname, '.env.local') });
 dotenv.config({ path: path.join(__dirname, '.env') });
 
+const IS_PRODUCTION = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
+for (const warning of checkConfig()) console.warn('[config]', warning);
+
 const app = express();
 app.disable('x-powered-by');
+app.use(compression());
 app.set('trust proxy', 1); // Vercel and most hosts put one proxy in front; req.ip is then the real visitor.
 app.locals.portalStore = createPortalStore();
 app.locals.mailService = createMailService();
@@ -51,7 +60,7 @@ app.use((req, res, next) => {
         const html = body
             .replace('</head>', head + '</head>')
             .replace('</body>', scripts + '</body>');
-        return send(html);
+        return send(versionAssets(html));
     };
     next();
 });
@@ -69,7 +78,28 @@ app.use((req, res, next) => {
 });
 
 // 2. ෆ්‍රන්ට්එන්ඩ් ස්ථාවර ගොනු (CSS, Images ආදී) සඳහා static middleware එක
-app.use(express.static(pagesDir));
+// Files linked as /css/x.css?v=abc123 never change for that "v", so browsers may keep them for a year.
+// Changing a CSS/JS file changes its "v" automatically, so visitors always get the newest version.
+app.use(express.static(pagesDir, {
+    index: false,
+    etag: true,
+    setHeaders(res, filePath) {
+        if (!/\.(css|js)$/.test(filePath)) return;
+        res.setHeader('Cache-Control', IS_PRODUCTION ? 'public, max-age=3600, stale-while-revalidate=86400' : 'no-cache');
+    }
+}));
+app.use((req, res, next) => {
+    if (req.query.v && /^\/(css|js)\//.test(req.path) && IS_PRODUCTION) {
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    }
+    next();
+});
+
+// Uptime monitors call this. It never touches the database, so it is instant and free.
+app.get('/healthz', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ ok: true });
+});
 
 // Bot protection: refuse blocked devices everywhere and cap how fast one address can hit the sign-in forms.
 app.use(app.locals.security.deviceGate);
@@ -109,80 +139,31 @@ app.use(async (req, res, next) => {
     }
 });
 
-// 3. /submit සහ සාමාන්‍ය පිටු හැසිරවීම සඳහා පොදු කාර්ය රවුටරය
+// 3. Page handler. pages/*.jsx are compiled once (see lib/page-renderer.js) and then reused.
+const pageRenderer = createPageRenderer({ rootDir: __dirname });
 const handleJsxPage = async (pageName, req, res, next) => {
-    const filePath = path.join(pagesDir, `${pageName}.jsx`);
-
-    if (fs.existsSync(filePath)) {
-        try {
-            let fileContent = fs.readFileSync(filePath, 'utf8');
-
-            // Custom Components (<tag.comp></tag.comp>) ස්වයංක්‍රීයව ප්‍රතිස්ථාපනය කිරීම
-            const componentPattern = /<([a-zA-Z0-9_-]+)\.comp\s*>\s*<\/\1\.comp>/g;
-            const componentMatches = [...fileContent.matchAll(componentPattern)];
-
-            for (const [componentTag, tagName] of componentMatches) {
-                const componentPath = path.join(componentsDir, `${tagName}.comp.jsx`);
-                if (fs.existsSync(componentPath)) {
-                    const componentSource = fs.readFileSync(componentPath, 'utf8');
-                    
-                    // esbuild මඟින් කම්පොනන්ට් එක ට්‍රාන්ස්ෆෝම් කර ගැනීම
-                    const compiledComponent = await esbuild.transform(componentSource, {
-                        loader: 'jsx',
-                        format: 'esm',
-                        target: 'node20',
-                    });
-
-                    // ඩේටා යූආර්එල් එකක් හරහා කම්පොනන්ට් මොඩියුලය లోඩ් කර ගැනීම
-                    const componentUrl = `data:text/javascript;base64,${Buffer.from(compiledComponent.code).toString('base64')}`;
-                    const componentModule = await import(componentUrl);
-                    
-                    if (typeof componentModule.default === 'function') {
-                        const componentMarkup = componentModule.default();
-                        fileContent = fileContent.replace(componentTag, componentMarkup);
-                    }
-                }
-            }
-
-            // esbuild.build හරහා ප්‍රධාන .jsx පිටුව කම්පයිල් කිරීම
-            const result = await esbuild.build({
-                stdin: {
-                    contents: fileContent,
-                    loader: 'jsx',
-                    resolveDir: path.dirname(filePath),
-                },
-                bundle: false,
-                write: false,
-                format: 'esm',
-                target: 'node20',
-                banner: { js: '/* auto-imported components */' }
-            });
-
-            const outputCode = result.outputFiles[0].text;
-            const dataUrl = `data:text/javascript;base64,${Buffer.from(outputCode).toString('base64')}`;
-            const jsxModule = await import(dataUrl);
-
-            if (typeof jsxModule.default === 'function') {
-                return await jsxModule.default(req, res);
-            }
-
-            return res.status(500).send('Error: .jsx file must export a default function.');
-        } catch (error) {
-            console.error("Server Error in .jsx file:", error);
-            return res.status(500).send('Server Error in .jsx file: ' + error.message);
-        }
+    try {
+        const handler = await pageRenderer.load(pageName);
+        if (!handler) return next();
+        return await handler(req, res);
+    } catch (error) {
+        console.error('Server Error in .jsx file:', error);
+        if (res.headersSent) return;
+        return res.status(500).send(IS_PRODUCTION ? 'Something went wrong. Please try again later.' : 'Server Error in .jsx file: ' + error.message);
     }
-
-    next();
 };
 
 app.all('/account/:action?', async (req, res, next) => {
     await handleJsxPage('account', req, res, next);
 });
 
+// Public lists that change rarely: browsers and the server both keep them for a minute.
+const PUBLIC_CACHE = 'public, max-age=60, stale-while-revalidate=300';
+
 app.get('/api/departments', async (req, res) => {
     try {
         const departments = await app.locals.portalStore.getActiveDepartments();
+        res.setHeader('Cache-Control', PUBLIC_CACHE);
         return res.json(departments.map(department => ({
             id: department.id,
             name: department.name,
@@ -200,8 +181,7 @@ app.get('/api/departments', async (req, res) => {
 app.get('/api/organization-options', async (req, res) => {
     try {
         const store = app.locals.portalStore;
-        await store.initialize();
-        res.setHeader('Cache-Control', 'no-store');
+        res.setHeader('Cache-Control', PUBLIC_CACHE);
         return res.json(await store.getSignupOrganizationOptions());
     } catch (error) {
         console.error('Organization option request failed:', error);
@@ -223,7 +203,7 @@ app.get('/api/translations', async (req, res) => {
                     : item.combined_text || item.sinhala_text || item.english_text;
             return [item.source_text, value || item.source_text];
         }));
-        res.setHeader('Cache-Control', 'no-store');
+        res.setHeader('Cache-Control', PUBLIC_CACHE);
         return res.json({ locale, translations: map });
     } catch (error) {
         console.error('Translation lookup failed:', error);
@@ -373,22 +353,27 @@ app.all('/login', async (req, res, next) => {
     await handleJsxPage('login', req, res, next);
 });
 
-async function isAdminAuthenticated(req, store) {
-    const cookieHeader = req.headers?.cookie || '';
-    const cookie = cookieHeader.split(';').map(value => value.trim()).find(value => value.startsWith('adminSessionToken='));
-    if (!cookie) return false;
-    const username = await store.getSession(cookie.slice('adminSessionToken='.length), 'admin');
-    return typeof username === 'string' && username === process.env.ADMIN_USERNAME;
-}
+const isAdminAuthenticated = checkAdminSession;
 
-function escapeHtml(value) {
-    return String(value).replace(/[&<>"']/g, character => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#39;'
-    })[character]);
+// Adds ?v=<hash of the file> to /css/*.css and /js/*.js links (see the static middleware above).
+const assetVersions = new Map();
+function assetVersion(urlPath) {
+    const cached = assetVersions.get(urlPath);
+    if (cached && IS_PRODUCTION) return cached;
+    try {
+        const content = fs.readFileSync(path.join(pagesDir, urlPath));
+        const version = crypto.createHash('md5').update(content).digest('hex').slice(0, 8);
+        assetVersions.set(urlPath, version);
+        return version;
+    } catch {
+        return '';
+    }
+}
+function versionAssets(html) {
+    return html.replace(/((?:href|src)=["'])(\/(?:css|js)\/[A-Za-z0-9._-]+\.(?:css|js))(["'])/g, (match, open, url, close) => {
+        const version = assetVersion(url);
+        return version ? `${open}${url}?v=${version}${close}` : match;
+    });
 }
 
 // අනෙකුත් සියලුම පිටු සඳහා රවුටරය

@@ -1,0 +1,58 @@
+// Run with:  npm test
+// Fast checks that need no database. Add a test here whenever you fix a bug.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { escapeHtml, getCookie } from '../lib/html.js';
+import { checkConfig } from '../lib/config.js';
+import { createPageRenderer } from '../lib/page-renderer.js';
+
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+test('escapeHtml neutralises markup and quotes', () => {
+    assert.equal(escapeHtml('<script>"x"&\'y\'</script>'), '&lt;script&gt;&quot;x&quot;&amp;&#39;y&#39;&lt;/script&gt;');
+    assert.equal(escapeHtml(null), '');
+});
+
+test('getCookie finds the right cookie', () => {
+    const req = { headers: { cookie: 'a=1; adminSessionToken=abc; b=2' } };
+    assert.equal(getCookie(req, 'adminSessionToken'), 'abc');
+    assert.equal(getCookie(req, 'missing'), undefined);
+});
+
+test('checkConfig warns about the common mistakes', () => {
+    const warnings = checkConfig({
+        VERCEL: '1', SUPABASE_DB_CONNECTION_STRING: 'postgresql://u:p@aws-0-x.pooler.supabase.com:5432/postgres',
+        ADMIN_USERNAME: 'a', ADMIN_PASSWORD: 'short', SUPABASE_ANON_KEY: 'k'
+    }).join('\n');
+    assert.match(warnings, /6543/);
+    assert.match(warnings, /ADMIN_PASSWORD/);
+    assert.match(warnings, /SUPABASE_ANON_KEY/);
+    assert.match(warnings, /APP_BASE_URL/);
+    assert.deepEqual(checkConfig({
+        SUPABASE_DB_CONNECTION_STRING: 'postgresql://x', ADMIN_USERNAME: 'a', ADMIN_PASSWORD: 'a-long-password-123'
+    }), []);
+});
+
+test('every page compiles, and compiled pages are reused', async () => {
+    const renderer = createPageRenderer({ rootDir: root, watchFiles: false });
+    const first = await renderer.load('index');
+    assert.equal(typeof first, 'function');
+    assert.equal(await renderer.load('index'), first, 'second load must come from the cache');
+    assert.equal(await renderer.load('does-not-exist'), null);
+    assert.equal(await renderer.load('../server'), null, 'paths outside pages/ are refused');
+    for (const page of ['admin/dashboard', 'admin/users', 'admin/settings', 'admin/submit', 'admin/translator',
+        'admin/login', 'account', 'develop/dashboard']) {
+        assert.equal(typeof await renderer.load(page), 'function', page);
+    }
+});
+
+test('home page renders the shared nav and footer', async () => {
+    const renderer = createPageRenderer({ rootDir: root, watchFiles: false });
+    const handler = await renderer.load('index');
+    let html = '';
+    await handler({}, { send: body => { html = body; } });
+    assert.match(html, /class="navbar"/);
+    assert.match(html, /site-footer/);
+});

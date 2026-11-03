@@ -2,6 +2,8 @@
 
 A small, server-rendered student resource portal built with Node.js, Express, plain HTML templates and CSS. It does not use React or Next.js. The `.jsx` files contain ordinary JavaScript functions and HTML template strings, so you can edit the page text and layout directly.
 
+> **New here?** Read [`ARCHITECTURE.md`](./ARCHITECTURE.md) first – it explains the folders, how to add a page or a database column, and what keeps the site fast.
+
 ## Run it on your computer
 
 1. Install Node.js 20 or newer.
@@ -27,7 +29,7 @@ Email verification is required by default for new sign-ups. Configure SMTP using
 
 To enable **Forgot your password?**, use the same SMTP configuration. Reset links expire after 30 minutes, can only be used once, and are stored as hashes. Never use a request's Host header to build verification or password reset links.
 
-Run the updated [`supabase/schema.sql`](./supabase/schema.sql) in Supabase SQL Editor to add profile fields, the password-reset table, the university/faculty/department hierarchy, resource visibility and link activation to an existing database. You can run the schema again safely when you install later updates. Existing users keep their account and password; their existing departments are placed under UoVT and their records are retained. The UoVT BST department is stored under Engineering Technology, not as a separate faculty. On their next visit to the library, students whose organization details are incomplete are asked to finish their profile and accept the current Terms and Conditions before continuing.
+Run the updated [`supabase/schema.sql`](./supabase/schema.sql) in Supabase SQL Editor (it also turns on Row Level Security so the public Supabase API cannot read your tables, and repairs older databases that are missing columns) to add profile fields, the password-reset table, the university/faculty/department hierarchy, resource visibility and link activation to an existing database. You can run the schema again safely when you install later updates. Existing users keep their account and password; their existing departments are placed under UoVT and their records are retained. The UoVT BST department is stored under Engineering Technology, not as a separate faculty. On their next visit to the library, students whose organization details are incomplete are asked to finish their profile and accept the current Terms and Conditions before continuing.
 
 The app also applies a small, additive migration for email verification and developer settings when first needed. Existing accounts are marked verified so they retain access; new accounts begin unverified. The database connection must be allowed to add a column and create tables. You should still run the full schema above when upgrading an older database to install the other features.
 
