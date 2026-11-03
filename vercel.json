@@ -10,7 +10,8 @@
           "pages/**",
           "component/**",
           "lib/**",
-          "supabase/**"
+          "supabase/**",
+          "certs/**"
         ]
       }
     }

@@ -6,7 +6,7 @@ export default function(req, res) {
             <meta charset="UTF-8">
             <meta name="viewport" content="width=device-width, initial-scale=1.0">
             <meta name="description" content="Explore UoVT student learning resources: lecture videos, past papers, lecture notes and short notes organised by semester.">
-            <title>Student services | UoVT Student Hub</title>
+            <title>Student services | UoVT Student Learning Space Handle</title>
             <link href="/css/global.css" rel="stylesheet">
             <link href="/css/content.css" rel="stylesheet">
         </head>

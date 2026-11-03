@@ -202,7 +202,7 @@ export default async function(req, res) {
 
         return res.send(layout({
             title: 'Control center',
-            subtitle: 'Live health, sign-ups and platform controls for the UoVT Student Hub.',
+            subtitle: 'Live health, sign-ups and platform controls for the UoVT Student Learning Space Handle.',
             active: 'dashboard', username, unread, body, script, actions
         }));
     } catch (error) {

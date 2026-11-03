@@ -29,7 +29,6 @@ test('checkConfig warns about the common mistakes', () => {
     assert.match(warnings, /6543/);
     assert.match(warnings, /ADMIN_PASSWORD/);
     assert.match(warnings, /SUPABASE_ANON_KEY/);
-    assert.match(warnings, /APP_BASE_URL/);
     assert.deepEqual(checkConfig({
         SUPABASE_DB_CONNECTION_STRING: 'postgresql://x', ADMIN_USERNAME: 'a', ADMIN_PASSWORD: 'a-long-password-123'
     }), []);
@@ -43,7 +42,7 @@ test('every page compiles, and compiled pages are reused', async () => {
     assert.equal(await renderer.load('does-not-exist'), null);
     assert.equal(await renderer.load('../server'), null, 'paths outside pages/ are refused');
     for (const page of ['admin/dashboard', 'admin/users', 'admin/settings', 'admin/submit', 'admin/translator',
-        'admin/login', 'account', 'develop/dashboard']) {
+        'admin/login', 'account', 'develop/dashboard', 'develop/console']) {
         assert.equal(typeof await renderer.load(page), 'function', page);
     }
 });

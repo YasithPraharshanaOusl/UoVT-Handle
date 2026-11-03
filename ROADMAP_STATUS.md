@@ -1,0 +1,26 @@
+# Roadmap status (UoVT_roadmap.pdf, 56 items) — after session 1
+
+Legend: DONE · PARTIAL · TODO
+
+## P0 Quick wins
+- S16 secrets out of zip: DONE in this zip (.gitignore, .env.example). **You must still rotate the keys that were in `_env`.**
+- I25 config validated once: DONE
+- I14 /healthz: DONE (already existed)
+- S28 DEV_EMAIL with real SMTP: PARTIAL — logic + fallback tested with fakes; needs a real SMTP test on staging
+- S22 remove legacy Redis import: TODO
+- S21 maintenance blocks APIs test: TODO
+
+## P1–P6
+All TODO except what the earlier update already covered (S1, S3 doc, S4, S5 partly, S25, I24, I22 partly, S23 basic tests).
+
+## New requests
+- Rename: DONE
+- Mail optional + email required + any domain: DONE (needs staging test)
+- Developer SQL console with code suggestions: DONE (needs a check against the real Supabase database)
+- Eye-care themes + text size: DONE (visual check in a browser needed)
+- Developer UI "international standard" rework (command palette, overview health cards, feature flags, backups, audit viewer): TODO
+- Student editable profile page + richer student UI: TODO
+- More admin features: TODO
+
+## Suggested next session
+P2 first (split portal-store.js + tests), as the roadmap advises, or P3 security (CSRF, CSP, session binding) — your choice.

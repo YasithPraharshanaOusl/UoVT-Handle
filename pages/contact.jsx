@@ -12,8 +12,8 @@ export default function(req, res) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Contact the student maintainer about a broken learning-resource link or an issue with the UoVT Student Hub.">
-    <title>Contact the project maintainer | UoVT Student Hub</title>
+    <meta name="description" content="Contact the student maintainer about a broken learning-resource link or an issue with the UoVT Student Learning Space Handle.">
+    <title>Contact the project maintainer | UoVT Student Learning Space Handle</title>
     <link href="/css/global.css" rel="stylesheet">
     <link href="/css/content.css" rel="stylesheet">
 </head>

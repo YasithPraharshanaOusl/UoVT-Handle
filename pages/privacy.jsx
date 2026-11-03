@@ -5,7 +5,7 @@ export default function(req, res) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="A plain-language overview of account information, session cookies, database storage and third-party links on this student project.">
-    <title>Privacy | UoVT Student Hub</title>
+    <title>Privacy | UoVT Student Learning Space Handle</title>
     <link href="/css/global.css" rel="stylesheet">
     <link href="/css/content.css" rel="stylesheet">
 </head>

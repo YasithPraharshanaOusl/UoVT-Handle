@@ -8,7 +8,7 @@ import compression from 'compression';
 import { createPageRenderer } from './lib/page-renderer.js';
 import { escapeHtml } from './lib/html.js';
 import { isAdminAuthenticated as checkAdminSession } from './lib/admin-auth.js';
-import { checkConfig } from './lib/config.js';
+import { checkConfig, normalizeProcessEnv, APP_SHORT_NAME } from './lib/config.js';
 import { createPortalStore } from './lib/portal-store.js';
 import { createMailService } from './lib/mail-service.js';
 import { createSecurity } from './lib/security.js';
@@ -20,6 +20,7 @@ const __dirname = path.dirname(__filename);
 
 dotenv.config({ path: path.join(__dirname, '.env.local') });
 dotenv.config({ path: path.join(__dirname, '.env') });
+normalizeProcessEnv(); // trims stray spaces in variable names/values
 
 const IS_PRODUCTION = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
 for (const warning of checkConfig()) console.warn('[config]', warning);
@@ -131,11 +132,11 @@ app.use(async (req, res, next) => {
 
         res.setHeader('Cache-Control', 'no-store');
         return res.status(503).send(`<!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Maintenance - UoVT Student Hub</title><link href="/css/global.css" rel="stylesheet"></head>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Maintenance - ${APP_SHORT_NAME}</title><link href="/css/global.css" rel="stylesheet"></head>
 <body><main class="setup-message"><p class="account-eyebrow">PLATFORM MAINTENANCE</p><h1>We will be back soon.</h1><p>${escapeHtml(maintenanceSettingsCache.maintenanceMessage)}</p></main></body></html>`);
     } catch (error) {
         console.error('Platform availability check failed:', error);
-        return res.status(503).send('The Student Hub is temporarily unavailable. Please try again later.');
+        return res.status(503).send('Student Learning Space is temporarily unavailable. Please try again later.');
     }
 });
 
@@ -278,6 +279,40 @@ app.post('/develop/settings', async (req, res) => {
     }
 });
 
+// Developer console: read-only SQL (see lib/dev-console.js for the safety rules).
+app.get('/develop/api/schema', async (req, res) => {
+    try {
+        if (!await app.locals.developerAuth.require(req, res, { api: true })) return;
+        await app.locals.portalStore.initialize();
+        return res.json({ schema: await app.locals.portalStore.getConsoleSchema() });
+    } catch (error) {
+        console.error('Console schema request failed:', error);
+        return res.status(503).json({ error: 'The table list is temporarily unavailable.' });
+    }
+});
+
+app.post('/develop/api/query', async (req, res) => {
+    const store = app.locals.portalStore;
+    const developer = await app.locals.developerAuth.require(req, res, { api: true });
+    if (!developer) return;
+    const sql = typeof req.body?.sql === 'string' ? req.body.sql : '';
+    try {
+        await store.initialize();
+        const result = await store.runReadOnlyQuery(sql, { limit: Number(req.body?.limit) || 200 });
+        await store.recordSecurityEvent({
+            eventType: 'dev_console_query', actor: developer,
+            detail: `Read-only query (${result.rows.length} rows, ${result.milliseconds} ms): ${sql.replace(/\s+/g, ' ').slice(0, 160)}`
+        }).catch(() => {});
+        res.setHeader('Cache-Control', 'no-store');
+        return res.json(result);
+    } catch (error) {
+        const rejected = error.code === 'PORTAL_QUERY_REJECTED';
+        if (!rejected) console.warn('Console query failed:', error.code || '', error.message);
+        // Database errors (typos, unknown columns, timeouts) are useful to the developer; connection details never appear in them.
+        return res.status(400).json({ error: String(error.message || 'The query failed.').slice(0, 400) });
+    }
+});
+
 app.all('/develop/:action?', async (req, res, next) => {
     const action = req.params.action || 'index';
     const pages = {
@@ -285,6 +320,7 @@ app.all('/develop/:action?', async (req, res, next) => {
         security: 'develop/security',
         accounts: 'develop/accounts',
         database: 'develop/database',
+        console: 'develop/console',
         system: 'develop/system',
         index: 'develop/login',
         login: 'develop/login',

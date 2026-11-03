@@ -807,3 +807,36 @@ html[data-theme="dark"] .admin-users-summary a {
         margin-left: 32px;
     }
 }
+
+
+/* ---------- Eye-care themes + text size (Student Learning Space) ---------- */
+/* Warm tone: a soft amber layer that removes blue light. It sits on top of the page, never blocks clicks. */
+html[data-tone="warm"] body::after,
+html[data-tone="sepia"] body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+    pointer-events: none;
+    mix-blend-mode: multiply;
+}
+html[data-tone="warm"] body::after { background: rgba(255, 178, 90, 0.16); }
+html[data-tone="sepia"] body::after { background: rgba(214, 170, 110, 0.30); }
+html[data-tone="warm"][data-theme="dark"] body::after { background: rgba(255, 190, 110, 0.55); }
+html[data-tone="sepia"] body { background-color: #f4ecd8; }
+html[data-tone="sepia"] body,
+html[data-tone="sepia"] p,
+html[data-tone="sepia"] li { color: #3b2f20; }
+
+/* Text size */
+html[data-text-size="large"] { font-size: 112.5%; }
+html[data-text-size="xlarge"] { font-size: 125%; }
+
+/* Keyboard users always see where they are */
+:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+html[data-theme="dark"] :focus-visible { outline-color: #93c5fd; }
+
+/* Respect the operating-system "reduce motion" setting */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

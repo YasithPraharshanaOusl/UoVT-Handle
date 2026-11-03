@@ -2,7 +2,7 @@ export default function Navbar() {
     return `
         <nav class="navbar">
             <div class="nav-container">
-                <a href="/" class="logo">ශිෂ්‍ය අවකාශය</a>
+                <a href="/" class="logo">Student Learning Space</a>
                 <ul class="nav-links" id="navLinks">
                     <li><a href="/">මුල් පිටුව</a></li>
                     <li><a href="/about">අපි ගැන</a></li>

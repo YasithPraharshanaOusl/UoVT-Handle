@@ -314,7 +314,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS portal_translations_source_unique
 
 INSERT INTO public.portal_translations (source_text, english_text, sinhala_text)
 VALUES
-    ('ශිෂ්‍ය අවකාශය', 'Student Hub', 'ශිෂ්‍ය අවකාශය'),
+    ('ශිෂ්‍ය අවකාශය', 'Student Learning Space', 'ශිෂ්‍ය අවකාශය'),
     ('මුල් පිටුව', 'Home', 'මුල් පිටුව'),
     ('අපි ගැන', 'About us', 'අපි ගැන'),
     ('සේවා', 'Services', 'සේවා'),

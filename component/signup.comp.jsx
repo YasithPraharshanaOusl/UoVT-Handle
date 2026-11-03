@@ -63,8 +63,8 @@ export default function SignupForm() {
                     <input type="tel" id="telephone" name="telephone" maxlength="24" placeholder="+94 7X XXX XXXX" autocomplete="tel">
                 </div>
                 <div class="form-group">
-                    <label for="universityEmail">University email address</label>
-                    <input type="email" id="universityEmail" name="universityEmail" maxlength="254" placeholder="name@university.edu" autocomplete="email" required>
+                    <label for="universityEmail">Email address (required)</label>
+                    <input type="email" id="universityEmail" name="universityEmail" maxlength="254" placeholder="you@example.com" autocomplete="email" required>
                 </div>
                 <div class="form-group">
                     <label for="password">Password</label>

@@ -1,20 +1,30 @@
-# What changed in this update
+# What changed — Student Learning Space v2.0 (session 1)
 
-**Speed / server load**
-- `lib/page-renderer.js` (new): pages compile once and are cached (was: esbuild + a new module import on every request). Student login page: ~58 → ~390 requests/s locally.
-- gzip (`compression`), cache-busted CSS/JS (`?v=hash`, 1-year browser cache), 60 s cache for translations/departments/org options (server + browser), 30 s cache of resource lists, `/healthz`.
-- `ensurePlatformSchema()` now runs its DDL once per database (marker in `portal_migrations`) instead of on every cold start. Pool size configurable (`DB_POOL_MAX`, default 3).
+Name: **UoVT Student Learning Space Handle** (short: **Student Learning Space**).
 
-**Supabase / database**
-- `schema.sql`: fixes crash on older databases (missing `active` / `created_at` / `is_uovt` columns), adds missing indexes, range checks for semester/gender, and **Row Level Security on every table** (the public anon API could previously read `portal_users`).
-- The app applies the same indexes/RLS itself on first start.
+## Done in this session
+**Name** — new name in titles, nav, footer text, e-mails, admin/developer layout, README, package.json (`lib/config.js` holds `APP_NAME` / `APP_SHORT_NAME`).
 
-**Admin UI**
-- New shared top bar (`lib/admin-layout.js`) + `pages/css/admin-polish.css`; consistent page titles, `noindex`, responsive menu, dark-mode support, fixed clipped headings and the oversized "Save limit" button.
+**E-mail is optional (P0, S28)**
+- `lib/mail-service.js`: `isConfigured()`; `SMTP_PASS` accepted as well as `SMTP_PASSWORD`.
+- Sign-up no longer fails when SMTP is missing. If an admin asked for e-mail verification but mail is off, the new account is created and **waits for admin approval** instead (`effectiveSettings()` in `pages/account.jsx`, `requireApproval` in `createUser`).
+- Developer sign-in: the e-mailed code is used only when `DEV_EMAIL` is set **and** SMTP works. If SMTP is missing or sending fails, sign-in falls back to username + password + `DEV_VERIFY_TOKEN` (the challenge is marked in the database; a blank code is accepted only for such a challenge).
+- E-mail address is **required** on the sign-up form and any domain is accepted (UoVT students and other campuses). Wording changed from "university email" to "email address".
 
-**Easier to edit**
-- Shared helpers `lib/html.js`, `lib/admin-auth.js`, `lib/admin-layout.js` replace 8 copies of `escapeHtml` / `isAdminAuthenticated`; pages can now use normal `import`.
-- `ARCHITECTURE.md`, `lib/config.js` startup warnings, `npm test`.
+**Config (P0, I25, S16)**
+- `lib/config.js`: required vs optional variables, trims stray spaces in variable names (`SUPABASE_HOST =`), warns about half-configured SMTP / developer / Redis, `envReport()` lists names only.
+- `.env.example`, `.gitignore` (the real `.env` / `_env` must never be zipped or committed).
+- Supabase CA certificate shipped in `certs/` and used automatically for Supabase connections (override with `SUPABASE_DB_CA_CERT`).
 
-**Roadmap items covered:** S1, S3 (config/doc), S4, S5 (partly), S16 (docs), S21-ish, S25, I14, I22 (partly: helpers split, store not yet split), I24, I25, S23 (basic tests).
-**Not done yet (next phases):** split `portal-store.js`, CSRF tokens, CSP, admin audit log, MFA, student features (P3–P6).
+**Developer console**
+- New **SQL console** (`/develop/console`): read-only (SELECT / WITH / EXPLAIN / SHOW), one statement, READ ONLY transaction, 5 s timeout, 500-row cap, secret columns hidden, login-secret tables blocked, every query written to the security log. Code suggestions for keywords, tables and columns (context aware), history, example queries, CSV download (formula-safe).
+- Rules live in `lib/dev-console.js` (tested).
+- System page now reports SMTP as optional.
+
+**Themes and accessibility (all pages)**
+- Display panel: Auto (time of day), Light, **Eye care** (warm, low blue light), **Sepia**, Dark, **Night** (dark + warm); text size Normal / Large / Extra large; visible keyboard focus; respects "reduce motion".
+
+**Tests** — `npm test`: 18 tests (config, mail optional, SQL console rules, read-only transaction, console page, developer fallback sign-in).
+
+## NOT done yet (see ROADMAP_STATUS.md)
+Almost all of P1–P6 is still open: CSRF tokens, CSP, MFA, multi-admin, audit log, student profile editing page, favourites/search, bulk CSV import, store split, staging/CI, etc. They are planned for the next sessions, one phase at a time.

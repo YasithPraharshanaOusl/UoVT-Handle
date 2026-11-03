@@ -1,5 +1,5 @@
 /* ==========================================================================
-   UoVT Student Hub — Developer console
+   UoVT Student Learning Space Handle — Developer console
    Standalone stylesheet (does not need admin.css or global.css).
    Every rule lives under .dev-body so the site-wide theme.css cannot restyle it by accident.
    Dark mode follows the site's own toggle (html[data-theme="dark"]).
@@ -1496,3 +1496,41 @@ html[data-theme="dark"] .dev-body .dev-login-card {
         transition: none !important;
     }
 }
+
+/* ---------- SQL console ---------- */
+.dev-body .dev-console-grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 18px; align-items: start; }
+@media (max-width: 960px) { .dev-body .dev-console-grid { grid-template-columns: 1fr; } }
+.dev-body .dev-console-label { display: block; font-weight: 700; margin-bottom: 8px; }
+.dev-body .dev-console-label small { font-weight: 500; color: var(--dev-muted); }
+.dev-body .dev-console-editor { position: relative; }
+.dev-body .dev-console-input {
+    width: 100%; box-sizing: border-box; min-height: 180px; resize: vertical; padding: 14px;
+    font: 14px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: var(--dev-input-bg); color: var(--dev-text); border: 1px solid var(--dev-border); border-radius: 12px;
+}
+.dev-body .dev-console-input:focus { outline: 3px solid var(--dev-primary-soft); border-color: var(--dev-primary); }
+.dev-body .dev-console-suggest {
+    position: absolute; left: 14px; bottom: 14px; z-index: 20; margin: 0; padding: 4px; list-style: none; min-width: 240px; max-width: calc(100% - 28px);
+    background: var(--dev-surface); border: 1px solid var(--dev-border); border-radius: 10px; box-shadow: var(--dev-shadow);
+}
+.dev-body .dev-console-suggest li { display: flex; justify-content: space-between; gap: 16px; padding: 7px 10px; border-radius: 7px; cursor: pointer; font: 13px ui-monospace, Menlo, Consolas, monospace; }
+.dev-body .dev-console-suggest li.is-active { background: var(--dev-primary-soft); color: var(--dev-primary-text); }
+.dev-body .dev-sg-kind { color: var(--dev-muted); font: 11px system-ui, sans-serif; }
+.dev-body .dev-console-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+.dev-body .dev-console-status { color: var(--dev-muted); font-size: 13px; }
+.dev-body .dev-console-status.is-error { color: var(--dev-danger); font-weight: 600; }
+.dev-body .dev-console-note { color: var(--dev-muted); font-size: 12.5px; margin: 12px 0; }
+.dev-body .dev-console-muted { color: var(--dev-muted); font-size: 13px; }
+.dev-body .dev-console-result { margin-top: 6px; }
+.dev-body .dev-console-table-wrap { overflow: auto; max-height: 460px; border: 1px solid var(--dev-border); border-radius: 12px; }
+.dev-body .dev-console-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.dev-body .dev-console-table th { position: sticky; top: 0; background: var(--dev-surface-2); text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--dev-border); white-space: nowrap; }
+.dev-body .dev-console-table td { padding: 8px 12px; border-bottom: 1px solid var(--dev-border); max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, Menlo, Consolas, monospace; }
+.dev-body .dev-console-table td.is-null { color: var(--dev-faint); font-style: italic; }
+.dev-body .dev-console-chips, .dev-body .dev-console-columns { display: flex; flex-wrap: wrap; gap: 6px; }
+.dev-body .dev-chip { border: 1px solid var(--dev-border); background: var(--dev-surface-2); color: var(--dev-text); border-radius: 999px; padding: 5px 11px; font-size: 12.5px; cursor: pointer; text-align: left; }
+.dev-body .dev-chip:hover { border-color: var(--dev-primary); color: var(--dev-primary-text); }
+.dev-body .dev-chip.is-small { font: 11.5px ui-monospace, Menlo, Consolas, monospace; padding: 3px 8px; }
+.dev-body .dev-console-schema details { margin-bottom: 8px; }
+.dev-body .dev-console-schema summary { cursor: pointer; font: 600 13px ui-monospace, Menlo, Consolas, monospace; padding: 4px 0; }
+.dev-body .dev-console-columns { padding: 6px 0 4px 8px; }

@@ -23,7 +23,7 @@ browser ──> server.js ──> middleware (gzip, security headers, device blo
 | `pages/develop/*.jsx` | Developer console (`/develop`) | change developer tools |
 | `component/*.comp.jsx` | Shared pieces used as `<nav.comp></nav.comp>` / `<footer.comp></footer.comp>` | change the menu or footer |
 | `pages/css/*.css` | Styles. `admin-polish.css` = admin look (colours at the top in `:root`) | change colours/spacing |
-| `pages/js/*.js` | Browser scripts (language + dark mode switch) | change browser behaviour |
+| `pages/js/*.js` | Browser scripts (language, theme: auto/light/eye care/sepia/dark/night, text size) | change browser behaviour |
 | `lib/html.js` | `escapeHtml`, `getCookie` | (import these – never copy them into a page) |
 | `lib/admin-auth.js` | `isAdminAuthenticated(req, store)` | admin session rules |
 | `lib/admin-layout.js` | Admin `<head>` + top menu (`ADMIN_LINKS`) | add an admin menu item |
@@ -32,6 +32,9 @@ browser ──> server.js ──> middleware (gzip, security headers, device blo
 | `lib/portal-store.js` | **Every database query** | add/change data logic |
 | `lib/security.js` | Device ids, blocks, rate limits, same-origin check | security rules |
 | `lib/developer-auth.js`, `lib/developer-ui.js` | Developer console login + layout | developer login |
+| `lib/dev-console.js` | Safety rules for the read-only SQL console (allowed statements, hidden tables/columns, suggestions) | change what the console may run |
+| `pages/develop/console.jsx` | SQL console page (editor, code suggestions, results, CSV) | change the console UI |
+| `certs/` | Public CA certificate for Supabase TLS | rarely |
 | `lib/mail-service.js` | Sending e-mails (SMTP) | e-mail wording |
 | `supabase/schema.sql` | Database tables, indexes, Row Level Security | add a table/column (see below) |
 | `tests/*.test.js` | Quick tests (`npm test`) | add a test after fixing a bug |
@@ -60,6 +63,10 @@ browser ──> server.js ──> middleware (gzip, security headers, device blo
 * Use the Supabase **transaction pooler (port 6543)** string on Vercel. `DB_POOL_MAX` (default 3) controls connections per instance.
 
 ## Environment variables
+
+**Required:** `SUPABASE_DB_CONNECTION_STRING`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`. **Everything else is optional.** E-mail (`SMTP_*`) is optional: without it sign-ups wait for admin approval and developer sign-in uses `DEV_VERIFY_TOKEN` only. `SUPABASE_URL`, `SUPABASE_HOST`, `SUPABASE_ANON_KEY` are not used by the app. Full list: `lib/config.js` and `.env.example`.
+
+(older text below)
 
 See `.env.example`. Required: `SUPABASE_DB_CONNECTION_STRING`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`. Developer console: `DEV_USERNAME`, `DEV_PASSWORD`, `DEV_VERIFY_TOKEN` (+ optional `DEV_EMAIL`). E-mail: `SMTP_*`, `APP_BASE_URL`. Optional: `DB_POOL_MAX`, `LOGIN_MAX_ATTEMPTS`, `SECURITY_HASH_SECRET`, `SUPABASE_PLAN`. For a local database without SSL: `DB_SSL=off` (ignored in production). The server prints `[config]` warnings at startup for common mistakes.
 

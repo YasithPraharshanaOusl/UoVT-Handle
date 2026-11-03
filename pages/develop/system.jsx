@@ -15,12 +15,12 @@ export default async function(req, res) {
         ]);
         const env = process.env;
         const has = name => Boolean(env[name]);
-        const smtpReady = has('SMTP_HOST') && has('SMTP_USER') && has('SMTP_PASSWORD') && (has('APP_BASE_URL') || has('VERCEL_URL'));
+        const smtpReady = Boolean(req.app.locals.mailService?.isConfigured?.());
         const devProblems = developerAuth.configurationProblems();
         const checks = [
             ['Database connection', has('SUPABASE_DB_CONNECTION_STRING') || has('SUPABASE_DB_URL') || has('DATABASE_URL'), 'Set SUPABASE_DB_CONNECTION_STRING.', true],
             ['Database CA certificate', has('SUPABASE_DB_CA_CERT'), 'Optional: SUPABASE_DB_CA_CERT from Supabase → Database → SSL configuration.', false],
-            ['E-mail delivery (SMTP)', smtpReady, 'Needed for verification, password reset and developer codes: SMTP_* and APP_BASE_URL.', settings.emailVerificationRequired],
+            ['E-mail delivery (SMTP)', smtpReady, 'OPTIONAL. Without it, sign-ups wait for admin approval and developer sign-in uses the verification token only. Keys: SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM, APP_BASE_URL.', false],
             ['Developer credentials', devProblems.length === 0, devProblems.join(' ') || '', true],
             ['Developer e-mailed code', has('DEV_EMAIL'), 'Set DEV_EMAIL to require a one-time code on every developer sign-in.', false],
             ['Admin credentials', has('ADMIN_USERNAME') && has('ADMIN_PASSWORD'), 'Set ADMIN_USERNAME and ADMIN_PASSWORD.', true],

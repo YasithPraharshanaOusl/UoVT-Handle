@@ -1,4 +1,4 @@
-# UoVT Student Hub
+# UoVT Student Learning Space Handle
 
 A small, server-rendered student resource portal built with Node.js, Express, plain HTML templates and CSS. It does not use React or Next.js. The `.jsx` files contain ordinary JavaScript functions and HTML template strings, so you can edit the page text and layout directly.
 

@@ -7,7 +7,8 @@
     };
     const storage = {
         locale: 'uovt-language',
-        theme: 'uovt-theme'
+        theme: 'uovt-theme',
+        size: 'uovt-text-size'
     };
     const originalText = new WeakMap();
     const originalAttributes = new WeakMap();
@@ -29,12 +30,31 @@
                 <span>Language / භාෂාව</span>
                 <select aria-label="Choose language"></select>
             </label>
-            <button class="site-theme-toggle" type="button" aria-pressed="false"></button>
+            <label class="site-language-control">
+                <span>Theme / තේමාව</span>
+                <select class="site-theme-select" aria-label="Choose theme">
+                    <option value="auto">Auto (time of day)</option>
+                    <option value="light">Light</option>
+                    <option value="eyecare">Eye care (warm, low blue light)</option>
+                    <option value="sepia">Sepia (paper)</option>
+                    <option value="dark">Dark</option>
+                    <option value="night">Night (dark + warm)</option>
+                </select>
+            </label>
+            <label class="site-language-control">
+                <span>Text size / අකුරු ප්‍රමාණය</span>
+                <select class="site-size-select" aria-label="Choose text size">
+                    <option value="normal">Normal</option>
+                    <option value="large">Large</option>
+                    <option value="xlarge">Extra large</option>
+                </select>
+            </label>
         </section>`;
     const trigger = controls.querySelector('.site-preference-trigger');
     const panel = controls.querySelector('.site-preference-panel');
     const language = controls.querySelector('select');
-    const themeButton = controls.querySelector('.site-theme-toggle');
+    const themeSelect = controls.querySelector('.site-theme-select');
+    const sizeSelect = controls.querySelector('.site-size-select');
     locales.forEach(locale => language.add(new Option(localeLabels[locale], locale)));
     document.body.append(controls);
 
@@ -80,11 +100,28 @@
         element.childNodes.forEach(translateNode);
     }
 
+    const THEMES = ['auto', 'light', 'eyecare', 'sepia', 'dark', 'night'];
+    const SIZES = ['normal', 'large', 'xlarge'];
+
+    // Maps the chosen theme to the two attributes the CSS understands:
+    //   data-theme = light | dark   (existing dark mode rules)
+    //   data-tone  = none | warm | sepia   (warm = low blue light overlay)
     function renderTheme(theme) {
-        const dark = theme === 'dark';
-        style.dataset.theme = dark ? 'dark' : 'light';
-        themeButton.setAttribute('aria-pressed', String(dark));
-        themeButton.textContent = dark ? '☀ Light mode' : '☾ Dark mode';
+        if (!THEMES.includes(theme)) theme = 'auto';
+        let resolved = theme;
+        if (theme === 'auto') {
+            const hour = new Date().getHours();
+            resolved = hour >= 19 || hour < 6 ? 'night' : hour >= 17 ? 'eyecare' : 'light';
+        }
+        style.dataset.theme = resolved === 'dark' || resolved === 'night' ? 'dark' : 'light';
+        style.dataset.tone = resolved === 'eyecare' || resolved === 'night' ? 'warm' : resolved === 'sepia' ? 'sepia' : 'none';
+        themeSelect.value = theme;
+    }
+
+    function renderSize(size) {
+        if (!SIZES.includes(size)) size = 'normal';
+        style.dataset.textSize = size;
+        sizeSelect.value = size;
     }
 
     async function renderLanguage(locale) {
@@ -123,10 +160,13 @@
     }
 
     language.addEventListener('change', () => renderLanguage(language.value));
-    themeButton.addEventListener('click', () => {
-        const theme = style.dataset.theme === 'dark' ? 'light' : 'dark';
-        localStorage.setItem(storage.theme, theme);
-        renderTheme(theme);
+    themeSelect.addEventListener('change', () => {
+        localStorage.setItem(storage.theme, themeSelect.value);
+        renderTheme(themeSelect.value);
+    });
+    sizeSelect.addEventListener('change', () => {
+        localStorage.setItem(storage.size, sizeSelect.value);
+        renderSize(sizeSelect.value);
     });
     trigger.addEventListener('click', () => {
         const open = trigger.getAttribute('aria-expanded') !== 'true';
@@ -150,6 +190,7 @@
         }
     });
 
-    renderTheme(localStorage.getItem(storage.theme) || 'light');
+    renderTheme(localStorage.getItem(storage.theme) || 'auto');
+    renderSize(localStorage.getItem(storage.size) || 'normal');
     await renderLanguage(localStorage.getItem(storage.locale) || 'combined');
 })();

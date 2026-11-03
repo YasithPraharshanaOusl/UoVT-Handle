@@ -248,7 +248,7 @@ function renderDatabaseSetupMessage(res) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Setup needed - UoVT Student Hub</title>
+    <title>Setup needed - UoVT Student Learning Space Handle</title>
     <link href="/css/global.css" rel="stylesheet">
     <link href="/css/account.css" rel="stylesheet">
 </head>
@@ -275,7 +275,7 @@ function renderDatabaseCertificateMessage(res) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Database certificate setup - UoVT Student Hub</title>
+    <title>Database certificate setup - UoVT Student Learning Space Handle</title>
     <link href="/css/global.css" rel="stylesheet">
     <link href="/css/account.css" rel="stylesheet">
 </head>
@@ -336,7 +336,7 @@ async function handleLogin(req, res, store) {
             if (user.accountApproved === false) {
                 return renderAuthPage(res, 'login', 'Your account is waiting for approval by an administrator. You will be able to sign in once it is approved.');
             }
-            const settings = await store.getSystemSettings();
+            const settings = await effectiveSettings(req, store);
             if (settings.emailVerificationRequired && !user.legacy && user.emailVerified !== true) {
                 return renderAuthPage(
                     res,
@@ -437,22 +437,7 @@ async function handleSignup(req, res, store) {
             return renderAuthPage(res, 'signup', 'Please agree to the Terms and Conditions and confirm that you have read the Privacy Notice.');
         }
 
-        const settings = await store.getSystemSettings();
-        if (settings.emailVerificationRequired) {
-            try {
-                await req.app.locals.mailService.prepare();
-            } catch (error) {
-                if (error.code === 'PORTAL_EMAIL_NOT_CONFIGURED') {
-                    return renderAuthPage(
-                        res,
-                        'signup',
-                        'Email verification is currently unavailable. Please try again later or contact the site administrator.'
-                    );
-                }
-                throw error;
-            }
-        }
-
+        const settings = await effectiveSettings(req, store);
         const salt = randomBytes(16).toString('hex');
         const passwordHash = (await scrypt(password, salt, 64)).toString('hex');
         let created;
@@ -463,7 +448,8 @@ async function handleSignup(req, res, store) {
                 passwordHash,
                 ...profileResult.profile,
                 termsAcceptedAt: new Date().toISOString(),
-                termsVersion: TERMS_VERSION
+                termsVersion: TERMS_VERSION,
+                requireApproval: settings.mailFallback === true
             });
         } catch (error) {
             if (error.code === 'PORTAL_USER_LIMIT_REACHED') {
@@ -578,7 +564,7 @@ async function handleResendVerification(req, res, store) {
     if (!username) return renderEmailVerificationPage(res, '', genericMessage, true);
 
     try {
-        const settings = await store.getSystemSettings();
+        const settings = await effectiveSettings(req, store);
         if (!settings.emailVerificationRequired) {
             return renderEmailVerificationPage(res, '', 'Email verification is not currently required. You can sign in with your username and password.');
         }
@@ -611,7 +597,7 @@ async function handleForgotPassword(req, res, store) {
 
     const universityEmail = normalizeUniversityEmail(req.body?.universityEmail);
     if (!universityEmail) {
-        return renderAuthPage(res, 'forgot', 'Enter a valid university email address.');
+        return renderAuthPage(res, 'forgot', 'Enter a valid email address.');
     }
 
     try {
@@ -811,7 +797,7 @@ function renderAuthPage(res, componentName, errorMessage = '', messageType = 'er
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>${title} - UoVT Student Hub</title>
+    <title>${title} - UoVT Student Learning Space Handle</title>
     <link href="/css/global.css" rel="stylesheet">
     <link href="/css/account.css" rel="stylesheet">
 </head>
@@ -843,7 +829,7 @@ function renderEmailVerificationPage(res, token = '', message = '', isSuccess = 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Email verification - UoVT Student Hub</title>
+    <title>Email verification - UoVT Student Learning Space Handle</title>
     <link href="/css/global.css" rel="stylesheet">
     <link href="/css/account.css" rel="stylesheet">
 </head>
@@ -884,7 +870,7 @@ function renderPasswordResetPage(res, token, message = '') {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Reset password - UoVT Student Hub</title>
+    <title>Reset password - UoVT Student Learning Space Handle</title>
     <link href="/css/global.css" rel="stylesheet">
     <link href="/css/account.css" rel="stylesheet">
 </head>
@@ -905,7 +891,7 @@ function renderProfileCompletionPage(res, message = '', profile = null) {
     if (profile?.organization_request_status === 'pending') {
         return res.send(`<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Organization verification pending - UoVT Student Hub</title><link href="/css/global.css" rel="stylesheet"><link href="/css/account.css" rel="stylesheet"></head>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Organization verification pending - UoVT Student Learning Space Handle</title><link href="/css/global.css" rel="stylesheet"><link href="/css/account.css" rel="stylesheet"></head>
 <body>
     <nav.comp></nav.comp>
     <main class="auth-container"><section class="auth-card">
@@ -938,7 +924,7 @@ function renderProfileCompletionPage(res, message = '', profile = null) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Complete student profile - UoVT Student Hub</title>
+    <title>Complete student profile - UoVT Student Learning Space Handle</title>
     <link href="/css/global.css" rel="stylesheet">
     <link href="/css/account.css" rel="stylesheet">
 </head>
@@ -1006,8 +992,8 @@ function renderProfileCompletionPage(res, message = '', profile = null) {
                     <input type="tel" id="telephone" name="telephone" maxlength="24" placeholder="+94 7X XXX XXXX" autocomplete="tel">
                 </div>
                 <div class="form-group form-group-wide">
-                    <label for="universityEmail">University email address</label>
-                    <input type="email" id="universityEmail" name="universityEmail" maxlength="254" placeholder="name@university.edu" autocomplete="email" required>
+                    <label for="universityEmail">Email address</label>
+                    <input type="email" id="universityEmail" name="universityEmail" maxlength="254" placeholder="you@example.com" autocomplete="email" required>
                 </div>
             </div>
             <label class="terms-consent">
@@ -1046,10 +1032,23 @@ async function getSessionUsername(req, store) {
     if (!token) return null;
     const username = await store.getSession(token, 'student');
     if (!username) return null;
-    const settings = await store.getSystemSettings();
+    const settings = await effectiveSettings(req, store);
     if (!settings.emailVerificationRequired) return username;
     const user = await store.findUser(username);
     return user && (user.legacy || user.emailVerified === true) ? username : null;
+}
+
+// Mail is OPTIONAL. If an administrator asked for e-mail verification but no SMTP keys are configured
+// (or sending is down), we do not block sign-up: verification is switched off for that request and the
+// account waits for administrator approval instead.
+async function effectiveSettings(req, store) {
+    const settings = await store.getSystemSettings();
+    const mail = req?.app?.locals?.mailService;
+    const mailReady = Boolean(mail && typeof mail.isConfigured === 'function' && mail.isConfigured());
+    if (settings.emailVerificationRequired && !mailReady) {
+        return { ...settings, emailVerificationRequired: false, requireAdminApproval: true, mailFallback: true };
+    }
+    return settings;
 }
 
 function normalizeUsername(value) {
@@ -1115,7 +1114,7 @@ function validateStudentProfile(body, organizationOptions) {
         return { error: 'Enter a valid telephone number, or leave that optional field blank.' };
     }
     if (!universityEmail) {
-        return { error: 'Enter a valid university email address. We use it for password recovery.' };
+        return { error: 'Enter a valid email address. It is required and is used for verification and password recovery.' };
     }
     if (body?.termsAccepted !== 'yes') {
         return { error: 'Please agree to the Terms and Conditions and confirm that you have read the Privacy Notice.' };
