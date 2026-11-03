@@ -703,14 +703,25 @@ function formatDashboardDate(value, withTime = false) {
 
 function computeDashboardStats(profile, activity, database, categories) {
     const semester = String(profile.current_semester || 1);
-    const countLinks = subjects => subjects.reduce((total, subject) => total + (Array.isArray(subject.links) ? subject.links.length : 0), 0);
-    const categoryStats = categories.map(category => {
+    const safeCategories = Array.isArray(categories) ? categories : [];
+    const countLinks = subjects => (Array.isArray(subjects) ? subjects : [])
+        .reduce((total, subject) => total + (Array.isArray(subject?.links) ? subject.links.length : 0), 0);
+    const categoryStats = safeCategories.map(category => {
         const subjects = database?.[category.slug]?.[semester] || [];
-        return { id: category.slug, label: category.label, icon: category.icon, subjects: subjects.length, links: countLinks(subjects) };
+        return {
+            id: category.slug,
+            label: category.label,
+            icon: category.icon,
+            subjects: Array.isArray(subjects) ? subjects.length : 0,
+            links: countLinks(subjects)
+        };
     });
     const bySemester = Array.from({ length: 8 }, (_, index) => {
         const key = String(index + 1);
-        const subjects = categories.reduce((total, category) => total + (database?.[category.slug]?.[key]?.length || 0), 0);
+        const subjects = safeCategories.reduce((total, category) => {
+            const rows = database?.[category.slug]?.[key];
+            return total + (Array.isArray(rows) ? rows.length : 0);
+        }, 0);
         return { semester: index + 1, subjects };
     });
     const profileFields = [profile.display_name, profile.telephone, profile.date_of_birth, profile.gender,
@@ -721,8 +732,8 @@ function computeDashboardStats(profile, activity, database, categories) {
         semester,
         categories: categoryStats,
         bySemester,
-        totalThisSemester: categories.reduce((total, item) => total + item.subjects, 0),
-        linksThisSemester: categories.reduce((total, item) => total + item.links, 0),
+        totalThisSemester: categoryStats.reduce((total, item) => total + item.subjects, 0),
+        linksThisSemester: categoryStats.reduce((total, item) => total + item.links, 0),
         profilePercent: Math.round((filled / profileFields.length) * 100),
         memberDays: created ? Math.max(0, Math.floor((Date.now() - created.getTime()) / 86400000)) : 0,
         memberSince: formatDashboardDate(activity?.created_at),
@@ -755,7 +766,12 @@ async function handleDashboard(req, res, store) {
     const name = escapeHtml(profile.display_name || username);
     const welcomeBack = req.query.welcome === 'back'
         ? '<p class="auth-success" role="status">Welcome back! Your account has been reactivated.</p>' : '';
-    const statCard = (label, value, hint = '') => `<div class="dash-stat"><span class="dash-stat-label">${escapeHtml(label)}</span><strong class="dash-stat-value">${escapeHtml(String(value))}</strong>${hint ? `<small>${escapeHtml(hint)}</small>` : ''}</div>`;
+    const statCard = (label, value, hint = '') => {
+        const displayValue = typeof value === 'number'
+            ? (Number.isFinite(value) ? String(value) : '0')
+            : String(value ?? '');
+        return `<div class="dash-stat"><span class="dash-stat-label">${escapeHtml(label)}</span><strong class="dash-stat-value">${escapeHtml(displayValue)}</strong>${hint ? `<small>${escapeHtml(hint)}</small>` : ''}</div>`;
+    };
     const categoryCards = stats.categories.map(item => `
         <a class="dash-category" href="/account/learn?class=${item.id}&amp;semNumber=${stats.semester}">
             <span class="dash-category-icon" aria-hidden="true">${item.icon}</span>

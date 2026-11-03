@@ -4,13 +4,15 @@
     place-items: center;
     padding: 48px 20px;
 }
-.sidebar-library { margin: 0; }
-.sidebar-library summary { display: flex; gap: 10px; align-items: center; padding: 10px 12px; color: #17324d; font-size: 13px; font-weight: 800; cursor: pointer; list-style: none; }
+.sidebar-library { margin: 0 0 4px; }
+.sidebar-library summary { display: flex; gap: 10px; align-items: center; min-height: 48px; padding: 12px 13px; border: 1px solid transparent; border-radius: 12px; color: #17324d; font-size: 14px; font-weight: 800; cursor: pointer; list-style: none; }
 .sidebar-library summary::-webkit-details-marker { display: none; }
 .sidebar-library summary::after { margin-left: auto; content: '⌄'; color: #829ab1; }
 .sidebar-library[open] summary::after { content: '⌃'; }
-.sidebar-library ul { padding-left: 10px; }
-.sidebar-library li a { padding-left: 18px !important; font-size: 13px; }
+.sidebar-library summary:hover { border-color: #dbeafe; background: #f8fbff; color: #1d4ed8; }
+.sidebar-library summary > span { width: 20px; color: #829ab1; text-align: center; }
+.sidebar-library > ul { display: grid; gap: 4px; margin: 4px 0 0; padding: 0 0 0 20px; list-style: none; }
+.sidebar-library > ul li a { min-height: 42px; padding: 9px 10px !important; font-size: 13px; }
 
 .auth-card {
     width: 100%;
@@ -492,6 +494,28 @@
     box-shadow: 0 22px 48px rgba(29, 78, 216, 0.18);
 }
 
+.dash-stat,
+.dash-profile-card,
+.dash-profile-card > div:last-child {
+    min-width: 0;
+}
+
+.dash-stat {
+    overflow: hidden;
+}
+
+.dash-stat-label,
+.dash-stat small,
+.dash-profile-card p,
+.dash-profile-card a {
+    overflow-wrap: anywhere;
+}
+
+.dash-stat small {
+    display: block;
+    max-width: 100%;
+}
+
 .account-hero .account-eyebrow {
     color: #bfdbfe;
 }
@@ -757,6 +781,15 @@
         max-width: 100%;
         gap: 7px;
         overflow: visible;
+    }
+
+    .sidebar-library > ul {
+        grid-template-columns: 1fr;
+        padding-left: 12px;
+    }
+
+    .sidebar-library > ul li a {
+        min-height: 42px;
     }
 
     .portal-sidebar ul li {
