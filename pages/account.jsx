@@ -197,14 +197,14 @@ export default async function(req, res) {
                 link.classList.toggle('active', selected);
                 if (selected) link.setAttribute('aria-current', 'page');
                 else link.removeAttribute('aria-current');
-                link.href = '?class=' + encodeURIComponent(link.dataset.category) + '&semNumber=' + state.semester;
+                link.href = '/account/learn?class=' + encodeURIComponent(link.dataset.category) + '&semNumber=' + state.semester;
             });
             semesterLinks.forEach(link => {
                 const selected = link.dataset.semester === state.semester;
                 link.classList.toggle('active', selected);
                 if (selected) link.setAttribute('aria-current', 'page');
                 else link.removeAttribute('aria-current');
-                link.href = '?class=' + encodeURIComponent(state.category) + '&semNumber=' + link.dataset.semester;
+                link.href = '/account/learn?class=' + encodeURIComponent(state.category) + '&semNumber=' + link.dataset.semester;
             });
             renderResources();
             if (updateUrl) {
@@ -828,7 +828,7 @@ function renderStudentSidebar({ active = 'overview', semester = '1', categories 
         const slug = String(category.slug || '');
         const label = escapeHtml(String(category.label || slug));
         const icon = escapeHtml(String(category.icon || '•'));
-        const href = `?class=${encodeURIComponent(slug)}&amp;semNumber=${safeSemester}`;
+        const href = `/account/learn?class=${encodeURIComponent(slug)}&amp;semNumber=${safeSemester}`;
         return `<li><a href="${href}" data-category="${escapeHtml(slug)}"${linkClass(slug)}><span aria-hidden="true">${icon}</span> ${label}</a></li>`;
     }).join('');
     return `<aside class="portal-sidebar">
@@ -1726,7 +1726,7 @@ class content {
         
         for (let i = 1; i <= 8; i++) {
             const isActive = String(semNumber) === String(i);
-            html += `<a href="?class=${pageClass}&semNumber=${i}" data-semester="${i}" class="semester-tab${isActive ? ' active' : ''}"${isActive ? ' aria-current="page"' : ''}>Sem ${i}</a>`;
+            html += `<a href="/account/learn?class=${encodeURIComponent(pageClass)}&amp;semNumber=${i}" data-semester="${i}" class="semester-tab${isActive ? ' active' : ''}"${isActive ? ' aria-current="page"' : ''}>Sem ${i}</a>`;
         }
         
         return `${html}</div></section>`;
