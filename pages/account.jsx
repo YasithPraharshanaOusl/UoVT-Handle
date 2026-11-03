@@ -49,6 +49,9 @@ export default async function(req, res) {
             ? String(req.query.semNumber || '1')
             : '1';
         const dbData = await content.getDatabase(store, studentProfile.department_id);
+        const pins = typeof store.getStudentPins === 'function'
+            ? await store.getStudentPins(username, studentProfile.department_id)
+            : [];
         const appVersion = req.app.locals.appVersion || 'dev';
 
         return res.send(`<!DOCTYPE html>
@@ -63,7 +66,7 @@ export default async function(req, res) {
 <body>
     <nav.comp></nav.comp>
     <div class="main-layout">
-        ${renderStudentSidebar({ active: pageClass, semester: semNumber, categories })}
+        ${renderStudentSidebar({ active: pageClass, semester: semNumber, categories, pins })}
         <main class="content portal-content">
             <section class="account-hero">
                 <p class="account-eyebrow">UoVT STUDENT LEARNING PORTAL</p>
@@ -114,6 +117,7 @@ export default async function(req, res) {
             category: ${JSON.stringify(pageClass)},
             semester: ${JSON.stringify(semNumber)}
         };
+        const pinnedIds = new Set(${JSON.stringify(pins.map(pin => Number(pin.resource_id)))});
         const categoryLinks = [...document.querySelectorAll('[data-category]')];
         const semesterLinks = [...document.querySelectorAll('[data-semester]')];
 
@@ -178,7 +182,68 @@ export default async function(req, res) {
                         anchor.rel = 'noopener noreferrer';
                         anchor.className = 'btn ' + resourceButtonStyle(link.type);
                         anchor.textContent = link.label || 'Open resource';
+                        anchor.addEventListener('click', () => {
+                            fetch('/api/resource-click', {
+                                method: 'POST',
+                                credentials: 'same-origin',
+                                keepalive: true,
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ resourceId: link.id })
+                            }).catch(() => {});
+                        });
                         links.append(anchor);
+                        if (link.id) {
+                            const pinButton = document.createElement('button');
+                            pinButton.type = 'button';
+                            pinButton.className = 'resource-pin' + (pinnedIds.has(Number(link.id)) ? ' is-pinned' : '');
+                            pinButton.textContent = pinnedIds.has(Number(link.id)) ? '★ Pinned' : '☆ Pin';
+                            pinButton.setAttribute('aria-pressed', String(pinnedIds.has(Number(link.id))));
+                            pinButton.addEventListener('click', async () => {
+                                const shouldPin = !pinnedIds.has(Number(link.id));
+                                pinButton.disabled = true;
+                                try {
+                                    const response = await fetch('/api/student-pins', {
+                                        method: shouldPin ? 'POST' : 'DELETE',
+                                        credentials: 'same-origin',
+                                        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                                        body: JSON.stringify({ resourceId: link.id })
+                                    });
+                                    const result = await response.json();
+                                    if (!response.ok) throw new Error(result.error || 'Pin update failed.');
+                                    if (shouldPin) pinnedIds.add(Number(link.id));
+                                    else pinnedIds.delete(Number(link.id));
+                                    pinButton.classList.toggle('is-pinned', shouldPin);
+                                    pinButton.textContent = shouldPin ? '★ Pinned' : '☆ Pin';
+                                    pinButton.setAttribute('aria-pressed', String(shouldPin));
+                                } catch (error) {
+                                    pinButton.title = error.message;
+                                } finally {
+                                    pinButton.disabled = false;
+                                }
+                            });
+                            links.append(pinButton);
+                            const feedback = document.createElement('span');
+                            feedback.className = 'resource-feedback';
+                            feedback.innerHTML = '<button type="button" data-helpful="true" aria-label="Mark helpful">👍</button><button type="button" data-helpful="false" aria-label="Mark not helpful">👎</button><small>Helpful?</small>';
+                            feedback.querySelectorAll('button').forEach(button => button.addEventListener('click', async () => {
+                                button.disabled = true;
+                                try {
+                                    const response = await fetch('/api/resource-rating', {
+                                        method: 'POST', credentials: 'same-origin',
+                                        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                                        body: JSON.stringify({ resourceId: link.id, helpful: button.dataset.helpful })
+                                    });
+                                    if (!response.ok) throw new Error('Feedback could not be saved.');
+                                    feedback.classList.add('is-saved');
+                                    feedback.querySelector('small').textContent = 'Thanks for your feedback';
+                                } catch (error) {
+                                    feedback.querySelector('small').textContent = error.message;
+                                } finally {
+                                    feedback.querySelectorAll('button').forEach(item => item.disabled = false);
+                                }
+                            }));
+                            card.append(feedback);
+                        }
                     }
                     card.append(links);
                     grid.append(card);
@@ -737,14 +802,20 @@ async function handleDashboard(req, res, store) {
     if (!username) return res.redirect(302, '/account/login');
     const profile = await store.getStudentProfile(username);
     if (!isStudentProfileComplete(profile)) return res.redirect(302, '/account/complete-profile');
-    const [activity, database, categories] = await Promise.all([
+    const [activity, database, categories, pins, announcements] = await Promise.all([
         store.getStudentActivity(username),
         content.getDatabase(store, profile.department_id),
     typeof store.getResourceCategories === 'function'
         ? store.getResourceCategories()
         : Promise.resolve([
             ...DEFAULT_RESOURCE_CATEGORIES
-        ])
+        ]),
+        typeof store.getStudentPins === 'function'
+            ? store.getStudentPins(username, profile.department_id)
+            : Promise.resolve([]),
+        typeof store.getStudentAnnouncements === 'function'
+            ? store.getStudentAnnouncements(username)
+            : Promise.resolve([])
     ]);
     const stats = computeDashboardStats(profile, activity, database, categories);
     const maxSubjects = Math.max(1, ...stats.bySemester.map(item => item.subjects));
@@ -782,7 +853,7 @@ async function handleDashboard(req, res, store) {
 <body>
     <nav.comp></nav.comp>
     <div class="main-layout">
-        ${renderStudentSidebar({ active: 'overview', semester: stats.semester, categories })}
+        ${renderStudentSidebar({ active: 'overview', semester: stats.semester, categories, pins })}
         <main class="content portal-content">
             <section class="account-hero">
                 <p class="account-eyebrow">MY DASHBOARD</p>
@@ -790,6 +861,7 @@ async function handleDashboard(req, res, store) {
                 <p>Semester ${stats.semester} · ${escapeHtml(profile.department || '')}${profile.university ? ' · ' + escapeHtml(profile.university) : ''}</p>
             </section>
             ${welcomeBack}
+            ${renderAnnouncementBanner(announcements)}
             <section class="dash-overview-grid">
                 <article class="dash-profile-card">
                     <div class="dash-profile-avatar">${escapeHtml((profile.display_name || username).slice(0, 1).toUpperCase())}</div>
@@ -810,6 +882,9 @@ async function handleDashboard(req, res, store) {
                 <div class="dash-categories">${categoryCards}</div>
             </section>
             <section class="dash-panel">
+                ${renderPinBoard(pins, stats.semester)}
+            </section>
+            <section class="dash-panel">
                 <h2>Subjects available per semester</h2>
                 <ul class="dash-bars" aria-label="Subjects per semester">${semesterBars}</ul>
             </section>
@@ -820,7 +895,32 @@ async function handleDashboard(req, res, store) {
 </html>`);
 }
 
-function renderStudentSidebar({ active = 'overview', semester = '1', categories = DEFAULT_RESOURCE_CATEGORIES } = {}) {
+function renderAnnouncementBanner(announcements = []) {
+    const items = Array.isArray(announcements) ? announcements.slice(0, 10) : [];
+    if (!items.length) return '';
+    return `<section class="student-announcements" aria-label="Announcements">
+        ${items.map(item => `<article class="student-announcement is-${escapeHtml(item.severity)}" data-announcement-id="${item.id}">
+            <div><p class="account-eyebrow">NOTICE</p><h2>${escapeHtml(item.title)}</h2><p>${escapeHtml(item.message)}</p></div>
+            <button type="button" class="announcement-dismiss" aria-label="Dismiss ${escapeHtml(item.title)}">Dismiss</button>
+        </article>`).join('')}
+        <script>
+            document.currentScript.previousElementSibling.querySelectorAll('.announcement-dismiss').forEach(button => button.addEventListener('click', async () => {
+                const card = button.closest('[data-announcement-id]');
+                button.disabled = true;
+                try {
+                    const response = await fetch('/api/announcements/' + encodeURIComponent(card.dataset.announcementId) + '/dismiss', { method: 'POST', credentials: 'same-origin' });
+                    if (!response.ok) throw new Error('Announcement could not be dismissed.');
+                    card.remove();
+                } catch (error) {
+                    button.disabled = false;
+                    button.textContent = error.message;
+                }
+            }));
+        </script>
+    </section>`;
+}
+
+function renderStudentSidebar({ active = 'overview', semester = '1', categories = DEFAULT_RESOURCE_CATEGORIES, pins = [] } = {}) {
     const safeCategories = Array.isArray(categories) && categories.length ? categories : DEFAULT_RESOURCE_CATEGORIES;
     const safeSemester = /^[1-8]$/.test(String(semester)) ? String(semester) : '1';
     const linkClass = value => active === value ? ' class="active" aria-current="page"' : '';
@@ -841,6 +941,7 @@ function renderStudentSidebar({ active = 'overview', semester = '1', categories 
             <summary><span aria-hidden="true">▤</span> Learning library</summary>
             <ul>${libraryLinks}</ul>
         </details>
+        ${renderPinBoard(pins, safeSemester, true)}
         <p class="sidebar-eyebrow sidebar-eyebrow-spaced">MY ACCOUNT</p>
         <ul>
             <li><a href="/account/settings"${linkClass('settings')}><span aria-hidden="true">⚙</span> Profile &amp; settings</a></li>
@@ -849,6 +950,39 @@ function renderStudentSidebar({ active = 'overview', semester = '1', categories 
             <button type="submit">Log out</button>
         </form>
     </aside>`;
+}
+
+function renderPinBoard(pins = [], semester = '1', compact = false) {
+    const safePins = Array.isArray(pins) ? pins.slice(0, 5) : [];
+    const categories = [...new Set(safePins.map(pin => String(pin.category_label || pin.category || 'Other')))];
+    const items = safePins.map(pin => {
+        const label = escapeHtml(String(pin.link_label || pin.subject_title || 'Pinned resource'));
+        const subject = escapeHtml(String(pin.subject_title || ''));
+        const href = escapeHtml(String(pin.link_url || '#'));
+        const category = escapeHtml(String(pin.category_label || pin.category || 'Other'));
+        return `<li data-pin-category="${category}"><a href="${href}" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">${escapeHtml(String(pin.category_icon || '★'))}</span><span><strong>${label}</strong><small>${subject} · ${category}</small></span></a></li>`;
+    }).join('');
+    const filters = categories.length > 1
+        ? `<div class="pin-filters" role="group" aria-label="Filter pinned links"><button type="button" class="is-active" data-pin-filter="all">All</button>${categories.map(category => `<button type="button" data-pin-filter="${escapeHtml(category)}">${escapeHtml(category)}</button>`).join('')}</div>`
+        : '';
+    return `<section class="pin-board${compact ? ' pin-board-compact' : ''}" data-pin-board>
+        <div class="pin-board-heading"><div><p class="sidebar-eyebrow">QUICK ACCESS</p><h2>Pin Board</h2></div><span>${safePins.length}/5</span></div>
+        ${filters}
+        ${safePins.length ? `<ul>${items}</ul>` : '<p class="pin-board-empty">Pin up to five resources from the learning library for instant access.</p>'}
+    </section>
+    <script>
+        (() => {
+            const board = document.currentScript.previousElementSibling;
+            if (!board) return;
+            board.querySelectorAll('[data-pin-filter]').forEach(button => button.addEventListener('click', () => {
+                const filter = button.dataset.pinFilter;
+                board.querySelectorAll('[data-pin-filter]').forEach(item => item.classList.toggle('is-active', item === button));
+                board.querySelectorAll('[data-pin-category]').forEach(item => {
+                    item.hidden = filter !== 'all' && item.dataset.pinCategory !== filter;
+                });
+            }));
+        })();
+    </script>`;
 }
 
 // '' = no name; false = invalid; otherwise the cleaned name.
@@ -887,29 +1021,41 @@ function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, session
         <p class="account-eyebrow">MY ACCOUNT</p>
         <h2>Profile &amp; settings</h2>
         <p class="auth-intro"><a href="/account/learn">← Learning library</a> · <a href="/account">My dashboard</a></p>
-        <nav class="settings-tabs" aria-label="Settings sections">
-            <button type="button" class="settings-tab is-active" data-settings-tab="profile" aria-selected="true">Profile details</button>
-            <button type="button" class="settings-tab" data-settings-tab="security" aria-selected="false">Password &amp; security</button>
-            <button type="button" class="settings-tab" data-settings-tab="danger" aria-selected="false">Account controls</button>
+        <nav class="settings-tabs" role="tablist" aria-label="Settings sections">
+            <button type="button" class="settings-tab is-active" role="tab" id="settings-tab-profile" data-settings-tab="profile" aria-controls="settings-panel-profile" aria-selected="true" tabindex="0">Profile details</button>
+            <button type="button" class="settings-tab" role="tab" id="settings-tab-security" data-settings-tab="security" aria-controls="settings-panel-security" aria-selected="false" tabindex="-1">Password &amp; security</button>
+            <button type="button" class="settings-tab" role="tab" id="settings-tab-danger" data-settings-tab="danger" aria-controls="settings-panel-danger" aria-selected="false" tabindex="-1">Account controls</button>
         </nav>
         ${saved === 'profile' ? notice('Your details were saved.', 'ok') : ''}
         ${notice(error, 'error')}
-        <section class="settings-tab-panel is-active" data-settings-panel="profile">
+        <section class="settings-tab-panel is-active" id="settings-panel-profile" role="tabpanel" aria-labelledby="settings-tab-profile" data-settings-panel="profile">
         <form action="/account/settings" method="POST">
             <input type="hidden" name="section" value="profile">
-            <div class="signup-grid">
+            <fieldset class="settings-fieldset">
+                <legend>Personal details</legend>
+                <p class="settings-section-help">Keep your identity details up to date so your learning profile stays accurate.</p>
+            <div class="signup-grid settings-form-grid">
                 <div class="form-group form-group-wide">
                     <label for="displayName">Your name <span class="optional-label">Shown instead of your username</span></label>
-                    <input type="text" id="displayName" name="displayName" minlength="2" maxlength="60" autocomplete="name" value="${value('displayName', profile.display_name)}" placeholder="e.g. Nimal Perera">
+                    <input type="text" id="displayName" name="displayName" minlength="2" maxlength="60" autocomplete="name" value="${value('displayName', profile.display_name)}" placeholder="e.g. Nimal Perera" aria-describedby="displayName-help">
+                    <small id="displayName-help" class="field-help">Use the name you want lecturers and classmates to recognise.</small>
                 </div>
                 <div class="form-group">
                     <label for="usernameShown">Username</label>
-                    <input type="text" id="usernameShown" value="${escapeHtml(profile.username || '')}" disabled>
+                    <input type="text" id="usernameShown" value="${escapeHtml(profile.username || '')}" disabled aria-describedby="username-help">
+                    <small id="username-help" class="field-help">Your username is used to sign in and cannot be changed here.</small>
                 </div>
                 <div class="form-group">
                     <label for="universityIndexNo">University index number</label>
-                    <input type="text" id="universityIndexNo" name="universityIndexNo" minlength="3" maxlength="32" autocomplete="off" value="${value('universityIndexNo', profile.university_index_no)}" required>
+                    <input type="text" id="universityIndexNo" name="universityIndexNo" minlength="3" maxlength="32" autocomplete="off" value="${value('universityIndexNo', profile.university_index_no)}" placeholder="e.g. ET2024001" required aria-describedby="index-help">
+                    <small id="index-help" class="field-help">Enter the index number issued by your university.</small>
                 </div>
+            </div>
+            </fieldset>
+            <fieldset class="settings-fieldset">
+                <legend>University details</legend>
+                <p class="settings-section-help">These details control which learning resources appear in your library.</p>
+            <div class="signup-grid settings-form-grid">
                 <fieldset class="organization-selectors" data-organization-form data-university="${escapeHtml(String(form?.universityId ?? profile.university_id ?? ''))}" data-department="${escapeHtml(String(form?.departmentId ?? profile.department_id ?? ''))}">
                     <legend>University / campus → faculty → department</legend>
                     <div class="form-group"><label for="universityId">University / campus</label>
@@ -924,44 +1070,61 @@ function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, session
                     <small data-organization-status aria-live="polite" hidden></small>
                 </fieldset>
                 <div class="form-group"><label for="currentSemester">Current semester</label>
-                    <select id="currentSemester" name="currentSemester" required>${semesterOptions}</select></div>
+                    <select id="currentSemester" name="currentSemester" required aria-describedby="semester-help">${semesterOptions}</select>
+                    <small id="semester-help" class="field-help">Choose the semester you are currently studying.</small></div>
                 <div class="form-group"><label for="gender">Gender</label>
-                    <select id="gender" name="gender" required>${genderOptions}</select></div>
+                    <select id="gender" name="gender" required aria-describedby="gender-help">${genderOptions}</select>
+                    <small id="gender-help" class="field-help">This is used only for your profile information.</small></div>
                 <div class="form-group"><label for="dateOfBirth">Birthday</label>
-                    <input type="date" id="dateOfBirth" name="dateOfBirth" max="${new Date().toISOString().slice(0, 10)}" value="${value('dateOfBirth', dob)}" autocomplete="bday" required></div>
+                    <input type="date" id="dateOfBirth" name="dateOfBirth" max="${new Date().toISOString().slice(0, 10)}" value="${value('dateOfBirth', dob)}" autocomplete="bday" required aria-describedby="birthday-help">
+                    <small id="birthday-help" class="field-help">Your birthday is kept private on your account.</small></div>
                 <div class="form-group"><label for="telephone">Telephone <span class="optional-label">Optional</span></label>
-                    <input type="tel" id="telephone" name="telephone" maxlength="24" autocomplete="tel" value="${value('telephone', profile.telephone)}" placeholder="+94 7X XXX XXXX"></div>
+                    <input type="tel" id="telephone" name="telephone" maxlength="24" autocomplete="tel" value="${value('telephone', profile.telephone)}" placeholder="+94 7X XXX XXXX" aria-describedby="telephone-help">
+                    <small id="telephone-help" class="field-help">Add a number only if you want the university to contact you.</small></div>
                 <div class="form-group form-group-wide"><label for="emailShown">Email address</label>
-                    <input type="email" id="emailShown" value="${escapeHtml(profile.university_email || '')}" disabled>
-                    <small>To change your email address, ask an administrator.</small></div>
+                    <input type="email" id="emailShown" value="${escapeHtml(profile.university_email || '')}" disabled aria-describedby="email-help">
+                    <small id="email-help" class="field-help">To change your email address, ask an administrator.</small></div>
             </div>
+            </fieldset>
             <button type="submit">Save details</button>
         </form>
         </section>
         <hr>
-        <section class="settings-tab-panel" data-settings-panel="security" hidden>
-        <h3>Change password</h3>
+        <section class="settings-tab-panel" id="settings-panel-security" role="tabpanel" aria-labelledby="settings-tab-security" data-settings-panel="security" hidden>
+        <div class="settings-panel-heading"><div><p class="settings-kicker">PROTECT YOUR ACCOUNT</p><h3>Password &amp; security</h3></div><span class="settings-status-badge">Secure access</span></div>
+        <p class="settings-section-help">Update your password regularly and review signed-in devices. Changing your password signs out every other device.</p>
         ${saved === 'password' ? notice('Password changed. Other devices were signed out.', 'ok') : ''}
         ${saved === 'devices' ? notice(`${deviceCount} other device session(s) signed out.`, 'ok') : ''}
         ${notice(passwordError, 'error')}
         <form action="/account/settings" method="POST">
             <input type="hidden" name="section" value="password">
-            <div class="signup-grid">
+            <fieldset class="settings-fieldset">
+                <legend>Update password</legend>
+                <p class="settings-section-help">Use at least 8 characters. Never reuse your university password on another site.</p>
+            <div class="signup-grid settings-form-grid">
                 <div class="form-group form-group-wide"><label for="currentPassword">Current password</label>
-                    <input type="password" id="currentPassword" name="currentPassword" autocomplete="current-password" maxlength="128" required></div>
+                    <input type="password" id="currentPassword" name="currentPassword" autocomplete="current-password" maxlength="128" required aria-describedby="current-password-help">
+                    <small id="current-password-help" class="field-help">Confirm your current password before choosing a new one.</small></div>
                 <div class="form-group"><label for="newPassword">New password</label>
-                    <input type="password" id="newPassword" name="password" autocomplete="new-password" minlength="8" maxlength="128" required></div>
+                    <input type="password" id="newPassword" name="password" autocomplete="new-password" minlength="8" maxlength="128" required aria-describedby="new-password-help">
+                    <small id="new-password-help" class="field-help">Use 8–128 characters.</small></div>
                 <div class="form-group"><label for="newPasswordConfirm">Repeat new password</label>
-                    <input type="password" id="newPasswordConfirm" name="passwordConfirm" autocomplete="new-password" minlength="8" maxlength="128" required></div>
+                    <input type="password" id="newPasswordConfirm" name="passwordConfirm" autocomplete="new-password" minlength="8" maxlength="128" required aria-describedby="confirm-password-help">
+                    <small id="confirm-password-help" class="field-help">Re-enter the new password exactly.</small></div>
             </div>
+            </fieldset>
             <button type="submit">Change password</button>
         </form>
-        <h3>Active sessions</h3>
-        <p class="auth-intro">Review where your account is signed in. Your current session is marked below.</p>
+        <fieldset class="settings-fieldset sessions-fieldset">
+        <legend>Active sessions</legend>
+        <p class="settings-section-help">Review where your account is signed in. Your current session is marked below. If you do not recognise a device, sign it out and change your password.</p>
         <div class="active-session-list">
             ${sessions.map(session => `<div class="active-session-row">
-                <div><strong>${session.is_current ? 'This device' : 'Other device'}</strong>
-                <small>${escapeHtml(session.user_agent || 'Unknown browser')} · Signed in ${escapeHtml(formatDashboardDate(session.created_at, true) || 'recently')}</small></div>
+                <div class="session-device">
+                    <span class="session-device-icon" aria-hidden="true">${session.is_current ? '✓' : '↗'}</span>
+                    <span><strong>${session.is_current ? 'This device' : 'Other device'}</strong>
+                    <small>${escapeHtml(session.user_agent || 'Unknown browser')} · Signed in ${escapeHtml(formatDashboardDate(session.created_at, true) || 'recently')}</small></span>
+                </div>
                 ${session.is_current ? '<span class="session-current">Current</span>' : `<form action="/account/settings" method="POST"><input type="hidden" name="section" value="logout-device"><input type="hidden" name="sessionToken" value="${escapeHtml(session.token_hash)}"><button type="submit" class="session-revoke-button">Sign out</button></form>`}
             </div>`).join('') || '<p class="auth-intro">No active sessions found.</p>'}
         </div>
@@ -969,11 +1132,16 @@ function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, session
             <input type="hidden" name="section" value="logout-other-devices">
             <button type="submit" class="admin-secondary-button">Sign out all other devices</button>
         </form>
+        <p class="trusted-device-note"><strong>Trusted devices:</strong> choose “Trust this device for 30 days” when signing in on a private device. Avoid it on shared computers.</p>
+        </fieldset>
         </section>
         <hr>
-        <section class="settings-tab-panel" data-settings-panel="danger" hidden>
-        <h3>Deactivate or delete my account</h3>
+        <section class="settings-tab-panel" id="settings-panel-danger" role="tabpanel" aria-labelledby="settings-tab-danger" data-settings-panel="danger" hidden>
+        <div class="settings-panel-heading"><div><p class="settings-kicker">ACCOUNT LIFECYCLE</p><h3>Account controls</h3></div></div>
+        <p class="settings-section-help">These actions affect access to your account. Review the details carefully before continuing.</p>
         ${notice(dangerError, 'error')}
+        <fieldset class="settings-fieldset danger-fieldset">
+        <legend>Deactivate or delete my account</legend>
         <details class="danger-zone"${dangerKind === 'deactivate' ? ' open' : ''}>
             <summary>Take a break: deactivate my account</summary>
             <p>You will be signed out on all devices and cannot use the library while the account is deactivated. Nothing is deleted: sign in again with your password any time and it is reactivated.</p>
@@ -996,27 +1164,81 @@ function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, session
                 <button type="submit" class="danger-hard">Delete my account</button>
             </form>
         </details>
+        </fieldset>
         </section>
     </section></main>
     </div>
     <footer.comp></footer.comp>
     <script src="/js/organization-selector.js" defer></script>
     <script>
-        document.querySelectorAll('[data-settings-tab]').forEach(tab => tab.addEventListener('click', () => {
+        const settingsTabs = [...document.querySelectorAll('[data-settings-tab]')];
+        const settingsPanels = [...document.querySelectorAll('[data-settings-panel]')];
+        function activateSettingsTab(tab, moveFocus = false) {
             const name = tab.dataset.settingsTab;
-            document.querySelectorAll('[data-settings-tab]').forEach(item => {
+            settingsTabs.forEach(item => {
                 const active = item === tab;
                 item.classList.toggle('is-active', active);
                 item.setAttribute('aria-selected', String(active));
+                item.tabIndex = active ? 0 : -1;
             });
-            document.querySelectorAll('[data-settings-panel]').forEach(panel => {
+            settingsPanels.forEach(panel => {
                 const active = panel.dataset.settingsPanel === name;
                 panel.classList.toggle('is-active', active);
                 panel.hidden = !active;
             });
-        }));
+            if (moveFocus) tab.focus();
+        }
+        settingsTabs.forEach((tab, index) => {
+            tab.addEventListener('click', () => activateSettingsTab(tab));
+            tab.addEventListener('keydown', event => {
+                if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+                event.preventDefault();
+                const nextIndex = event.key === 'Home' ? 0
+                    : event.key === 'End' ? settingsTabs.length - 1
+                    : (index + (event.key === 'ArrowRight' ? 1 : -1) + settingsTabs.length) % settingsTabs.length;
+                activateSettingsTab(settingsTabs[nextIndex], true);
+            });
+        });
         const requestedTab = new URLSearchParams(window.location.search).get('tab');
-        if (requestedTab) document.querySelector('[data-settings-tab="' + requestedTab + '"]')?.click();
+        if (requestedTab) {
+            const requested = settingsTabs.find(tab => tab.dataset.settingsTab === requestedTab);
+            if (requested) activateSettingsTab(requested);
+        }
+        document.querySelectorAll('.settings-tab-panel form').forEach(form => {
+            const fields = [...form.querySelectorAll('input, select')].filter(field => !field.disabled && field.type !== 'hidden');
+            const newPassword = form.querySelector('#newPassword');
+            const passwordConfirm = form.querySelector('#newPasswordConfirm');
+            const syncPasswordMatch = () => {
+                if (!newPassword || !passwordConfirm) return;
+                passwordConfirm.setCustomValidity(
+                    passwordConfirm.value && newPassword.value !== passwordConfirm.value
+                        ? 'Passwords do not match.'
+                        : ''
+                );
+            };
+            const validateField = field => {
+                syncPasswordMatch();
+                const valid = field.checkValidity();
+                field.classList.toggle('is-valid', valid && (field.value || field.type === 'date'));
+                field.classList.toggle('is-invalid', !valid);
+                field.setAttribute('aria-invalid', String(!valid));
+            };
+            fields.forEach(field => {
+                field.addEventListener('blur', () => validateField(field));
+                field.addEventListener('input', () => {
+                    syncPasswordMatch();
+                    if (field.classList.contains('is-invalid') || field.classList.contains('is-valid')) validateField(field);
+                });
+            });
+            form.addEventListener('submit', event => {
+                syncPasswordMatch();
+                fields.forEach(validateField);
+                if (!form.checkValidity()) {
+                    event.preventDefault();
+                    fields.find(field => !field.checkValidity())?.focus();
+                }
+            });
+        });
     </script>
 </body>
 </html>`);

@@ -20,6 +20,42 @@ export default async function(req, res) {
         let message = '';
         let messageType = '';
         if (req.method === 'POST') {
+            if (req.body?.action === 'bulk-import') {
+                const departmentIds = normalizeDepartmentIds(req.body?.departmentIds);
+                const visibleToAll = req.body?.visibilityMode === 'public';
+                const rows = Array.isArray(req.bulkRows) ? req.bulkRows : [];
+                const entries = [];
+                const invalidRows = [];
+                rows.forEach((row, index) => {
+                    const entry = {
+                        category: categories.some(category => category.slug === row.category)
+                            ? row.category : String(req.body?.defaultCategory || ''),
+                        semester: /^[1-8]$/.test(row.semester) ? row.semester : String(req.body?.defaultSemester || ''),
+                        title: row.title,
+                        link: {
+                            type: LINK_TYPES.includes(row.linkType) ? row.linkType : 'default',
+                            label: row.label,
+                            url: row.url
+                        }
+                    };
+                    if (categories.some(category => category.slug === entry.category)
+                        && /^[1-8]$/.test(entry.semester)
+                        && entry.title && entry.link.label && isValidUrl(entry.link.url)
+                        && (visibleToAll || departmentIds.length)) entries.push(entry);
+                    else invalidRows.push(`Row ${index + 2}: invalid category, semester, title, label, URL, or visibility.`);
+                });
+                const result = entries.length
+                    ? await store.bulkSaveResources(entries, { all: visibleToAll, departmentIds })
+                    : { imported: 0, failed: 0, errors: [] };
+                result.failed += invalidRows.length;
+                result.errors = [...invalidRows, ...(result.errors || [])].slice(0, 25);
+                if (!rows.length) {
+                    result.failed = 1;
+                    result.errors = ['No rows were found. Use the documented column names and secure HTTPS URLs.'];
+                }
+                message = `Bulk import complete: ${result.imported} imported, ${result.failed} failed.${result.errors?.length ? ' ' + result.errors.join(' ') : ''}`;
+                messageType = result.failed ? 'error' : 'success';
+            }
             const { pageClass, semNumber, title, linkType, label, url, visibilityMode } = req.body || {};
             const departmentIds = normalizeDepartmentIds(req.body?.departmentIds);
             const visibleToAll = visibilityMode === 'public';
@@ -35,7 +71,9 @@ export default async function(req, res) {
                     && departmentIds.every(id => departments.some(department => String(department.id) === id))
                 ));
 
-            if (!validSubmission) {
+            if (req.body?.action === 'bulk-import') {
+                // The bulk form is handled above; do not also validate its single-link fields.
+            } else if (!validSubmission) {
                 message = 'කරුණාකර සියලුම ක්ෂේත්‍ර නිවැරදිව පුරවන්න.';
                 messageType = 'error';
             } else if (await store.saveResource(pageClass, String(semNumber), {
@@ -111,6 +149,34 @@ ${adminHead('Add learning resource')}
             </fieldset>
             <button class="admin-button" type="submit">දත්ත සුරකින්න (Submit)</button>
         </form>
+        <section class="admin-bulk-import">
+            <h2>Bulk import links</h2>
+            <p>Upload a CSV or Excel file with columns: <code>category, semester, title, linkType, label, url</code>. Missing category or semester values use the defaults below. Only secure HTTPS links are accepted.</p>
+            <form method="POST" action="/admin/submit" enctype="multipart/form-data">
+                <input type="hidden" name="action" value="bulk-import">
+                <div class="admin-form-group">
+                    <label for="defaultCategory">Default category</label>
+                    <select id="defaultCategory" name="defaultCategory">${categories.map(category => `<option value="${escapeHtml(category.slug)}">${escapeHtml(category.label)}</option>`).join('')}</select>
+                </div>
+                <div class="admin-form-group">
+                    <label for="defaultSemester">Default semester</label>
+                    <select id="defaultSemester" name="defaultSemester">${Array.from({ length: 8 }, (_, index) => `<option value="${index + 1}">Semester ${index + 1}</option>`).join('')}</select>
+                </div>
+                <div class="admin-form-group">
+                    <label for="bulkFile">CSV or Excel file</label>
+                    <input id="bulkFile" type="file" name="file" accept=".csv,.xlsx,.xls" required>
+                </div>
+                <fieldset class="admin-visibility">
+                    <legend>Bulk link visibility</legend>
+                    <label class="admin-choice"><input type="radio" name="visibilityMode" value="public"><span>Public — all registered students</span></label>
+                    <label class="admin-choice"><input type="radio" name="visibilityMode" value="selected" checked><span>Only selected departments</span></label>
+                    <div class="admin-department-choices">
+                        ${departments.map((department, index) => `<label class="admin-choice"><input type="checkbox" name="departmentIds" value="${escapeHtml(String(department.id))}" ${index === 0 ? 'checked' : ''}><span>${escapeHtml(department.faculty)} — ${escapeHtml(department.name)}</span></label>`).join('')}
+                    </div>
+                </fieldset>
+                <button class="admin-button" type="submit">Import file</button>
+            </form>
+        </section>
     </main>
     <script>
         const departmentChoices = document.getElementById('departmentChoices');
@@ -125,6 +191,7 @@ ${adminHead('Add learning resource')}
                 input.required = selectedOnly && index === 0 && !hasSelection;
             });
         }
+
         visibilityRadios.forEach(input => input.addEventListener('change', updateDepartmentChoices));
         departmentChoices.addEventListener('change', updateDepartmentChoices);
         updateDepartmentChoices();

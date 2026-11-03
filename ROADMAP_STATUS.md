@@ -20,12 +20,12 @@ All TODO except what the earlier update already covered (S1, S3 doc, S4, S5 part
 - Eye-care themes + text size: DONE (visual check in a browser needed)
 - Developer UI "international standard" rework (command palette, overview health cards, feature flags, backups, audit viewer): TODO
 - Student editable profile page: DONE in session 2 (/account/settings; needs staging test). Richer student UI (favourites, search, dashboard): TODO
-- Admin edits About / Services / Contact + cached SSR pages: DONE in session 2. Other admin features (audit log, CSV import, bulk approve, announcements): TODO
+- Admin edits About / Services / Contact + cached SSR pages: DONE in session 2. CSV/XLSX resource import, resource click analytics, and student announcements: DONE. Audit log and bulk approve remain TODO.
 
 ## Suggested next session
 P2 first (split portal-store.js + tests), as the roadmap advises, or P3 security (CSRF, CSP, session binding) — your choice.
 
 ## Session 3
-- Student dashboard (basic stats): DONE (/account/dashboard; favourites still TODO)
+- Student dashboard (basic stats): DONE (/account/dashboard; Pin Board quick access is DONE with five per-user pins and category filtering)
 - Student deactivate / delete own account: DONE (needs staging test)
 - Rose + Lavender themes: DONE (visual check in a browser needed)

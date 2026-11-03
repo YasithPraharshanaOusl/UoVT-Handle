@@ -90,3 +90,70 @@ body:has(.admin-topbar) { background: var(--admin-bg); }
 [data-theme="dark"] .admin-topnav a:hover { background: #1a2745; }
 [data-theme="dark"] .admin-topnav a.active, [data-theme="dark"] .admin-brand small { background: #1e3a8a; color: #dbe8ff; }
 [data-theme="dark"] .admin-subnav a { border-color: #2b3c63; color: #b6c4dc; }
+/* Bulk resource imports, student notices and usage analytics. */
+.admin-bulk-import {
+    margin-top: 2rem;
+    padding: 1.25rem;
+    border: 1px solid #dbe4f0;
+    border-radius: 16px;
+    background: #fbfdff;
+}
+
+.admin-bulk-import h2 {
+    margin-top: 0;
+}
+
+.admin-bulk-import code {
+    padding: .1rem .3rem;
+    border-radius: 4px;
+    background: #eef2f7;
+}
+
+.admin-announcement-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 1rem 0 1.25rem;
+}
+
+.admin-announcement-form label {
+    display: grid;
+    gap: 5px;
+    color: #52606d;
+    font-size: 13px;
+}
+
+.admin-announcement-form label:nth-child(2) {
+    grid-column: 1 / -1;
+}
+
+.admin-announcement-form textarea {
+    resize: vertical;
+}
+
+.admin-popular-resources {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding-left: 1.25rem;
+}
+
+.admin-popular-resources li {
+    padding-left: .25rem;
+}
+
+.admin-popular-resources strong,
+.admin-popular-resources span {
+    display: block;
+}
+
+.admin-popular-resources span {
+    color: #627d98;
+    font-size: 12px;
+}
+
+@media (max-width: 700px) {
+    .admin-announcement-form {
+        grid-template-columns: 1fr;
+    }
+}

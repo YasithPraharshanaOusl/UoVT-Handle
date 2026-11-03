@@ -5,6 +5,8 @@ import { fileURLToPath } from 'url';
 import fs from 'fs';
 import crypto from 'crypto';
 import compression from 'compression';
+import multer from 'multer';
+import * as XLSX from 'xlsx';
 import { createPageRenderer } from './lib/page-renderer.js';
 import { escapeHtml } from './lib/html.js';
 import { isAdminAuthenticated as checkAdminSession } from './lib/admin-auth.js';
@@ -27,6 +29,10 @@ const IS_PRODUCTION = process.env.NODE_ENV === 'production' || Boolean(process.e
 for (const warning of checkConfig()) console.warn('[config]', warning);
 
 const app = express();
+const bulkUpload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 5 * 1024 * 1024, files: 1 }
+});
 app.disable('x-powered-by');
 app.use(compression());
 app.set('trust proxy', 1); // Vercel and most hosts put one proxy in front; req.ip is then the real visitor.
@@ -60,7 +66,7 @@ app.use((req, res, next) => {
             return send(body);
         }
         const head = '<link rel="stylesheet" href="/css/theme.css">';
-        const scripts = '<script src="/js/site-preferences.js" defer></script><script src="/js/loading.js" defer></script>';
+        const scripts = `<script>document.documentElement.dataset.appVersion=${JSON.stringify(String(app.locals.appVersion || 'dev'))};</script><link rel="manifest" href="/manifest.webmanifest?v=${encodeURIComponent(String(app.locals.appVersion || 'dev'))}"><script src="/js/site-preferences.js" defer></script><script src="/js/app-runtime.js?v=${encodeURIComponent(String(app.locals.appVersion || 'dev'))}" defer></script><script src="/js/loading.js" defer></script>`;
         const html = body
             .replace('</head>', head + '</head>')
             .replace('</body>', scripts + '</body>');
@@ -219,6 +225,112 @@ app.get('/api/translations', async (req, res) => {
     }
 });
 
+app.post('/api/resource-rating', async (req, res) => {
+    try {
+        const token = app.locals.security.parseCookies(req).sessionToken;
+        const username = token ? await app.locals.portalStore.getSession(token, 'student') : null;
+        const resourceId = Number(req.body?.resourceId);
+        const helpful = req.body?.helpful;
+        if (!username || !Number.isSafeInteger(resourceId) || resourceId < 1 || ![true, false, 'true', 'false'].includes(helpful)) {
+            return res.status(400).json({ error: 'A valid signed-in resource rating is required.' });
+        }
+        await app.locals.portalStore.initialize();
+        const saved = await app.locals.portalStore.rateResource(resourceId, username, helpful === true || helpful === 'true');
+        if (!saved) return res.status(404).json({ error: 'That resource is no longer available.' });
+        const rating = await app.locals.portalStore.getResourceRating(resourceId);
+        res.setHeader('Cache-Control', 'no-store');
+        return res.json({ helpful: Number(rating.helpful), notHelpful: Number(rating.not_helpful), total: Number(rating.total) });
+    } catch (error) {
+        console.error('Resource rating request failed:', error);
+        return res.status(503).json({ error: 'Resource feedback is temporarily unavailable.' });
+    }
+});
+
+app.post('/api/student-pins', async (req, res) => {
+    try {
+        const store = app.locals.portalStore;
+        const token = app.locals.security.parseCookies(req).sessionToken;
+        const username = token ? await store.getSession(token, 'student') : null;
+        const resourceId = Number(req.body?.resourceId);
+        if (!username || !Number.isSafeInteger(resourceId) || resourceId < 1) {
+            return res.status(400).json({ error: 'A valid signed-in resource is required.' });
+        }
+        await store.initialize();
+        const profile = await store.getStudentProfile(username);
+        if (!profile?.department_id) return res.status(403).json({ error: 'Complete your profile before pinning resources.' });
+        const saved = await store.pinStudentResource(username, resourceId, profile.department_id);
+        if (!saved) {
+            const pins = await store.getStudentPins(username, profile.department_id);
+            return res.status(pins.length >= 5 ? 409 : 404).json({
+                error: pins.length >= 5 ? 'Your Pin Board is full. Unpin a resource before adding another.' : 'That resource is not available to your account.'
+            });
+        }
+        res.setHeader('Cache-Control', 'no-store');
+        return res.status(201).json({ resourceId: Number(saved.resource_id) });
+    } catch (error) {
+        console.error('Student pin request failed:', error);
+        return res.status(503).json({ error: 'Pin Board is temporarily unavailable.' });
+    }
+});
+
+app.delete('/api/student-pins', async (req, res) => {
+    try {
+        const store = app.locals.portalStore;
+        const token = app.locals.security.parseCookies(req).sessionToken;
+        const username = token ? await store.getSession(token, 'student') : null;
+        const resourceId = Number(req.body?.resourceId);
+        if (!username || !Number.isSafeInteger(resourceId) || resourceId < 1) {
+            return res.status(400).json({ error: 'A valid signed-in resource is required.' });
+        }
+        await store.initialize();
+        const removed = await store.unpinStudentResource(username, resourceId);
+        res.setHeader('Cache-Control', 'no-store');
+        return res.json({ resourceId, removed: Boolean(removed) });
+    } catch (error) {
+        console.error('Student unpin request failed:', error);
+        return res.status(503).json({ error: 'Pin Board is temporarily unavailable.' });
+    }
+});
+
+app.post('/api/resource-click', async (req, res) => {
+    try {
+        const store = app.locals.portalStore;
+        const token = app.locals.security.parseCookies(req).sessionToken;
+        const username = token ? await store.getSession(token, 'student') : null;
+        const resourceId = Number(req.body?.resourceId);
+        if (!username || !Number.isSafeInteger(resourceId) || resourceId < 1) {
+            return res.status(400).json({ error: 'A valid signed-in resource is required.' });
+        }
+        await store.initialize();
+        const saved = await store.recordResourceClick(resourceId, username);
+        if (!saved) return res.status(404).json({ error: 'That resource is no longer available.' });
+        res.setHeader('Cache-Control', 'no-store');
+        return res.status(204).end();
+    } catch (error) {
+        console.error('Resource click tracking failed:', error);
+        return res.status(503).json({ error: 'Resource usage tracking is temporarily unavailable.' });
+    }
+});
+
+app.post('/api/announcements/:id/dismiss', async (req, res) => {
+    try {
+        const store = app.locals.portalStore;
+        const token = app.locals.security.parseCookies(req).sessionToken;
+        const username = token ? await store.getSession(token, 'student') : null;
+        const id = Number(req.params.id);
+        if (!username || !Number.isSafeInteger(id) || id < 1) {
+            return res.status(400).json({ error: 'A valid signed-in announcement is required.' });
+        }
+        await store.initialize();
+        await store.dismissAnnouncement(id, username);
+        res.setHeader('Cache-Control', 'no-store');
+        return res.status(204).end();
+    } catch (error) {
+        console.error('Announcement dismissal failed:', error);
+        return res.status(503).json({ error: 'Announcement could not be dismissed.' });
+    }
+});
+
 app.get('/admin/api/stats', async (req, res) => {
     try {
         const store = app.locals.portalStore;
@@ -253,6 +365,36 @@ app.get('/develop/api/stats', async (req, res) => {
     } catch (error) {
         console.error('Developer dashboard statistics request failed:', error);
         return res.status(503).json({ error: 'Developer dashboard data is temporarily unavailable.' });
+    }
+});
+
+app.post('/admin/announcements', async (req, res) => {
+    try {
+        const store = app.locals.portalStore;
+        if (!await isAdminAuthenticated(req, store)) return res.redirect(302, '/admin/login');
+        await store.initialize();
+        const action = req.body?.action;
+        if (action === 'toggle') {
+            const id = Number(req.body?.id);
+            const active = req.body?.active === 'true';
+            if (Number.isSafeInteger(id) && id > 0) await store.setAnnouncementActive(id, active);
+        } else if (action === 'create') {
+            const title = cleanAnnouncementText(req.body?.title, 160);
+            const message = cleanAnnouncementText(req.body?.message, 2000);
+            const severity = ['info', 'success', 'warning', 'critical'].includes(req.body?.severity)
+                ? req.body.severity
+                : 'info';
+            const expiresAt = normalizeAnnouncementExpiry(req.body?.expiresAt);
+            if (!title || !message) return res.redirect(303, '/admin/dashboard?announcement=invalid');
+            await store.createAnnouncement({
+                severity, title, message, expiresAt,
+                createdBy: process.env.ADMIN_USERNAME || 'admin'
+            });
+        }
+        return res.redirect(303, '/admin/dashboard?announcement=saved');
+    } catch (error) {
+        console.error('Admin announcement update failed:', error);
+        return res.redirect(303, '/admin/dashboard?announcement=error');
     }
 });
 
@@ -368,11 +510,17 @@ app.post('/admin/notifications', async (req, res) => {
     }
 });
 
+app.post('/admin/submit', bulkUpload.single('file'), async (req, res, next) => {
+    req.bulkRows = parseBulkRows(req.file);
+    await handleJsxPage('admin/submit', req, res, next);
+});
+
 app.all('/admin/:action?', async (req, res, next) => {
     const action = req.params.action || 'index';
     const pages = {
         dashboard: 'admin/dashboard',
         users: 'admin/users',
+        sessions: 'admin/sessions',
         translator: 'admin/translator',
         submit: 'admin/submit',
         settings: 'admin/settings',
@@ -418,6 +566,42 @@ function versionAssets(html) {
         const version = assetVersion(url);
         return version ? `${open}${url}?v=${version}${close}` : match;
     });
+}
+
+function cleanAnnouncementText(value, maxLength) {
+    if (typeof value !== 'string') return '';
+    return value.trim().replace(/\s+/g, ' ').slice(0, maxLength);
+}
+
+function normalizeAnnouncementExpiry(value) {
+    if (typeof value !== 'string' || !value.trim()) return null;
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+function parseBulkRows(file) {
+    if (!file?.buffer || file.size > 5 * 1024 * 1024) return [];
+    try {
+        const workbook = XLSX.read(file.buffer, { type: 'buffer', dense: true });
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+        return XLSX.utils.sheet_to_json(sheet, { defval: '', raw: false }).map(row => {
+            const normalized = Object.fromEntries(Object.entries(row).map(([key, value]) => [
+                String(key).trim().toLowerCase().replace(/[\s_-]+/g, ''),
+                String(value ?? '').trim()
+            ]));
+            return {
+                category: normalized.category || '',
+                semester: normalized.semester || '',
+                title: (normalized.title || normalized.subject || '').slice(0, 160),
+                linkType: normalized.linktype || normalized.type || 'default',
+                label: (normalized.label || normalized.linklabel || '').slice(0, 120),
+                url: normalized.url || normalized.linkurl || ''
+            };
+        });
+    } catch (error) {
+        console.error('Bulk resource file parsing failed:', error);
+        return [];
+    }
 }
 
 // අනෙකුත් සියලුම පිටු සඳහා රවුටරය

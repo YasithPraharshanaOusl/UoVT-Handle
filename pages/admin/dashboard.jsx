@@ -9,11 +9,12 @@ export default async function(req, res) {
         if (req.method !== 'GET') return res.status(405).send('Method not allowed.');
         await store.initialize();
 
-        const [capacity, notifications, unreadCount, lockedAccounts] = await Promise.all([
+        const [capacity, notifications, unreadCount, lockedAccounts, announcements] = await Promise.all([
             store.getUserCapacity(),
             store.getNotifications('admin', { limit: 12 }),
             store.countUnreadNotifications('admin'),
-            store.getAdminUsers({ scope: 'locked' })
+            store.getAdminUsers({ scope: 'locked' }),
+            store.getAdminAnnouncements()
         ]);
         const limitNotice = {
             saved: '<div class="admin-alert success" role="status">Account limit saved.</div>',
@@ -48,6 +49,33 @@ export default async function(req, res) {
                        </form>`}
             </div>
         </section>`;
+        const announcementNotice = req.query.announcement === 'saved'
+            ? '<div class="admin-alert success" role="status">Announcement saved.</div>'
+            : req.query.announcement === 'invalid'
+                ? '<div class="admin-alert error" role="alert">Enter an announcement title and message.</div>'
+                : req.query.announcement === 'error'
+                    ? '<div class="admin-alert error" role="alert">The announcement could not be saved.</div>'
+                    : '';
+        const announcementRows = announcements.length
+            ? announcements.map(item => `<li class="${item.active ? 'is-active' : 'is-inactive'}">
+                <div><strong>${escapeHtml(item.title)}</strong><p>${escapeHtml(item.message)}</p><small>${escapeHtml(item.severity)} · ${item.active ? 'Visible' : 'Hidden'}</small></div>
+                <form action="/admin/announcements" method="POST"><input type="hidden" name="action" value="toggle"><input type="hidden" name="id" value="${item.id}"><input type="hidden" name="active" value="${item.active ? 'false' : 'true'}"><button class="admin-secondary-button" type="submit">${item.active ? 'Hide' : 'Show'}</button></form>
+            </li>`).join('')
+            : '<li>No announcements yet.</li>';
+        const announcementSection = `
+        <section class="admin-chart-card admin-announcements-card">
+            <div class="admin-card-heading"><div><h2>Student announcements</h2><p>Broadcast dismissible notices on the student dashboard.</p></div></div>
+            ${announcementNotice}
+            <form action="/admin/announcements" method="POST" class="admin-announcement-form">
+                <input type="hidden" name="action" value="create">
+                <label>Title<input name="title" maxlength="160" placeholder="Exam timetable released" required></label>
+                <label>Message<textarea name="message" maxlength="2000" rows="3" placeholder="Share the important details with students." required></textarea></label>
+                <label>Severity<select name="severity"><option value="info">Information</option><option value="success">Success</option><option value="warning">Warning</option><option value="critical">Critical</option></select></label>
+                <label>Expires (optional)<input type="datetime-local" name="expiresAt"></label>
+                <button class="admin-button" type="submit">Publish announcement</button>
+            </form>
+            <ul class="admin-notification-list">${announcementRows}</ul>
+        </section>`;
 
         return res.send(`<!DOCTYPE html>
 <html lang="en">
@@ -66,6 +94,7 @@ ${adminHead('Overview')}
         </header>
         <div id="dashboardError" class="admin-alert" role="alert" hidden></div>
         ${alertsSection}
+        ${announcementSection}
         <section class="admin-stat-grid" aria-label="Student account totals">
             <article class="admin-stat-card"><span>Total students</span><strong id="totalUsers">—</strong><small>Registered accounts</small></article>
             <article class="admin-stat-card"><span>UoVT students</span><strong id="uovtUsers">—</strong><small>University of Vocational Technology</small></article>
@@ -94,6 +123,10 @@ ${adminHead('Overview')}
             <article class="admin-chart-card">
                 <div class="admin-card-heading"><div><h2>Largest departments</h2><p>Student accounts by selected department</p></div></div>
                 <div class="admin-bar-chart" id="departmentChart"></div>
+            </article>
+            <article class="admin-chart-card">
+                <div class="admin-card-heading"><div><h2>Popular resources</h2><p>Student clicks in the last 30 days</p></div></div>
+                <ol class="admin-popular-resources" id="popularResources"><li>Loading usage data…</li></ol>
             </article>
         </section>
         <section class="admin-structure-summary" aria-label="Portal structure totals">
@@ -210,42 +243,60 @@ ${adminHead('Overview')}
             summary.textContent = rows.map(row => row.date + ': ' + row.user_count + ' signups').join('; ') || 'No registrations recorded.';
             container.append(summary);
         }
-        async function refreshDashboard() {
+        const statsCacheKey = 'uovt-cache-admin-stats-' + (document.documentElement.dataset.appVersion || 'dev');
+        function renderDashboardData(data, source = 'Live') {
+            const status = document.getElementById('refreshStatus');
+            const errorBox = document.getElementById('dashboardError');
+            const totals = data.totals || {};
+            setText('totalUsers', totals.total_users);
+            setText('uovtUsers', totals.uovt_users);
+            setText('otherUsers', totals.other_university_users);
+            setText('activeUsers', totals.active_users);
+            document.getElementById('disabledSummary').textContent = 'Disabled: ' + numberFormat.format(Number(totals.disabled_users) || 0);
+            setText('newUsersWeek', totals.new_users_7_days);
+            setText('newUsersMonth', totals.new_users_30_days);
+            setText('pendingOrganizationUsers', totals.pending_organization_users);
+            setText('activeUniversities', totals.active_universities);
+            setText('activeFaculties', totals.active_faculties);
+            setText('activeDepartments', totals.active_departments);
+            setText('totalResources', totals.total_resources);
+            const total = Number(totals.total_users) || 0;
+            const universityRows = [...(data.universities || [])];
+            const classifiedUsers = universityRows.reduce((sum, university) => sum + (Number(university.user_count) || 0), 0);
+            if (classifiedUsers < total) universityRows.push({ name: 'University not selected', user_count: total - classifiedUsers, active: false });
+            renderDonut(universityRows, total);
+            renderRegistrations(data.registrations || []);
+            renderBars('facultyChart', data.faculties || [], row => row.university + ' · ' + row.name);
+            renderBars('departmentChart', data.departments || [], row => row.university + ' · ' + row.faculty + ' · ' + row.name);
+            const popular = document.getElementById('popularResources');
+            popular.replaceChildren();
+            (data.analytics || []).forEach(item => {
+                const row = document.createElement('li');
+                row.innerHTML = '<strong></strong><span></span>';
+                row.querySelector('strong').textContent = item.link_label || item.subject_title;
+                row.querySelector('span').textContent = numberFormat.format(Number(item.recent_clicks) || 0) + ' clicks · ' + (item.subject_title || 'Resource');
+                popular.append(row);
+            });
+            if (!popular.children.length) popular.innerHTML = '<li>No resource clicks recorded yet.</li>';
+            errorBox.hidden = true;
+            status.textContent = source + ' · updated ' + new Date().toLocaleTimeString();
+        }
+        async function refreshDashboard({ force = false } = {}) {
             const status = document.getElementById('refreshStatus');
             const errorBox = document.getElementById('dashboardError');
             try {
+                if (!force) {
+                    const cached = JSON.parse(sessionStorage.getItem(statsCacheKey) || 'null');
+                    if (cached?.savedAt && Date.now() - cached.savedAt < 60000 && cached.data) {
+                        renderDashboardData(cached.data, 'Cached');
+                        return;
+                    }
+                }
                 const response = await fetch('/admin/api/stats', { credentials: 'same-origin', cache: 'no-store' });
                 if (!response.ok) throw new Error(response.status === 401 ? 'Admin session expired. Please sign in again.' : 'Statistics could not be loaded. Please try again.');
                 const data = await response.json();
-                const totals = data.totals || {};
-                setText('totalUsers', totals.total_users);
-                setText('uovtUsers', totals.uovt_users);
-                setText('otherUsers', totals.other_university_users);
-                setText('activeUsers', totals.active_users);
-                document.getElementById('disabledSummary').textContent = 'Disabled: ' + numberFormat.format(Number(totals.disabled_users) || 0);
-                setText('newUsersWeek', totals.new_users_7_days);
-                setText('newUsersMonth', totals.new_users_30_days);
-                setText('pendingOrganizationUsers', totals.pending_organization_users);
-                setText('activeUniversities', totals.active_universities);
-                setText('activeFaculties', totals.active_faculties);
-                setText('activeDepartments', totals.active_departments);
-                setText('totalResources', totals.total_resources);
-                const total = Number(totals.total_users) || 0;
-                const universityRows = data.universities || [];
-                const classifiedUsers = universityRows.reduce((sum, university) => sum + (Number(university.user_count) || 0), 0);
-                if (classifiedUsers < total) {
-                    universityRows.push({
-                        name: 'University not selected',
-                        user_count: total - classifiedUsers,
-                        active: false
-                    });
-                }
-                renderDonut(universityRows, total);
-                renderRegistrations(data.registrations || []);
-                renderBars('facultyChart', data.faculties || [], row => row.university + ' · ' + row.name);
-                renderBars('departmentChart', data.departments || [], row => row.university + ' · ' + row.faculty + ' · ' + row.name);
-                errorBox.hidden = true;
-                status.textContent = 'Live · updated ' + new Date().toLocaleTimeString();
+                sessionStorage.setItem(statsCacheKey, JSON.stringify({ savedAt: Date.now(), data }));
+                renderDashboardData(data);
             } catch (error) {
                 errorBox.textContent = error.message || 'Statistics could not be loaded.';
                 errorBox.hidden = false;
@@ -253,7 +304,7 @@ ${adminHead('Overview')}
             }
         }
         refreshDashboard();
-        window.setInterval(refreshDashboard, 30000);
+        window.setInterval(() => refreshDashboard({ force: true }), 60000);
     </script>
 </body>
 </html>`);
@@ -262,5 +313,3 @@ ${adminHead('Overview')}
         if (!res.headersSent) return res.status(500).send('Admin dashboard is unavailable. Please try again later.');
     }
 }
-
-
