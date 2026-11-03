@@ -1,0 +1,9 @@
+{
+  "name": "UoVT Student Learning Space",
+  "short_name": "UoVT Learning",
+  "start_url": "/account",
+  "display": "standalone",
+  "background_color": "#f4f7fc",
+  "theme_color": "#1d4ed8",
+  "description": "Student learning resources and portal tools."
+}

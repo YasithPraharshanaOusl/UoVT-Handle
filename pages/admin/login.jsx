@@ -53,8 +53,11 @@ export default async function(req, res) {
                 await security.recordSuccess(req, 'admin');
                 await store.recordSecurityEvent({ eventType: 'admin_login', actor: expectedUsername, deviceHash: security.identify(req).deviceHash, detail: 'Admin signed in.' });
                 const token = randomBytes(32).toString('base64url');
-                await store.createSession(token, expectedUsername, 'admin', SESSION_TTL_SECONDS);
-                res.setHeader('Set-Cookie', makeSessionCookie(token, req));
+                const trusted = req.body?.trustDevice === 'yes';
+                await store.createSession(token, expectedUsername, 'admin', trusted ? 30 * 86400 : SESSION_TTL_SECONDS, {
+                    userAgent: req.headers?.['user-agent'], ipHash: security.identify(req).deviceHash
+                });
+                res.setHeader('Set-Cookie', makeSessionCookie(token, req, false, trusted ? 30 * 86400 : SESSION_TTL_SECONDS));
                 return res.redirect(303, `${basePath}/dashboard`);
             }
 
@@ -105,6 +108,7 @@ function renderLogin(res, errorMessage = '', basePath = '/admin') {
                     <label for="password">Password</label>
                     <input id="password" name="password" type="password" autocomplete="current-password" required>
                 </div>
+                <label class="admin-trust-device"><input type="checkbox" name="trustDevice" value="yes"> Trust this device for 30 days</label>
                 <button class="admin-button" type="submit">Login</button>
             </form>
             <a class="admin-back-link" href="/">Back to website</a>

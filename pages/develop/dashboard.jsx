@@ -3,21 +3,59 @@ export default async function(req, res) {
         const { portalStore: store, developerAuth, devUi } = req.app.locals;
         const username = await developerAuth.require(req, res);
         if (!username) return;
-        await store.initialize();
         const { escapeHtml, formatDate, layout, notice, badge, statCard, sectionHead, icon } = devUi;
+        let initializationError = null;
+        try {
+            await store.initialize();
+        } catch (error) {
+            initializationError = error;
+            console.error('Developer dashboard initialization failed:', error.code || error.message);
+        }
 
         if (req.method === 'POST') {
-            if (req.body?.action === 'read-notifications') await store.markNotificationsRead('developer');
+            if (req.body?.action === 'read-notifications' && !initializationError) {
+                try {
+                    await store.markNotificationsRead('developer');
+                } catch (error) {
+                    console.error('Developer notification update failed:', error.code || error.message);
+                }
+            }
             return res.redirect(303, '/develop/dashboard');
         }
         if (req.method !== 'GET') return res.status(405).send('Method not allowed.');
 
-        const [settings, notifications, events, unread] = await Promise.all([
-            store.getSystemSettings(),
-            store.getNotifications('developer', { limit: 20 }),
-            store.getSecurityEvents(8),
-            store.countUnreadNotifications('developer')
-        ]);
+        const defaults = {
+            settings: {
+                maintenanceMode: false,
+                emailVerificationRequired: true,
+                requireAdminApproval: false,
+                maintenanceMessage: 'Maintenance notice is unavailable until the database reconnects.'
+            },
+            notifications: [],
+            events: [],
+            unread: 0
+        };
+        const dashboardData = initializationError
+            ? defaults
+            : await Promise.all([
+                store.getSystemSettings().catch(error => {
+                    console.error('Developer settings load failed:', error.code || error.message);
+                    return defaults.settings;
+                }),
+                store.getNotifications('developer', { limit: 20 }).catch(error => {
+                    console.error('Developer notifications load failed:', error.code || error.message);
+                    return [];
+                }),
+                store.getSecurityEvents(8).catch(error => {
+                    console.error('Developer security events load failed:', error.code || error.message);
+                    return [];
+                }),
+                store.countUnreadNotifications('developer').catch(error => {
+                    console.error('Developer unread count load failed:', error.code || error.message);
+                    return 0;
+                })
+            ]);
+        const [settings, notifications, events, unread] = dashboardData;
         const tone = { critical: 'danger', warning: 'warn', info: 'info' };
 
         const notificationMarkup = notifications.length
@@ -29,6 +67,9 @@ export default async function(req, res) {
             ? events.map(item => `<tr><td>${escapeHtml(formatDate(item.created_at))}</td><td>${badge(String(item.event_type).replace(/_/g, ' '), item.severity === 'warning' ? 'warn' : 'neutral')}</td><td>${escapeHtml(item.subject || item.actor || '—')}</td><td>${escapeHtml(item.detail || '')}</td></tr>`).join('')
             : '<tr><td colspan="4" class="dev-empty">No security events recorded.</td></tr>';
         const saved = notice(req.query.saved === '1' ? 'System settings saved successfully.' : '');
+        const dataWarning = initializationError
+            ? notice('The dashboard loaded in recovery mode because the data service is temporarily unavailable. Use Refresh to retry.', 'error')
+            : '';
 
         const chip = (label, value, state) =>
             `<span class="dev-chip is-${state}"><span class="dev-chip-dot"></span>${escapeHtml(label)}: <strong>${escapeHtml(value)}</strong></span>`;
@@ -48,6 +89,7 @@ export default async function(req, res) {
 
         const body = `
         <div id="developerError" class="dev-alert is-error" role="alert" hidden>${icon('alert', 18)}<span id="developerErrorText"></span></div>
+        ${dataWarning}
         ${chips}
 
         <section class="dev-section">
@@ -154,13 +196,22 @@ export default async function(req, res) {
                 ? new Date(peak.date + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' (' + Math.max(...counts) + ')'
                 : '—';
         }
-        async function refreshDeveloperDashboard() {
+        const developerStatsCacheKey = 'uovt-cache-developer-stats-' + (document.documentElement.dataset.appVersion || 'dev');
+        async function refreshDeveloperDashboard({ force = false } = {}) {
             const error = document.getElementById('developerError');
             const live = document.getElementById('liveStatus');
             try {
-                const response = await fetch('/develop/api/stats', { credentials: 'same-origin', cache: 'no-store' });
-                if (!response.ok) throw new Error(response.status === 401 ? 'Your developer session expired. Please sign in again.' : 'Live dashboard data could not be loaded.');
-                const data = await response.json();
+                let data;
+                if (!force) {
+                    const cached = JSON.parse(sessionStorage.getItem(developerStatsCacheKey) || 'null');
+                    if (cached?.savedAt && Date.now() - cached.savedAt < 60000 && cached.data) data = cached.data;
+                }
+                if (!data) {
+                    const response = await fetch('/develop/api/stats', { credentials: 'same-origin', cache: 'no-store' });
+                    if (!response.ok) throw new Error(response.status === 401 ? 'Your developer session expired. Please sign in again.' : 'Live dashboard data could not be loaded.');
+                    data = await response.json();
+                    sessionStorage.setItem(developerStatsCacheKey, JSON.stringify({ savedAt: Date.now(), data }));
+                }
                 const totals = data.totals || {};
                 const overview = data.overview || {};
                 setNumber('totalUsers', totals.total_users);
@@ -185,7 +236,7 @@ export default async function(req, res) {
                     meter.hidden = true;
                 }
                 renderSignupChart(data.registrations || []);
-                document.getElementById('updatedAt').textContent = 'Live · ' + new Date().toLocaleTimeString();
+                document.getElementById('updatedAt').textContent = (force ? 'Live' : 'Cached') + ' · ' + new Date().toLocaleTimeString();
                 live.classList.remove('is-error');
                 error.hidden = true;
             } catch (issue) {
@@ -197,7 +248,7 @@ export default async function(req, res) {
         }
         document.getElementById('refreshButton').addEventListener('click', refreshDeveloperDashboard);
         refreshDeveloperDashboard();
-        window.setInterval(refreshDeveloperDashboard, 30000);
+        window.setInterval(() => refreshDeveloperDashboard({ force: true }), 60000);
     </script>`;
 
         return res.send(layout({
@@ -207,6 +258,22 @@ export default async function(req, res) {
         }));
     } catch (error) {
         console.error('Developer control center error:', error);
-        if (!res.headersSent) return res.status(500).send('Developer control center is unavailable. Please try again later.');
+        if (!res.headersSent) return res.status(503).send(renderDeveloperError(error));
     }
+}
+
+function renderDeveloperError(error) {
+    const detail = error?.code === 'PORTAL_DATABASE_NOT_CONFIGURED'
+        ? 'The portal database is not configured on this deployment.'
+        : 'The control center could not load its data service.';
+    return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow"><title>Developer control center unavailable</title>
+<link href="/css/developer.css" rel="stylesheet"></head>
+<body class="dev-body dev-login-body"><main class="dev-login-card">
+<div class="dev-login-brand"><span class="dev-brand-mark">U</span><div><strong>Student Learning Space</strong><small>Developer console</small></div></div>
+<h1>Control center unavailable</h1>
+<p class="dev-login-note">${detail} Your authenticated session is still protected. Retry the dashboard or return to the sign-in page.</p>
+<p><a class="dev-btn" href="/develop/dashboard">Retry dashboard</a> <a class="dev-login-back" href="/develop/login">Sign in again</a></p>
+</main></body></html>`;
 }

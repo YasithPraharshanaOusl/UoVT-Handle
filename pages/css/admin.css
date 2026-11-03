@@ -1435,3 +1435,9 @@
 .admin-meter span { display: block; height: 100%; border-radius: inherit; background: #16a34a; }
 .admin-meter.is-warn span { background: #d97706; }
 .admin-meter.is-danger span { background: #dc2626; }
+
+.admin-trust-device { display: flex; gap: 8px; align-items: center; margin: 0 0 16px; color: #52667a; font-size: 13px; }
+.admin-session-list { display: grid; gap: 10px; margin: 0 0 18px; padding: 0; list-style: none; }
+.admin-session-row { display: flex; gap: 14px; align-items: center; justify-content: space-between; padding: 14px 16px; border: 1px solid #dbe4f0; border-radius: 12px; background: #f8fbff; }
+.admin-session-row > div { display: grid; gap: 4px; min-width: 0; }
+.admin-session-row small { overflow-wrap: anywhere; color: #627d98; }
