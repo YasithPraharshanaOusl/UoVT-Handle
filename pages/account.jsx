@@ -7,6 +7,12 @@ const PASSWORD_RESET_TTL_SECONDS = 1800;
 const EMAIL_VERIFICATION_TTL_SECONDS = 86400;
 const TERMS_VERSION = '2026-10-29';
 const GENDER_OPTIONS = ['female', 'male', 'other', 'prefer_not_to_say'];
+const DEFAULT_RESOURCE_CATEGORIES = [
+    { slug: 'lectureVideo', label: 'Lecture videos', icon: '▶' },
+    { slug: 'pastPaper', label: 'Past papers', icon: '▤' },
+    { slug: 'lecturePresenNote', label: 'Lecture notes', icon: '▧' },
+    { slug: 'shortNote', label: 'Short notes', icon: '▤' }
+];
 
 export default async function(req, res) {
     try {
@@ -36,12 +42,7 @@ export default async function(req, res) {
 
         const categories = typeof store.getResourceCategories === 'function'
             ? await store.getResourceCategories()
-            : [
-                { slug: 'lectureVideo', label: 'Lecture videos', icon: '▶' },
-                { slug: 'pastPaper', label: 'Past papers', icon: '▤' },
-                { slug: 'lecturePresenNote', label: 'Lecture notes', icon: '▧' },
-                { slug: 'shortNote', label: 'Short notes', icon: '▤' }
-            ];
+            : DEFAULT_RESOURCE_CATEGORIES;
         const categoryBySlug = new Map(categories.map(category => [category.slug, category]));
         const pageClass = categoryBySlug.has(req.query.class) ? req.query.class : categories[0]?.slug || 'lectureVideo';
         const semNumber = /^[1-8]$/.test(String(req.query.semNumber || '1'))
@@ -62,23 +63,7 @@ export default async function(req, res) {
 <body>
     <nav.comp></nav.comp>
     <div class="main-layout">
-        <aside class="portal-sidebar">
-            <p class="sidebar-eyebrow">STUDENT PORTAL</p>
-            <details class="sidebar-library" open>
-                <summary><span aria-hidden="true">▤</span> Learning library</summary>
-                <ul>
-                    ${categories.map(category => `<li><a href="?class=${encodeURIComponent(category.slug)}&amp;semNumber=${semNumber}" data-category="${escapeHtml(category.slug)}" class="${pageClass === category.slug ? 'active' : ''}"><span aria-hidden="true">${escapeHtml(category.icon)}</span> ${escapeHtml(category.label)}</a></li>`).join('')}
-                </ul>
-            </details>
-            <p class="sidebar-eyebrow sidebar-eyebrow-spaced">MY ACCOUNT</p>
-            <ul>
-                <li><a href="/account"><span aria-hidden="true">◈</span> My dashboard</a></li>
-                <li><a href="/account/settings"><span aria-hidden="true">⚙</span> Profile &amp; settings</a></li>
-            </ul>
-            <form class="account-logout" action="/account/logout" method="POST">
-                <button type="submit">Log out</button>
-            </form>
-        </aside>
+        ${renderStudentSidebar({ active: pageClass, semester: semNumber, categories })}
         <main class="content portal-content">
             <section class="account-hero">
                 <p class="account-eyebrow">UoVT STUDENT LEARNING PORTAL</p>
@@ -580,13 +565,16 @@ async function handleSettings(req, res, store) {
     if (!username) return res.redirect(302, '/account/login');
     const profile = await store.getStudentProfile(username);
     if (!isStudentProfileComplete(profile)) return res.redirect(302, '/account/complete-profile');
+    const categories = typeof store.getResourceCategories === 'function'
+        ? await store.getResourceCategories()
+        : DEFAULT_RESOURCE_CATEGORIES;
     if (req.method === 'GET') {
         const saved = ['profile', 'password', 'devices'].includes(req.query.saved) ? req.query.saved : '';
         const deviceCount = /^\d+$/.test(String(req.query.count || '')) ? Number(req.query.count) : 0;
         const sessions = typeof store.getStudentSessions === 'function'
             ? await store.getStudentSessions(username, getSessionToken(req))
             : [];
-        return renderSettingsPage(res, profile, { saved, deviceCount, sessions });
+        return renderSettingsPage(res, profile, { saved, deviceCount, sessions, categories });
     }
     if (req.method !== 'POST') return res.status(405).send('Method not allowed.');
 
@@ -614,17 +602,17 @@ async function handleSettings(req, res, store) {
         const current = req.body?.currentPassword;
         const next = req.body?.password;
         if (typeof current !== 'string' || typeof next !== 'string' || typeof req.body?.passwordConfirm !== 'string') {
-            return renderSettingsPage(res.status(400), profile, { passwordError: 'Fill in all three password boxes.' });
+            return renderSettingsPage(res.status(400), profile, { passwordError: 'Fill in all three password boxes.', categories });
         }
-        if (next.length < 8 || next.length > 128) return renderSettingsPage(res.status(400), profile, { passwordError: 'The new password must be between 8 and 128 characters.' });
-        if (next !== req.body.passwordConfirm) return renderSettingsPage(res.status(400), profile, { passwordError: 'The new passwords do not match.' });
-        if (next === current) return renderSettingsPage(res.status(400), profile, { passwordError: 'Choose a password that is different from the current one.' });
+        if (next.length < 8 || next.length > 128) return renderSettingsPage(res.status(400), profile, { passwordError: 'The new password must be between 8 and 128 characters.', categories });
+        if (next !== req.body.passwordConfirm) return renderSettingsPage(res.status(400), profile, { passwordError: 'The new passwords do not match.', categories });
+        if (next === current) return renderSettingsPage(res.status(400), profile, { passwordError: 'Choose a password that is different from the current one.', categories });
         const security = req.app.locals.security;
         const user = await store.findUser(username);
         const allowed = await security.rateLimit(req, res, 'password-change', 10, 3600);
         if (!allowed) return;
         if (!user || user.legacy || !await verifyPassword(current, user)) {
-            return renderSettingsPage(res.status(400), profile, { passwordError: 'The current password is not correct.' });
+            return renderSettingsPage(res.status(400), profile, { passwordError: 'The current password is not correct.', categories });
         }
         const salt = randomBytes(16).toString('hex');
         const hash = (await scrypt(next, salt, 64)).toString('hex');
@@ -635,11 +623,11 @@ async function handleSettings(req, res, store) {
     // Profile section. Email and terms stay as they are; everything else can be changed.
     const displayName = normalizeDisplayName(req.body?.displayName);
     if (displayName === false) {
-        return renderSettingsPage(res.status(400), profile, { error: 'Your name must be 2 to 60 characters and cannot contain < or >.', form: req.body });
+        return renderSettingsPage(res.status(400), profile, { error: 'Your name must be 2 to 60 characters and cannot contain < or >.', form: req.body, categories });
     }
     const organizationOptions = await store.getSignupOrganizationOptions();
     const result = validateStudentProfile({ ...req.body, universityEmail: profile.university_email, termsAccepted: 'yes' }, organizationOptions);
-    if (result.error) return renderSettingsPage(res.status(400), profile, { error: result.error, form: req.body });
+    if (result.error) return renderSettingsPage(res.status(400), profile, { error: result.error, form: req.body, categories });
     try {
         const updated = await store.updateStudentProfile(username, {
             ...result.profile,
@@ -755,10 +743,7 @@ async function handleDashboard(req, res, store) {
     typeof store.getResourceCategories === 'function'
         ? store.getResourceCategories()
         : Promise.resolve([
-            { slug: 'lectureVideo', label: 'Lecture videos', icon: '▶' },
-            { slug: 'pastPaper', label: 'Past papers', icon: '▤' },
-            { slug: 'lecturePresenNote', label: 'Lecture notes', icon: '▧' },
-            { slug: 'shortNote', label: 'Short notes', icon: '▤' }
+            ...DEFAULT_RESOURCE_CATEGORIES
         ])
     ]);
     const stats = computeDashboardStats(profile, activity, database, categories);
@@ -797,19 +782,7 @@ async function handleDashboard(req, res, store) {
 <body>
     <nav.comp></nav.comp>
     <div class="main-layout">
-        <aside class="portal-sidebar">
-            <p class="sidebar-eyebrow">STUDENT PORTAL</p>
-            <h2 class="sidebar-title">My dashboard</h2>
-            <ul>
-                <li><a href="/account" class="active"><span aria-hidden="true">◈</span> Overview</a></li>
-                <li><a href="/account/learn?class=lectureVideo&amp;semNumber=${stats.semester}"><span aria-hidden="true">▶</span> Learning library</a></li>
-            </ul>
-            <p class="sidebar-eyebrow sidebar-eyebrow-spaced">MY ACCOUNT</p>
-            <ul><li><a href="/account/settings"><span aria-hidden="true">⚙</span> Profile &amp; settings</a></li></ul>
-            <form class="account-logout" action="/account/logout" method="POST">
-                <button type="submit">Log out</button>
-            </form>
-        </aside>
+        ${renderStudentSidebar({ active: 'overview', semester: stats.semester, categories })}
         <main class="content portal-content">
             <section class="account-hero">
                 <p class="account-eyebrow">MY DASHBOARD</p>
@@ -847,6 +820,37 @@ async function handleDashboard(req, res, store) {
 </html>`);
 }
 
+function renderStudentSidebar({ active = 'overview', semester = '1', categories = DEFAULT_RESOURCE_CATEGORIES } = {}) {
+    const safeCategories = Array.isArray(categories) && categories.length ? categories : DEFAULT_RESOURCE_CATEGORIES;
+    const safeSemester = /^[1-8]$/.test(String(semester)) ? String(semester) : '1';
+    const linkClass = value => active === value ? ' class="active" aria-current="page"' : '';
+    const libraryLinks = safeCategories.map(category => {
+        const slug = String(category.slug || '');
+        const label = escapeHtml(String(category.label || slug));
+        const icon = escapeHtml(String(category.icon || '•'));
+        const href = `?class=${encodeURIComponent(slug)}&amp;semNumber=${safeSemester}`;
+        return `<li><a href="${href}" data-category="${escapeHtml(slug)}"${linkClass(slug)}><span aria-hidden="true">${icon}</span> ${label}</a></li>`;
+    }).join('');
+    return `<aside class="portal-sidebar">
+        <p class="sidebar-eyebrow">STUDENT PORTAL</p>
+        <h2 class="sidebar-title">My dashboard</h2>
+        <ul>
+            <li><a href="/account"${linkClass('overview')}><span aria-hidden="true">◈</span> Overview</a></li>
+        </ul>
+        <details class="sidebar-library" open>
+            <summary><span aria-hidden="true">▤</span> Learning library</summary>
+            <ul>${libraryLinks}</ul>
+        </details>
+        <p class="sidebar-eyebrow sidebar-eyebrow-spaced">MY ACCOUNT</p>
+        <ul>
+            <li><a href="/account/settings"${linkClass('settings')}><span aria-hidden="true">⚙</span> Profile &amp; settings</a></li>
+        </ul>
+        <form class="account-logout" action="/account/logout" method="POST">
+            <button type="submit">Log out</button>
+        </form>
+    </aside>`;
+}
+
 // '' = no name; false = invalid; otherwise the cleaned name.
 function normalizeDisplayName(value) {
     if (typeof value !== 'string') return '';
@@ -855,7 +859,7 @@ function normalizeDisplayName(value) {
     return name.length >= 2 && name.length <= 60 && !/[<>\u0000-\u001F]/.test(name) ? name : false;
 }
 
-function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, sessions = [], error = '', passwordError = '', dangerError = '', dangerKind = '', form = null } = {}) {
+function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, sessions = [], error = '', passwordError = '', dangerError = '', dangerKind = '', form = null, categories = DEFAULT_RESOURCE_CATEGORIES } = {}) {
     const value = (field, fallback) => escapeHtml(String(form?.[field] ?? fallback ?? ''));
     const dob = profile.date_of_birth instanceof Date ? profile.date_of_birth.toISOString().slice(0, 10) : String(profile.date_of_birth || '').slice(0, 10);
     const semester = Number(form?.currentSemester ?? profile.current_semester);
@@ -878,17 +882,7 @@ function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, session
 <body>
     <nav.comp></nav.comp>
     <div class="main-layout settings-layout">
-        <aside class="portal-sidebar">
-            <p class="sidebar-eyebrow">STUDENT PORTAL</p>
-            <h2 class="sidebar-title">My account</h2>
-            <ul>
-                <li><a href="/account"><span aria-hidden="true">◈</span> Overview</a></li>
-                <li><a href="/account/learn?class=lectureVideo&amp;semNumber=${profile.current_semester || 1}"><span aria-hidden="true">▤</span> Learning library</a></li>
-            </ul>
-            <p class="sidebar-eyebrow sidebar-eyebrow-spaced">MY ACCOUNT</p>
-            <ul><li><a href="/account/settings" class="active"><span aria-hidden="true">⚙</span> Profile &amp; settings</a></li></ul>
-            <form class="account-logout" action="/account/logout" method="POST"><button type="submit">Log out</button></form>
-        </aside>
+        ${renderStudentSidebar({ active: 'settings', semester: profile.current_semester || 1, categories })}
         <main class="content portal-content settings-content"><section class="auth-card signup-card completion-card">
         <p class="account-eyebrow">MY ACCOUNT</p>
         <h2>Profile &amp; settings</h2>
