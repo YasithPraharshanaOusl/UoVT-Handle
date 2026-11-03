@@ -5,7 +5,7 @@ export default async function(req, res) {
         if (!username) return;
         if (req.method !== 'GET') return res.status(405).send('Method not allowed.');
         await store.initialize();
-        const { escapeHtml, formatBytes, formatDuration, layout, badge, meter, getDatabasePlan } = devUi;
+        const { escapeHtml, formatBytes, formatDuration, layout, badge, meter, statCard, sectionHead, getDatabasePlan } = devUi;
 
         const started = Date.now();
         const [metrics, capacity, unread] = await Promise.all([
@@ -43,40 +43,57 @@ export default async function(req, res) {
             <td><code>${escapeHtml(table.table_name)}</code></td>
             <td>${escapeHtml(formatBytes(table.total_bytes))}</td>
             <td>${escapeHtml(new Intl.NumberFormat().format(Number(table.estimated_rows)))}</td>
-            <td>${meter(usedBytes ? Number(table.total_bytes) / usedBytes * 100 : 0, table.table_name + ' share')}</td></tr>`).join('');
+            <td style="min-width:160px">${meter(usedBytes ? Number(table.total_bytes) / usedBytes * 100 : 0, table.table_name + ' share')}</td></tr>`).join('');
+
+        const gaugeTone = percent >= 90 ? 'is-danger' : percent >= 70 ? 'is-warn' : '';
+        const gaugeValue = Math.max(0, Math.min(100, percent));
 
         const body = `
-        <section class="developer-section">
-            <div class="developer-section-heading"><div><p class="developer-kicker">STORAGE</p><h2>Database usage ${badge(state[0], state[1])}</h2></div>
-                <p>Plan: <strong>${escapeHtml(plan.label)}</strong>${plan.configured ? '' : ' (assumed)'} · limit ${escapeHtml(formatBytes(limitBytes))}</p></div>
-            <div class="developer-card">
-                <p class="developer-big-number">${escapeHtml(formatBytes(usedBytes))}<span> of ${escapeHtml(formatBytes(limitBytes))} (${percent.toFixed(1)}%)</span></p>
-                ${meter(percent, 'Database size')}
-                <p class="developer-caption">${escapeHtml(formatBytes(freeBytes))} left. Room for roughly <strong>${escapeHtml(new Intl.NumberFormat().format(accountsThatFit))}</strong> more student accounts at current per-account size (a rough estimate, not a guarantee).
-                    ${capacity.effectiveLimit ? `The configured account limit is ${escapeHtml(String(capacity.effectiveLimit))}.` : ''}</p>
+        <section class="dev-section">
+            ${sectionHead('Storage', `Database usage ${badge(state[0], state[1])}`, `Plan: <strong>${escapeHtml(plan.label)}</strong>${plan.configured ? '' : ' (assumed)'} · limit ${escapeHtml(formatBytes(limitBytes))}`)}
+            <div class="dev-card">
+                <div class="dev-usage">
+                    <div class="dev-gauge ${gaugeTone}" style="--p:${gaugeValue.toFixed(1)}" role="img" aria-label="${percent.toFixed(1)} percent of the database limit used">
+                        <div><strong>${percent.toFixed(1)}%</strong><span>used</span></div>
+                    </div>
+                    <div class="dev-usage-text">
+                        <p class="dev-big-number">${escapeHtml(formatBytes(usedBytes))}<span> of ${escapeHtml(formatBytes(limitBytes))}</span></p>
+                        ${meter(percent, 'Database size')}
+                        <p class="dev-caption">${escapeHtml(formatBytes(freeBytes))} left. Room for roughly <strong>${escapeHtml(new Intl.NumberFormat().format(accountsThatFit))}</strong> more student accounts at the current per-account size (a rough estimate, not a guarantee).
+                            ${capacity.effectiveLimit ? `The configured account limit is ${escapeHtml(String(capacity.effectiveLimit))}.` : ''}</p>
+                    </div>
+                </div>
             </div>
         </section>
-        <section class="developer-section">
-            <div class="developer-stat-grid">
-                <article class="developer-stat"><span>Connections</span><strong>${metrics.current_connections} / ${metrics.max_connections}</strong>${meter(connectionPercent, 'Connections')}<small>Database-wide, includes Supabase's own services</small></article>
-                <article class="developer-stat"><span>Query round trip</span><strong>${latency} ms</strong><small>Measured for this page</small></article>
-                <article class="developer-stat"><span>Database uptime</span><strong>${escapeHtml(formatDuration(metrics.uptime_seconds))}</strong><small>${escapeHtml(String(metrics.server_version).split(' ').slice(0, 2).join(' '))}</small></article>
-                <article class="developer-stat"><span>Tables</span><strong>${metrics.public_table_count}</strong><small>${metrics.account_count} accounts · ${metrics.resource_count} resources · ${metrics.active_session_count} live sessions</small></article>
+
+        <section class="dev-section">
+            ${sectionHead('Health', 'Connections and speed')}
+            <div class="dev-stats">
+                ${statCard({ label: 'Connections', value: `${metrics.current_connections} / ${metrics.max_connections}`, hint: "Database-wide, includes Supabase's own services", icon: 'activity', tone: connectionPercent >= 70 ? 'amber' : 'green', extra: meter(connectionPercent, 'Connections') })}
+                ${statCard({ label: 'Query round trip', value: `${latency} ms`, hint: 'Measured for this page', icon: 'clock', tone: 'blue' })}
+                ${statCard({ label: 'Database uptime', value: formatDuration(metrics.uptime_seconds), hint: String(metrics.server_version).split(' ').slice(0, 2).join(' '), icon: 'server', tone: 'teal' })}
+                ${statCard({ label: 'Tables', value: String(metrics.public_table_count), hint: `${metrics.account_count} accounts · ${metrics.resource_count} resources · ${metrics.active_session_count} live sessions`, icon: 'layers', tone: 'violet' })}
             </div>
         </section>
-        <section class="developer-section">
-            <div class="developer-section-heading"><div><p class="developer-kicker">PLAN LIMITS</p><h2>What your plan allows</h2></div></div>
-            <div class="developer-card developer-prose"><ul>
+
+        <section class="dev-section">
+            ${sectionHead('Plan limits', 'What your plan allows')}
+            <div class="dev-card dev-prose"><ul>
                 <li>${escapeHtml(plan.note)}</li>
                 <li><strong>Free:</strong> 500 MB database, 5 GB egress, paused after 1 week idle. <strong>Pro (from $25/month):</strong> 8 GB disk, 250 GB egress, never paused. Check <a href="https://supabase.com/pricing" target="_blank" rel="noopener noreferrer">supabase.com/pricing</a> for current numbers.</li>
                 ${advice.map(item => `<li>${escapeHtml(item)}</li>`).join('')}
             </ul></div>
         </section>
-        <section class="developer-section">
-            <div class="developer-section-heading"><div><p class="developer-kicker">BREAKDOWN</p><h2>Largest tables</h2></div><p>Includes indexes · row counts are estimates</p></div>
-            <div class="developer-table-wrap"><table class="developer-table"><thead><tr><th>Table</th><th>Size</th><th>Rows</th><th>Share of database</th></tr></thead><tbody>${tableRows}</tbody></table></div>
+
+        <section class="dev-section">
+            ${sectionHead('Breakdown', 'Largest tables', 'Includes indexes · row counts are estimates')}
+            <div class="dev-table-wrap"><table class="dev-table"><thead><tr><th>Table</th><th>Size</th><th>Rows</th><th>Share of database</th></tr></thead><tbody>${tableRows}</tbody></table></div>
         </section>`;
-        return res.send(layout({ title: 'Database & limits', active: 'database', username, unread, body }));
+        return res.send(layout({
+            title: 'Database & limits',
+            subtitle: 'Storage, connections and the biggest tables in Supabase.',
+            active: 'database', username, unread, body
+        }));
     } catch (error) {
         console.error('Developer database page error:', error);
         if (!res.headersSent) return res.status(500).send('The database page is unavailable. Please try again later.');
