@@ -4,7 +4,7 @@ export default async function(req, res) {
         const username = await developerAuth.require(req, res);
         if (!username) return;
         await store.initialize();
-        const { escapeHtml, formatDate, layout, notice, badge } = devUi;
+        const { escapeHtml, formatDate, layout, notice, badge, statCard, sectionHead, icon } = devUi;
 
         if (req.method === 'POST') {
             if (req.body?.action === 'read-notifications') await store.markNotificationsRead('developer');
@@ -18,104 +18,103 @@ export default async function(req, res) {
             store.getSecurityEvents(8),
             store.countUnreadNotifications('developer')
         ]);
-        const tone = { critical: 'danger', warning: 'warn', info: 'neutral' };
+        const tone = { critical: 'danger', warning: 'warn', info: 'info' };
+
         const notificationMarkup = notifications.length
             ? notifications.map(item => `<li class="${item.read_at ? 'is-read' : 'is-unread'}">
                     <div>${badge(item.severity, tone[item.severity] || 'neutral')} <strong>${escapeHtml(item.title)}</strong></div>
                     <p>${escapeHtml(item.message)}</p><small>${escapeHtml(formatDate(item.created_at))}</small></li>`).join('')
-            : '<li class="developer-empty">No notifications yet.</li>';
+            : '<li class="dev-empty">You are all caught up. No alerts yet.</li>';
         const eventMarkup = events.length
-            ? events.map(item => `<tr><td>${escapeHtml(formatDate(item.created_at))}</td><td>${badge(item.event_type.replace(/_/g, ' '), item.severity === 'warning' ? 'warn' : 'neutral')}</td><td>${escapeHtml(item.subject || item.actor || '—')}</td><td>${escapeHtml(item.detail || '')}</td></tr>`).join('')
-            : '<tr><td colspan="4" class="developer-empty">No security events recorded.</td></tr>';
+            ? events.map(item => `<tr><td>${escapeHtml(formatDate(item.created_at))}</td><td>${badge(String(item.event_type).replace(/_/g, ' '), item.severity === 'warning' ? 'warn' : 'neutral')}</td><td>${escapeHtml(item.subject || item.actor || '—')}</td><td>${escapeHtml(item.detail || '')}</td></tr>`).join('')
+            : '<tr><td colspan="4" class="dev-empty">No security events recorded.</td></tr>';
         const saved = notice(req.query.saved === '1' ? 'System settings saved successfully.' : '');
 
+        const chip = (label, value, state) =>
+            `<span class="dev-chip is-${state}"><span class="dev-chip-dot"></span>${escapeHtml(label)}: <strong>${escapeHtml(value)}</strong></span>`;
+        const chips = `<div class="dev-chips">
+            ${chip('Site', settings.maintenanceMode ? 'Maintenance' : 'Online', settings.maintenanceMode ? 'warn' : 'ok')}
+            ${chip('Email verification', settings.emailVerificationRequired ? 'Required' : 'Optional', settings.emailVerificationRequired ? 'ok' : 'warn')}
+            ${chip('New accounts', settings.requireAdminApproval ? 'Need approval' : 'Active immediately', 'ok')}
+        </div>`;
+
+        const segmented = (name, label, options, current) =>
+            `<div class="dev-segmented" role="radiogroup" aria-label="${escapeHtml(label)}">${options.map(([value, text, warning]) =>
+                `<label><input type="radio" name="${name}" value="${value}"${current === value ? ' checked' : ''}${warning ? ' class="is-warning"' : ''}><span>${escapeHtml(text)}</span></label>`
+            ).join('')}</div>`;
+
+        const actions = `<span class="dev-live" id="liveStatus"><span class="dev-live-dot"></span><span id="updatedAt">Connecting…</span></span>
+            <button class="dev-btn is-ghost" type="button" id="refreshButton">${icon('refresh', 16)}Refresh</button>`;
+
         const body = `
-        <div id="developerError" class="developer-alert" role="alert" hidden></div>
-        <section class="developer-section">
-            <div class="developer-section-heading">
-                <div><p class="developer-kicker">LIVE PLATFORM</p><h2>System overview</h2></div>
-                <p><span id="updatedAt">Connecting…</span> · refreshes every 30 seconds</p>
-            </div>
-            <div class="developer-stat-grid">
-                <article class="developer-stat"><span>Student accounts</span><strong id="totalUsers">—</strong><small id="capacityLine">All registered accounts</small></article>
-                <article class="developer-stat"><span>Active accounts</span><strong id="activeUsers">—</strong><small id="disabledUsers">Disabled: —</small></article>
-                <article class="developer-stat"><span>Locked accounts</span><strong id="lockedUsers">—</strong><small>Waiting for admin approval</small></article>
-                <article class="developer-stat"><span>Blocked devices</span><strong id="blockedDevices">—</strong><small id="failedLogins">Failed sign-ins (24h): —</small></article>
-                <article class="developer-stat"><span>New this week</span><strong id="newUsersWeek">—</strong><small>Registrations in the last 7 days</small></article>
-                <article class="developer-stat"><span>Learning resources</span><strong id="totalResources">—</strong><small>Active resources</small></article>
+        <div id="developerError" class="dev-alert is-error" role="alert" hidden>${icon('alert', 18)}<span id="developerErrorText"></span></div>
+        ${chips}
+
+        <section class="dev-section">
+            ${sectionHead('Live platform', 'System overview', 'Refreshes every 30 seconds')}
+            <div class="dev-stats">
+                ${statCard({ label: 'Student accounts', icon: 'users', tone: 'blue', valueId: 'totalUsers', hint: 'All registered accounts', hintId: 'capacityLine',
+                    extra: '<div class="dev-meter is-ok is-slim" role="progressbar" aria-label="Account capacity used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="capacityMeter" hidden><span id="capacityBar" style="width:0%"></span></div>' })}
+                ${statCard({ label: 'Active accounts', icon: 'userCheck', tone: 'green', valueId: 'activeUsers', hint: 'Disabled: —', hintId: 'disabledUsers' })}
+                ${statCard({ label: 'Locked accounts', icon: 'lock', tone: 'amber', valueId: 'lockedUsers', hint: 'Waiting for admin approval' })}
+                ${statCard({ label: 'Blocked devices', icon: 'ban', tone: 'red', valueId: 'blockedDevices', hint: 'Failed sign-ins (24h): —', hintId: 'failedLogins' })}
+                ${statCard({ label: 'New this week', icon: 'trending', tone: 'violet', valueId: 'newUsersWeek', hint: 'Registrations in the last 7 days' })}
+                ${statCard({ label: 'Learning resources', icon: 'book', tone: 'teal', valueId: 'totalResources', hint: 'Active resources' })}
             </div>
         </section>
 
-        <section class="developer-grid">
-            <article class="developer-card">
-                <div class="developer-section-heading">
-                    <div><p class="developer-kicker">GROWTH</p><h2>Daily registrations</h2></div>
-                    <span class="developer-caption">Last 14 days</span>
+        <section class="dev-section dev-grid-2">
+            <article class="dev-card">
+                <div class="dev-card-head">
+                    <div><p class="dev-kicker">Growth</p><h2 class="dev-card-title">Daily registrations</h2></div>
+                    <span class="dev-caption">Last 14 days</span>
                 </div>
-                <div id="signupChart" class="developer-chart" role="img" aria-label="Daily registrations over the last 14 days"></div>
+                <div id="signupChart" class="dev-chart" role="img" aria-label="Daily registrations over the last 14 days"></div>
+                <div class="dev-chart-summary"><span>Total: <strong id="signupTotal">—</strong></span><span>Best day: <strong id="signupPeak">—</strong></span><span>Daily average: <strong id="signupAverage">—</strong></span></div>
             </article>
-            <article class="developer-card">
-                <div class="developer-section-heading">
-                    <div><p class="developer-kicker">NOTIFICATIONS</p><h2>Developer alerts ${unread ? badge(unread + ' new', 'danger') : ''}</h2></div>
-                    <form action="/develop/dashboard" method="POST"><input type="hidden" name="action" value="read-notifications"><button class="admin-secondary-button" type="submit"${unread ? '' : ' disabled'}>Mark all read</button></form>
+            <article class="dev-card">
+                <div class="dev-card-head">
+                    <div><p class="dev-kicker">Notifications</p><h2 class="dev-card-title">Developer alerts ${unread ? badge(unread + ' new', 'danger') : ''}</h2></div>
+                    <form action="/develop/dashboard" method="POST"><input type="hidden" name="action" value="read-notifications"><button class="dev-btn is-ghost is-small" type="submit"${unread ? '' : ' disabled'}>Mark all read</button></form>
                 </div>
-                <ul class="developer-notifications">${notificationMarkup}</ul>
+                <ul class="dev-notifications">${notificationMarkup}</ul>
             </article>
         </section>
 
-        <section class="developer-section">
-            <div class="developer-section-heading">
-                <div><p class="developer-kicker">OPERATIONS</p><h2>Platform controls</h2></div>
-                <p>Changes apply across the student-facing application.</p>
-            </div>
+        <section class="dev-section">
+            ${sectionHead('Operations', 'Platform controls', 'Changes apply across the student-facing application')}
             ${saved}
-            <div class="developer-controls-card">
-                <form action="/develop/settings" method="POST" class="developer-settings-form">
-                    <div class="developer-setting">
-                        <div><h3>Email verification</h3><p>Require students to verify their email before they can sign in. Needs SMTP configured on the server.</p></div>
-                        <label class="developer-select-label" for="emailVerificationRequired">Requirement
-                            <select id="emailVerificationRequired" name="emailVerificationRequired" required>
-                                <option value="true"${settings.emailVerificationRequired ? ' selected' : ''}>Required</option>
-                                <option value="false"${settings.emailVerificationRequired ? '' : ' selected'}>Optional</option>
-                            </select>
+            <div class="dev-card">
+                <form action="/develop/settings" method="POST">
+                    <div class="dev-setting">
+                        <div class="dev-setting-text"><h3>Email verification</h3><p>Require students to verify their email before they can sign in. Needs SMTP configured on the server.</p></div>
+                        ${segmented('emailVerificationRequired', 'Email verification', [['true', 'Required'], ['false', 'Optional']], settings.emailVerificationRequired ? 'true' : 'false')}
+                    </div>
+                    <div class="dev-setting">
+                        <div class="dev-setting-text"><h3>Admin approval for new accounts</h3><p>When on, every new sign-up stays inactive until an admin approves it. Locked accounts always need admin approval.</p></div>
+                        ${segmented('requireAdminApproval', 'Admin approval for new accounts', [['false', 'Active immediately'], ['true', 'Need approval']], settings.requireAdminApproval ? 'true' : 'false')}
+                    </div>
+                    <div class="dev-setting">
+                        <div class="dev-setting-text"><h3>Maintenance mode</h3><p>Block student pages and application APIs while keeping the developer and admin consoles available.</p></div>
+                        ${segmented('maintenanceMode', 'Maintenance mode', [['false', 'Online'], ['true', 'Maintenance', true]], settings.maintenanceMode ? 'true' : 'false')}
+                    </div>
+                    <div class="dev-setting" style="border-bottom:0;display:block">
+                        <label class="dev-field" for="maintenanceMessage">Maintenance notice
+                            <textarea class="dev-textarea" id="maintenanceMessage" name="maintenanceMessage" maxlength="500" required>${escapeHtml(settings.maintenanceMessage)}</textarea>
+                            <small>Shown to visitors while maintenance mode is active. Up to 500 characters.</small>
                         </label>
                     </div>
-                    <div class="developer-setting">
-                        <div><h3>Admin approval for new accounts</h3><p>When on, every new sign-up stays inactive until an admin approves it. Locked accounts always need admin approval.</p></div>
-                        <label class="developer-select-label" for="requireAdminApproval">New accounts
-                            <select id="requireAdminApproval" name="requireAdminApproval" required>
-                                <option value="false"${settings.requireAdminApproval ? '' : ' selected'}>Active immediately</option>
-                                <option value="true"${settings.requireAdminApproval ? ' selected' : ''}>Need admin approval</option>
-                            </select>
-                        </label>
-                    </div>
-                    <div class="developer-setting">
-                        <div><h3>Maintenance mode</h3><p>Block student pages and application APIs while keeping the developer and admin consoles available.</p></div>
-                        <label class="developer-select-label" for="maintenanceMode">Application status
-                            <select id="maintenanceMode" name="maintenanceMode" required>
-                                <option value="false"${settings.maintenanceMode ? '' : ' selected'}>Online</option>
-                                <option value="true"${settings.maintenanceMode ? ' selected' : ''}>Maintenance</option>
-                            </select>
-                        </label>
-                    </div>
-                    <label class="developer-message-label" for="maintenanceMessage">Maintenance notice
-                        <textarea id="maintenanceMessage" name="maintenanceMessage" maxlength="500" required>${escapeHtml(settings.maintenanceMessage)}</textarea>
-                        <small>Shown to visitors while maintenance mode is active. Up to 500 characters.</small>
-                    </label>
-                    <div class="developer-form-footer">
+                    <div class="dev-form-footer">
                         <p>Existing student sessions are preserved and work again when the site returns online.</p>
-                        <button class="admin-button" type="submit">Save system controls</button>
+                        <button class="dev-btn" type="submit">Save system controls</button>
                     </div>
                 </form>
             </div>
         </section>
 
-        <section class="developer-section">
-            <div class="developer-section-heading">
-                <div><p class="developer-kicker">AUDIT</p><h2>Latest security events</h2></div>
-                <a class="admin-secondary-button" href="/develop/security">Open security centre</a>
-            </div>
-            <div class="developer-table-wrap"><table class="developer-table">
+        <section class="dev-section">
+            ${sectionHead('Audit', 'Latest security events', '<a class="dev-btn is-ghost is-small" href="/develop/security">Open security centre</a>')}
+            <div class="dev-table-wrap"><table class="dev-table">
                 <thead><tr><th>When</th><th>Event</th><th>Account / actor</th><th>Detail</th></tr></thead>
                 <tbody>${eventMarkup}</tbody>
             </table></div>
@@ -127,22 +126,37 @@ export default async function(req, res) {
         function renderSignupChart(rows) {
             const container = document.getElementById('signupChart');
             container.replaceChildren();
-            const max = Math.max(1, ...rows.map(row => Number(row.user_count) || 0));
-            rows.forEach(row => {
+            const counts = rows.map(row => Number(row.user_count) || 0);
+            const max = Math.max(1, ...counts);
+            rows.forEach((row, index) => {
+                const count = counts[index];
                 const item = document.createElement('div');
-                item.className = 'developer-chart-column';
+                item.className = 'dev-bar';
+                const value = document.createElement('em');
+                value.className = 'dev-bar-value';
+                value.textContent = count ? String(count) : '';
+                const track = document.createElement('div');
+                track.className = 'dev-bar-track';
                 const bar = document.createElement('span');
-                const count = Number(row.user_count) || 0;
-                bar.style.height = Math.max(count ? 5 : 2, count / max * 100) + '%';
-                bar.title = row.date + ': ' + count + ' registrations';
+                bar.style.height = Math.max(count ? 6 : 2, count / max * 100) + '%';
+                track.title = new Date(row.date + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) + ': ' + count + ' registrations';
+                track.append(bar);
                 const label = document.createElement('small');
-                label.textContent = new Date(row.date + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-                item.append(bar, label);
+                label.textContent = new Date(row.date + 'T00:00:00').getDate();
+                item.append(value, track, label);
                 container.append(item);
             });
+            const total = counts.reduce((sum, count) => sum + count, 0);
+            const peak = rows[counts.indexOf(Math.max(...counts))];
+            document.getElementById('signupTotal').textContent = numberFormat.format(total);
+            document.getElementById('signupAverage').textContent = rows.length ? (total / rows.length).toFixed(1) : '0';
+            document.getElementById('signupPeak').textContent = total && peak
+                ? new Date(peak.date + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' (' + Math.max(...counts) + ')'
+                : '—';
         }
         async function refreshDeveloperDashboard() {
             const error = document.getElementById('developerError');
+            const live = document.getElementById('liveStatus');
             try {
                 const response = await fetch('/develop/api/stats', { credentials: 'same-origin', cache: 'no-store' });
                 if (!response.ok) throw new Error(response.status === 401 ? 'Your developer session expired. Please sign in again.' : 'Live dashboard data could not be loaded.');
@@ -158,23 +172,39 @@ export default async function(req, res) {
                 setNumber('newUsersWeek', totals.new_users_7_days);
                 setNumber('totalResources', totals.total_resources);
                 const capacity = data.capacity || {};
-                document.getElementById('capacityLine').textContent = capacity.effectiveLimit
-                    ? numberFormat.format(capacity.remaining) + ' of ' + numberFormat.format(capacity.effectiveLimit) + ' places left'
-                    : 'No account limit set';
+                const meter = document.getElementById('capacityMeter');
+                if (capacity.effectiveLimit) {
+                    document.getElementById('capacityLine').textContent = numberFormat.format(capacity.remaining) + ' of ' + numberFormat.format(capacity.effectiveLimit) + ' places left';
+                    const percent = Math.min(100, Math.max(0, (Number(capacity.total) || 0) / capacity.effectiveLimit * 100));
+                    document.getElementById('capacityBar').style.width = percent.toFixed(1) + '%';
+                    meter.setAttribute('aria-valuenow', percent.toFixed(0));
+                    meter.className = 'dev-meter is-slim is-' + (percent >= 90 ? 'danger' : percent >= 70 ? 'warn' : 'ok');
+                    meter.hidden = false;
+                } else {
+                    document.getElementById('capacityLine').textContent = 'No account limit set';
+                    meter.hidden = true;
+                }
                 renderSignupChart(data.registrations || []);
                 document.getElementById('updatedAt').textContent = 'Live · ' + new Date().toLocaleTimeString();
+                live.classList.remove('is-error');
                 error.hidden = true;
             } catch (issue) {
-                error.textContent = issue.message || 'Live dashboard data could not be loaded.';
+                document.getElementById('developerErrorText').textContent = issue.message || 'Live dashboard data could not be loaded.';
                 error.hidden = false;
+                live.classList.add('is-error');
                 document.getElementById('updatedAt').textContent = 'Connection issue';
             }
         }
+        document.getElementById('refreshButton').addEventListener('click', refreshDeveloperDashboard);
         refreshDeveloperDashboard();
         window.setInterval(refreshDeveloperDashboard, 30000);
     </script>`;
 
-        return res.send(layout({ title: 'Control center', active: 'dashboard', username, unread, body, script }));
+        return res.send(layout({
+            title: 'Control center',
+            subtitle: 'Live health, sign-ups and platform controls for the UoVT Student Hub.',
+            active: 'dashboard', username, unread, body, script, actions
+        }));
     } catch (error) {
         console.error('Developer control center error:', error);
         if (!res.headersSent) return res.status(500).send('Developer control center is unavailable. Please try again later.');
