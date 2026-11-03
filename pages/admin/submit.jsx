@@ -2,7 +2,6 @@ import { escapeHtml } from '../../lib/html.js';
 import { isAdminAuthenticated } from '../../lib/admin-auth.js';
 import { adminHead, adminTopbar } from '../../lib/admin-layout.js';
 
-const PAGE_CLASSES = ['lectureVideo', 'pastPaper', 'lecturePresenNote', 'shortNote'];
 const LINK_TYPES = ['yt', 'telegram', 'drive', 'whatsapp', 'default'];
 
 export default async function(req, res) {
@@ -13,7 +12,10 @@ export default async function(req, res) {
             return res.status(405).send('Method not allowed.');
         }
         await store.initialize();
-        const departments = await store.getActiveDepartments();
+        const [departments, categories] = await Promise.all([
+            store.getActiveDepartments(),
+            store.getResourceCategories()
+        ]);
 
         let message = '';
         let messageType = '';
@@ -21,7 +23,7 @@ export default async function(req, res) {
             const { pageClass, semNumber, title, linkType, label, url, visibilityMode } = req.body || {};
             const departmentIds = normalizeDepartmentIds(req.body?.departmentIds);
             const visibleToAll = visibilityMode === 'public';
-            const validSubmission = PAGE_CLASSES.includes(pageClass)
+            const validSubmission = categories.some(category => category.slug === pageClass)
                 && /^[1-8]$/.test(String(semNumber))
                 && typeof title === 'string' && title.trim().length > 0 && title.trim().length <= 160
                 && LINK_TYPES.includes(linkType)
@@ -60,10 +62,7 @@ ${adminHead('Add learning resource')}
             <div class="admin-form-group">
                 <label for="pageClass">අංශය (Category)</label>
                 <select id="pageClass" name="pageClass" required>
-                    <option value="lectureVideo">Lecture Videos</option>
-                    <option value="pastPaper">Past Papers</option>
-                    <option value="lecturePresenNote">Lecture Notes</option>
-                    <option value="shortNote">Short Notes</option>
+                    ${categories.map(category => `<option value="${escapeHtml(category.slug)}">${escapeHtml(category.label)}</option>`).join('')}
                 </select>
             </div>
             <div class="admin-form-group">
@@ -152,4 +151,3 @@ function isValidUrl(value) {
         return false;
     }
 }
-

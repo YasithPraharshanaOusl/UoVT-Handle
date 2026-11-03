@@ -4,6 +4,13 @@
     place-items: center;
     padding: 48px 20px;
 }
+.sidebar-library { margin: 0; }
+.sidebar-library summary { display: flex; gap: 10px; align-items: center; padding: 10px 12px; color: #17324d; font-size: 13px; font-weight: 800; cursor: pointer; list-style: none; }
+.sidebar-library summary::-webkit-details-marker { display: none; }
+.sidebar-library summary::after { margin-left: auto; content: '⌄'; color: #829ab1; }
+.sidebar-library[open] summary::after { content: '⌃'; }
+.sidebar-library ul { padding-left: 10px; }
+.sidebar-library li a { padding-left: 18px !important; font-size: 13px; }
 
 .auth-card {
     width: 100%;
@@ -14,6 +21,12 @@
     background: #fff;
     box-shadow: 0 24px 60px rgba(15, 23, 42, 0.1);
 }
+.active-session-list { display: grid; gap: 9px; margin: 12px 0 16px; }
+.active-session-row { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 12px 14px; border: 1px solid #dbe4f0; border-radius: 12px; background: #f8fbff; }
+.active-session-row > div { display: grid; gap: 3px; min-width: 0; }
+.active-session-row small { overflow: hidden; color: #627d98; text-overflow: ellipsis; white-space: nowrap; }
+.session-current { padding: 4px 8px; border-radius: 999px; background: #dcfce7; color: #166534; font-size: 11px; font-weight: 800; }
+.session-revoke-button { width: auto !important; min-height: 34px !important; padding: 7px 10px !important; background: #fff1f2 !important; color: #9f1239 !important; font-size: 12px !important; }
 
 .signup-card {
     max-width: 720px;
@@ -180,6 +193,31 @@
     font-weight: 700;
     cursor: pointer;
     transition: background 160ms ease, transform 160ms ease;
+}
+
+.trust-device-option {
+    display: flex;
+    gap: 9px;
+    align-items: center;
+    margin: -2px 0 18px;
+    color: #486581;
+    font-size: 13px;
+}
+
+.trust-device-option input {
+    width: 17px;
+    height: 17px;
+    accent-color: #1d4ed8;
+}
+
+.session-management-form {
+    margin-top: 16px;
+}
+
+.session-management-form button {
+    width: auto;
+    background: #f1f5f9;
+    color: #334e68;
 }
 
 .auth-card button:hover,
@@ -667,6 +705,7 @@
 }
 
 @media (max-width: 700px) {
+    .dash-overview-grid { grid-template-columns: 1fr; }
     .auth-container {
         min-height: 60vh;
     }
@@ -803,7 +842,15 @@ html[data-tone="rose"] .settings-tab.is-active, html[data-tone="lavender"] .sett
 
 
 /* ---------- Student dashboard ---------- */
+.dash-overview-grid { display: grid; grid-template-columns: minmax(240px, .8fr) minmax(0, 1.8fr); gap: 16px; align-items: stretch; margin-bottom: 28px; }
+.dash-overview-grid .dash-grid { margin-bottom: 0; }
 .dash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-bottom: 28px; }
+.dash-profile-card { display: flex; gap: 16px; align-items: flex-start; padding: 22px; border: 1px solid #dbe4f0; border-radius: 18px; background: linear-gradient(145deg, #eff6ff, #fff); }
+.dash-profile-avatar { display: grid; flex: 0 0 52px; width: 52px; height: 52px; place-items: center; border-radius: 16px; background: #1d4ed8; color: #fff; font-size: 24px; font-weight: 800; }
+.dash-profile-card h2 { margin: 0 0 6px; color: #102a43; font-size: 20px; }
+.dash-profile-card p { margin: 3px 0; color: #627d98; font-size: 13px; }
+.dash-profile-label { margin: 0 0 7px !important; color: #1d4ed8 !important; font-size: 11px !important; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.dash-profile-card a { display: inline-block; margin-top: 12px; color: #1d4ed8; font-size: 13px; font-weight: 700; text-decoration: none; }
 .dash-stat { display: flex; flex-direction: column; gap: 6px; padding: 20px; border: 1px solid #e1e9f4; border-radius: 18px; background: #fff; box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06); }
 .dash-stat-label { color: #627d98; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
 .dash-stat-value { color: #102a43; font-size: 30px; letter-spacing: -0.03em; }
@@ -834,7 +881,8 @@ html[data-tone="rose"] .settings-tab.is-active, html[data-tone="lavender"] .sett
 .auth-card button.danger-hard:hover { background: #991b1b; }
 
 /* Dashboard + danger zone in the dark and colour themes */
-html[data-theme="dark"] .dash-stat, html[data-theme="dark"] .dash-panel { background: #1e293b; border-color: #334155; }
+html[data-theme="dark"] .dash-stat, html[data-theme="dark"] .dash-panel, html[data-theme="dark"] .dash-profile-card { background: #1e293b; border-color: #334155; }
+html[data-theme="dark"] .dash-profile-card h2 { color: #f1f5f9; }
 html[data-theme="dark"] .dash-stat-value, html[data-theme="dark"] .dash-panel h2 { color: #f1f5f9; }
 html[data-theme="dark"] .dash-stat-label, html[data-theme="dark"] .dash-stat small, html[data-theme="dark"] .dash-category-text small { color: #94a3b8; }
 html[data-theme="dark"] .dash-category { background: #0f172a; border-color: #334155; }

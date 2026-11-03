@@ -34,13 +34,21 @@ export default async function(req, res) {
             return res.redirect(302, '/account/complete-profile');
         }
 
-        const pageClass = ['lectureVideo', 'pastPaper', 'lecturePresenNote', 'shortNote'].includes(req.query.class)
-            ? req.query.class
-            : 'lectureVideo';
+        const categories = typeof store.getResourceCategories === 'function'
+            ? await store.getResourceCategories()
+            : [
+                { slug: 'lectureVideo', label: 'Lecture videos', icon: '▶' },
+                { slug: 'pastPaper', label: 'Past papers', icon: '▤' },
+                { slug: 'lecturePresenNote', label: 'Lecture notes', icon: '▧' },
+                { slug: 'shortNote', label: 'Short notes', icon: '▤' }
+            ];
+        const categoryBySlug = new Map(categories.map(category => [category.slug, category]));
+        const pageClass = categoryBySlug.has(req.query.class) ? req.query.class : categories[0]?.slug || 'lectureVideo';
         const semNumber = /^[1-8]$/.test(String(req.query.semNumber || '1'))
             ? String(req.query.semNumber || '1')
             : '1';
         const dbData = await content.getDatabase(store, studentProfile.department_id);
+        const appVersion = req.app.locals.appVersion || 'dev';
 
         return res.send(`<!DOCTYPE html>
 <html lang="en">
@@ -56,13 +64,12 @@ export default async function(req, res) {
     <div class="main-layout">
         <aside class="portal-sidebar">
             <p class="sidebar-eyebrow">STUDENT PORTAL</p>
-            <h2 class="sidebar-title">Learning library</h2>
-            <ul>
-                <li><a href="?class=lectureVideo&semNumber=${semNumber}" data-category="lectureVideo" class="${pageClass === 'lectureVideo' ? 'active' : ''}"><span aria-hidden="true">▶</span> Lecture videos</a></li>
-                <li><a href="?class=pastPaper&semNumber=${semNumber}" data-category="pastPaper" class="${pageClass === 'pastPaper' ? 'active' : ''}"><span aria-hidden="true">▤</span> Past papers</a></li>
-                <li><a href="?class=lecturePresenNote&semNumber=${semNumber}" data-category="lecturePresenNote" class="${pageClass === 'lecturePresenNote' ? 'active' : ''}"><span aria-hidden="true">▧</span> Lecture notes</a></li>
-                <li><a href="?class=shortNote&semNumber=${semNumber}" data-category="shortNote" class="${pageClass === 'shortNote' ? 'active' : ''}"><span aria-hidden="true">▤</span> Short notes</a></li>
-            </ul>
+            <details class="sidebar-library" open>
+                <summary><span aria-hidden="true">▤</span> Learning library</summary>
+                <ul>
+                    ${categories.map(category => `<li><a href="?class=${encodeURIComponent(category.slug)}&amp;semNumber=${semNumber}" data-category="${escapeHtml(category.slug)}" class="${pageClass === category.slug ? 'active' : ''}"><span aria-hidden="true">${escapeHtml(category.icon)}</span> ${escapeHtml(category.label)}</a></li>`).join('')}
+                </ul>
+            </details>
             <p class="sidebar-eyebrow sidebar-eyebrow-spaced">MY ACCOUNT</p>
             <ul>
                 <li><a href="/account"><span aria-hidden="true">◈</span> My dashboard</a></li>
@@ -75,8 +82,8 @@ export default async function(req, res) {
         <main class="content portal-content">
             <section class="account-hero">
                 <p class="account-eyebrow">UoVT STUDENT LEARNING PORTAL</p>
-                <h1>Welcome back, ${escapeHtml(studentProfile.display_name || username)}.</h1>
-                <p>Find your next study resource. Choose a collection and semester to explore.</p>
+                <h1>Learning library</h1>
+                <p>Choose a collection and semester to explore your study resources.</p>
             </section>
             <div class="content-heading" aria-live="polite">
                 ${content.getPageHeader(pageClass)}
@@ -93,10 +100,26 @@ export default async function(req, res) {
     </div>
     <footer.comp></footer.comp>
     <script>
-        const portalData = ${content.serializeForScript(dbData)};
+        const portalCacheKey = 'uovt-library-v3-' + ${JSON.stringify(String(appVersion))} + '-' + ${JSON.stringify(studentProfile.username || username)};
+        let portalData = ${content.serializeForScript(dbData)};
+        try {
+            const cached = sessionStorage.getItem(portalCacheKey);
+            if (cached) portalData = JSON.parse(cached);
+            else sessionStorage.setItem(portalCacheKey, JSON.stringify(portalData));
+        } catch (error) {
+            console.error('Learning library cache unavailable:', error);
+        }
+        window.addEventListener('storage', event => {
+            if (event.key !== 'uovt-logout') return;
+            try {
+                Object.keys(sessionStorage).filter(key => key.startsWith('uovt-')).forEach(key => sessionStorage.removeItem(key));
+            } catch (error) {
+                console.error('Cross-tab session cache cleanup failed:', error);
+            }
+            window.location.assign('/account/login');
+        });
         const headingMarkup = ${JSON.stringify(Object.fromEntries(
-            ['lectureVideo', 'pastPaper', 'lecturePresenNote', 'shortNote']
-                .map(category => [category, content.getPageHeader(category)])
+            categories.map(category => [category.slug, `<h2>${escapeHtml(category.label)}</h2><p>Browse your ${escapeHtml(category.label.toLowerCase())} in one place.</p>`])
         ))};
         const allowedCategories = new Set(Object.keys(headingMarkup));
         const searchInput = document.getElementById('resourceSearch');
@@ -365,7 +388,7 @@ async function handleLogin(req, res, store) {
             }
             if (!user.legacy) await store.clearLoginFailures(username);
             await security.recordSuccess(req, 'student');
-            await startSession(username, req, res, store);
+            await startSession(username, req, res, store, req.body?.trustDevice === 'yes');
             try { await store.recordStudentLogin(username); } catch (error) { console.error('Could not record sign-in:', error.message); }
             return res.redirect(303, reactivated ? '/account/dashboard?welcome=back' : '/account');
         }
@@ -427,7 +450,8 @@ async function handleLogin(req, res, store) {
                     : req.query.deleted === '1'
                         ? 'Your account and its data have been deleted.'
                         : '',
-        req.query.verified === 'success' || req.query.reset === 'success' || req.query.deactivated === '1' || req.query.deleted === '1' ? 'success' : 'error'
+        req.query.verified === 'success' || req.query.reset === 'success' || req.query.deactivated === '1' || req.query.deleted === '1' ? 'success' : 'error',
+        { loggedOut: req.query.loggedout === '1' }
     );
 }
 
@@ -557,13 +581,33 @@ async function handleSettings(req, res, store) {
     const profile = await store.getStudentProfile(username);
     if (!isStudentProfileComplete(profile)) return res.redirect(302, '/account/complete-profile');
     if (req.method === 'GET') {
-        const saved = ['profile', 'password'].includes(req.query.saved) ? req.query.saved : '';
-        return renderSettingsPage(res, profile, { saved });
+        const saved = ['profile', 'password', 'devices'].includes(req.query.saved) ? req.query.saved : '';
+        const deviceCount = /^\d+$/.test(String(req.query.count || '')) ? Number(req.query.count) : 0;
+        const sessions = typeof store.getStudentSessions === 'function'
+            ? await store.getStudentSessions(username, getSessionToken(req))
+            : [];
+        return renderSettingsPage(res, profile, { saved, deviceCount, sessions });
     }
     if (req.method !== 'POST') return res.status(405).send('Method not allowed.');
 
     if (req.body?.section === 'deactivate' || req.body?.section === 'delete') {
         return await handleAccountRemoval(req, res, store, profile, username, req.body.section);
+    }
+
+    if (req.body?.section === 'logout-other-devices') {
+        const currentToken = getSessionToken(req);
+        const count = await store.deleteOtherStudentSessions(username, currentToken);
+        return res.redirect(303, `/account/settings?saved=devices&count=${count}`);
+    }
+
+    if (req.body?.section === 'logout-device') {
+        const tokenHash = typeof req.body?.sessionToken === 'string' ? req.body.sessionToken : '';
+        if (!/^[a-f0-9]{64}$/.test(tokenHash)) return res.status(400).send('Invalid session.');
+        const sessions = await store.getStudentSessions(username, getSessionToken(req));
+        const session = sessions.find(item => item.token_hash === tokenHash);
+        if (!session || session.is_current) return res.status(400).send('That session cannot be terminated.');
+        await store.deleteStudentSessionHash(username, tokenHash);
+        return res.redirect(303, '/account/settings?saved=devices&count=1');
     }
 
     if (req.body?.section === 'password') {
@@ -647,13 +691,6 @@ async function handleAccountRemoval(req, res, store, profile, username, kind) {
 }
 
 // ---- Student dashboard: a few simple numbers about the account and the library ----
-const LIBRARY_CATEGORIES = [
-    ['lectureVideo', 'Lecture videos', '▶'],
-    ['pastPaper', 'Past papers', '▤'],
-    ['lecturePresenNote', 'Lecture notes', '▧'],
-    ['shortNote', 'Short notes', '▤']
-];
-
 function formatDashboardDate(value, withTime = false) {
     if (!value) return null;
     const date = new Date(value);
@@ -664,16 +701,16 @@ function formatDashboardDate(value, withTime = false) {
     });
 }
 
-function computeDashboardStats(profile, activity, database) {
+function computeDashboardStats(profile, activity, database, categories) {
     const semester = String(profile.current_semester || 1);
     const countLinks = subjects => subjects.reduce((total, subject) => total + (Array.isArray(subject.links) ? subject.links.length : 0), 0);
-    const categories = LIBRARY_CATEGORIES.map(([id, label, icon]) => {
-        const subjects = database?.[id]?.[semester] || [];
-        return { id, label, icon, subjects: subjects.length, links: countLinks(subjects) };
+    const categoryStats = categories.map(category => {
+        const subjects = database?.[category.slug]?.[semester] || [];
+        return { id: category.slug, label: category.label, icon: category.icon, subjects: subjects.length, links: countLinks(subjects) };
     });
     const bySemester = Array.from({ length: 8 }, (_, index) => {
         const key = String(index + 1);
-        const subjects = LIBRARY_CATEGORIES.reduce((total, [id]) => total + (database?.[id]?.[key]?.length || 0), 0);
+        const subjects = categories.reduce((total, category) => total + (database?.[category.slug]?.[key]?.length || 0), 0);
         return { semester: index + 1, subjects };
     });
     const profileFields = [profile.display_name, profile.telephone, profile.date_of_birth, profile.gender,
@@ -682,7 +719,7 @@ function computeDashboardStats(profile, activity, database) {
     const created = activity?.created_at ? new Date(activity.created_at) : null;
     return {
         semester,
-        categories,
+        categories: categoryStats,
         bySemester,
         totalThisSemester: categories.reduce((total, item) => total + item.subjects, 0),
         linksThisSemester: categories.reduce((total, item) => total + item.links, 0),
@@ -701,11 +738,19 @@ async function handleDashboard(req, res, store) {
     if (!username) return res.redirect(302, '/account/login');
     const profile = await store.getStudentProfile(username);
     if (!isStudentProfileComplete(profile)) return res.redirect(302, '/account/complete-profile');
-    const [activity, database] = await Promise.all([
+    const [activity, database, categories] = await Promise.all([
         store.getStudentActivity(username),
-        content.getDatabase(store, profile.department_id)
+        content.getDatabase(store, profile.department_id),
+    typeof store.getResourceCategories === 'function'
+        ? store.getResourceCategories()
+        : Promise.resolve([
+            { slug: 'lectureVideo', label: 'Lecture videos', icon: '▶' },
+            { slug: 'pastPaper', label: 'Past papers', icon: '▤' },
+            { slug: 'lecturePresenNote', label: 'Lecture notes', icon: '▧' },
+            { slug: 'shortNote', label: 'Short notes', icon: '▤' }
+        ])
     ]);
-    const stats = computeDashboardStats(profile, activity, database);
+    const stats = computeDashboardStats(profile, activity, database, categories);
     const maxSubjects = Math.max(1, ...stats.bySemester.map(item => item.subjects));
     const name = escapeHtml(profile.display_name || username);
     const welcomeBack = req.query.welcome === 'back'
@@ -756,11 +801,20 @@ async function handleDashboard(req, res, store) {
                 <p>Semester ${stats.semester} · ${escapeHtml(profile.department || '')}${profile.university ? ' · ' + escapeHtml(profile.university) : ''}</p>
             </section>
             ${welcomeBack}
-            <section class="dash-grid" aria-label="Account statistics">
-                ${statCard('Member for', `${stats.memberDays} day${stats.memberDays === 1 ? '' : 's'}`, stats.memberSince ? `Since ${stats.memberSince}` : '')}
-                ${statCard('Total sign-ins', stats.loginCount, stats.lastLogin ? `Last time: ${stats.lastLogin}` : 'This is your first visit')}
-                ${statCard(`Semester ${stats.semester} subjects`, stats.totalThisSemester, `${stats.linksThisSemester} study links for you`)}
-                ${statCard('Profile complete', `${stats.profilePercent}%`, stats.profilePercent < 100 ? 'Add the missing details in settings' : 'All details filled in')}
+            <section class="dash-overview-grid">
+                <article class="dash-profile-card">
+                    <div class="dash-profile-avatar">${escapeHtml((profile.display_name || username).slice(0, 1).toUpperCase())}</div>
+                    <div><p class="dash-profile-label">Your profile</p><h2>${name}</h2>
+                    <p>${escapeHtml(profile.university || 'University not selected')}</p>
+                    <p>${escapeHtml(profile.faculty || '')}${profile.faculty && profile.department ? ' · ' : ''}${escapeHtml(profile.department || '')}</p>
+                    <a href="/account/settings">Manage profile and security →</a></div>
+                </article>
+                <div class="dash-grid" aria-label="Account statistics">
+                    ${statCard('Member for', `${stats.memberDays} day${stats.memberDays === 1 ? '' : 's'}`, stats.memberSince ? `Since ${stats.memberSince}` : '')}
+                    ${statCard('Total sign-ins', stats.loginCount, stats.lastLogin ? `Last time: ${stats.lastLogin}` : 'This is your first visit')}
+                    ${statCard(`Semester ${stats.semester} subjects`, stats.totalThisSemester, `${stats.linksThisSemester} study links for you`)}
+                    ${statCard('Profile complete', `${stats.profilePercent}%`, stats.profilePercent < 100 ? 'Add the missing details in settings' : 'All details filled in')}
+                </div>
             </section>
             <section class="dash-panel">
                 <h2>Your semester ${stats.semester} library</h2>
@@ -785,7 +839,7 @@ function normalizeDisplayName(value) {
     return name.length >= 2 && name.length <= 60 && !/[<>\u0000-\u001F]/.test(name) ? name : false;
 }
 
-function renderSettingsPage(res, profile, { saved = '', error = '', passwordError = '', dangerError = '', dangerKind = '', form = null } = {}) {
+function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, sessions = [], error = '', passwordError = '', dangerError = '', dangerKind = '', form = null } = {}) {
     const value = (field, fallback) => escapeHtml(String(form?.[field] ?? fallback ?? ''));
     const dob = profile.date_of_birth instanceof Date ? profile.date_of_birth.toISOString().slice(0, 10) : String(profile.date_of_birth || '').slice(0, 10);
     const semester = Number(form?.currentSemester ?? profile.current_semester);
@@ -807,7 +861,19 @@ function renderSettingsPage(res, profile, { saved = '', error = '', passwordErro
 </head>
 <body>
     <nav.comp></nav.comp>
-    <main class="auth-container"><section class="auth-card signup-card completion-card">
+    <div class="main-layout settings-layout">
+        <aside class="portal-sidebar">
+            <p class="sidebar-eyebrow">STUDENT PORTAL</p>
+            <h2 class="sidebar-title">My account</h2>
+            <ul>
+                <li><a href="/account"><span aria-hidden="true">◈</span> Overview</a></li>
+                <li><a href="/account/learn?class=lectureVideo&amp;semNumber=${profile.current_semester || 1}"><span aria-hidden="true">▤</span> Learning library</a></li>
+            </ul>
+            <p class="sidebar-eyebrow sidebar-eyebrow-spaced">MY ACCOUNT</p>
+            <ul><li><a href="/account/settings" class="active"><span aria-hidden="true">⚙</span> Profile &amp; settings</a></li></ul>
+            <form class="account-logout" action="/account/logout" method="POST"><button type="submit">Log out</button></form>
+        </aside>
+        <main class="content portal-content settings-content"><section class="auth-card signup-card completion-card">
         <p class="account-eyebrow">MY ACCOUNT</p>
         <h2>Profile &amp; settings</h2>
         <p class="auth-intro"><a href="/account/learn">← Learning library</a> · <a href="/account">My dashboard</a></p>
@@ -866,6 +932,7 @@ function renderSettingsPage(res, profile, { saved = '', error = '', passwordErro
         <section class="settings-tab-panel" data-settings-panel="security" hidden>
         <h3>Change password</h3>
         ${saved === 'password' ? notice('Password changed. Other devices were signed out.', 'ok') : ''}
+        ${saved === 'devices' ? notice(`${deviceCount} other device session(s) signed out.`, 'ok') : ''}
         ${notice(passwordError, 'error')}
         <form action="/account/settings" method="POST">
             <input type="hidden" name="section" value="password">
@@ -878,6 +945,19 @@ function renderSettingsPage(res, profile, { saved = '', error = '', passwordErro
                     <input type="password" id="newPasswordConfirm" name="passwordConfirm" autocomplete="new-password" minlength="8" maxlength="128" required></div>
             </div>
             <button type="submit">Change password</button>
+        </form>
+        <h3>Active sessions</h3>
+        <p class="auth-intro">Review where your account is signed in. Your current session is marked below.</p>
+        <div class="active-session-list">
+            ${sessions.map(session => `<div class="active-session-row">
+                <div><strong>${session.is_current ? 'This device' : 'Other device'}</strong>
+                <small>${escapeHtml(session.user_agent || 'Unknown browser')} · Signed in ${escapeHtml(formatDashboardDate(session.created_at, true) || 'recently')}</small></div>
+                ${session.is_current ? '<span class="session-current">Current</span>' : `<form action="/account/settings" method="POST"><input type="hidden" name="section" value="logout-device"><input type="hidden" name="sessionToken" value="${escapeHtml(session.token_hash)}"><button type="submit" class="session-revoke-button">Sign out</button></form>`}
+            </div>`).join('') || '<p class="auth-intro">No active sessions found.</p>'}
+        </div>
+        <form action="/account/settings" method="POST" class="session-management-form">
+            <input type="hidden" name="section" value="logout-other-devices">
+            <button type="submit" class="admin-secondary-button">Sign out all other devices</button>
         </form>
         </section>
         <hr>
@@ -908,6 +988,7 @@ function renderSettingsPage(res, profile, { saved = '', error = '', passwordErro
         </details>
         </section>
     </section></main>
+    </div>
     <footer.comp></footer.comp>
     <script src="/js/organization-selector.js" defer></script>
     <script>
@@ -1088,7 +1169,7 @@ async function handleLogout(req, res, store) {
     const token = getSessionToken(req);
     if (token) await store.deleteSession(token, 'student');
     res.setHeader('Set-Cookie', makeSessionCookie('', req, true));
-    return res.redirect(303, '/account/login');
+    return res.redirect(303, '/account/login?loggedout=1');
 }
 
 function renderAuthPage(res, componentName, errorMessage = '', messageType = 'error', options = {}) {
@@ -1102,7 +1183,7 @@ function renderAuthPage(res, componentName, errorMessage = '', messageType = 'er
         </form>`
         : '';
     const loginScript = componentName === 'login'
-        ? `<script>
+        ? `<script>${options.loggedOut ? `try { Object.keys(sessionStorage).filter(key => key.startsWith('uovt-')).forEach(key => sessionStorage.removeItem(key)); localStorage.setItem('uovt-logout', String(Date.now())); } catch (error) { console.error('Session cache cleanup failed:', error); }` : ''}
         document.addEventListener('submit', async event => {
             const form = event.target.closest('.auth-card form[action="/account/login"], .auth-card form[action="/account/resend-verification"]');
             if (!form) return;
@@ -1411,15 +1492,19 @@ function renderProfileCompletionPage(res, message = '', profile = null) {
 </html>`);
 }
 
-async function startSession(username, req, res, store) {
+async function startSession(username, req, res, store, trusted = false) {
     const token = randomBytes(32).toString('base64url');
-    await store.createSession(token, username, 'student', SESSION_TTL_SECONDS);
-    res.setHeader('Set-Cookie', makeSessionCookie(token, req));
+    const ttl = trusted ? 30 * 86400 : SESSION_TTL_SECONDS;
+    await store.createSession(token, username, 'student', ttl, {
+        userAgent: req.headers['user-agent'],
+        ipHash: req.app.locals.security.identify(req).ipHash
+    });
+    res.setHeader('Set-Cookie', makeSessionCookie(token, req, false, ttl));
 }
 
-function makeSessionCookie(token, req, clear = false) {
+function makeSessionCookie(token, req, clear = false, maxAge = SESSION_TTL_SECONDS) {
     const secure = req.secure || req.headers['x-forwarded-proto'] === 'https';
-    return `sessionToken=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${clear ? 0 : SESSION_TTL_SECONDS}${secure ? '; Secure' : ''}`;
+    return `sessionToken=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${clear ? 0 : maxAge}${secure ? '; Secure' : ''}`;
 }
 
 function getSessionToken(req) {
@@ -1618,6 +1703,8 @@ class content {
             pastPaper: '<h2>Past Papers අංශය</h2><p>පසුගිය විභාග ප්‍රශ්න පත්‍ර සහ පිළිතුරු මෙහි ඇත.</p>',
             lecturePresenNote: '<h2>Presentations & Notes</h2><p>දේශන සටහන් සහ විනිවිදක (Slides) මෙහි ඇත.</p>',
             shortNote: '<h2>Short Notes</h2><p>විභාගය සඳහා වැදගත් කෙටි සටහන් මෙහි ඇත.</p>'
+            ,studentHandbook: '<h2>Student Handbook</h2><p>Student handbook සහ academic guidance documents මෙහි ඇත.</p>'
+            ,otherDocuments: '<h2>Other Documents</h2><p>ඔබගේ අධ්‍යයනයට අදාළ වෙනත් documents මෙහි ඇත.</p>'
         };
         return headers[pageClass] || '<h2>සාදරයෙන් පිළිගනිමු!</h2><p>කරුණාකර වම්පස මෙනුවෙන් අංශයක් තෝරන්න.</p>';
     }

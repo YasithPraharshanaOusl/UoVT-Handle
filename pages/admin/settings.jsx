@@ -2,6 +2,15 @@ import { escapeHtml } from '../../lib/html.js';
 import { isAdminAuthenticated } from '../../lib/admin-auth.js';
 import { adminHead, adminTopbar } from '../../lib/admin-layout.js';
 
+const RESOURCE_CATEGORY_LABELS = {
+    lectureVideo: 'Lecture videos',
+    pastPaper: 'Past papers',
+    lecturePresenNote: 'Lecture notes',
+    shortNote: 'Short notes',
+    studentHandbook: 'Student handbook',
+    otherDocuments: 'Other documents'
+};
+
 export default async function(req, res) {
     try {
         const store = req.app.locals.portalStore;
@@ -185,26 +194,45 @@ export default async function(req, res) {
                 } else {
                     [message, messageType] = ['මෙම resource එක සොයාගත නොහැකියි.', 'error'];
                 }
+            } else if (action === 'add-resource-category') {
+                const category = await store.addResourceCategory(req.body?.label, req.body?.icon);
+                [message, messageType] = category
+                    ? ['Document category added.', 'success']
+                    : ['Enter a unique category name between 2 and 80 characters.', 'error'];
+            } else if (action === 'update-resource-category') {
+                const slug = typeof req.body?.slug === 'string' ? req.body.slug : '';
+                const category = await store.updateResourceCategory(slug, req.body?.label, req.body?.icon);
+                [message, messageType] = category
+                    ? ['Document category updated.', 'success']
+                    : ['This category could not be updated.', 'error'];
+            } else if (action === 'toggle-resource-category') {
+                const slug = typeof req.body?.slug === 'string' ? req.body.slug : '';
+                const active = parseActiveValue(req.body?.active);
+                const changed = active !== null && await store.setResourceCategoryActive(slug, active);
+                [message, messageType] = changed
+                    ? [active ? 'Document category activated.' : 'Document category hidden from students.', 'success']
+                    : ['Built-in categories cannot be disabled, and this category was not changed.', 'error'];
             } else {
                 [message, messageType] = ['ඉල්ලූ admin ක්‍රියාව හඳුනාගත නොහැකියි.', 'error'];
             }
         }
 
-        const [universities, faculties, departments, resources, pendingRequests] = await Promise.all([
+        const [universities, faculties, departments, resources, pendingRequests, categories] = await Promise.all([
             store.getUniversities(),
             store.getFaculties(),
             store.getDepartments(),
             store.getAdminResources(),
-            store.getPendingOrganizationRequests()
+            store.getPendingOrganizationRequests(),
+            store.getResourceCategories({ includeInactive: true })
         ]);
-        return res.send(renderSettingsPage(universities, faculties, departments, resources, pendingRequests, message, messageType));
+        return res.send(renderSettingsPage(universities, faculties, departments, resources, pendingRequests, categories, message, messageType));
     } catch (error) {
         console.error('Admin settings error:', error);
         if (!res.headersSent) return res.status(500).send('Admin settings are unavailable. Please try again later.');
     }
 }
 
-function renderSettingsPage(universities, faculties, departments, resources, pendingRequests, message, messageType) {
+function renderSettingsPage(universities, faculties, departments, resources, pendingRequests, categories, message, messageType) {
     const activeUniversities = universities.filter(university => university.active);
     const activeFaculties = faculties.filter(faculty => faculty.active && faculty.university_active);
     const universityOptions = activeUniversities.map(university =>
@@ -338,7 +366,7 @@ function renderSettingsPage(universities, faculties, departments, resources, pen
                 <details>
                     <summary>
                         <span class="admin-resource-summary-main">
-                            <span class="admin-resource-meta">${escapeHtml(resource.category)} · Semester ${escapeHtml(String(resource.semester))}</span>
+                            <span class="admin-resource-meta">${escapeHtml(RESOURCE_CATEGORY_LABELS[resource.category] || resource.category)} · Semester ${escapeHtml(String(resource.semester))}</span>
                             <strong>${escapeHtml(resource.subject_title)}</strong>
                             <span class="admin-current-audience">${audience}</span>
                         </span>
@@ -404,6 +432,26 @@ function renderSettingsPage(universities, faculties, departments, resources, pen
         }).join('')
         : '<p class="admin-empty-state">No resource links have been saved yet.</p>';
 
+    const categoryRows = categories.map(category => `<li class="admin-department-row">
+        <div class="admin-row-main"><strong>${escapeHtml(category.icon)} ${escapeHtml(category.label)}</strong>
+            <small>${category.system_category ? 'Built-in category' : 'Custom category'} · ${category.active ? 'Visible' : 'Hidden'}</small></div>
+        <div class="admin-row-actions">
+            <form method="POST" action="/admin/settings" class="admin-inline-category-form">
+                <input type="hidden" name="action" value="update-resource-category">
+                <input type="hidden" name="slug" value="${escapeHtml(category.slug)}">
+                <input name="label" maxlength="80" value="${escapeHtml(category.label)}" required>
+                <input name="icon" maxlength="4" value="${escapeHtml(category.icon)}" aria-label="Category icon">
+                <button class="admin-secondary-button" type="submit">Save</button>
+            </form>
+            ${category.system_category ? '' : `<form method="POST" action="/admin/settings">
+                <input type="hidden" name="action" value="toggle-resource-category">
+                <input type="hidden" name="slug" value="${escapeHtml(category.slug)}">
+                <input type="hidden" name="active" value="${category.active ? 'false' : 'true'}">
+                <button class="admin-secondary-button" type="submit">${category.active ? 'Hide' : 'Show'}</button>
+            </form>`}
+        </div>
+    </li>`).join('');
+
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -413,7 +461,7 @@ ${adminHead('Universities & links')}
     ${adminTopbar('settings')}
     <main class="admin-container admin-settings-container">
         <h1>Universities &amp; settings</h1>
-        <nav class="admin-subnav" aria-label="On this page"><a href="#organization-requests">Campus requests</a><a href="#manage-organization">Faculties &amp; departments</a><a href="#link-access">Manage links</a></nav>
+        <nav class="admin-subnav" aria-label="On this page"><a href="#organization-requests">Campus requests</a><a href="#manage-organization">Faculties &amp; departments</a><a href="#document-categories">Document categories</a><a href="#link-access">Manage links</a></nav>
         ${message ? `<div class="admin-alert ${messageType}" role="${messageType === 'success' ? 'status' : 'alert'}">${escapeHtml(message)}</div>` : ''}
         <section class="admin-settings-section" id="manage-organization">
             <h2>Faculties and departments</h2>
@@ -495,6 +543,17 @@ ${adminHead('Universities & links')}
                 <ul class="admin-department-list" data-paginated-list="departments">${departmentRows}</ul>
                 <div class="admin-pagination" data-pagination="departments"></div>
             </details>
+        </section>
+        <section class="admin-settings-section" id="document-categories">
+            <h2>Document categories</h2>
+            <p>Create categories such as Student Handbooks, Academic Notices, Forms, or other document groups. These categories appear under Learning Library for students.</p>
+            <form method="POST" action="/admin/settings" class="admin-add-department admin-category-add-form">
+                <input type="hidden" name="action" value="add-resource-category">
+                <div class="admin-form-group"><label for="resourceCategoryLabel">Category name</label><input id="resourceCategoryLabel" name="label" maxlength="80" placeholder="e.g. Academic notices" required></div>
+                <div class="admin-form-group"><label for="resourceCategoryIcon">Icon</label><input id="resourceCategoryIcon" name="icon" maxlength="4" value="▤" required></div>
+                <button class="admin-button" type="submit">Add category</button>
+            </form>
+            <ul class="admin-department-list">${categoryRows || '<li class="admin-empty-state">No categories configured.</li>'}</ul>
         </section>
         <section class="admin-settings-section" id="link-access">
             <h2>Manage resource links</h2>
@@ -662,4 +721,3 @@ function parseActiveValue(value) {
     if (value === 'false') return false;
     return null;
 }
-

@@ -31,6 +31,7 @@ app.disable('x-powered-by');
 app.use(compression());
 app.set('trust proxy', 1); // Vercel and most hosts put one proxy in front; req.ip is then the real visitor.
 app.locals.portalStore = createPortalStore();
+app.locals.appVersion = process.env.VERCEL_GIT_COMMIT_SHA || process.env.VERCEL_DEPLOYMENT_ID || process.env.BUILD_ID || 'dev';
 app.locals.mailService = createMailService();
 app.locals.security = createSecurity(app.locals.portalStore, { mailService: app.locals.mailService });
 app.locals.developerAuth = createDeveloperAuth({
