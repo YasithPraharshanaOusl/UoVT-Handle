@@ -13,6 +13,7 @@ export default async function(req, res) {
         const store = req.app.locals.portalStore;
         const action = req.params?.action || 'index';
 
+        if (action === 'dashboard') return await handleDashboard(req, res, store);
         if (action === 'settings') return await handleSettings(req, res, store);
         if (action === 'complete-profile') return await handleCompleteProfile(req, res, store);
         if (action === 'login') return await handleLogin(req, res, store);
@@ -63,7 +64,10 @@ export default async function(req, res) {
                 <li><a href="?class=shortNote&semNumber=${semNumber}" data-category="shortNote" class="${pageClass === 'shortNote' ? 'active' : ''}"><span aria-hidden="true">▤</span> Short notes</a></li>
             </ul>
             <p class="sidebar-eyebrow sidebar-eyebrow-spaced">MY ACCOUNT</p>
-            <ul><li><a href="/account/settings"><span aria-hidden="true">⚙</span> Profile &amp; settings</a></li></ul>
+            <ul>
+                <li><a href="/account/dashboard"><span aria-hidden="true">◈</span> My dashboard</a></li>
+                <li><a href="/account/settings"><span aria-hidden="true">⚙</span> Profile &amp; settings</a></li>
+            </ul>
             <form class="account-logout" action="/account/logout" method="POST">
                 <button type="submit">Log out</button>
             </form>
@@ -333,8 +337,15 @@ async function handleLogin(req, res, store) {
         }
 
         if (await verifyPassword(password, user)) {
+            let reactivated = false;
             if (user.account_active === false) {
-                return renderAuthPage(res, 'login', 'This account has been disabled. Please contact the site administrator.');
+                // The student paused their own account: the correct password brings it back. Admin-disabled accounts stay blocked.
+                if (user.selfDeactivatedAt && !user.legacy) {
+                    reactivated = await store.reactivateSelfDeactivated(username);
+                }
+                if (!reactivated) {
+                    return renderAuthPage(res, 'login', 'This account has been disabled. Please contact the site administrator.');
+                }
             }
             if (user.accountApproved === false) {
                 return renderAuthPage(res, 'login', 'Your account is waiting for approval by an administrator. You will be able to sign in once it is approved.');
@@ -355,7 +366,8 @@ async function handleLogin(req, res, store) {
             if (!user.legacy) await store.clearLoginFailures(username);
             await security.recordSuccess(req, 'student');
             await startSession(username, req, res, store);
-            return res.redirect(303, '/account');
+            try { await store.recordStudentLogin(username); } catch (error) { console.error('Could not record sign-in:', error.message); }
+            return res.redirect(303, reactivated ? '/account/dashboard?welcome=back' : '/account');
         }
 
         // Wrong password: count it against the account, the device and the network address.
@@ -410,8 +422,12 @@ async function handleLogin(req, res, store) {
             ? 'Your email is verified. You can now log in with your username and password.'
             : req.query.reset === 'success'
                 ? 'Your password has been updated. You can now log in.'
-                : '',
-        req.query.verified === 'success' || req.query.reset === 'success' ? 'success' : 'error'
+                : req.query.deactivated === '1'
+                    ? 'Your account is deactivated. Sign in again whenever you like and it will be reactivated.'
+                    : req.query.deleted === '1'
+                        ? 'Your account and its data have been deleted.'
+                        : '',
+        req.query.verified === 'success' || req.query.reset === 'success' || req.query.deactivated === '1' || req.query.deleted === '1' ? 'success' : 'error'
     );
 }
 
@@ -546,6 +562,10 @@ async function handleSettings(req, res, store) {
     }
     if (req.method !== 'POST') return res.status(405).send('Method not allowed.');
 
+    if (req.body?.section === 'deactivate' || req.body?.section === 'delete') {
+        return await handleAccountRemoval(req, res, store, profile, username, req.body.section);
+    }
+
     if (req.body?.section === 'password') {
         const current = req.body?.currentPassword;
         const next = req.body?.password;
@@ -593,6 +613,170 @@ async function handleSettings(req, res, store) {
     return res.redirect(303, '/account/settings?saved=profile');
 }
 
+// ---- Deactivate (pause) or permanently delete the student's own account ----
+async function handleAccountRemoval(req, res, store, profile, username, kind) {
+    const fail = (message, status = 400) => renderSettingsPage(res.status(status), profile, { dangerError: message, dangerKind: kind });
+    const password = req.body?.confirmPassword;
+    if (typeof password !== 'string' || !password || password.length > 1024) return fail('Enter your current password to continue.');
+    if (kind === 'delete' && String(req.body?.confirmText || '').trim() !== 'DELETE') {
+        return fail('Type DELETE (capital letters) in the confirmation box to delete your account.');
+    }
+    const security = req.app.locals.security;
+    const allowed = await security.rateLimit(req, res, 'account-removal', 10, 3600);
+    if (!allowed) return;
+    const user = await store.findUser(username);
+    if (!user || user.legacy || !await verifyPassword(password, user)) return fail('That password is not correct.');
+
+    const { deviceHash } = security.identify(req);
+    if (kind === 'delete') {
+        await store.deleteUser(username);
+    } else {
+        await store.selfDeactivateAccount(username);
+    }
+    try {
+        await store.recordSecurityEvent({
+            eventType: kind === 'delete' ? 'account_deleted_by_student' : 'account_deactivated_by_student',
+            severity: 'info', actor: username, subject: username, deviceHash,
+            detail: kind === 'delete' ? 'Student deleted their own account.' : 'Student deactivated their own account.'
+        });
+    } catch (error) {
+        console.error('Could not log account change:', error.message);
+    }
+    res.setHeader('Set-Cookie', makeSessionCookie('', req, true));
+    return res.redirect(303, kind === 'delete' ? '/account/login?deleted=1' : '/account/login?deactivated=1');
+}
+
+// ---- Student dashboard: a few simple numbers about the account and the library ----
+const LIBRARY_CATEGORIES = [
+    ['lectureVideo', 'Lecture videos', '▶'],
+    ['pastPaper', 'Past papers', '▤'],
+    ['lecturePresenNote', 'Lecture notes', '▧'],
+    ['shortNote', 'Short notes', '▤']
+];
+
+function formatDashboardDate(value, withTime = false) {
+    if (!value) return null;
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return null;
+    return date.toLocaleString('en-GB', {
+        timeZone: 'Asia/Colombo', day: 'numeric', month: 'short', year: 'numeric',
+        ...(withTime ? { hour: '2-digit', minute: '2-digit' } : {})
+    });
+}
+
+function computeDashboardStats(profile, activity, database) {
+    const semester = String(profile.current_semester || 1);
+    const countLinks = subjects => subjects.reduce((total, subject) => total + (Array.isArray(subject.links) ? subject.links.length : 0), 0);
+    const categories = LIBRARY_CATEGORIES.map(([id, label, icon]) => {
+        const subjects = database?.[id]?.[semester] || [];
+        return { id, label, icon, subjects: subjects.length, links: countLinks(subjects) };
+    });
+    const bySemester = Array.from({ length: 8 }, (_, index) => {
+        const key = String(index + 1);
+        const subjects = LIBRARY_CATEGORIES.reduce((total, [id]) => total + (database?.[id]?.[key]?.length || 0), 0);
+        return { semester: index + 1, subjects };
+    });
+    const profileFields = [profile.display_name, profile.telephone, profile.date_of_birth, profile.gender,
+        profile.university_index_no, profile.current_semester, profile.department_id];
+    const filled = profileFields.filter(value => value !== null && value !== undefined && String(value).trim() !== '').length;
+    const created = activity?.created_at ? new Date(activity.created_at) : null;
+    return {
+        semester,
+        categories,
+        bySemester,
+        totalThisSemester: categories.reduce((total, item) => total + item.subjects, 0),
+        linksThisSemester: categories.reduce((total, item) => total + item.links, 0),
+        profilePercent: Math.round((filled / profileFields.length) * 100),
+        memberDays: created ? Math.max(0, Math.floor((Date.now() - created.getTime()) / 86400000)) : 0,
+        memberSince: formatDashboardDate(activity?.created_at),
+        lastLogin: formatDashboardDate(activity?.previous_login_at, true),
+        loginCount: Number(activity?.login_count || 0)
+    };
+}
+
+async function handleDashboard(req, res, store) {
+    res.setHeader('Cache-Control', 'no-store');
+    if (req.method !== 'GET') return res.status(405).send('Method not allowed.');
+    const username = await getSessionUsername(req, store);
+    if (!username) return res.redirect(302, '/account/login');
+    const profile = await store.getStudentProfile(username);
+    if (!isStudentProfileComplete(profile)) return res.redirect(302, '/account/complete-profile');
+    const [activity, database] = await Promise.all([
+        store.getStudentActivity(username),
+        content.getDatabase(store, profile.department_id)
+    ]);
+    const stats = computeDashboardStats(profile, activity, database);
+    const maxSubjects = Math.max(1, ...stats.bySemester.map(item => item.subjects));
+    const name = escapeHtml(profile.display_name || username);
+    const welcomeBack = req.query.welcome === 'back'
+        ? '<p class="auth-success" role="status">Welcome back! Your account has been reactivated.</p>' : '';
+    const statCard = (label, value, hint = '') => `<div class="dash-stat"><span class="dash-stat-label">${escapeHtml(label)}</span><strong class="dash-stat-value">${escapeHtml(String(value))}</strong>${hint ? `<small>${escapeHtml(hint)}</small>` : ''}</div>`;
+    const categoryCards = stats.categories.map(item => `
+        <a class="dash-category" href="/account?class=${item.id}&amp;semNumber=${stats.semester}">
+            <span class="dash-category-icon" aria-hidden="true">${item.icon}</span>
+            <span class="dash-category-text"><strong>${escapeHtml(item.label)}</strong>
+            <small>${item.subjects} subject${item.subjects === 1 ? '' : 's'} · ${item.links} link${item.links === 1 ? '' : 's'}</small></span>
+        </a>`).join('');
+    const semesterBars = stats.bySemester.map(item => `
+        <li${String(item.semester) === stats.semester ? ' class="is-current"' : ''}>
+            <span class="dash-bar-label">Sem ${item.semester}</span>
+            <span class="dash-bar-track"><span class="dash-bar-fill" style="width:${Math.round((item.subjects / maxSubjects) * 100)}%"></span></span>
+            <span class="dash-bar-value">${item.subjects}</span>
+        </li>`).join('');
+    return res.send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>My dashboard - UoVT Student Learning Space Handle</title>
+    <link href="/css/global.css" rel="stylesheet">
+    <link href="/css/account.css" rel="stylesheet">
+</head>
+<body>
+    <nav.comp></nav.comp>
+    <div class="main-layout">
+        <aside class="portal-sidebar">
+            <p class="sidebar-eyebrow">STUDENT PORTAL</p>
+            <h2 class="sidebar-title">My dashboard</h2>
+            <ul>
+                <li><a href="/account/dashboard" class="active"><span aria-hidden="true">◈</span> Overview</a></li>
+                <li><a href="/account?class=lectureVideo&amp;semNumber=${stats.semester}"><span aria-hidden="true">▶</span> Learning library</a></li>
+            </ul>
+            <p class="sidebar-eyebrow sidebar-eyebrow-spaced">MY ACCOUNT</p>
+            <ul><li><a href="/account/settings"><span aria-hidden="true">⚙</span> Profile &amp; settings</a></li></ul>
+            <form class="account-logout" action="/account/logout" method="POST">
+                <button type="submit">Log out</button>
+            </form>
+        </aside>
+        <main class="content portal-content">
+            <section class="account-hero">
+                <p class="account-eyebrow">MY DASHBOARD</p>
+                <h1>Hi, ${name}!</h1>
+                <p>Semester ${stats.semester} · ${escapeHtml(profile.department || '')}${profile.university ? ' · ' + escapeHtml(profile.university) : ''}</p>
+            </section>
+            ${welcomeBack}
+            <section class="dash-grid" aria-label="Account statistics">
+                ${statCard('Member for', `${stats.memberDays} day${stats.memberDays === 1 ? '' : 's'}`, stats.memberSince ? `Since ${stats.memberSince}` : '')}
+                ${statCard('Total sign-ins', stats.loginCount, stats.lastLogin ? `Last time: ${stats.lastLogin}` : 'This is your first visit')}
+                ${statCard(`Semester ${stats.semester} subjects`, stats.totalThisSemester, `${stats.linksThisSemester} study links for you`)}
+                ${statCard('Profile complete', `${stats.profilePercent}%`, stats.profilePercent < 100 ? 'Add the missing details in settings' : 'All details filled in')}
+            </section>
+            <section class="dash-panel">
+                <h2>Your semester ${stats.semester} library</h2>
+                <div class="dash-categories">${categoryCards}</div>
+            </section>
+            <section class="dash-panel">
+                <h2>Subjects available per semester</h2>
+                <ul class="dash-bars" aria-label="Subjects per semester">${semesterBars}</ul>
+            </section>
+        </main>
+    </div>
+    <footer.comp></footer.comp>
+</body>
+</html>`);
+}
+
 // '' = no name; false = invalid; otherwise the cleaned name.
 function normalizeDisplayName(value) {
     if (typeof value !== 'string') return '';
@@ -601,7 +785,7 @@ function normalizeDisplayName(value) {
     return name.length >= 2 && name.length <= 60 && !/[<>\u0000-\u001F]/.test(name) ? name : false;
 }
 
-function renderSettingsPage(res, profile, { saved = '', error = '', passwordError = '', form = null } = {}) {
+function renderSettingsPage(res, profile, { saved = '', error = '', passwordError = '', dangerError = '', dangerKind = '', form = null } = {}) {
     const value = (field, fallback) => escapeHtml(String(form?.[field] ?? fallback ?? ''));
     const dob = profile.date_of_birth instanceof Date ? profile.date_of_birth.toISOString().slice(0, 10) : String(profile.date_of_birth || '').slice(0, 10);
     const semester = Number(form?.currentSemester ?? profile.current_semester);
@@ -626,7 +810,7 @@ function renderSettingsPage(res, profile, { saved = '', error = '', passwordErro
     <main class="auth-container"><section class="auth-card signup-card completion-card">
         <p class="account-eyebrow">MY ACCOUNT</p>
         <h2>Profile &amp; settings</h2>
-        <p class="auth-intro"><a href="/account">← Back to the learning library</a></p>
+        <p class="auth-intro"><a href="/account">← Back to the learning library</a> · <a href="/account/dashboard">My dashboard</a></p>
         ${saved === 'profile' ? notice('Your details were saved.', 'ok') : ''}
         ${notice(error, 'error')}
         <form action="/account/settings" method="POST">
@@ -687,6 +871,31 @@ function renderSettingsPage(res, profile, { saved = '', error = '', passwordErro
             </div>
             <button type="submit">Change password</button>
         </form>
+        <hr>
+        <h3>Deactivate or delete my account</h3>
+        ${notice(dangerError, 'error')}
+        <details class="danger-zone"${dangerKind === 'deactivate' ? ' open' : ''}>
+            <summary>Take a break: deactivate my account</summary>
+            <p>You will be signed out on all devices and cannot use the library while the account is deactivated. Nothing is deleted: sign in again with your password any time and it is reactivated.</p>
+            <form action="/account/settings" method="POST" onsubmit="return confirm('Deactivate your account and sign out?');">
+                <input type="hidden" name="section" value="deactivate">
+                <div class="form-group"><label for="deactivatePassword">Current password</label>
+                    <input type="password" id="deactivatePassword" name="confirmPassword" autocomplete="current-password" maxlength="128" required></div>
+                <button type="submit" class="danger-soft">Deactivate my account</button>
+            </form>
+        </details>
+        <details class="danger-zone danger-zone-delete"${dangerKind === 'delete' ? ' open' : ''}>
+            <summary>Delete my account permanently</summary>
+            <p><strong>This cannot be undone.</strong> Your profile and sign-in details are removed for good. You can create a new account later, but nothing from this one comes back.</p>
+            <form action="/account/settings" method="POST" onsubmit="return confirm('Permanently delete your account? This cannot be undone.');">
+                <input type="hidden" name="section" value="delete">
+                <div class="form-group"><label for="deletePassword">Current password</label>
+                    <input type="password" id="deletePassword" name="confirmPassword" autocomplete="current-password" maxlength="128" required></div>
+                <div class="form-group"><label for="deleteConfirm">Type <strong>DELETE</strong> to confirm</label>
+                    <input type="text" id="deleteConfirm" name="confirmText" autocomplete="off" maxlength="10" required></div>
+                <button type="submit" class="danger-hard">Delete my account</button>
+            </form>
+        </details>
     </section></main>
     <footer.comp></footer.comp>
     <script src="/js/organization-selector.js" defer></script>

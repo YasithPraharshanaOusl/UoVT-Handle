@@ -35,6 +35,8 @@
                 <select class="site-theme-select" aria-label="Choose theme">
                     <option value="auto">Auto (time of day)</option>
                     <option value="light">Light</option>
+                    <option value="rose">Rose (soft pink)</option>
+                    <option value="lavender">Lavender (soft purple)</option>
                     <option value="eyecare">Eye care (warm, low blue light)</option>
                     <option value="sepia">Sepia (paper)</option>
                     <option value="dark">Dark</option>
@@ -100,12 +102,12 @@
         element.childNodes.forEach(translateNode);
     }
 
-    const THEMES = ['auto', 'light', 'eyecare', 'sepia', 'dark', 'night'];
+    const THEMES = ['auto', 'light', 'rose', 'lavender', 'eyecare', 'sepia', 'dark', 'night'];
     const SIZES = ['normal', 'large', 'xlarge'];
 
     // Maps the chosen theme to the two attributes the CSS understands:
     //   data-theme = light | dark   (existing dark mode rules)
-    //   data-tone  = none | warm | sepia   (warm = low blue light overlay)
+    //   data-tone  = none | warm | sepia | rose | lavender   (warm = low blue light overlay; rose/lavender = colour themes)
     function renderTheme(theme) {
         if (!THEMES.includes(theme)) theme = 'auto';
         let resolved = theme;
@@ -114,7 +116,9 @@
             resolved = hour >= 19 || hour < 6 ? 'night' : hour >= 17 ? 'eyecare' : 'light';
         }
         style.dataset.theme = resolved === 'dark' || resolved === 'night' ? 'dark' : 'light';
-        style.dataset.tone = resolved === 'eyecare' || resolved === 'night' ? 'warm' : resolved === 'sepia' ? 'sepia' : 'none';
+        style.dataset.tone = resolved === 'eyecare' || resolved === 'night' ? 'warm'
+            : resolved === 'sepia' ? 'sepia'
+            : resolved === 'rose' || resolved === 'lavender' ? resolved : 'none';
         themeSelect.value = theme;
     }
 

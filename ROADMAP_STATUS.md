@@ -24,3 +24,8 @@ All TODO except what the earlier update already covered (S1, S3 doc, S4, S5 part
 
 ## Suggested next session
 P2 first (split portal-store.js + tests), as the roadmap advises, or P3 security (CSRF, CSP, session binding) — your choice.
+
+## Session 3
+- Student dashboard (basic stats): DONE (/account/dashboard; favourites still TODO)
+- Student deactivate / delete own account: DONE (needs staging test)
+- Rose + Lavender themes: DONE (visual check in a browser needed)

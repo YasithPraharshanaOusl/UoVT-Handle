@@ -1,3 +1,23 @@
+# What changed — session 3
+
+## 1. Deactivate or delete own account — `/account/settings` (bottom)
+- **Deactivate**: needs the current password, signs the student out everywhere, nothing is deleted. Signing in again with the password reactivates the account automatically (lands on the dashboard with a "welcome back" note).
+- **Delete**: needs the current password **and** typing `DELETE`; removes the student row (sessions, reset/verification rows go with it). They can sign up again later.
+- An account an **admin** disabled is *not* reactivated by signing in (only self-deactivated ones are). Admin enable/disable clears the self-deactivated flag.
+- Both actions are rate limited and written to the security log (`account_deactivated_by_student`, `account_deleted_by_student`).
+- New columns on `portal_users`: `self_deactivated_at`, `last_login_at`, `previous_login_at`, `login_count` (schema marker `platform-schema-v5`, created automatically on first request; also appended to `supabase/schema.sql`).
+
+## 2. Student dashboard — `/account/dashboard`
+Member-for days, total sign-ins + last visit, number of subjects/links for the current semester (per category, linking to the library), subjects per semester bars, profile-completeness %. No new tables: library numbers come from the existing cached resource list. Link added to the library sidebar and settings page.
+
+## 3. Two new themes: Rose (soft pink) and Lavender (soft purple)
+Display panel -> Theme. Pill buttons/tabs, gradient hero, soft shadows. Saved in the browser like the other themes. CSS at the end of `pages/css/theme.css`.
+
+## Tests
+`tests/student-self-service.test.js` (7 tests): dashboard, wrong/right password for deactivate and delete, DELETE word, reactivation rules, theme presence. `npm test` = 34 passing. Database SQL for the new functions was **not** run against a real Supabase database (no connection from the sandbox).
+
+---
+
 # What changed — session 2
 
 ## 1. Supabase CA certificate is now an environment variable (no file)

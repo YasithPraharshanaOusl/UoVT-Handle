@@ -654,3 +654,16 @@ CREATE TABLE IF NOT EXISTS public.portal_site_content (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 ALTER TABLE public.portal_site_content ENABLE ROW LEVEL SECURITY;
+
+-- ---------------------------------------------------------------------------
+-- Session 3: student self-service (pause account) + sign-in statistics for the student dashboard.
+-- The app also creates these automatically on start (platform-schema-v5); this copy is for manual setup.
+-- ---------------------------------------------------------------------------
+ALTER TABLE public.portal_users
+    ADD COLUMN IF NOT EXISTS self_deactivated_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS previous_login_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS login_count INTEGER NOT NULL DEFAULT 0;
+
+INSERT INTO public.portal_migrations (migration_id) VALUES ('platform-schema-v4') ON CONFLICT DO NOTHING;
+INSERT INTO public.portal_migrations (migration_id) VALUES ('platform-schema-v5') ON CONFLICT DO NOTHING;

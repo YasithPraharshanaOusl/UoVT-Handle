@@ -840,3 +840,72 @@ html[data-theme="dark"] :focus-visible { outline-color: #93c5fd; }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+
+/* ---------- Colour themes: Rose (soft pink) and Lavender (soft purple) ---------- */
+html[data-tone="rose"] {
+    --t-accent: #d6336c; --t-accent-dark: #a61e4d; --t-soft: #fff0f6; --t-border: #fcc2d7;
+    --t-bg: #fff6f9; --t-text: #4a1f33; --t-muted: #8a5a70;
+    --t-grad: linear-gradient(120deg, #f06595, #d6336c 55%, #b02a5b);
+    --t-glow: rgba(240, 101, 149, 0.22);
+}
+html[data-tone="lavender"] {
+    --t-accent: #7950f2; --t-accent-dark: #5f3dc4; --t-soft: #f3f0ff; --t-border: #d0bfff;
+    --t-bg: #f9f6ff; --t-text: #2f2250; --t-muted: #6b5a96;
+    --t-grad: linear-gradient(120deg, #9775fa, #7950f2 55%, #5f3dc4);
+    --t-glow: rgba(151, 117, 250, 0.22);
+}
+html[data-tone="rose"] body,
+html[data-tone="lavender"] body { background-color: var(--t-bg); color: var(--t-text); }
+html[data-tone="rose"] .main-layout,
+html[data-tone="lavender"] .main-layout {
+    background: radial-gradient(circle at 85% 4%, var(--t-glow), transparent 32%), var(--t-bg);
+}
+html[data-tone="rose"] .navbar,
+html[data-tone="lavender"] .navbar { background: #fff; box-shadow: 0 2px 10px var(--t-glow); border-bottom: 2px solid var(--t-border); }
+html[data-tone="rose"] .logo,
+html[data-tone="lavender"] .logo { color: var(--t-accent-dark); }
+html[data-tone="rose"] .nav-links li a:hover,
+html[data-tone="lavender"] .nav-links li a:hover { color: var(--t-accent); }
+html[data-tone="rose"] .portal-sidebar,
+html[data-tone="lavender"] .portal-sidebar,
+html[data-tone="rose"] aside:not(.site-preference-controls),
+html[data-tone="lavender"] aside:not(.site-preference-controls) { background: rgba(255, 255, 255, 0.85); border-right-color: var(--t-border); }
+html[data-tone="rose"] .sidebar-eyebrow, html[data-tone="rose"] .account-eyebrow,
+html[data-tone="lavender"] .sidebar-eyebrow, html[data-tone="lavender"] .account-eyebrow { color: var(--t-accent); }
+html[data-tone="rose"] .sidebar-title, html[data-tone="rose"] .content-heading h2, html[data-tone="rose"] .auth-card h2,
+html[data-tone="lavender"] .sidebar-title, html[data-tone="lavender"] .content-heading h2, html[data-tone="lavender"] .auth-card h2 { color: var(--t-accent-dark); }
+html[data-tone="rose"] .portal-sidebar ul li a, html[data-tone="lavender"] .portal-sidebar ul li a { color: var(--t-muted); }
+html[data-tone="rose"] .portal-sidebar ul li a:hover, html[data-tone="rose"] .portal-sidebar ul li a.active,
+html[data-tone="lavender"] .portal-sidebar ul li a:hover, html[data-tone="lavender"] .portal-sidebar ul li a.active {
+    border-color: var(--t-border); background: linear-gradient(110deg, var(--t-soft), #fff); color: var(--t-accent-dark);
+}
+html[data-tone="rose"] .portal-sidebar ul li a.active span, html[data-tone="lavender"] .portal-sidebar ul li a.active span { color: var(--t-accent); }
+html[data-tone="rose"] .account-hero, html[data-tone="lavender"] .account-hero {
+    background: radial-gradient(circle at 86% 20%, rgba(255, 255, 255, 0.35), transparent 25%), var(--t-grad);
+    box-shadow: 0 22px 48px var(--t-glow); border-color: rgba(255, 255, 255, 0.4);
+}
+html[data-tone="rose"] .account-hero .account-eyebrow, html[data-tone="lavender"] .account-hero .account-eyebrow { color: #ffe3ee; }
+html[data-tone="rose"] .account-hero > p:last-child, html[data-tone="lavender"] .account-hero > p:last-child { color: #fff; }
+html[data-tone="rose"] .auth-card, html[data-tone="rose"] .subject-card, html[data-tone="rose"] .content,
+html[data-tone="lavender"] .auth-card, html[data-tone="lavender"] .subject-card, html[data-tone="lavender"] .content {
+    border-color: var(--t-border); box-shadow: 0 14px 40px var(--t-glow);
+}
+html[data-tone="rose"] .portal-content, html[data-tone="lavender"] .portal-content { background: transparent; box-shadow: none; border: 0; }
+html[data-tone="rose"] .subject-card h4, html[data-tone="lavender"] .subject-card h4 { color: var(--t-accent-dark); }
+html[data-tone="rose"] .semester-tab, html[data-tone="lavender"] .semester-tab { border-color: var(--t-border); color: var(--t-muted); border-radius: 999px; }
+html[data-tone="rose"] .semester-tab:hover, html[data-tone="lavender"] .semester-tab:hover { border-color: var(--t-accent); background: var(--t-soft); color: var(--t-accent-dark); }
+html[data-tone="rose"] .semester-tab.active, html[data-tone="lavender"] .semester-tab.active { border-color: var(--t-accent); background: var(--t-accent); color: #fff; }
+html[data-tone="rose"] .auth-card button, html[data-tone="lavender"] .auth-card button { background: var(--t-accent); color: #fff; border-radius: 999px; }
+html[data-tone="rose"] .auth-card button:hover, html[data-tone="lavender"] .auth-card button:hover { background: var(--t-accent-dark); }
+html[data-tone="rose"] .account-logout button, html[data-tone="lavender"] .account-logout button { background: var(--t-soft); color: var(--t-accent-dark); }
+html[data-tone="rose"] .form-group input:focus, html[data-tone="rose"] .form-group select:focus, html[data-tone="rose"] .resource-tools input:focus,
+html[data-tone="lavender"] .form-group input:focus, html[data-tone="lavender"] .form-group select:focus, html[data-tone="lavender"] .resource-tools input:focus {
+    border-color: var(--t-accent); outline-color: var(--t-glow);
+}
+html[data-tone="rose"] a, html[data-tone="lavender"] a { color: var(--t-accent-dark); }
+html[data-tone="rose"] .btn, html[data-tone="lavender"] .btn { border-radius: 999px; }
+html[data-tone="rose"] .site-footer, html[data-tone="lavender"] .site-footer { background: var(--t-accent-dark); }
+html[data-tone="rose"] .site-footer a, html[data-tone="lavender"] .site-footer a { color: #fff; }
+html[data-tone="rose"] .site-preference-trigger, html[data-tone="lavender"] .site-preference-trigger { background: var(--t-grad); box-shadow: 0 8px 24px var(--t-glow), 0 0 0 4px var(--t-glow); }
+html[data-tone="rose"] :focus-visible, html[data-tone="lavender"] :focus-visible { outline-color: var(--t-accent); }

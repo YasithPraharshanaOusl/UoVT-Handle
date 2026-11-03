@@ -1,0 +1,140 @@
+// Tests for: student dashboard, deactivate / delete own account, self-deactivated accounts coming back, new themes.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import fs from 'node:fs';
+import { scryptSync } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { createPageRenderer } from '../lib/page-renderer.js';
+
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const SALT = 'abcdef0123456789';
+const PASSWORD = 'correct-horse-1';
+const HASH = scryptSync(PASSWORD, SALT, 64).toString('hex');
+
+function harness(overrides = {}) {
+    const calls = [];
+    const user = { username: 'nimal', salt: SALT, passwordHash: HASH, account_active: true, accountApproved: true, accountLocked: false, emailVerified: true };
+    const store = {
+        getSession: async () => 'nimal',
+        getSystemSettings: async () => ({ emailVerificationRequired: false, requireAdminApproval: false }),
+        getStudentProfile: async () => ({
+            username: 'nimal', display_name: 'Nimal', university_index_no: 'ET2024001', department: 'BST', faculty: 'Engineering Technology',
+            university: 'UoVT', university_id: 1, department_id: 2, current_semester: 2, gender: 'male', date_of_birth: '2003-01-01',
+            university_email: 'n@example.com', terms_accepted_at: '2026-01-01', telephone: null
+        }),
+        getStudentActivity: async () => ({ created_at: new Date(Date.now() - 10 * 86400000), previous_login_at: null, login_count: 3 }),
+        getPortalDatabase: async () => ({
+            lectureVideo: { 2: [{ title: 'Maths', links: [{ type: 'yt', label: 'a', url: 'https://x.y' }, { type: 'yt', label: 'b', url: 'https://x.z' }] }] },
+            pastPaper: {}, lecturePresenNote: {}, shortNote: {}
+        }),
+        findUser: async () => user,
+        selfDeactivateAccount: async name => { calls.push(['deactivate', name]); return true; },
+        deleteUser: async name => { calls.push(['delete', name]); return true; },
+        recordSecurityEvent: async event => { calls.push(['event', event.eventType]); },
+        ...overrides
+    };
+    const security = { rateLimit: async () => true, identify: () => ({ deviceHash: 'dev' }) };
+    return { store, calls, security };
+}
+
+async function run(action, { method = 'GET', body = {}, query = {}, ...rest } = {}) {
+    const { store, calls, security } = harness(rest.storeOverrides);
+    const renderer = createPageRenderer({ rootDir: root, watchFiles: false });
+    const handler = await renderer.load('account');
+    const out = { html: '', status: 200, redirect: null, headers: {} };
+    const res = {
+        send(body) { out.html = body; return this; },
+        status(code) { out.status = code; return this; },
+        redirect(code, location) { out.status = code; out.redirect = location; return this; },
+        setHeader(name, value) { out.headers[name] = value; }
+    };
+    const req = { method, body, query, params: { action }, headers: { cookie: 'sessionToken=abc' }, secure: true, app: { locals: { portalStore: store, security } } };
+    await handler(req, res);
+    return { ...out, calls };
+}
+
+test('dashboard shows account numbers and this semester\'s library counts', async () => {
+    const page = await run('dashboard');
+    assert.equal(page.status, 200);
+    assert.match(page.html, /Hi, Nimal!/);
+    assert.match(page.html, /10 days/);
+    assert.match(page.html, /Total sign-ins/);
+    assert.match(page.html, /1 subject · 2 links/);
+    assert.match(page.html, /Profile complete/);
+});
+
+test('dashboard sends signed-out visitors to the login page', async () => {
+    const page = await run('dashboard', { storeOverrides: { getSession: async () => null } });
+    assert.equal(page.redirect, '/account/login');
+});
+
+test('settings page offers deactivate and delete', async () => {
+    const page = await run('settings');
+    assert.match(page.html, /name="section" value="deactivate"/);
+    assert.match(page.html, /name="section" value="delete"/);
+});
+
+test('deactivate needs the right password, then signs the student out', async () => {
+    const wrong = await run('settings', { method: 'POST', body: { section: 'deactivate', confirmPassword: 'nope' } });
+    assert.equal(wrong.status, 400);
+    assert.equal(wrong.calls.some(call => call[0] === 'deactivate'), false);
+
+    const ok = await run('settings', { method: 'POST', body: { section: 'deactivate', confirmPassword: PASSWORD } });
+    assert.equal(ok.redirect, '/account/login?deactivated=1');
+    assert.deepEqual(ok.calls[0], ['deactivate', 'nimal']);
+    assert.match(ok.headers['Set-Cookie'], /Max-Age=0/);
+});
+
+test('delete needs the password AND the word DELETE', async () => {
+    const noWord = await run('settings', { method: 'POST', body: { section: 'delete', confirmPassword: PASSWORD, confirmText: 'delete me' } });
+    assert.equal(noWord.status, 400);
+    assert.equal(noWord.calls.some(call => call[0] === 'delete'), false);
+
+    const wrongPassword = await run('settings', { method: 'POST', body: { section: 'delete', confirmPassword: 'bad', confirmText: 'DELETE' } });
+    assert.equal(wrongPassword.status, 400);
+    assert.equal(wrongPassword.calls.some(call => call[0] === 'delete'), false);
+
+    const ok = await run('settings', { method: 'POST', body: { section: 'delete', confirmPassword: PASSWORD, confirmText: 'DELETE' } });
+    assert.equal(ok.redirect, '/account/login?deleted=1');
+    assert.deepEqual(ok.calls[0], ['delete', 'nimal']);
+});
+
+test('a self-deactivated student is reactivated by signing in; an admin-disabled one is not', async () => {
+    const security = {
+        checkThrottle: async () => ({ blocked: false }), recordFailure: async () => ({}), recordSuccess: async () => {},
+        rateLimit: async () => true, identify: () => ({ deviceHash: 'dev' })
+    };
+    async function login(userExtra) {
+        const calls = [];
+        const store = {
+            getSystemSettings: async () => ({ emailVerificationRequired: false }),
+            findUser: async () => ({ username: 'nimal', salt: SALT, passwordHash: HASH, accountApproved: true, accountLocked: false, emailVerified: true, ...userExtra }),
+            reactivateSelfDeactivated: async () => { calls.push('reactivate'); return true; },
+            clearLoginFailures: async () => {}, createSession: async () => { calls.push('session'); },
+            recordStudentLogin: async () => { calls.push('recorded'); }
+        };
+        const renderer = createPageRenderer({ rootDir: root, watchFiles: false });
+        const handler = await renderer.load('account');
+        const out = { html: '', redirect: null };
+        const res = { send(body) { out.html = body; return this; }, status() { return this; }, setHeader() {}, redirect(code, location) { out.redirect = location; return this; } };
+        await handler({ method: 'POST', body: { username: 'nimal', password: PASSWORD }, query: {}, params: { action: 'login' }, headers: {}, secure: true, app: { locals: { portalStore: store, security } } }, res);
+        return { ...out, calls };
+    }
+    const paused = await login({ account_active: false, selfDeactivatedAt: new Date() });
+    assert.equal(paused.redirect, '/account/dashboard?welcome=back');
+    assert.deepEqual(paused.calls, ['reactivate', 'session', 'recorded']);
+
+    const adminDisabled = await login({ account_active: false, selfDeactivatedAt: null });
+    assert.equal(adminDisabled.redirect, null);
+    assert.match(adminDisabled.html, /has been disabled/);
+});
+
+test('rose and lavender themes are offered and styled', () => {
+    const script = fs.readFileSync(path.join(root, 'pages/js/site-preferences.js'), 'utf8');
+    const css = fs.readFileSync(path.join(root, 'pages/css/theme.css'), 'utf8');
+    for (const theme of ['rose', 'lavender']) {
+        assert.ok(script.includes(`value="${theme}"`));
+        assert.ok(css.includes(`html[data-tone="${theme}"]`));
+    }
+});
