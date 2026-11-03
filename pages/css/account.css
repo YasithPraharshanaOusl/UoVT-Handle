@@ -214,6 +214,18 @@
     color: #065f46;
 }
 
+.verification-resend {
+    margin-top: 12px;
+}
+
+.verification-resend button {
+    background: #0f766e;
+}
+
+.verification-resend button:hover {
+    background: #115e59;
+}
+
 .optional-label {
     margin-left: 5px;
     color: #829ab1;

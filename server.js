@@ -6,6 +6,9 @@ import fs from 'fs';
 import esbuild from 'esbuild';
 import { createPortalStore } from './lib/portal-store.js';
 import { createMailService } from './lib/mail-service.js';
+import { createSecurity } from './lib/security.js';
+import { createDeveloperAuth } from './lib/developer-auth.js';
+import * as developerUi from './lib/developer-ui.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -14,10 +17,29 @@ dotenv.config({ path: path.join(__dirname, '.env.local') });
 dotenv.config({ path: path.join(__dirname, '.env') });
 
 const app = express();
+app.disable('x-powered-by');
+app.set('trust proxy', 1); // Vercel and most hosts put one proxy in front; req.ip is then the real visitor.
 app.locals.portalStore = createPortalStore();
 app.locals.mailService = createMailService();
-app.use(express.urlencoded({ extended: true }));
-app.use(express.json());
+app.locals.security = createSecurity(app.locals.portalStore, { mailService: app.locals.mailService });
+app.locals.developerAuth = createDeveloperAuth({
+    store: app.locals.portalStore,
+    security: app.locals.security,
+    mailService: app.locals.mailService
+});
+app.locals.devUi = developerUi;
+app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'same-origin');
+    if (req.path.startsWith('/develop') || req.path.startsWith('/admin')) {
+        res.setHeader('Cache-Control', 'no-store');
+    }
+    next();
+});
+app.use(express.urlencoded({ extended: true, limit: '100kb' }));
+app.use(express.json({ limit: '100kb' }));
+app.use(app.locals.security.sameOriginGuard);
 app.use((req, res, next) => {
     const send = res.send.bind(res);
     res.send = body => {
@@ -48,6 +70,44 @@ app.use((req, res, next) => {
 
 // 2. ෆ්‍රන්ට්එන්ඩ් ස්ථාවර ගොනු (CSS, Images ආදී) සඳහා static middleware එක
 app.use(express.static(pagesDir));
+
+// Bot protection: refuse blocked devices everywhere and cap how fast one address can hit the sign-in forms.
+app.use(app.locals.security.deviceGate);
+const AUTH_RATE_LIMITS = {
+    '/account/login': ['student-login', 60, 600],
+    '/account/signup': ['student-signup', 40, 3600],
+    '/account/forgot-password': ['password-reset', 15, 3600],
+    '/account/resend-verification': ['verification-resend', 15, 3600],
+    '/admin/login': ['admin-login', 30, 600],
+    '/develop/login': ['developer-login', 30, 600]
+};
+app.use(async (req, res, next) => {
+    const rule = req.method === 'POST' ? AUTH_RATE_LIMITS[req.path.replace(/\/+$/, '')] : null;
+    if (!rule) return next();
+    if (await app.locals.security.rateLimit(req, res, ...rule)) return next();
+});
+
+let maintenanceSettingsCache = null;
+let maintenanceSettingsCacheExpiresAt = 0;
+app.use(async (req, res, next) => {
+    if (req.path.startsWith('/admin') || req.path.startsWith('/develop')) return next();
+
+    try {
+        if (!maintenanceSettingsCache || Date.now() >= maintenanceSettingsCacheExpiresAt) {
+            maintenanceSettingsCache = await app.locals.portalStore.getSystemSettings();
+            maintenanceSettingsCacheExpiresAt = Date.now() + 5000;
+        }
+        if (!maintenanceSettingsCache.maintenanceMode) return next();
+
+        res.setHeader('Cache-Control', 'no-store');
+        return res.status(503).send(`<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Maintenance - UoVT Student Hub</title><link href="/css/global.css" rel="stylesheet"></head>
+<body><main class="setup-message"><p class="account-eyebrow">PLATFORM MAINTENANCE</p><h1>We will be back soon.</h1><p>${escapeHtml(maintenanceSettingsCache.maintenanceMessage)}</p></main></body></html>`);
+    } catch (error) {
+        console.error('Platform availability check failed:', error);
+        return res.status(503).send('The Student Hub is temporarily unavailable. Please try again later.');
+    }
+});
 
 // 3. /submit සහ සාමාන්‍ය පිටු හැසිරවීම සඳහා පොදු කාර්ය රවුටරය
 const handleJsxPage = async (pageName, req, res, next) => {
@@ -179,10 +239,109 @@ app.get('/admin/api/stats', async (req, res) => {
         }
         await store.initialize();
         res.setHeader('Cache-Control', 'no-store');
-        return res.json(await store.getAdminDashboardStats());
+        const [stats, capacity, unread] = await Promise.all([
+            store.getAdminDashboardStats(),
+            store.getUserCapacity(),
+            store.countUnreadNotifications('admin')
+        ]);
+        return res.json({ ...stats, capacity, unreadNotifications: unread });
     } catch (error) {
         console.error('Admin dashboard statistics request failed:', error);
         return res.status(503).json({ error: 'Dashboard statistics are temporarily unavailable.' });
+    }
+});
+
+app.get('/develop/api/stats', async (req, res) => {
+    try {
+        const store = app.locals.portalStore;
+        if (!await app.locals.developerAuth.require(req, res, { api: true })) return;
+        await store.initialize();
+        const [stats, overview, capacity] = await Promise.all([
+            store.getAdminDashboardStats(),
+            store.getSystemOverview(),
+            store.getUserCapacity()
+        ]);
+        return res.json({ ...stats, overview, capacity });
+    } catch (error) {
+        console.error('Developer dashboard statistics request failed:', error);
+        return res.status(503).json({ error: 'Developer dashboard data is temporarily unavailable.' });
+    }
+});
+
+app.post('/develop/settings', async (req, res) => {
+    try {
+        const store = app.locals.portalStore;
+        const developer = await app.locals.developerAuth.require(req, res);
+        if (!developer) return;
+        const flag = value => ['true', 'false'].includes(value);
+        if (!flag(req.body?.emailVerificationRequired) || !flag(req.body?.maintenanceMode)
+            || !flag(req.body?.requireAdminApproval) || typeof req.body?.maintenanceMessage !== 'string') {
+            return res.status(400).send('Choose valid verification, approval and maintenance settings.');
+        }
+        const maintenanceMessage = req.body.maintenanceMessage.trim();
+        if (!maintenanceMessage || maintenanceMessage.length > 500) {
+            return res.status(400).send('The maintenance message must contain 1 to 500 characters.');
+        }
+        await store.updateSystemSettings({
+            emailVerificationRequired: req.body.emailVerificationRequired === 'true',
+            maintenanceMode: req.body.maintenanceMode === 'true',
+            requireAdminApproval: req.body.requireAdminApproval === 'true',
+            maintenanceMessage
+        }, developer);
+        await store.recordSecurityEvent({ eventType: 'settings_changed', actor: developer, detail: 'Developer updated the platform controls.' });
+        maintenanceSettingsCache = null;
+        maintenanceSettingsCacheExpiresAt = 0;
+        return res.redirect(303, '/develop/dashboard?saved=1');
+    } catch (error) {
+        console.error('Developer settings update failed:', error);
+        return res.status(503).send('Developer settings could not be saved. Please try again later.');
+    }
+});
+
+app.all('/develop/:action?', async (req, res, next) => {
+    const action = req.params.action || 'index';
+    const pages = {
+        dashboard: 'develop/dashboard',
+        security: 'develop/security',
+        accounts: 'develop/accounts',
+        database: 'develop/database',
+        system: 'develop/system',
+        index: 'develop/login',
+        login: 'develop/login',
+        logout: 'develop/login'
+    };
+    if (!pages[action]) return res.status(404).send('Developer page not found.');
+    req.params.action = action;
+    return await handleJsxPage(pages[action], req, res, next);
+});
+
+app.post('/admin/account-limit', async (req, res) => {
+    try {
+        const store = app.locals.portalStore;
+        if (!await isAdminAuthenticated(req, store)) return res.redirect(302, '/admin/login');
+        try {
+            await store.updateAdminUserLimit(req.body?.limit, process.env.ADMIN_USERNAME);
+            return res.redirect(303, '/admin/dashboard?limit=saved');
+        } catch (error) {
+            if (error.code === 'PORTAL_DEVELOPER_LIMIT_LOCKED') return res.redirect(303, '/admin/dashboard?limit=locked');
+            if (error instanceof TypeError) return res.redirect(303, '/admin/dashboard?limit=invalid');
+            throw error;
+        }
+    } catch (error) {
+        console.error('Admin account limit update failed:', error);
+        return res.status(503).send('The account limit could not be saved. Please try again later.');
+    }
+});
+
+app.post('/admin/notifications', async (req, res) => {
+    try {
+        const store = app.locals.portalStore;
+        if (!await isAdminAuthenticated(req, store)) return res.redirect(302, '/admin/login');
+        await store.markNotificationsRead('admin');
+        return res.redirect(303, '/admin/dashboard');
+    } catch (error) {
+        console.error('Admin notification update failed:', error);
+        return res.status(503).send('Notifications could not be updated. Please try again later.');
     }
 });
 
@@ -220,6 +379,16 @@ async function isAdminAuthenticated(req, store) {
     if (!cookie) return false;
     const username = await store.getSession(cookie.slice('adminSessionToken='.length), 'admin');
     return typeof username === 'string' && username === process.env.ADMIN_USERNAME;
+}
+
+function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, character => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    })[character]);
 }
 
 // අනෙකුත් සියලුම පිටු සඳහා රවුටරය

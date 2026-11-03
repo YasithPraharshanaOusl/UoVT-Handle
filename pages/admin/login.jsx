@@ -6,58 +6,75 @@ export default async function(req, res) {
     try {
         const store = req.app.locals.portalStore;
         const action = req.params?.action || 'index';
+        const { security } = req.app.locals;
+        const basePath = '/admin';
+        const panelLabel = 'Admin';
         const isAuthenticated = await getAdminSession(req, store);
 
         if (action === 'logout') {
             if (req.method === 'GET') {
-                if (!isAuthenticated) return res.redirect(302, '/admin/login');
+                if (!isAuthenticated) return res.redirect(302, `${basePath}/login`);
                 return res.send(`<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Admin logout</title><link href="/css/global.css" rel="stylesheet"><link href="/css/admin.css" rel="stylesheet"></head>
-<body><main class="admin-auth-container"><section class="admin-auth-card"><h1>Admin logout</h1><form action="/admin/logout" method="POST"><button class="admin-button" type="submit">Logout</button></form><a class="admin-back-link" href="/admin/dashboard">Cancel</a></section></main></body></html>`);
+<body><main class="admin-auth-container"><section class="admin-auth-card"><h1>${panelLabel} logout</h1><form action="${basePath}/logout" method="POST"><button class="admin-button" type="submit">Logout</button></form><a class="admin-back-link" href="${basePath}/dashboard">Cancel</a></section></main></body></html>`);
             }
             if (req.method !== 'POST') return res.status(405).send('Method not allowed.');
 
             const token = getSessionToken(req);
             if (token) await store.deleteSession(token, 'admin');
             res.setHeader('Set-Cookie', makeSessionCookie('', req, true));
-            return res.redirect(303, '/admin/login');
+            return res.redirect(303, `${basePath}/login`);
         }
 
         if (action === 'index') {
-            return res.redirect(302, isAuthenticated ? '/admin/dashboard' : '/admin/login');
+            return res.redirect(302, isAuthenticated ? `${basePath}/dashboard` : `${basePath}/login`);
         }
         if (action !== 'login') return res.status(404).send('Admin page not found.');
-        if (isAuthenticated) return res.redirect(302, '/admin/dashboard');
+        if (isAuthenticated) return res.redirect(302, `${basePath}/dashboard`);
 
         if (req.method === 'POST') {
+            const throttle = await security.checkThrottle(req, 'admin');
+            if (throttle.blocked) {
+                res.setHeader('Retry-After', String(throttle.retryAfter));
+                res.status(429);
+                return renderLogin(res, `Too many failed attempts. Try again in ${security.describeWait(throttle.retryAfter)}.`, basePath);
+            }
             const expectedUsername = process.env.ADMIN_USERNAME;
             const expectedPassword = process.env.ADMIN_PASSWORD;
             if (!expectedUsername || !expectedPassword) {
                 console.error('Admin credentials are not configured.');
-                return renderLogin(res, 'Admin login is not configured. Set ADMIN_USERNAME and ADMIN_PASSWORD.');
+                return renderLogin(res, 'Admin login is not configured. Set ADMIN_USERNAME and ADMIN_PASSWORD.', basePath);
             }
 
             const usernameMatches = safeEqual(req.body?.username, expectedUsername);
             const passwordMatches = safeEqual(req.body?.password, expectedPassword);
             if (usernameMatches && passwordMatches) {
+                await security.recordSuccess(req, 'admin');
+                await store.recordSecurityEvent({ eventType: 'admin_login', actor: expectedUsername, deviceHash: security.identify(req).deviceHash, detail: 'Admin signed in.' });
                 const token = randomBytes(32).toString('base64url');
                 await store.createSession(token, expectedUsername, 'admin', SESSION_TTL_SECONDS);
                 res.setHeader('Set-Cookie', makeSessionCookie(token, req));
-                return res.redirect(303, '/admin/dashboard');
+                return res.redirect(303, `${basePath}/dashboard`);
             }
 
-            return renderLogin(res, 'Username or password is incorrect.');
+            const failure = await security.recordFailure(req, 'admin', { detail: 'Admin username or password was incorrect.' });
+            if (failure.deviceBlocked) {
+                return res.status(403).send('This device has been blocked after repeated failed attempts.');
+            }
+            res.status(401);
+            return renderLogin(res, 'Username or password is incorrect.', basePath);
         }
 
         if (req.method !== 'GET') return res.status(405).send('Method not allowed.');
-        return renderLogin(res);
+        return renderLogin(res, '', basePath);
     } catch (error) {
         console.error('Admin authentication error:', error);
         if (!res.headersSent) return res.status(500).send('Admin authentication is unavailable. Please try again later.');
     }
 }
 
-function renderLogin(res, errorMessage = '') {
+function renderLogin(res, errorMessage = '', basePath = '/admin') {
+    const panelLabel = 'Admin';
     const errorMarkup = errorMessage
         ? `<p class="admin-alert" role="alert">${escapeHtml(errorMessage)}</p>`
         : '';
@@ -67,16 +84,17 @@ function renderLogin(res, errorMessage = '') {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin login - UOVt Handle</title>
+    <title>${panelLabel} login - UOVt Handle</title>
     <link href="/css/global.css" rel="stylesheet">
     <link href="/css/admin.css" rel="stylesheet">
 </head>
 <body>
     <main class="admin-auth-container">
         <section class="admin-auth-card">
-            <h1>Admin login</h1>
+            <p class="admin-eyebrow">UOVT STUDENT HUB</p>
+            <h1>${panelLabel} login</h1>
             ${errorMarkup}
-            <form action="/admin/login" method="POST">
+            <form action="${basePath}/login" method="POST">
                 <div class="admin-form-group">
                     <label for="username">Username</label>
                     <input id="username" name="username" autocomplete="username" required>
@@ -109,7 +127,7 @@ function getSessionToken(req) {
 
 function makeSessionCookie(token, req, clear = false) {
     const secure = req.secure || req.headers['x-forwarded-proto'] === 'https';
-    return `adminSessionToken=${token}; HttpOnly; Path=/admin; SameSite=Lax; Max-Age=${clear ? 0 : SESSION_TTL_SECONDS}${secure ? '; Secure' : ''}`;
+    return `adminSessionToken=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${clear ? 0 : SESSION_TTL_SECONDS}${secure ? '; Secure' : ''}`;
 }
 
 function safeEqual(value, expected) {

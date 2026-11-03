@@ -5,6 +5,46 @@ export default async function(req, res) {
         if (req.method !== 'GET') return res.status(405).send('Method not allowed.');
         await store.initialize();
 
+        const [capacity, notifications, unreadCount, lockedAccounts] = await Promise.all([
+            store.getUserCapacity(),
+            store.getNotifications('admin', { limit: 12 }),
+            store.countUnreadNotifications('admin'),
+            store.getAdminUsers({ scope: 'locked' })
+        ]);
+        const limitNotice = {
+            saved: '<div class="admin-alert success" role="status">Account limit saved.</div>',
+            locked: '<div class="admin-alert error" role="alert">The developer set this limit, so only the developer can change it.</div>',
+            invalid: '<div class="admin-alert error" role="alert">Enter a whole number from 0 to 10,000,000 (0 means no limit).</div>'
+        }[req.query.limit] || '';
+        const usedPercent = capacity.effectiveLimit ? Math.min(100, capacity.total / capacity.effectiveLimit * 100) : 0;
+        const notificationItems = notifications.length
+            ? notifications.map(item => `<li class="${item.read_at ? '' : 'is-unread'} is-${escapeHtml(item.severity)}">
+                    <strong>${escapeHtml(item.title)}</strong><p>${escapeHtml(item.message)}</p>
+                    <small>${escapeHtml(new Date(item.created_at).toISOString().replace('T', ' ').slice(0, 16))} UTC</small></li>`).join('')
+            : '<li>No notifications yet.</li>';
+        const alertsSection = `
+        <section class="admin-chart-card admin-alerts-card" aria-label="Alerts and account limit">
+            <div class="admin-card-heading"><div><h2>Alerts ${unreadCount ? `<span class="admin-status is-inactive">${unreadCount} new</span>` : ''}</h2>
+                <p>${lockedAccounts.length
+                    ? `<a href="/admin/users?scope=locked"><strong>${lockedAccounts.length}</strong> locked account${lockedAccounts.length === 1 ? '' : 's'} waiting for your approval</a>`
+                    : 'No accounts are waiting for approval.'}</p></div>
+                ${unreadCount ? '<form action="/admin/notifications" method="POST"><button class="admin-secondary-button" type="submit">Mark all read</button></form>' : ''}</div>
+            <ul class="admin-notification-list">${notificationItems}</ul>
+            <div class="admin-limit-box">
+                <h3>Student account limit</h3>
+                ${limitNotice}
+                <p>${capacity.total} account${capacity.total === 1 ? '' : 's'} registered${capacity.effectiveLimit ? ` of ${capacity.effectiveLimit} allowed (${capacity.remaining} places left)` : ' · no limit set'}.</p>
+                ${capacity.effectiveLimit ? `<div class="admin-meter is-${usedPercent >= 90 ? 'danger' : usedPercent >= 70 ? 'warn' : 'ok'}"><span style="width:${usedPercent.toFixed(1)}%"></span></div>` : ''}
+                ${capacity.lockedByDeveloper
+                    ? `<p class="admin-limit-locked">🔒 The developer set the limit to <strong>${capacity.developerLimit}</strong>. You can see it but cannot change it.</p>`
+                    : `<form action="/admin/account-limit" method="POST" class="admin-limit-form">
+                        <label>Limit (0 = no limit)
+                            <input type="number" name="limit" min="0" max="10000000" step="1" value="${capacity.adminLimit}" required></label>
+                        <button class="admin-button" type="submit">Save limit</button>
+                       </form>`}
+            </div>
+        </section>`;
+
         return res.send(`<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -32,6 +72,7 @@ export default async function(req, res) {
             <a href="/admin/translator">Translator</a>
         </nav>
         <div id="dashboardError" class="admin-alert" role="alert" hidden></div>
+        ${alertsSection}
         <section class="admin-stat-grid" aria-label="Student account totals">
             <article class="admin-stat-card"><span>Total students</span><strong id="totalUsers">—</strong><small>Registered accounts</small></article>
             <article class="admin-stat-card"><span>UoVT students</span><strong id="uovtUsers">—</strong><small>University of Vocational Technology</small></article>
@@ -237,4 +278,14 @@ async function isAdminAuthenticated(req, store) {
     if (!cookie) return false;
     const username = await store.getSession(cookie.slice('adminSessionToken='.length), 'admin');
     return typeof username === 'string' && username === process.env.ADMIN_USERNAME;
+}
+
+function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, character => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    })[character]);
 }

@@ -4,6 +4,7 @@ import { promisify } from 'node:util';
 const scrypt = promisify(scryptCallback);
 const SESSION_TTL_SECONDS = 86400;
 const PASSWORD_RESET_TTL_SECONDS = 1800;
+const EMAIL_VERIFICATION_TTL_SECONDS = 86400;
 const TERMS_VERSION = '2026-10-29';
 const GENDER_OPTIONS = ['female', 'male', 'other', 'prefer_not_to_say'];
 
@@ -17,6 +18,8 @@ export default async function(req, res) {
         if (action === 'signup') return await handleSignup(req, res, store);
         if (action === 'forgot-password') return await handleForgotPassword(req, res, store);
         if (action === 'reset-password') return await handleResetPassword(req, res, store);
+        if (action === 'verify-email') return await handleVerifyEmail(req, res, store);
+        if (action === 'resend-verification') return await handleResendVerification(req, res, store);
         if (action === 'logout') return await handleLogout(req, res, store);
         if (action !== 'index') return res.status(404).send('Account page not found.');
 
@@ -292,34 +295,120 @@ function renderDatabaseCertificateMessage(res) {
 </html>`);
 }
 
-async function handleLogin(req, res, store) {
-    if (await getSessionUsername(req, store)) return res.redirect(302, '/account');
-    if (req.method === 'POST') {
-        const username = normalizeUsername(req.body?.username);
-        const password = req.body?.password;
+const LOGIN_MAX_ATTEMPTS = Math.min(Math.max(Number(process.env.LOGIN_MAX_ATTEMPTS) || 5, 3), 20);
+const NOT_FOUND_MESSAGE = 'No student account was found for that username. Check the spelling or create a student account below.';
+const LOCKED_MESSAGE = 'This account is locked after too many failed login attempts. An administrator must approve it before you can sign in again.';
 
-        if (username && typeof password === 'string') {
-            const user = await store.findUser(username);
-            if (user && await verifyPassword(password, user)) {
-                if (user.account_active === false) {
-                    return renderAuthPage(res, 'login', 'This account has been disabled. Please contact the site administrator.');
-                }
-                if (user.legacy) {
-                    await store.createUser(user);
-                }
-                await startSession(username, req, res, store);
-                return res.redirect(303, '/account');
-            }
+async function handleLogin(req, res, store) {
+    if (req.method === 'POST') {
+        const { security } = req.app.locals;
+        const throttle = await security.checkThrottle(req, 'student');
+        if (throttle.blocked) {
+            res.setHeader('Retry-After', String(throttle.retryAfter));
+            res.status(429);
+            return renderAuthPage(res, 'login', `Too many failed attempts. Please wait ${security.describeWait(throttle.retryAfter)} and try again.`);
         }
 
-        return renderAuthPage(res, 'login', 'Username or password is incorrect.');
+        const username = normalizeUsername(req.body?.username);
+        const password = req.body?.password;
+        if (!username || typeof password !== 'string' || password.length > 1024) {
+            await security.recordFailure(req, 'student', { detail: 'Sign-in with an invalid username or password format.' });
+            res.status(401);
+            return renderAuthPage(res, 'login', NOT_FOUND_MESSAGE);
+        }
+
+        const user = await store.findUser(username);
+        if (!user) {
+            const failure = await security.recordFailure(req, 'student', { username, detail: 'Sign-in for an unknown username.' });
+            if (failure.deviceBlocked) return res.status(403).send('This device has been blocked after repeated failed attempts.');
+            res.status(401);
+            return renderAuthPage(res, 'login', NOT_FOUND_MESSAGE);
+        }
+        if (user.accountLocked === true) {
+            res.status(403);
+            return renderAuthPage(res, 'login', LOCKED_MESSAGE);
+        }
+
+        if (await verifyPassword(password, user)) {
+            if (user.account_active === false) {
+                return renderAuthPage(res, 'login', 'This account has been disabled. Please contact the site administrator.');
+            }
+            if (user.accountApproved === false) {
+                return renderAuthPage(res, 'login', 'Your account is waiting for approval by an administrator. You will be able to sign in once it is approved.');
+            }
+            const settings = await store.getSystemSettings();
+            if (settings.emailVerificationRequired && !user.legacy && user.emailVerified !== true) {
+                return renderAuthPage(
+                    res,
+                    'login',
+                    'Verify your email address before signing in. Use the form below to send a new verification link.',
+                    'error',
+                    { allowResend: true, username }
+                );
+            }
+            if (user.legacy) {
+                await store.createUser(user);
+            }
+            if (!user.legacy) await store.clearLoginFailures(username);
+            await security.recordSuccess(req, 'student');
+            await startSession(username, req, res, store);
+            return res.redirect(303, '/account');
+        }
+
+        // Wrong password: count it against the account, the device and the network address.
+        const { deviceHash } = security.identify(req);
+        const attempt = user.legacy
+            ? { found: false, failedCount: 0, locked: false, newlyLocked: false }
+            : await store.recordLoginFailure(username, deviceHash, LOGIN_MAX_ATTEMPTS);
+        const failure = await security.recordFailure(req, 'student', { username, detail: 'Wrong password.' });
+        if (attempt.newlyLocked) {
+            await security.blockDevice(
+                deviceHash,
+                `Locked "${username}" after ${LOGIN_MAX_ATTEMPTS} failed login attempts`,
+                'system', { auto: true, username }
+            );
+            await store.recordSecurityEvent({
+                eventType: 'account_locked', severity: 'warning', subject: username, deviceHash,
+                detail: `Account locked after ${LOGIN_MAX_ATTEMPTS} failed login attempts; the device was blocked.`
+            });
+            await store.createNotification({
+                audience: 'admin', kind: 'account-locked', severity: 'warning',
+                title: `Account locked: ${username}`,
+                message: `${username} was locked after ${LOGIN_MAX_ATTEMPTS} wrong passwords and the device (ref ${deviceHash.slice(0, 8)}) was blocked. Review it in User management and approve it if it was the real student.`,
+                dedupeKey: `account-locked-${username}`
+            });
+            await store.createNotification({
+                audience: 'developer', kind: 'account-locked', severity: 'info',
+                title: `Account locked: ${username}`,
+                message: `${username} was locked after repeated failed logins from device ref ${deviceHash.slice(0, 8)}.`,
+                dedupeKey: `account-locked-${username}`
+            });
+        }
+        if (attempt.locked) {
+            res.status(403);
+            return renderAuthPage(res, 'login', LOCKED_MESSAGE);
+        }
+        if (failure.deviceBlocked) return res.status(403).send('This device has been blocked after repeated failed attempts.');
+        res.status(401);
+        const attemptsLeft = LOGIN_MAX_ATTEMPTS - attempt.failedCount;
+        return renderAuthPage(
+            res,
+            'login',
+            attempt.found && attemptsLeft <= 3
+                ? `Username or password is incorrect. ${attemptsLeft} attempt${attemptsLeft === 1 ? '' : 's'} left before this account is locked.`
+                : 'Username or password is incorrect.'
+        );
     }
     if (req.method !== 'GET') return res.status(405).send('Method not allowed.');
     return renderAuthPage(
         res,
         'login',
-        req.query.reset === 'success' ? 'Your password has been updated. You can now log in.' : '',
-        req.query.reset === 'success' ? 'success' : 'error'
+        req.query.verified === 'success'
+            ? 'Your email is verified. You can now log in with your username and password.'
+            : req.query.reset === 'success'
+                ? 'Your password has been updated. You can now log in.'
+                : '',
+        req.query.verified === 'success' || req.query.reset === 'success' ? 'success' : 'error'
     );
 }
 
@@ -348,21 +437,67 @@ async function handleSignup(req, res, store) {
             return renderAuthPage(res, 'signup', 'Please agree to the Terms and Conditions and confirm that you have read the Privacy Notice.');
         }
 
+        const settings = await store.getSystemSettings();
+        if (settings.emailVerificationRequired) {
+            try {
+                await req.app.locals.mailService.prepare();
+            } catch (error) {
+                if (error.code === 'PORTAL_EMAIL_NOT_CONFIGURED') {
+                    return renderAuthPage(
+                        res,
+                        'signup',
+                        'Email verification is currently unavailable. Please try again later or contact the site administrator.'
+                    );
+                }
+                throw error;
+            }
+        }
+
         const salt = randomBytes(16).toString('hex');
         const passwordHash = (await scrypt(password, salt, 64)).toString('hex');
-        const created = await store.createUser({
-            username,
-            salt,
-            passwordHash,
-            ...profileResult.profile,
-            termsAcceptedAt: new Date().toISOString(),
-            termsVersion: TERMS_VERSION
-        });
+        let created;
+        try {
+            created = await store.createUser({
+                username,
+                salt,
+                passwordHash,
+                ...profileResult.profile,
+                termsAcceptedAt: new Date().toISOString(),
+                termsVersion: TERMS_VERSION
+            });
+        } catch (error) {
+            if (error.code === 'PORTAL_USER_LIMIT_REACHED') {
+                res.status(403);
+                return renderAuthPage(res, 'signup', 'New registrations are closed right now because the student account limit has been reached. The administrators have been notified.');
+            }
+            throw error;
+        }
 
         if (!created) {
             return renderAuthPage(res, 'signup', 'That username, university index number, or university email is already registered. Please check your details or log in.');
         }
 
+        if (settings.emailVerificationRequired) {
+            const token = randomBytes(32).toString('base64url');
+            await store.createEmailVerification(token, username, EMAIL_VERIFICATION_TTL_SECONDS);
+            try {
+                await req.app.locals.mailService.sendEmailVerification(profileResult.profile.universityEmail, token);
+            } catch (error) {
+                await store.deleteEmailVerification(token);
+                console.error('Email verification delivery failed:', error.code || 'SMTP_ERROR');
+                return renderAuthPage(
+                    res,
+                    'signup',
+                    'Your account was created, but the verification email could not be sent. Log in with your username and password to request a new link.',
+                    'error'
+                );
+            }
+            return renderEmailVerificationPage(res, '', 'A verification link has been sent to your university email address. It expires in 24 hours.');
+        }
+
+        if (settings.requireAdminApproval) {
+            return renderAuthPage(res, 'login', 'Your account was created and is waiting for approval by an administrator. You can sign in once it is approved.', 'success');
+        }
         await startSession(username, req, res, store);
         return res.redirect(303, '/account');
     }
@@ -407,6 +542,67 @@ async function handleCompleteProfile(req, res, store) {
         throw error;
     }
     return res.redirect(303, '/account');
+}
+
+async function handleVerifyEmail(req, res, store) {
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    if (req.method === 'GET') {
+        const token = req.query.token;
+        if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{40,60}$/.test(token)) {
+            return renderEmailVerificationPage(res, '', 'This verification link is invalid or has expired.');
+        }
+        const username = await store.getEmailVerificationUsername(token);
+        if (!username) {
+            return renderEmailVerificationPage(res, '', 'This verification link is invalid or has expired.');
+        }
+        return renderEmailVerificationPage(res, token);
+    }
+    if (req.method !== 'POST') return res.status(405).send('Method not allowed.');
+
+    const token = req.body?.token;
+    if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{40,60}$/.test(token)) {
+        return renderEmailVerificationPage(res, '', 'This verification link is invalid or has expired.');
+    }
+    const username = await store.verifyEmail(token);
+    if (!username) {
+        return renderEmailVerificationPage(res, '', 'This verification link is invalid or has expired.');
+    }
+    return res.redirect(303, '/account/login?verified=success');
+}
+
+async function handleResendVerification(req, res, store) {
+    if (req.method !== 'POST') return res.status(405).send('Method not allowed.');
+    const username = normalizeUsername(req.body?.username);
+    const genericMessage = 'If your account needs verification, a new link will be sent to its university email address.';
+    if (!username) return renderEmailVerificationPage(res, '', genericMessage, true);
+
+    try {
+        const settings = await store.getSystemSettings();
+        if (!settings.emailVerificationRequired) {
+            return renderEmailVerificationPage(res, '', 'Email verification is not currently required. You can sign in with your username and password.');
+        }
+        const user = await store.findUser(username);
+        if (user && user.emailVerified !== true && user.email) {
+            await req.app.locals.mailService.prepare();
+            const token = randomBytes(32).toString('base64url');
+            if (await store.createEmailVerification(token, username, EMAIL_VERIFICATION_TTL_SECONDS)) {
+                try {
+                    await req.app.locals.mailService.sendEmailVerification(user.email, token);
+                } catch (error) {
+                    await store.deleteEmailVerification(token);
+                    throw error;
+                }
+            }
+        }
+        return renderEmailVerificationPage(res, '', genericMessage, true);
+    } catch (error) {
+        if (error.code === 'PORTAL_EMAIL_NOT_CONFIGURED') {
+            return renderEmailVerificationPage(res, '', 'Email verification is not configured right now. Please contact the site administrator.');
+        }
+        console.error('Email verification resend failed:', error.code || 'EMAIL_VERIFICATION_ERROR');
+        return renderEmailVerificationPage(res, '', 'We could not send a verification link right now. Please try again later.');
+    }
 }
 
 async function handleForgotPassword(req, res, store) {
@@ -508,9 +704,96 @@ async function handleLogout(req, res, store) {
     return res.redirect(303, '/account/login');
 }
 
-function renderAuthPage(res, componentName, errorMessage = '', messageType = 'error') {
+function renderAuthPage(res, componentName, errorMessage = '', messageType = 'error', options = {}) {
     const errorMarkup = errorMessage
-        ? `<p class="auth-message ${messageType === 'success' ? 'success' : ''}" role="${messageType === 'success' ? 'status' : 'alert'}">${escapeHtml(errorMessage)}</p>`
+        ? `<p class="auth-message ${messageType === 'success' ? 'success' : ''}"${componentName === 'login' ? ' data-login-feedback' : ''} role="${messageType === 'success' ? 'status' : 'alert'}">${escapeHtml(errorMessage)}</p>`
+        : '';
+    const resendMarkup = componentName === 'login' && options.allowResend
+        ? `<form class="verification-resend" action="/account/resend-verification" method="POST">
+            <input type="hidden" name="username" value="${escapeHtml(options.username)}">
+            <button type="submit">Resend verification email</button>
+        </form>`
+        : '';
+    const loginScript = componentName === 'login'
+        ? `<script>
+        document.addEventListener('submit', async event => {
+            const form = event.target.closest('.auth-card form[action="/account/login"], .auth-card form[action="/account/resend-verification"]');
+            if (!form) return;
+            event.preventDefault();
+            const button = form.querySelector('button[type="submit"], button:not([type])');
+            const originalLabel = button?.textContent || '';
+            if (button) {
+                button.disabled = true;
+                button.textContent = form.action.endsWith('/resend-verification') ? 'Sending…' : 'Signing in…';
+            }
+            try {
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    body: new URLSearchParams(new FormData(form)),
+                    credentials: 'same-origin',
+                    headers: { Accept: 'text/html' }
+                });
+                if (response.redirected) {
+                    window.location.assign(response.url);
+                    return;
+                }
+                const html = await response.text();
+                const resultPage = new DOMParser().parseFromString(html, 'text/html');
+                const resultMessage = resultPage.querySelector('.auth-message');
+                let message = document.querySelector('.auth-message[data-login-feedback]');
+                if (!message) {
+                    message = document.createElement('p');
+                    message.className = 'auth-message';
+                    message.dataset.loginFeedback = 'true';
+                    message.setAttribute('role', 'alert');
+                    form.closest('.auth-card').prepend(message);
+                }
+                if (resultMessage) {
+                    message.textContent = resultMessage.textContent;
+                    message.classList.toggle('success', resultMessage.classList.contains('success'));
+                    message.setAttribute('role', resultMessage.classList.contains('success') ? 'status' : 'alert');
+                } else if (!response.ok) {
+                    message.textContent = 'The login service is temporarily unavailable. Please try again.';
+                    message.classList.remove('success');
+                    message.setAttribute('role', 'alert');
+                } else {
+                    message.textContent = 'We could not complete that request. Please try again.';
+                    message.classList.remove('success');
+                    message.setAttribute('role', 'alert');
+                }
+
+                const resendResult = resultPage.querySelector('form[action="/account/resend-verification"]');
+                if (resendResult && !document.querySelector('.verification-resend')) {
+                    const resendForm = document.createElement('form');
+                    resendForm.className = 'verification-resend';
+                    resendForm.action = '/account/resend-verification';
+                    resendForm.method = 'POST';
+                    const username = document.createElement('input');
+                    username.type = 'hidden';
+                    username.name = 'username';
+                    username.value = resendResult.querySelector('[name="username"]')?.value || '';
+                    const resendButton = document.createElement('button');
+                    resendButton.type = 'submit';
+                    resendButton.textContent = 'Resend verification email';
+                    resendForm.append(username, resendButton);
+                    form.closest('.auth-card').append(resendForm);
+                }
+            } catch (error) {
+                const message = document.querySelector('.auth-message[data-login-feedback]') || document.createElement('p');
+                message.className = 'auth-message';
+                message.dataset.loginFeedback = 'true';
+                message.setAttribute('role', 'alert');
+                message.textContent = 'The login service could not be reached. Check your connection and try again.';
+                if (!message.isConnected) form.closest('.auth-card').prepend(message);
+                console.error('Login request failed:', error);
+            } finally {
+                if (button?.isConnected) {
+                    button.disabled = false;
+                    button.textContent = originalLabel;
+                }
+            }
+        });
+    </script>`
         : '';
     const formMarkup = componentName === 'login'
         ? `<login.comp></login.comp>`
@@ -537,6 +820,40 @@ function renderAuthPage(res, componentName, errorMessage = '', messageType = 'er
     <main class="auth-container"><section class="auth-card${componentName === 'signup' ? ' signup-card' : ''}">
         ${errorMarkup}
         ${formMarkup}
+        ${resendMarkup}
+    </section></main>
+    <footer.comp></footer.comp>
+    ${loginScript}
+</body>
+</html>`);
+}
+
+function renderEmailVerificationPage(res, token = '', message = '', isSuccess = false) {
+    const messageMarkup = message
+        ? `<p class="auth-message${isSuccess ? ' success' : ''}" role="${isSuccess ? 'status' : 'alert'}">${escapeHtml(message)}</p>`
+        : '';
+    const formMarkup = token
+        ? `<form action="/account/verify-email" method="POST">
+            <input type="hidden" name="token" value="${escapeHtml(token)}">
+            <button type="submit">Verify email address</button>
+        </form>`
+        : '';
+    return res.send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Email verification - UoVT Student Hub</title>
+    <link href="/css/global.css" rel="stylesheet">
+    <link href="/css/account.css" rel="stylesheet">
+</head>
+<body>
+    <nav.comp></nav.comp>
+    <main class="auth-container"><section class="auth-card">
+        <h2>Verify your email</h2>
+        ${messageMarkup}
+        ${formMarkup}
+        <p class="auth-switch"><a href="/account/login">Back to log in</a></p>
     </section></main>
     <footer.comp></footer.comp>
 </body>
@@ -727,7 +1044,12 @@ function getSessionToken(req) {
 async function getSessionUsername(req, store) {
     const token = getSessionToken(req);
     if (!token) return null;
-    return store.getSession(token, 'student');
+    const username = await store.getSession(token, 'student');
+    if (!username) return null;
+    const settings = await store.getSystemSettings();
+    if (!settings.emailVerificationRequired) return username;
+    const user = await store.findUser(username);
+    return user && (user.legacy || user.emailVerified === true) ? username : null;
 }
 
 function normalizeUsername(value) {

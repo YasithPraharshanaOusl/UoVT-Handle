@@ -7,7 +7,7 @@ export default async function(req, res) {
 
         const filters = req.method === 'POST' ? req.body : req.query;
         const query = typeof filters?.q === 'string' ? filters.q.trim().slice(0, 100) : '';
-        const scope = ['all', 'uovt', 'other', 'disabled', 'pending'].includes(filters?.scope) ? filters.scope : 'all';
+        const scope = ['all', 'uovt', 'other', 'disabled', 'pending', 'locked', 'approval-pending'].includes(filters?.scope) ? filters.scope : 'all';
         const universityId = parsePositiveId(filters?.universityId);
         const departmentId = parsePositiveId(filters?.departmentId);
         let message = '';
@@ -16,9 +16,21 @@ export default async function(req, res) {
         if (req.method === 'POST') {
             const username = normalizeUsername(req.body?.username);
             const action = req.body?.action;
-            if (!username || !['toggle-account', 'delete-account'].includes(action)) {
+            if (!username || !['toggle-account', 'delete-account', 'approve-account'].includes(action)) {
                 message = 'The requested user action is invalid.';
                 messageType = 'error';
+            } else if (action === 'approve-account') {
+                const result = await store.approveUserAccount(
+                    username, process.env.ADMIN_USERNAME || 'admin', { unblockDevice: req.body?.unblockDevice === 'true' }
+                );
+                if (result.deviceUnblocked) req.app.locals.security.clearBlockCache();
+                if (result.approved) {
+                    message = username + ' is approved and can sign in again'
+                        + (result.deviceUnblocked ? ', and the device that locked it was unblocked.' : '.');
+                } else {
+                    message = 'That student account could not be found.';
+                    messageType = 'error';
+                }
             } else if (action === 'toggle-account') {
                 const active = req.body?.active === 'true';
                 if (req.body?.active !== 'true' && req.body?.active !== 'false') {
@@ -74,9 +86,25 @@ function renderUsersPage(users, universities, departments, filters) {
                 <td data-label="University"><span>${escapeHtml(user.university || 'Not selected')}</span><small>${user.organization_request_id ? 'Campus details awaiting admin approval' : `${escapeHtml(user.faculty || '')}${user.department ? ' · ' + escapeHtml(user.department) : ''}`}</small></td>
                 <td data-label="Email">${escapeHtml(user.university_email || '—')}</td>
                 <td data-label="Semester">${user.current_semester ? 'Semester ' + escapeHtml(String(user.current_semester)) : '—'}</td>
-                <td data-label="Status"><span class="admin-status ${accountActive ? 'is-active' : 'is-inactive'}">${accountActive ? 'Active' : 'Disabled'}</span>${user.organization_request_id ? '<small class="admin-user-pending-note">Campus pending review</small>' : ''}</td>
+                <td data-label="Status">${user.account_locked
+                    ? `<span class="admin-status is-inactive">Locked</span><small class="admin-user-pending-note">${escapeHtml(user.lock_reason || 'Too many failed logins')}${user.locked_device_ref ? ' · device ' + escapeHtml(user.locked_device_ref) + (user.locked_device_blocked ? ' (blocked)' : '') : ''}</small>`
+                    : user.account_approved === false
+                        ? '<span class="admin-status is-inactive">Awaiting approval</span>'
+                        : `<span class="admin-status ${accountActive ? 'is-active' : 'is-inactive'}">${accountActive ? 'Active' : 'Disabled'}</span>`}${user.organization_request_id ? '<small class="admin-user-pending-note">Campus pending review</small>' : ''}</td>
                 <td data-label="Joined">${escapeHtml(registered)}</td>
                 <td data-label="Actions"><div class="admin-user-actions">
+                    ${user.account_locked || user.account_approved === false ? `<form method="POST" action="/admin/users" onsubmit="return confirm('Approve ${escapeHtml(user.username)} so they can sign in again?')">
+                        ${filterFields(filters)}
+                        <input type="hidden" name="action" value="approve-account">
+                        <input type="hidden" name="username" value="${escapeHtml(user.username)}">
+                        <button class="admin-button" type="submit">Approve</button>
+                    </form>${user.account_locked && user.locked_device_blocked ? `<form method="POST" action="/admin/users" onsubmit="return confirm('Approve ${escapeHtml(user.username)} AND unblock the device that locked it?')">
+                        ${filterFields(filters)}
+                        <input type="hidden" name="action" value="approve-account">
+                        <input type="hidden" name="unblockDevice" value="true">
+                        <input type="hidden" name="username" value="${escapeHtml(user.username)}">
+                        <button class="admin-secondary-button" type="submit">Approve + unblock device</button>
+                    </form>` : ''}` : ''}
                     ${user.organization_request_id ? '<a class="admin-secondary-button" href="/admin/settings#organization-requests">Review campus</a>' : ''}
                     <form method="POST" action="/admin/users" onsubmit="return confirm('${accountActive ? 'Disable this account? The student will be signed out.' : 'Enable this account?'}')">
                         ${filterFields(filters)}
@@ -133,6 +161,8 @@ function renderUsersPage(users, universities, departments, filters) {
                     <option value="uovt" ${filters.scope === 'uovt' ? 'selected' : ''}>UoVT students</option>
                     <option value="other" ${filters.scope === 'other' ? 'selected' : ''}>Other universities</option>
                     <option value="disabled" ${filters.scope === 'disabled' ? 'selected' : ''}>Disabled accounts</option>
+                    <option value="locked" ${filters.scope === 'locked' ? 'selected' : ''}>Locked (needs approval)</option>
+                    <option value="approval-pending" ${filters.scope === 'approval-pending' ? 'selected' : ''}>New accounts awaiting approval</option>
                     <option value="pending" ${filters.scope === 'pending' ? 'selected' : ''}>Campus pending review</option>
                 </select>
             </label>

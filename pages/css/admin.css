@@ -1382,3 +1382,56 @@
         padding: 14px;
     }
 }
+
+/* ---- Alerts, notifications and account limit (admin dashboard) ---- */
+.admin-alerts-card {
+    margin: 0 0 22px;
+}
+
+.admin-notification-list {
+    list-style: none;
+    margin: 12px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+    max-height: 280px;
+    overflow: auto;
+}
+
+.admin-notification-list li {
+    padding: 10px 12px;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #cbd5e1;
+    border-radius: 8px;
+    background: #f8fafc;
+}
+
+.admin-notification-list li.is-unread { background: #fff; }
+.admin-notification-list li.is-warning { border-left-color: #d97706; }
+.admin-notification-list li.is-critical { border-left-color: #dc2626; }
+.admin-notification-list p { margin: 4px 0; color: #475569; font-size: 14px; }
+.admin-notification-list small { color: #64748b; }
+
+.admin-limit-box {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.admin-limit-box h3 { margin: 0 0 6px; }
+.admin-limit-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-top: 10px; }
+.admin-limit-form label { display: grid; gap: 4px; font-weight: 600; font-size: 14px; }
+.admin-limit-form input { width: 180px; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 8px; }
+.admin-limit-locked { padding: 10px 12px; border-radius: 8px; background: #fef3c7; color: #78350f; }
+
+.admin-meter {
+    height: 10px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    overflow: hidden;
+    margin: 8px 0;
+}
+
+.admin-meter span { display: block; height: 100%; border-radius: inherit; background: #16a34a; }
+.admin-meter.is-warn span { background: #d97706; }
+.admin-meter.is-danger span { background: #dc2626; }
