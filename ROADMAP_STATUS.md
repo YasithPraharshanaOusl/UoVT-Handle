@@ -3,6 +3,10 @@
 Legend: DONE · PARTIAL · TODO
 
 ## P0 Quick wins
+- B-01 loading feedback: DONE (navigation guards, bfcache handling, cancellation recovery and safety timeout)
+- B-02 versioned asset caching: DONE (static middleware sets immutable headers)
+- B-03 scheduled backup safety: DONE (no sessions, no discarded dump without Redis, database ping fallback)
+- B-11 injected product name: DONE (`APP_NAME`)
 - S16 secrets out of zip: DONE in this zip (.gitignore, .env.example). **You must still rotate the keys that were in `_env`.**
 - I25 config validated once: DONE
 - I14 /healthz: DONE (already existed)

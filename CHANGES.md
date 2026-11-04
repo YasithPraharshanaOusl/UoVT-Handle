@@ -86,3 +86,12 @@ Name: **UoVT Student Learning Space Handle** (short: **Student Learning Space**)
 
 ## NOT done yet (see ROADMAP_STATUS.md)
 Almost all of P1–P6 is still open: CSRF tokens, CSP, MFA, multi-admin, audit log, student profile editing page, favourites/search, bulk CSV import, store split, staging/CI, etc. They are planned for the next sessions, one phase at a time.
+# What changed — Phase 0 quick fixes
+
+## Loading, caching and scheduled backup safety
+- Fixed navigation loading feedback so hash-only links, modified clicks, external/protocol links and cancelled submissions do not leave the loading screen stuck. Back/forward cache restores now hide it, and an 8-second safety timeout restores disabled submit buttons.
+- Versioned CSS and JavaScript assets now receive the documented one-year immutable cache header from the static middleware.
+- Scheduled Redis backups no longer include `portal_sessions` and therefore do not copy session token material. When Redis is not configured, the cron performs only `SELECT 1` and does not build a discarded student-data dump.
+- The injected loading screen now uses `APP_NAME` rather than a hard-coded product name.
+
+Tests for the loading and backup policies are included. `npm test` requires the dependencies from `package.json` to be installed.

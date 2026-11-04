@@ -21,7 +21,7 @@ A small, server-rendered student resource portal built with Node.js, Express, pl
 5. In Supabase, open **SQL Editor**, paste the contents of [`supabase/schema.sql`](./supabase/schema.sql), and run it once to create the tables.
 6. Start the website with `npm run dev`, then open `http://localhost:5000`.
 
-The database connection string is enough for student accounts, student profile details, sessions and learning resources. Upstash Redis is not needed for a new setup. If you have old resources or student accounts in the previous Redis store, you can configure its two `UPSTASH_REDIS_REST_*` values to let the app import those records into Supabase.
+The database connection string is enough for student accounts, student profile details, sessions and learning resources. Upstash Redis is optional: without it, the app uses its in-memory/database fallbacks and the scheduled job performs only a cheap database health ping. If you have old resources or student accounts in the previous Redis store, configure both `UPSTASH_REDIS_REST_*` values to let the app import those records into Supabase.
 
 The signup form asks for a username, university index number, university/faculty/department, current semester, gender, birthday and university email; telephone is optional. Students choose their campus first, then the matching faculties and departments appear. If a campus, faculty, or department is missing, they can request it by entering the missing name(s). These details remain pending until an admin reviews them; duplicate requests are grouped, and matching student accounts receive library access after approval. Index numbers are unique within each university; university email addresses are unique across the portal.
 
@@ -35,7 +35,7 @@ The app also applies a small, additive migration for email verification and deve
 
 ## Developer control center
 
-Open `/develop` and sign in with the same private `ADMIN_USERNAME` and `ADMIN_PASSWORD` used for the admin panel. The dashboard provides live account and registration charts, account verification totals, database/email/Redis configuration indicators, and a suggested integration roadmap. Its controls let the developer make email verification required or optional, switch the student-facing application into maintenance mode, and edit the notice shown to visitors. Developer and admin pages remain accessible during maintenance. SMTP and database credentials are never displayed in the dashboard.
+Open `/develop` and sign in with `DEV_USERNAME`, `DEV_PASSWORD`, and `DEV_VERIFY_TOKEN` (plus the optional e-mail code when SMTP and `DEV_EMAIL` are configured). The dashboard provides live account and registration charts, account verification totals, database/email/Redis configuration indicators, and a suggested integration roadmap. Its controls let the developer make email verification required or optional, switch the student-facing application into maintenance mode, and edit the notice shown to visitors. Developer and admin pages remain accessible during maintenance. SMTP and database credentials are never displayed in the dashboard.
 
 The same schema also creates the translation table used by the admin translator. After running it, open **Admin → Translator** to add exact page phrases and their English, Sinhala and optional combined versions. The gear button in the bottom-right opens display settings; each visitor can choose English, Sinhala or combined wording and light or dark mode, with those choices saved in that browser.
 

@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { escapeHtml, getCookie } from '../lib/html.js';
 import { checkConfig } from '../lib/config.js';
 import { createPageRenderer } from '../lib/page-renderer.js';
+import { shouldShowNavigationLoading } from '../lib/loading-policy.js';
+import { SCHEDULED_BACKUP_TABLES, shouldStoreScheduledBackup } from '../lib/backup-policy.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -19,6 +21,25 @@ test('getCookie finds the right cookie', () => {
     const req = { headers: { cookie: 'a=1; adminSessionToken=abc; b=2' } };
     assert.equal(getCookie(req, 'adminSessionToken'), 'abc');
     assert.equal(getCookie(req, 'missing'), undefined);
+});
+
+test('loading policy ignores non-navigations and hash-only links', () => {
+    const base = 'https://example.test/account';
+    const common = { currentUrl: base, nextUrl: base + '?saved=1' };
+    assert.equal(shouldShowNavigationLoading(common), true);
+    assert.equal(shouldShowNavigationLoading({ ...common, ctrlKey: true }), false);
+    assert.equal(shouldShowNavigationLoading({ ...common, defaultPrevented: true }), false);
+    assert.equal(shouldShowNavigationLoading({ currentUrl: base, nextUrl: base + '#details' }), false);
+    assert.equal(shouldShowNavigationLoading({ ...common, nextUrl: 'mailto:help@example.test' }), false);
+});
+
+test('scheduled backups avoid sessions and are skipped without Redis', () => {
+    assert.equal(SCHEDULED_BACKUP_TABLES.includes('portal_sessions'), false);
+    assert.equal(shouldStoreScheduledBackup({}), false);
+    assert.equal(shouldStoreScheduledBackup({
+        UPSTASH_REDIS_REST_URL: 'https://redis.example',
+        UPSTASH_REDIS_REST_TOKEN: 'token'
+    }), true);
 });
 
 test('checkConfig warns about the common mistakes', () => {
