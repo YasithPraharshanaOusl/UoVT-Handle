@@ -46,6 +46,9 @@
                 <select class="site-theme-select" aria-label="Choose theme">
                     <option value="auto">Auto (time of day)</option>
                     <option value="light">Light</option>
+                    <option value="ocean">Ocean (blue)</option>
+                    <option value="forest">Forest (green)</option>
+                    <option value="sunset">Sunset (orange)</option>
                     <option value="rose">Rose (soft pink)</option>
                     <option value="lavender">Lavender (soft purple)</option>
                     <option value="eyecare">Eye care (warm, low blue light)</option>
@@ -149,7 +152,7 @@
         element.childNodes.forEach(translateNode);
     }
 
-    const THEMES = ['auto', 'light', 'rose', 'lavender', 'eyecare', 'sepia', 'dark', 'night'];
+    const THEMES = ['auto', 'light', 'ocean', 'forest', 'sunset', 'rose', 'lavender', 'eyecare', 'sepia', 'dark', 'night'];
     const SIZES = ['normal', 'large', 'xlarge'];
 
     // Maps the chosen theme to the two attributes the CSS understands:

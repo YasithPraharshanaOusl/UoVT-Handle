@@ -59,7 +59,7 @@ Resources already in Supabase when the updated schema is run, and resources impo
 
 ## Where to edit things
 
-- [`pages/index.jsx`](./pages/index.jsx) — home page wording and sections.
+- [`pages/index.jsx`](./pages/index.jsx) — home page shell and announcement lookup.
 - [`pages/about.jsx`](./pages/about.jsx), [`pages/services.jsx`](./pages/services.jsx), [`pages/contact.jsx`](./pages/contact.jsx) — project information, student resources, and project contact page.
 - [`pages/privacy.jsx`](./pages/privacy.jsx), [`pages/terms.jsx`](./pages/terms.jsx) — plain-language privacy notice and usage guidelines.
 - [`pages/account.jsx`](./pages/account.jsx) — student library, categories, semesters and subject search.
@@ -72,6 +72,8 @@ Resources already in Supabase when the updated schema is run, and resources impo
 - [`supabase/schema.sql`](./supabase/schema.sql) — database tables, departments and resource access mapping.
 - [`component/nav.comp.jsx`](./component/nav.comp.jsx) — top navigation.
 - [`component/footer.comp.jsx`](./component/footer.comp.jsx) — footer.
+- [`component/home-hero.comp.jsx`](./component/home-hero.comp.jsx) — home page hero text and buttons.
+- [`component/home-features.comp.jsx`](./component/home-features.comp.jsx) — home page feature cards.
 - [`pages/css/global.css`](./pages/css/global.css) — shared navigation and layout styles.
 - [`pages/css/content.css`](./pages/css/content.css) — home page styles.
 - [`pages/css/account.css`](./pages/css/account.css) — student library and sign-in styles.
@@ -79,7 +81,32 @@ Resources already in Supabase when the updated schema is run, and resources impo
 
 Restart `npm run dev` after changing server-side page code. CSS changes are usually visible after refreshing the browser.
 
+### Quick component editing
+
+The files inside [`component/`](./component/) are small, reusable HTML sections. You do not need to know React: each file exports a function that returns an HTML template string.
+
+1. Open the component file you want to change, for example `component/home-hero.comp.jsx`.
+2. Edit the visible text, links, or HTML structure inside the template string.
+3. Keep the component name and the matching tag unchanged. For example, `home-hero.comp.jsx` is used as `<home-hero.comp></home-hero.comp>`.
+4. Save the file and refresh the browser. During `npm run dev`, component changes are picked up automatically.
+
+To create a new shared section, add `component/my-section.comp.jsx`, export a default function, and place `<my-section.comp></my-section.comp>` in a page. Keep user-provided values escaped with `escapeHtml()`; do not put passwords or other secrets in components.
+
 To publish a project contact email, optionally add `CONTACT_EMAIL=your-project-email@example.com` to `.env.local` and your hosting provider's private environment settings. Without this setting, the contact page clearly says that no project contact email has been published; it does not invent an address or claim to be UoVT support.
+
+### Reuse this as a different web system
+
+The public, student, admin and developer shells share one runtime identity and theme layer. Set these optional variables to rebrand the UI without editing every page:
+
+```text
+APP_NAME=Your Web System
+APP_SHORT_NAME=Your System
+APP_MARK=YS
+APP_ADMIN_LABEL=Administration
+APP_DEVELOPER_LABEL=Developer Console
+```
+
+Visitors can choose light, dark, eye-care, sepia, rose, lavender, ocean, forest or sunset themes from **Display settings**. The selected palette also follows admin and developer workspaces, while developer-specific dark-sidebar styling remains isolated.
 
 ## Security, lockout and the developer console
 

@@ -21,7 +21,7 @@ browser ──> server.js ──> middleware (gzip, security headers, device blo
 | `pages/account.jsx` | Student sign-up, login, library | change the student experience |
 | `pages/admin/*.jsx` | Admin console pages | change an admin screen |
 | `pages/develop/*.jsx` | Developer console (`/develop`) | change developer tools |
-| `component/*.comp.jsx` | Shared pieces used as `<nav.comp></nav.comp>` / `<footer.comp></footer.comp>` | change the menu or footer |
+| `component/*.comp.jsx` | Small reusable HTML sections used as `<nav.comp></nav.comp>` / `<footer.comp></footer.comp>` | change shared UI or split a page section into an easy-to-edit file |
 | `pages/css/*.css` | Styles. `admin-polish.css` = admin look (colours at the top in `:root`) | change colours/spacing |
 | `pages/js/*.js` | Browser scripts (language, theme: auto/light/eye care/sepia/dark/night, text size) | change browser behaviour |
 | `lib/html.js` | `escapeHtml`, `getCookie` | (import these – never copy them into a page) |
@@ -35,6 +35,7 @@ browser ──> server.js ──> middleware (gzip, security headers, device blo
 | `lib/dev-console.js` | Safety rules for the read-only SQL console (allowed statements, hidden tables/columns, suggestions) | change what the console may run |
 | `pages/develop/console.jsx` | SQL console page (editor, code suggestions, results, CSV) | change the console UI |
 | `lib/site-content.js`, `lib/site-pages.js` | Editable About / Services / Contact text: defaults, validation, rendering, memory + Redis cache | when adding a field |
+| `lib/ui-config.js` | Runtime app name, short name, mark and workspace labels | reuse the system for another product without changing every template |
 | `pages/admin/site.jsx`, `pages/js/site-editor.js` | Admin > Site pages editor | when adding a field |
 | `lib/mail-service.js` | Sending e-mails (SMTP) | e-mail wording |
 | `supabase/schema.sql` | Database tables, indexes, Row Level Security | add a table/column (see below) |
@@ -45,6 +46,10 @@ browser ──> server.js ──> middleware (gzip, security headers, device blo
 **Add an admin page** – copy `pages/admin/translator.jsx`, keep its first 3 `import` lines, change the `adminTopbar('translator')` id, add `{ id, href, label }` to `ADMIN_LINKS` in `lib/admin-layout.js`, and add the name to the `pages` list in `server.js` (`app.all('/admin/:action?'`).
 
 **Use an import in a page** – pages are bundled, so `import { escapeHtml } from '../lib/html.js'` works (`../../lib/...` inside `pages/admin`). npm packages and `node:` modules work too.
+
+**Use a component** – add a `component/name.comp.jsx` file that exports a default function returning an HTML template string, then place `<name.comp></name.comp>` in a page. Component files are plain JavaScript; React knowledge is not required. The renderer expands these tags before compiling the page, and automatically notices component edits in development. npm packages and `node:` modules work too.
+
+**Rebrand the whole system** – set `APP_NAME`, `APP_SHORT_NAME`, `APP_MARK`, `APP_ADMIN_LABEL` and `APP_DEVELOPER_LABEL`. Public navigation, footer, admin navigation and developer workspace identity read those values from `lib/ui-config.js`. npm packages and `node:` modules work too.
 
 **Add a database column**
 1. Add `ALTER TABLE ... ADD COLUMN IF NOT EXISTS ...` to `supabase/schema.sql` (and run the file in the Supabase SQL editor – it is safe to run again).
