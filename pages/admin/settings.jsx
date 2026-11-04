@@ -553,7 +553,9 @@ ${adminHead('Universities & links')}
                 <div class="admin-form-group"><label for="resourceCategoryIcon">Icon</label><input id="resourceCategoryIcon" name="icon" maxlength="4" value="▤" required></div>
                 <button class="admin-button" type="submit">Add category</button>
             </form>
-            <ul class="admin-department-list">${categoryRows || '<li class="admin-empty-state">No categories configured.</li>'}</ul>
+            <div class="admin-list-scroll">
+                <ul class="admin-department-list">${categoryRows || '<li class="admin-empty-state">No categories configured.</li>'}</ul>
+            </div>
         </section>
         <section class="admin-settings-section" id="link-access">
             <h2>Manage resource links</h2>
