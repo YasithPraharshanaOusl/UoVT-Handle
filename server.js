@@ -10,7 +10,7 @@ import * as XLSX from 'xlsx';
 import { createPageRenderer } from './lib/page-renderer.js';
 import { escapeHtml } from './lib/html.js';
 import { isAdminAuthenticated as checkAdminSession } from './lib/admin-auth.js';
-import { checkConfig, normalizeProcessEnv, APP_SHORT_NAME } from './lib/config.js';
+import { checkConfig, normalizeProcessEnv, APP_NAME, APP_SHORT_NAME } from './lib/config.js';
 import { createPortalStore } from './lib/portal-store.js';
 import { createMailService } from './lib/mail-service.js';
 import { createSecurity } from './lib/security.js';
@@ -18,6 +18,7 @@ import { createDeveloperAuth } from './lib/developer-auth.js';
 import * as developerUi from './lib/developer-ui.js';
 import { createSiteContent } from './lib/site-content.js';
 import { createRuntimeMonitor } from './lib/runtime-monitor.js';
+import { SCHEDULED_BACKUP_TABLES, shouldStoreScheduledBackup } from './lib/backup-policy.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -69,7 +70,7 @@ app.use((req, res, next) => {
             return send(body);
         }
         const head = '<link rel="stylesheet" href="/css/theme.css"><link rel="stylesheet" href="/css/loading.css">';
-        const loadingScreen = '<div id="app-loading-screen" class="app-loading-screen" role="status" aria-live="polite"><div class="app-loading-card"><span class="app-loading-mark" aria-hidden="true">U</span><strong>UoVT Student Learning Space</strong><span>Loading your workspace…</span><i aria-hidden="true"></i></div></div>';
+        const loadingScreen = `<div id="app-loading-screen" class="app-loading-screen" role="status" aria-live="polite"><div class="app-loading-card"><span class="app-loading-mark" aria-hidden="true">U</span><strong>${escapeHtml(APP_NAME)}</strong><span>Loading your workspace…</span><i aria-hidden="true"></i></div></div>`;
         const scripts = `<script>document.documentElement.dataset.appVersion=${JSON.stringify(String(app.locals.appVersion || 'dev'))};</script><link rel="manifest" href="/manifest.webmanifest?v=${encodeURIComponent(String(app.locals.appVersion || 'dev'))}"><script src="/js/site-preferences.js" defer></script><script src="/js/app-runtime.js?v=${encodeURIComponent(String(app.locals.appVersion || 'dev'))}" defer></script><script src="/js/loading.js" defer></script>`;
         const html = body
             .replace('</head>', head + '</head>')
@@ -100,7 +101,10 @@ app.use(express.static(pagesDir, {
     etag: true,
     setHeaders(res, filePath) {
         if (!/\.(css|js)$/.test(filePath)) return;
-        res.setHeader('Cache-Control', IS_PRODUCTION ? 'public, max-age=3600, stale-while-revalidate=86400' : 'no-cache');
+        const versioned = Boolean(res.req?.query?.v);
+        res.setHeader('Cache-Control', IS_PRODUCTION && versioned
+            ? 'public, max-age=31536000, immutable'
+            : IS_PRODUCTION ? 'public, max-age=3600, stale-while-revalidate=86400' : 'no-cache');
     }
 }));
 app.use(express.static(publicDir, {
@@ -108,13 +112,6 @@ app.use(express.static(publicDir, {
     etag: true,
     maxAge: IS_PRODUCTION ? '1h' : 0
 }));
-app.use((req, res, next) => {
-    if (req.query.v && /^\/(css|js)\//.test(req.path) && IS_PRODUCTION) {
-        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-    }
-    next();
-});
-
 // Uptime monitors call this. It never touches the database, so it is instant and free.
 app.get('/healthz', (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -529,9 +526,14 @@ app.get('/api/cron/backup', async (req, res) => {
     const supplied = req.headers.authorization === `Bearer ${process.env.CRON_SECRET}`;
     if (!process.env.CRON_SECRET || !supplied) return res.status(401).json({ error: 'Scheduled backup authorization is required.' });
     try {
-        const tables = ['portal_users', 'portal_resources', 'portal_sessions', 'portal_system_settings', 'portal_security_events'];
+        const hasRedis = shouldStoreScheduledBackup();
+        if (!hasRedis) {
+            await app.locals.portalStore.pingDatabase();
+            await app.locals.portalStore.recordSecurityEvent({ eventType: 'scheduled_backup_completed', actor: 'vercel-cron', detail: 'Scheduled database health ping completed; no backup destination configured.' });
+            return res.json({ ok: true, bytes: 0, stored: false, mode: 'database-ping' });
+        }
         const dump = {};
-        for (const table of tables) dump[table] = await app.locals.portalStore.exportTable(table, { limit: 10000 });
+        for (const table of SCHEDULED_BACKUP_TABLES) dump[table] = await app.locals.portalStore.exportTable(table, { limit: 10000 });
         const payload = JSON.stringify({ createdAt: new Date().toISOString(), tables: dump });
         if (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN) {
             await app.locals.portalStore.redisCommand('SET', 'uovt:scheduled-backup:last', payload, 'EX', 604800);

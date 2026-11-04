@@ -65,11 +65,9 @@ browser ──> server.js ──> middleware (gzip, security headers, device blo
 
 ## Environment variables
 
-**Required:** `SUPABASE_DB_CONNECTION_STRING`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`. **Everything else is optional.** E-mail (`SMTP_*`) is optional: without it sign-ups wait for admin approval and developer sign-in uses `DEV_VERIFY_TOKEN` only. `SUPABASE_URL`, `SUPABASE_HOST`, `SUPABASE_ANON_KEY` are not used by the app. Full list: `lib/config.js` and `.env.example`.
+**Required:** `SUPABASE_DB_CONNECTION_STRING`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`. **Everything else is optional.** Developer console access uses `DEV_USERNAME`, `DEV_PASSWORD`, and `DEV_VERIFY_TOKEN`; `DEV_EMAIL` and `SMTP_*` add e-mail codes. Redis (`UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`) enables shared cache/import features and scheduled backup storage; without Redis, the scheduled cron performs only a database health ping. `SUPABASE_URL`, `SUPABASE_HOST`, and `SUPABASE_ANON_KEY` are not used by the app. Full list: `lib/config.js` and `.env.example`.
 
-(older text below)
-
-See `.env.example`. Required: `SUPABASE_DB_CONNECTION_STRING`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`. Developer console: `DEV_USERNAME`, `DEV_PASSWORD`, `DEV_VERIFY_TOKEN` (+ optional `DEV_EMAIL`). E-mail: `SMTP_*`, `APP_BASE_URL`. Optional: `DB_POOL_MAX`, `LOGIN_MAX_ATTEMPTS`, `SECURITY_HASH_SECRET`, `SUPABASE_PLAN`. For a local database without SSL: `DB_SSL=off` (ignored in production). The server prints `[config]` warnings at startup for common mistakes.
+Other optional settings include `APP_BASE_URL`, `DB_POOL_MAX`, `LOGIN_MAX_ATTEMPTS`, `SECURITY_HASH_SECRET`, `SUPABASE_PLAN`, and `CRON_SECRET`. For a local database without SSL: `DB_SSL=off` (ignored in production). The server prints `[config]` warnings at startup for common mistakes.
 
 ## Running and testing
 
