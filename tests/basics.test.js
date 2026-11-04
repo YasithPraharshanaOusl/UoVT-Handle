@@ -47,7 +47,7 @@ test('admin topbar renders with the configured short name', () => {
     try {
         const html = adminTopbar('dashboard');
         assert.match(html, />Test Admin <small>/);
-        assert.match(html, /href="\/admin\/dashboard"/);
+        assert.match(html, /href="\/team\/admin\/dashboard"/);
     } finally {
         if (previousShortName === undefined) delete process.env.APP_SHORT_NAME;
         else process.env.APP_SHORT_NAME = previousShortName;

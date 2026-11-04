@@ -7,7 +7,7 @@ const LINK_TYPES = ['yt', 'telegram', 'drive', 'whatsapp', 'default'];
 export default async function(req, res) {
     try {
         const store = req.app.locals.portalStore;
-        if (!await isAdminAuthenticated(req, store)) return res.redirect(302, '/admin/login');
+        if (!await isAdminAuthenticated(req, store)) return res.redirect(302, '/team/admin/login');
         if (req.method !== 'GET' && req.method !== 'POST') {
             return res.status(405).send('Method not allowed.');
         }
@@ -100,7 +100,7 @@ ${adminHead('Add learning resource')}
         <h1>Add a learning resource</h1>
         <p class="admin-page-intro">Choose who may see the link, then paste the full https:// address. Students see it in their library straight away.</p>
         ${message ? `<div class="admin-alert ${messageType}">${escapeHtml(message)}</div>` : ''}
-        <form method="POST" action="/admin/submit">
+        <form method="POST" action="/team/admin/submit">
             <div class="admin-form-group">
                 <label for="pageClass">අංශය (Category)</label>
                 <select id="pageClass" name="pageClass" required>
@@ -156,7 +156,7 @@ ${adminHead('Add learning resource')}
         <section class="admin-bulk-import">
             <h2>Bulk import links</h2>
             <p>Upload a CSV or Excel file with columns: <code>category, semester, title, linkType, label, url</code>. Missing category or semester values use the defaults below. Only secure HTTPS links are accepted.</p>
-            <form method="POST" action="/admin/submit" enctype="multipart/form-data">
+            <form method="POST" action="/team/admin/submit" enctype="multipart/form-data">
                 <input type="hidden" name="action" value="bulk-import">
                 <div class="admin-form-group">
                     <label for="defaultCategory">Default category</label>

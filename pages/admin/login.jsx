@@ -7,7 +7,7 @@ export default async function(req, res) {
         const store = req.app.locals.portalStore;
         const action = req.params?.action || 'index';
         const { security } = req.app.locals;
-        const basePath = '/admin';
+        const basePath = '/team/admin';
         const panelLabel = 'Admin';
         const isAuthenticated = await getAdminSession(req, store);
 
@@ -77,7 +77,7 @@ export default async function(req, res) {
     }
 }
 
-function renderLogin(res, errorMessage = '', basePath = '/admin') {
+function renderLogin(res, errorMessage = '', basePath = '/team/admin') {
     const panelLabel = 'Admin';
     const errorMarkup = errorMessage
         ? `<p class="admin-alert" role="alert">${escapeHtml(errorMessage)}</p>`

@@ -33,3 +33,10 @@ P2 first (split portal-store.js + tests), as the roadmap advises, or P3 security
 - Student dashboard (basic stats): DONE (/account/dashboard; Pin Board quick access is DONE with five per-user pins and category filtering)
 - Student deactivate / delete own account: DONE (needs staging test)
 - Rose + Lavender themes: DONE (visual check in a browser needed)
+
+## Added in this release
+- Support workspace at `/team` (staff login, inbox, conversation view, saved replies, dashboard, bot answers editor, support→admin escalations, staff accounts). Code: `lib/team.js`, `lib/support-store.js`.
+- Student/guest chat widget (bot first for students, contact-only chat for guests) — `/api/support/*`, `pages/js/site-preferences.js`.
+- Security headers: Permissions-Policy, HSTS (HTTPS only), CSP in report-only mode.
+- Tests: `tests/support.test.js`.
+See `UoVT-UPDATE-REPORT.md` for the full done / not done / future list.

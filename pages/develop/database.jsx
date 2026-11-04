@@ -89,10 +89,10 @@ export default async function(req, res) {
             ${sectionHead('Breakdown', 'Largest tables', 'Includes indexes · row counts are estimates')}
             <div class="dev-card dev-prose">
                 <p>Exports are generated as bounded, masked snapshots to avoid runaway serverless memory use. Sensitive columns such as passwords and tokens are replaced with <code>[hidden]</code>. A Vercel cron runs the same snapshot daily when <code>CRON_SECRET</code> and Upstash Redis are configured, retaining the latest copy for seven days.</p>
-                <p><a class="dev-btn" href="/develop/api/backup?format=json">Download JSON backup</a>
-                    <a class="dev-btn is-ghost" href="/develop/api/backup?format=csv">Download CSV backup</a>
-                    <a class="dev-btn is-ghost" href="/develop/api/export?table=portal_users&format=csv">Export users</a>
-                    <a class="dev-btn is-ghost" href="/develop/api/export?table=portal_resources&format=csv">Export resources</a></p>
+                <p><a class="dev-btn" href="/team/develop/api/backup?format=json">Download JSON backup</a>
+                    <a class="dev-btn is-ghost" href="/team/develop/api/backup?format=csv">Download CSV backup</a>
+                    <a class="dev-btn is-ghost" href="/team/develop/api/export?table=portal_users&format=csv">Export users</a>
+                    <a class="dev-btn is-ghost" href="/team/develop/api/export?table=portal_resources&format=csv">Export resources</a></p>
             </div>
             <div class="dev-table-wrap"><table class="dev-table"><thead><tr><th>Table</th><th>Size</th><th>Rows</th><th>Share of database</th></tr></thead><tbody>${tableRows}</tbody></table></div>
         </section>`;

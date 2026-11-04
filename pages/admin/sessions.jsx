@@ -4,7 +4,7 @@ import { adminHead, adminTopbar } from '../../lib/admin-layout.js';
 
 export default async function (req, res) {
     const store = req.app.locals.portalStore;
-    if (!await isAdminAuthenticated(req, store)) return res.redirect(302, '/admin/login');
+    if (!await isAdminAuthenticated(req, store)) return res.redirect(302, '/team/admin/login');
     await store.initialize();
     const username = process.env.ADMIN_USERNAME || 'admin';
     const token = getToken(req);
@@ -12,7 +12,7 @@ export default async function (req, res) {
     if (req.method === 'POST') {
         if (req.body?.action === 'logout-all') {
             const count = await store.deleteOtherPanelSessions('admin', username, token);
-            return res.redirect(303, `/admin/sessions?count=${count}`);
+            return res.redirect(303, `/team/admin/sessions?count=${count}`);
         }
         if (req.body?.action === 'logout-one') {
             const hash = typeof req.body?.tokenHash === 'string' ? req.body.tokenHash : '';
@@ -21,7 +21,7 @@ export default async function (req, res) {
             if (!target || target.is_current || !await store.deletePanelSessionHash('admin', username, hash)) {
                 return res.status(400).send('That session cannot be terminated.');
             }
-            return res.redirect(303, '/admin/sessions?count=1');
+            return res.redirect(303, '/team/admin/sessions?count=1');
         }
         return res.status(400).send('Unknown session action.');
     }

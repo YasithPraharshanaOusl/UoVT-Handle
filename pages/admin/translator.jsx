@@ -5,7 +5,7 @@ import { adminHead, adminTopbar } from '../../lib/admin-layout.js';
 export default async function(req, res) {
     try {
         const store = req.app.locals.portalStore;
-        if (!await isAdminAuthenticated(req, store)) return res.redirect(302, '/admin/login');
+        if (!await isAdminAuthenticated(req, store)) return res.redirect(302, '/team/admin/login');
         if (!['GET', 'POST'].includes(req.method)) return res.status(405).send('Method not allowed.');
         await store.initialize();
 
@@ -58,7 +58,7 @@ function renderTranslatorPage(translations, message, messageType) {
             <td>${escapeHtml(item.english_text || '—')}</td>
             <td>${escapeHtml(item.sinhala_text || '—')}</td>
             <td>${escapeHtml(item.combined_text || 'Automatic mix')}</td>
-            <td><form method="POST" action="/admin/translator" onsubmit="return confirm('Remove this translation?')">
+            <td><form method="POST" action="/team/admin/translator" onsubmit="return confirm('Remove this translation?')">
                 <input type="hidden" name="action" value="delete">
                 <input type="hidden" name="id" value="${escapeHtml(String(item.id))}">
                 <button class="admin-danger-button" type="submit">Delete</button>
@@ -77,7 +77,7 @@ ${adminHead('Translator')}
         <h1>Language translator</h1>
         <p class="admin-page-intro">Add or improve Sinhala and English labels used around the website. Combined language uses the custom combined phrase when provided; otherwise it falls back to Sinhala, then English.</p>
         ${message ? `<div class="admin-alert ${messageType}" role="${messageType === 'success' ? 'status' : 'alert'}">${escapeHtml(message)}</div>` : ''}
-        <form class="admin-translation-form" method="POST" action="/admin/translator">
+        <form class="admin-translation-form" method="POST" action="/team/admin/translator">
             <input type="hidden" name="action" value="save">
             <label>Original phrase
                 <textarea name="sourceText" maxlength="400" rows="2" placeholder="Type the exact text that appears on a page" required></textarea>

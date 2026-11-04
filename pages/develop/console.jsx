@@ -188,7 +188,7 @@ LIMIT 20</textarea>
         if (!sql.trim()) return setStatus('Write a query first.', true);
         setStatus('Running…');
         document.getElementById('run').disabled = true;
-        fetch('/develop/api/query', {
+        fetch('/team/develop/api/query', {
             method: 'POST', credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
             body: JSON.stringify({ sql: sql })
@@ -196,7 +196,7 @@ LIMIT 20</textarea>
             return response.json().catch(function () { return {}; }).then(function (data) { return { ok: response.ok, status: response.status, data: data }; });
         }).then(function (r) {
             document.getElementById('run').disabled = false;
-            if (r.status === 401) { window.location.href = '/develop/login'; return; }
+            if (r.status === 401) { window.location.href = '/team/develop/login'; return; }
             if (!r.ok) { csvButton.disabled = true; last = null; resultEl.textContent = ''; return setStatus(r.data.error || 'The query failed.', true); }
             last = r.data;
             renderResult(r.data);
@@ -257,7 +257,7 @@ LIMIT 20</textarea>
     cfg.samples.forEach(function (s) { document.getElementById('samples').appendChild(chip(s[0], s[1])); });
     renderHistory();
 
-    fetch('/develop/api/schema', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+    fetch('/team/develop/api/schema', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
         .then(function (r) { return r.json(); })
         .then(function (data) {
             schema = data.schema || {};

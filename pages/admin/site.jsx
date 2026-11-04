@@ -81,13 +81,13 @@ function editor(key, content) {
             <div class="site-fields">${section.fields.map(field => control(`c[${field[0]}]`, field, content[field[0]])).join('')}</div>
             ${section.rows ? listMarkup(section.rows, content[section.rows]) : ''}
         </fieldset>`).join('');
-    return `<form class="site-form" method="POST" action="/admin/site" data-site-form>
+    return `<form class="site-form" method="POST" action="/team/admin/site" data-site-form>
         <input type="hidden" name="action" value="save"><input type="hidden" name="page" value="${key}">
         ${sections}
         <div class="site-actions"><button class="admin-button" type="submit">Save ${e(TITLES[key].toLowerCase())}</button>
             <a class="admin-secondary-button" href="/${key}" target="_blank" rel="noopener">View public page ↗</a></div>
     </form>
-    <form class="site-reset" method="POST" action="/admin/site" onsubmit="return confirm('Put the original text back on this page? Your edits will be lost.')">
+    <form class="site-reset" method="POST" action="/team/admin/site" onsubmit="return confirm('Put the original text back on this page? Your edits will be lost.')">
         <input type="hidden" name="action" value="reset"><input type="hidden" name="page" value="${key}">
         <button class="admin-danger-button" type="submit">Reset to original text</button>
     </form>`;
@@ -96,7 +96,7 @@ function editor(key, content) {
 export default async function(req, res) {
     try {
         const store = req.app.locals.portalStore;
-        if (!await isAdminAuthenticated(req, store)) return res.redirect(302, '/admin/login');
+        if (!await isAdminAuthenticated(req, store)) return res.redirect(302, '/team/admin/login');
         if (req.method !== 'GET' && req.method !== 'POST') return res.status(405).send('Method not allowed.');
         await store.initialize();
         const siteContent = req.app.locals.siteContent;
@@ -104,21 +104,21 @@ export default async function(req, res) {
 
         if (req.method === 'POST') {
             const key = req.body?.page;
-            if (!SITE_KEYS.includes(key)) return res.redirect(303, '/admin/site?error=page');
+            if (!SITE_KEYS.includes(key)) return res.redirect(303, '/team/admin/site?error=page');
             if (req.body?.action === 'reset') {
                 await siteContent.reset(key, admin);
                 await store.recordSecurityEvent({ eventType: 'site_content_changed', actor: admin, detail: `Admin reset the ${key} page to its original text.` }).catch(() => {});
-                return res.redirect(303, `/admin/site?page=${key}&saved=reset`);
+                return res.redirect(303, `/team/admin/site?page=${key}&saved=reset`);
             }
             await siteContent.save(key, req.body?.c, admin);
             await store.recordSecurityEvent({ eventType: 'site_content_changed', actor: admin, detail: `Admin updated the ${key} page.` }).catch(() => {});
-            return res.redirect(303, `/admin/site?page=${key}&saved=1`);
+            return res.redirect(303, `/team/admin/site?page=${key}&saved=1`);
         }
 
         const key = SITE_KEYS.includes(req.query.page) ? req.query.page : 'about';
         const row = await store.getSiteContentRow(key);
         const content = withDefaults(key, row?.content);
-        const tabs = SITE_KEYS.map(item => `<a href="/admin/site?page=${item}"${item === key ? ' class="active" aria-current="page"' : ''}>${e(TITLES[item])}</a>`).join('');
+        const tabs = SITE_KEYS.map(item => `<a href="/team/admin/site?page=${item}"${item === key ? ' class="active" aria-current="page"' : ''}>${e(TITLES[item])}</a>`).join('');
         const banner = req.query.saved === 'reset' ? 'Original text restored.' : req.query.saved ? 'Saved. Visitors see the change within about a minute.' : '';
 
         return res.send(`<!DOCTYPE html>

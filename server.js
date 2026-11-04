@@ -1,3 +1,4 @@
+import { registerTeam } from './lib/team.js';
 import express from 'express';
 import dotenv from 'dotenv';
 import path from 'path';
@@ -59,7 +60,11 @@ app.use((req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Referrer-Policy', 'same-origin');
-    if (req.path.startsWith('/develop') || req.path.startsWith('/admin')) {
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+    // Report-only for now: it logs violations in the browser console without breaking any page. Tighten later.
+    res.setHeader('Content-Security-Policy-Report-Only', "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
+    if (req.secure || req.headers['x-forwarded-proto'] === 'https') res.setHeader('Strict-Transport-Security', 'max-age=15552000; includeSubDomains');
+    if (req.path.startsWith('/team/develop') || req.path.startsWith('/team/admin') || req.path.startsWith('/team')) {
         res.setHeader('Cache-Control', 'no-store');
     }
     next();
@@ -186,8 +191,8 @@ const AUTH_RATE_LIMITS = {
     '/account/signup': ['student-signup', 40, 3600],
     '/account/forgot-password': ['password-reset', 15, 3600],
     '/account/resend-verification': ['verification-resend', 15, 3600],
-    '/admin/login': ['admin-login', 30, 600],
-    '/develop/login': ['developer-login', 30, 600]
+    '/team/admin/login': ['admin-login', 30, 600],
+    '/team/develop/login': ['developer-login', 30, 600]
 };
 app.use(async (req, res, next) => {
     const rule = req.method === 'POST' ? AUTH_RATE_LIMITS[req.path.replace(/\/+$/, '')] : null;
@@ -195,14 +200,14 @@ app.use(async (req, res, next) => {
     if (await app.locals.security.rateLimit(req, res, ...rule)) return next();
 });
 app.use(async (req, res, next) => {
-    if (!req.path.startsWith('/api/') && !req.path.startsWith('/develop/api/')) return next();
+    if (!req.path.startsWith('/api/') && !req.path.startsWith('/team/develop/api/')) return next();
     if (await app.locals.security.rateLimit(req, res, 'api', 120, 60)) return next();
 });
 
 let maintenanceSettingsCache = null;
 let maintenanceSettingsCacheExpiresAt = 0;
 app.use(async (req, res, next) => {
-    if (req.path.startsWith('/admin') || req.path.startsWith('/develop')) return next();
+    if (req.path.startsWith('/team/admin') || req.path.startsWith('/team/develop') || req.path.startsWith('/team')) return next();
 
     try {
         if (!maintenanceSettingsCache || Date.now() >= maintenanceSettingsCacheExpiresAt) {
@@ -293,16 +298,7 @@ app.get('/api/translations', async (req, res) => {
     }
 });
 
-app.get('/api/support-status', async (req, res) => {
-    try {
-        const settings = await app.locals.portalStore.getSystemSettings();
-        res.set('Cache-Control', 'no-store');
-        return res.json({ enabled: settings.supportBotEnabled === true });
-    } catch (error) {
-        app.locals.runtimeMonitor.recordError(error, { path: req.path, kind: 'support-status' });
-        return res.status(503).json({ enabled: false });
-    }
-});
+registerTeam(app); // support chat API + /team workspace (lib/team.js)
 
 app.post('/api/resource-rating', async (req, res) => {
     try {
@@ -413,7 +409,7 @@ app.post('/api/announcements/:id/dismiss', async (req, res) => {
     }
 });
 
-app.get('/admin/api/stats', async (req, res) => {
+app.get('/team/admin/api/stats', async (req, res) => {
     try {
         const store = app.locals.portalStore;
         if (!await isAdminAuthenticated(req, store)) {
@@ -433,7 +429,7 @@ app.get('/admin/api/stats', async (req, res) => {
     }
 });
 
-app.get('/develop/api/stats', async (req, res) => {
+app.get('/team/develop/api/stats', async (req, res) => {
     try {
         const store = app.locals.portalStore;
         if (!await app.locals.developerAuth.require(req, res, { api: true })) return;
@@ -451,7 +447,7 @@ app.get('/develop/api/stats', async (req, res) => {
     }
 });
 
-app.get('/develop/api/health', async (req, res) => {
+app.get('/team/develop/api/health', async (req, res) => {
     try {
         if (!await app.locals.developerAuth.require(req, res, { api: true })) return;
         res.setHeader('Cache-Control', 'no-store');
@@ -462,7 +458,7 @@ app.get('/develop/api/health', async (req, res) => {
     }
 });
 
-app.get('/develop/api/export', async (req, res) => {
+app.get('/team/develop/api/export', async (req, res) => {
     try {
         const developer = await app.locals.developerAuth.require(req, res, { api: true });
         if (!developer) return;
@@ -480,7 +476,7 @@ app.get('/develop/api/export', async (req, res) => {
     }
 });
 
-app.get('/develop/api/audit/export', async (req, res) => {
+app.get('/team/develop/api/audit/export', async (req, res) => {
     try {
         const developer = await app.locals.developerAuth.require(req, res, { api: true });
         if (!developer) return;
@@ -505,7 +501,7 @@ app.get('/develop/api/audit/export', async (req, res) => {
     }
 });
 
-app.get('/develop/api/backup', async (req, res) => {
+app.get('/team/develop/api/backup', async (req, res) => {
     try {
         const developer = await app.locals.developerAuth.require(req, res, { api: true });
         if (!developer) return;
@@ -550,10 +546,10 @@ app.get('/api/cron/backup', async (req, res) => {
     }
 });
 
-app.post('/admin/announcements', async (req, res) => {
+app.post('/team/admin/announcements', async (req, res) => {
     try {
         const store = app.locals.portalStore;
-        if (!await isAdminAuthenticated(req, store)) return res.redirect(302, '/admin/login');
+        if (!await isAdminAuthenticated(req, store)) return res.redirect(302, '/team/admin/login');
         await store.initialize();
         const action = req.body?.action;
         if (action === 'toggle') {
@@ -567,20 +563,20 @@ app.post('/admin/announcements', async (req, res) => {
                 ? req.body.severity
                 : 'info';
             const expiresAt = normalizeAnnouncementExpiry(req.body?.expiresAt);
-            if (!title || !message) return res.redirect(303, '/admin/dashboard?announcement=invalid');
+            if (!title || !message) return res.redirect(303, '/team/admin/dashboard?announcement=invalid');
             await store.createAnnouncement({
                 severity, title, message, expiresAt,
                 createdBy: process.env.ADMIN_USERNAME || 'admin'
             });
         }
-        return res.redirect(303, '/admin/dashboard?announcement=saved');
+        return res.redirect(303, '/team/admin/dashboard?announcement=saved');
     } catch (error) {
         console.error('Admin announcement update failed:', error);
-        return res.redirect(303, '/admin/dashboard?announcement=error');
+        return res.redirect(303, '/team/admin/dashboard?announcement=error');
     }
 });
 
-app.post('/develop/settings', async (req, res) => {
+app.post('/team/develop/settings', async (req, res) => {
     try {
         const store = app.locals.portalStore;
         const developer = await app.locals.developerAuth.require(req, res);
@@ -608,7 +604,7 @@ app.post('/develop/settings', async (req, res) => {
         await store.recordSecurityEvent({ eventType: 'settings_changed', actor: developer, detail: 'Developer updated the platform controls.' });
         maintenanceSettingsCache = null;
         maintenanceSettingsCacheExpiresAt = 0;
-        return res.redirect(303, '/develop/dashboard?saved=1');
+        return res.redirect(303, '/team/develop/dashboard?saved=1');
     } catch (error) {
         console.error('Developer settings update failed:', error);
         return res.status(503).send('Developer settings could not be saved. Please try again later.');
@@ -637,7 +633,7 @@ function toCsv(columns, rows) {
 }
 
 // Developer console: read-only SQL (see lib/dev-console.js for the safety rules).
-app.get('/develop/api/schema', async (req, res) => {
+app.get('/team/develop/api/schema', async (req, res) => {
     try {
         if (!await app.locals.developerAuth.require(req, res, { api: true })) return;
         await app.locals.portalStore.initialize();
@@ -648,7 +644,7 @@ app.get('/develop/api/schema', async (req, res) => {
     }
 });
 
-app.post('/develop/api/query', async (req, res) => {
+app.post('/team/develop/api/query', async (req, res) => {
     const store = app.locals.portalStore;
     const developer = await app.locals.developerAuth.require(req, res, { api: true });
     if (!developer) return;
@@ -670,7 +666,7 @@ app.post('/develop/api/query', async (req, res) => {
     }
 });
 
-app.all('/develop/:action?', async (req, res, next) => {
+app.all('/team/develop/:action?', async (req, res, next) => {
     const action = req.params.action || 'index';
     const pages = {
         dashboard: 'develop/dashboard',
@@ -688,16 +684,16 @@ app.all('/develop/:action?', async (req, res, next) => {
     return await handleJsxPage(pages[action], req, res, next);
 });
 
-app.post('/admin/account-limit', async (req, res) => {
+app.post('/team/admin/account-limit', async (req, res) => {
     try {
         const store = app.locals.portalStore;
-        if (!await isAdminAuthenticated(req, store)) return res.redirect(302, '/admin/login');
+        if (!await isAdminAuthenticated(req, store)) return res.redirect(302, '/team/admin/login');
         try {
             await store.updateAdminUserLimit(req.body?.limit, process.env.ADMIN_USERNAME);
-            return res.redirect(303, '/admin/dashboard?limit=saved');
+            return res.redirect(303, '/team/admin/dashboard?limit=saved');
         } catch (error) {
-            if (error.code === 'PORTAL_DEVELOPER_LIMIT_LOCKED') return res.redirect(303, '/admin/dashboard?limit=locked');
-            if (error instanceof TypeError) return res.redirect(303, '/admin/dashboard?limit=invalid');
+            if (error.code === 'PORTAL_DEVELOPER_LIMIT_LOCKED') return res.redirect(303, '/team/admin/dashboard?limit=locked');
+            if (error instanceof TypeError) return res.redirect(303, '/team/admin/dashboard?limit=invalid');
             throw error;
         }
     } catch (error) {
@@ -706,24 +702,24 @@ app.post('/admin/account-limit', async (req, res) => {
     }
 });
 
-app.post('/admin/notifications', async (req, res) => {
+app.post('/team/admin/notifications', async (req, res) => {
     try {
         const store = app.locals.portalStore;
-        if (!await isAdminAuthenticated(req, store)) return res.redirect(302, '/admin/login');
+        if (!await isAdminAuthenticated(req, store)) return res.redirect(302, '/team/admin/login');
         await store.markNotificationsRead('admin');
-        return res.redirect(303, '/admin/dashboard');
+        return res.redirect(303, '/team/admin/dashboard');
     } catch (error) {
         console.error('Admin notification update failed:', error);
         return res.status(503).send('Notifications could not be updated. Please try again later.');
     }
 });
 
-app.post('/admin/submit', bulkUpload.single('file'), async (req, res, next) => {
+app.post('/team/admin/submit', bulkUpload.single('file'), async (req, res, next) => {
     req.bulkRows = parseBulkRows(req.file);
     await handleJsxPage('admin/submit', req, res, next);
 });
 
-app.all('/admin/:action?', async (req, res, next) => {
+app.all('/team/admin/:action?', async (req, res, next) => {
     const action = req.params.action || 'index';
     const pages = {
         dashboard: 'admin/dashboard',
@@ -745,7 +741,7 @@ app.all('/admin/:action?', async (req, res, next) => {
 });
 
 app.all('/submit', async (req, res, next) => {
-    if (req.method === 'GET') return res.redirect(302, '/admin/submit');
+    if (req.method === 'GET') return res.redirect(302, '/team/admin/submit');
     req.params.action = 'submit';
     await handleJsxPage('admin/submit', req, res, next);
 });

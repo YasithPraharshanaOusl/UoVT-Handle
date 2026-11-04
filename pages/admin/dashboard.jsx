@@ -5,7 +5,7 @@ import { adminHead, adminTopbar } from '../../lib/admin-layout.js';
 export default async function(req, res) {
     try {
         const store = req.app.locals.portalStore;
-        if (!await isAdminAuthenticated(req, store)) return res.redirect(302, '/admin/login');
+        if (!await isAdminAuthenticated(req, store)) return res.redirect(302, '/team/admin/login');
         if (req.method !== 'GET') return res.status(405).send('Method not allowed.');
         await store.initialize();
 
@@ -31,9 +31,9 @@ export default async function(req, res) {
         <section class="admin-chart-card admin-alerts-card" aria-label="Alerts and account limit">
             <div class="admin-card-heading"><div><h2>Alerts ${unreadCount ? `<span class="admin-status is-inactive">${unreadCount} new</span>` : ''}</h2>
                 <p>${lockedAccounts.length
-                    ? `<a href="/admin/users?scope=locked"><strong>${lockedAccounts.length}</strong> locked account${lockedAccounts.length === 1 ? '' : 's'} waiting for your approval</a>`
+                    ? `<a href="/team/admin/users?scope=locked"><strong>${lockedAccounts.length}</strong> locked account${lockedAccounts.length === 1 ? '' : 's'} waiting for your approval</a>`
                     : 'No accounts are waiting for approval.'}</p></div>
-                ${unreadCount ? '<form action="/admin/notifications" method="POST"><button class="admin-secondary-button" type="submit">Mark all read</button></form>' : ''}</div>
+                ${unreadCount ? '<form action="/team/admin/notifications" method="POST"><button class="admin-secondary-button" type="submit">Mark all read</button></form>' : ''}</div>
             <ul class="admin-notification-list">${notificationItems}</ul>
             <div class="admin-limit-box">
                 <h3>Student account limit</h3>
@@ -42,7 +42,7 @@ export default async function(req, res) {
                 ${capacity.effectiveLimit ? `<div class="admin-meter is-${usedPercent >= 90 ? 'danger' : usedPercent >= 70 ? 'warn' : 'ok'}"><span style="width:${usedPercent.toFixed(1)}%"></span></div>` : ''}
                 ${capacity.lockedByDeveloper
                     ? `<p class="admin-limit-locked">🔒 The developer set the limit to <strong>${capacity.developerLimit}</strong>. You can see it but cannot change it.</p>`
-                    : `<form action="/admin/account-limit" method="POST" class="admin-limit-form">
+                    : `<form action="/team/admin/account-limit" method="POST" class="admin-limit-form">
                         <label>Limit (0 = no limit)
                             <input type="number" name="limit" min="0" max="10000000" step="1" value="${capacity.adminLimit}" required></label>
                         <button class="admin-button" type="submit">Save limit</button>
@@ -59,14 +59,14 @@ export default async function(req, res) {
         const announcementRows = announcements.length
             ? announcements.map(item => `<li class="${item.active ? 'is-active' : 'is-inactive'}">
                 <div><strong>${escapeHtml(item.title)}</strong><p>${escapeHtml(item.message)}</p><small>${escapeHtml(item.severity)} · ${item.active ? 'Visible' : 'Hidden'}</small></div>
-                <form action="/admin/announcements" method="POST"><input type="hidden" name="action" value="toggle"><input type="hidden" name="id" value="${item.id}"><input type="hidden" name="active" value="${item.active ? 'false' : 'true'}"><button class="admin-secondary-button" type="submit">${item.active ? 'Hide' : 'Show'}</button></form>
+                <form action="/team/admin/announcements" method="POST"><input type="hidden" name="action" value="toggle"><input type="hidden" name="id" value="${item.id}"><input type="hidden" name="active" value="${item.active ? 'false' : 'true'}"><button class="admin-secondary-button" type="submit">${item.active ? 'Hide' : 'Show'}</button></form>
             </li>`).join('')
             : '<li>No announcements yet.</li>';
         const announcementSection = `
         <section class="admin-chart-card admin-announcements-card">
             <div class="admin-card-heading"><div><h2>Student announcements</h2><p>Broadcast dismissible notices on the student dashboard.</p></div></div>
             ${announcementNotice}
-            <form action="/admin/announcements" method="POST" class="admin-announcement-form">
+            <form action="/team/admin/announcements" method="POST" class="admin-announcement-form">
                 <input type="hidden" name="action" value="create">
                 <label>Title<input name="title" maxlength="160" placeholder="Exam timetable released" required></label>
                 <label>Message<textarea name="message" maxlength="2000" rows="3" placeholder="Share the important details with students." required></textarea></label>
@@ -102,7 +102,7 @@ ${adminHead('Overview')}
             <article class="admin-stat-card"><span>Active accounts</span><strong id="activeUsers">—</strong><small id="disabledSummary">Disabled: —</small></article>
             <article class="admin-stat-card"><span>Joined in 7 days</span><strong id="newUsersWeek">—</strong><small>New student accounts</small></article>
             <article class="admin-stat-card"><span>Joined in 30 days</span><strong id="newUsersMonth">—</strong><small>New student accounts</small></article>
-            <a class="admin-stat-card admin-stat-card-link" href="/admin/settings#organization-requests"><span>Campus verification</span><strong id="pendingOrganizationUsers">—</strong><small>Student accounts awaiting organization approval · review requests</small></a>
+            <a class="admin-stat-card admin-stat-card-link" href="/team/admin/settings#organization-requests"><span>Campus verification</span><strong id="pendingOrganizationUsers">—</strong><small>Student accounts awaiting organization approval · review requests</small></a>
         </section>
         <section class="admin-dashboard-grid">
             <article class="admin-chart-card">
@@ -292,7 +292,7 @@ ${adminHead('Overview')}
                         return;
                     }
                 }
-                const response = await fetch('/admin/api/stats', { credentials: 'same-origin', cache: 'no-store' });
+                const response = await fetch('/team/admin/api/stats', { credentials: 'same-origin', cache: 'no-store' });
                 if (!response.ok) throw new Error(response.status === 401 ? 'Admin session expired. Please sign in again.' : 'Statistics could not be loaded. Please try again.');
                 const data = await response.json();
                 sessionStorage.setItem(statsCacheKey, JSON.stringify({ savedAt: Date.now(), data }));

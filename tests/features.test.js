@@ -193,14 +193,14 @@ test('developer sign-in works with the verification token when e-mail sending fa
     assert.equal(first.status, 200);
     assert.match(first.html, /could not be sent/);
     const second = await h.send({ step: 'verify', verifyToken: 'a-long-verify-token', code: '' });
-    assert.equal(second.redirect, '/develop/dashboard');
+    assert.equal(second.redirect, '/team/develop/dashboard');
 }));
 
 test('developer sign-in works with the verification token when SMTP is not configured', withDeveloperEnv(async () => {
     const h = developerHarness({ mailWorks: true, mailConfigured: false });
     await h.send({ step: 'credentials', username: 'devuser', password: 'a-long-developer-pw' });
     const second = await h.send({ step: 'verify', verifyToken: 'a-long-verify-token', code: '' });
-    assert.equal(second.redirect, '/develop/dashboard');
+    assert.equal(second.redirect, '/team/develop/dashboard');
 }));
 
 test('when e-mail works, a blank code is refused and the real code is required', withDeveloperEnv(async () => {

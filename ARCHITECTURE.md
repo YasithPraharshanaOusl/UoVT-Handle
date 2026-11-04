@@ -20,7 +20,7 @@ browser ──> server.js ──> middleware (gzip, security headers, device blo
 | `pages/*.jsx` | Public pages (`index`, `about`, `services`, `contact`, `privacy`, `terms`) | change page wording/layout |
 | `pages/account.jsx` | Student sign-up, login, library | change the student experience |
 | `pages/admin/*.jsx` | Admin console pages | change an admin screen |
-| `pages/develop/*.jsx` | Developer console (`/develop`) | change developer tools |
+| `pages/develop/*.jsx` | Developer console (`/team/develop`) | change developer tools |
 | `component/*.comp.jsx` | Small reusable HTML sections used as `<nav.comp></nav.comp>` / `<footer.comp></footer.comp>` | change shared UI or split a page section into an easy-to-edit file |
 | `pages/css/*.css` | Styles. `admin-polish.css` = admin look (colours at the top in `:root`) | change colours/spacing |
 | `pages/js/*.js` | Browser scripts (language, theme: auto/light/eye care/sepia/dark/night, text size) | change browser behaviour |
@@ -43,7 +43,7 @@ browser ──> server.js ──> middleware (gzip, security headers, device blo
 
 ## Recipes
 
-**Add an admin page** – copy `pages/admin/translator.jsx`, keep its first 3 `import` lines, change the `adminTopbar('translator')` id, add `{ id, href, label }` to `ADMIN_LINKS` in `lib/admin-layout.js`, and add the name to the `pages` list in `server.js` (`app.all('/admin/:action?'`).
+**Add an admin page** – copy `pages/admin/translator.jsx`, keep its first 3 `import` lines, change the `adminTopbar('translator')` id, add `{ id, href, label }` to `ADMIN_LINKS` in `lib/admin-layout.js`, and add the name to the `pages` list in `server.js` (`app.all('/team/admin/:action?'`).
 
 **Use an import in a page** – pages are bundled, so `import { escapeHtml } from '../lib/html.js'` works (`../../lib/...` inside `pages/admin`). npm packages and `node:` modules work too.
 

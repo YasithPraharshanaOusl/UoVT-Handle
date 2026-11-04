@@ -20,7 +20,7 @@ export default async function(req, res) {
                     console.error('Developer notification update failed:', error.code || error.message);
                 }
             }
-            return res.redirect(303, '/develop/dashboard');
+            return res.redirect(303, '/team/develop/dashboard');
         }
         if (req.method !== 'GET') return res.status(405).send('Method not allowed.');
 
@@ -131,7 +131,7 @@ export default async function(req, res) {
             <article class="dev-card">
                 <div class="dev-card-head">
                     <div><p class="dev-kicker">Notifications</p><h2 class="dev-card-title">Developer alerts ${unread ? badge(unread + ' new', 'danger') : ''}</h2></div>
-                    <form action="/develop/dashboard" method="POST"><input type="hidden" name="action" value="read-notifications"><button class="dev-btn is-ghost is-small" type="submit"${unread ? '' : ' disabled'}>Mark all read</button></form>
+                    <form action="/team/develop/dashboard" method="POST"><input type="hidden" name="action" value="read-notifications"><button class="dev-btn is-ghost is-small" type="submit"${unread ? '' : ' disabled'}>Mark all read</button></form>
                 </div>
                 <ul class="dev-notifications">${notificationMarkup}</ul>
             </article>
@@ -141,7 +141,7 @@ export default async function(req, res) {
             ${sectionHead('Operations', 'Platform controls', 'Changes apply across the student-facing application')}
             ${saved}
             <div class="dev-card">
-                <form action="/develop/settings" method="POST">
+                <form action="/team/develop/settings" method="POST">
                     <div class="dev-setting">
                         <div class="dev-setting-text"><h3>Email verification</h3><p>Require students to verify their email before they can sign in. Needs SMTP configured on the server.</p></div>
                         ${segmented('emailVerificationRequired', 'Email verification', [['true', 'Required'], ['false', 'Optional']], settings.emailVerificationRequired ? 'true' : 'false')}
@@ -185,7 +185,7 @@ export default async function(req, res) {
         </section>
 
         <section class="dev-section">
-            ${sectionHead('Audit', 'Latest security events', '<a class="dev-btn is-ghost is-small" href="/develop/security">Open security centre</a>')}
+            ${sectionHead('Audit', 'Latest security events', '<a class="dev-btn is-ghost is-small" href="/team/develop/security">Open security centre</a>')}
             <div class="dev-table-wrap"><table class="dev-table">
                 <thead><tr><th>When</th><th>Event</th><th>Account / actor</th><th>Detail</th></tr></thead>
                 <tbody>${eventMarkup}</tbody>
@@ -237,7 +237,7 @@ export default async function(req, res) {
                     if (cached?.savedAt && Date.now() - cached.savedAt < 60000 && cached.data) data = cached.data;
                 }
                 if (!data) {
-                    const response = await fetch('/develop/api/stats', { credentials: 'same-origin', cache: 'no-store' });
+                    const response = await fetch('/team/develop/api/stats', { credentials: 'same-origin', cache: 'no-store' });
                     if (!response.ok) throw new Error(response.status === 401 ? 'Your developer session expired. Please sign in again.' : 'Live dashboard data could not be loaded.');
                     data = await response.json();
                     sessionStorage.setItem(developerStatsCacheKey, JSON.stringify({ savedAt: Date.now(), data }));
@@ -314,6 +314,6 @@ function renderDeveloperError(error) {
 <div class="dev-login-brand"><span class="dev-brand-mark">U</span><div><strong>Student Learning Space</strong><small>Developer Workspace</small></div></div>
 <h1>Control center unavailable</h1>
 <p class="dev-login-note">${detail} Your authenticated session is still protected. Retry the dashboard or return to the sign-in page.</p>
-<p><a class="dev-btn" href="/develop/dashboard">Retry dashboard</a> <a class="dev-login-back" href="/develop/login">Sign in again</a></p>
+<p><a class="dev-btn" href="/team/develop/dashboard">Retry dashboard</a> <a class="dev-login-back" href="/team/develop/login">Sign in again</a></p>
 </main></body></html>`;
 }

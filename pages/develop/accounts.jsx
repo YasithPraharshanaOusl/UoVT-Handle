@@ -10,10 +10,10 @@ export default async function(req, res) {
             if (req.body?.action === 'set-limit') {
                 try {
                     await store.updateDeveloperUserLimit(req.body?.limit, username);
-                    return res.redirect(303, '/develop/accounts?saved=1');
+                    return res.redirect(303, '/team/develop/accounts?saved=1');
                 } catch (error) {
                     if (error instanceof TypeError) {
-                        return res.redirect(303, '/develop/accounts?' + new URLSearchParams({ error: error.message }));
+                        return res.redirect(303, '/team/develop/accounts?' + new URLSearchParams({ error: error.message }));
                     }
                     throw error;
                 }
@@ -61,7 +61,7 @@ export default async function(req, res) {
                         When both are set, the lower one is enforced.</p>
                 </article>
                 <article class="dev-card">
-                    <form action="/develop/accounts" method="POST">
+                    <form action="/team/develop/accounts" method="POST">
                         <input type="hidden" name="action" value="set-limit">
                         <label class="dev-field" for="limit">Developer-enforced limit (0 = none)
                             <input class="dev-input" id="limit" name="limit" type="number" min="0" max="10000000" step="1" value="${escapeHtml(String(capacity.developerLimit))}" required>
@@ -75,7 +75,7 @@ export default async function(req, res) {
 
         <section class="dev-section">
             ${sectionHead('All accounts', 'Read-only account view', users.length >= 500 ? 'First 500 shown · narrow the search' : users.length + ' shown')}
-            <form class="dev-filter" method="GET" action="/develop/accounts">
+            <form class="dev-filter" method="GET" action="/team/develop/accounts">
                 <label class="dev-field">Search<input class="dev-input" type="search" name="q" value="${escapeHtml(query)}" maxlength="100" placeholder="Username, index number or email"></label>
                 <label class="dev-field">Status<select class="dev-select" name="status">${statuses.map(item => `<option value="${item}"${item === status ? ' selected' : ''}>${statusLabels[item]}</option>`).join('')}</select></label>
                 <button class="dev-btn" type="submit">Filter</button>

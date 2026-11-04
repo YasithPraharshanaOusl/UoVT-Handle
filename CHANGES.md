@@ -52,7 +52,7 @@ Removed: `certs/`.
 3. Optional: `CONTACT_EMAIL`.
 
 ## Not verified here
-The sandbox had no network, so `npm install` was impossible: the new tests for config / content / caching ran and pass (8), but the page-compile test and the database SQL were **not** run. Run `npm install && npm test` once, then open /admin/site, /account/settings and /services on staging.
+The sandbox had no network, so `npm install` was impossible: the new tests for config / content / caching ran and pass (8), but the page-compile test and the database SQL were **not** run. Run `npm install && npm test` once, then open /team/admin/site, /account/settings and /services on staging.
 
 ---
 
@@ -75,7 +75,7 @@ Name: **UoVT Student Learning Space Handle** (short: **Student Learning Space**)
 - Supabase CA certificate: see session 2 (now read from the `SUPABASE_DB_CA_CERT` variable; `certs/` removed).
 
 **Developer console**
-- New **SQL console** (`/develop/console`): read-only (SELECT / WITH / EXPLAIN / SHOW), one statement, READ ONLY transaction, 5 s timeout, 500-row cap, secret columns hidden, login-secret tables blocked, every query written to the security log. Code suggestions for keywords, tables and columns (context aware), history, example queries, CSV download (formula-safe).
+- New **SQL console** (`/team/develop/console`): read-only (SELECT / WITH / EXPLAIN / SHOW), one statement, READ ONLY transaction, 5 s timeout, 500-row cap, secret columns hidden, login-secret tables blocked, every query written to the security log. Code suggestions for keywords, tables and columns (context aware), history, example queries, CSV download (formula-safe).
 - Rules live in `lib/dev-console.js` (tested).
 - System page now reports SMTP as optional.
 

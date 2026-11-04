@@ -21,10 +21,17 @@
         <button class="floating-tool-button support-bot-trigger" type="button" aria-label="Open support bot" aria-expanded="false" aria-controls="supportPanel">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 9h10M7 13h6"></path><path d="M5 19.5 6.5 16H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-7.5L5 19.5Z"></path></svg>
         </button>
-        <section class="support-panel" id="supportPanel" aria-label="Support bot" hidden>
-            <h2>Support bot</h2>
-            <p data-support-message>Checking support availability…</p>
-            <button class="floating-tool-button support-panel-close" type="button">Close</button>
+        <section class="support-panel" id="supportPanel" aria-label="Support chat" hidden>
+            <h2>Support</h2>
+            <div class="support-log" data-support-log role="log" aria-live="polite"></div>
+            <p class="support-state" data-support-message>Checking support availability…</p>
+            <input class="support-email" data-support-email type="email" maxlength="200" placeholder="Your e-mail (so we can reply)" aria-label="Your e-mail" hidden>
+            <form class="support-form" data-support-form hidden>
+                <input type="text" data-support-input maxlength="1000" placeholder="Type your question…" aria-label="Your message" autocomplete="off">
+                <button class="floating-tool-button" type="submit">Send</button>
+            </form>
+            <div class="support-actions"><button class="floating-tool-button" type="button" data-support-human hidden>Talk to the support team</button>
+            <button class="floating-tool-button support-panel-close" type="button">Close</button></div>
         </section>
         <button class="floating-tool-button site-preference-trigger" type="button" aria-label="Display settings" aria-expanded="false" aria-controls="sitePreferencePanel">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -79,20 +86,101 @@
     locales.forEach(locale => language.add(new Option(localeLabels[locale], locale)));
     document.body.append(controls);
 
-    function setSupportMessage(message) {
-        supportMessage.textContent = message;
+    const supportLog = controls.querySelector('[data-support-log]');
+    const supportForm = controls.querySelector('[data-support-form]');
+    const supportInput = controls.querySelector('[data-support-input]');
+    const supportEmail = controls.querySelector('[data-support-email]');
+    const supportHuman = controls.querySelector('[data-support-human]');
+    const support = { last: 0, timer: null, status: null, signedIn: false, shown: new Set(), idle: 0 };
+
+    function setSupportMessage(message) { supportMessage.textContent = message; }
+
+    function addSupportBubble(m) {
+        if (support.shown.has(m.id)) return;
+        support.shown.add(m.id);
+        support.last = Math.max(support.last, m.id);
+        const row = document.createElement('div');
+        row.className = 'support-msg from-' + m.from;
+        const text = document.createElement('p');
+        text.textContent = m.text; // textContent: never HTML
+        row.append(text);
+        if (m.canRate) {
+            const rate = document.createElement('div');
+            rate.className = 'support-rate';
+            [['👍', true], ['👎', false]].forEach(([label, value]) => {
+                const b = document.createElement('button');
+                b.type = 'button'; b.textContent = label; b.setAttribute('aria-label', value ? 'Helpful' : 'Not helpful');
+                b.addEventListener('click', async () => {
+                    rate.remove();
+                    fetch('/api/support/rate', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messageId: m.id, helpful: value }) }).catch(() => {});
+                });
+                rate.append(b);
+            });
+            row.append(rate);
+        }
+        supportLog.append(row);
+        supportLog.scrollTop = supportLog.scrollHeight;
+    }
+
+    async function pollSupport() {
+        clearTimeout(support.timer);
+        if (supportPanel.hidden) return; // closed panel: no requests at all
+        if (!document.hidden) {
+            try {
+                const response = await fetch('/api/support/thread?after=' + support.last, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+                if (response.ok) {
+                    const data = await response.json();
+                    (data.messages || []).forEach(addSupportBubble);
+                    support.idle = data.messages && data.messages.length ? 0 : Math.min(support.idle + 1, 6);
+                    support.status = data.conversation ? data.conversation.status : null;
+                    supportHuman.hidden = !(support.status === 'bot');
+                    if (data.conversation && data.conversation.label) setSupportMessage('Status: ' + data.conversation.label);
+                }
+            } catch { /* try again on the next tick */ }
+        }
+        // 4 s while something is happening, backing off to 20 s when quiet; stops completely when the tab is hidden or the panel closed.
+        support.timer = setTimeout(pollSupport, document.hidden ? 20000 : 4000 + support.idle * 2700);
     }
 
     async function checkSupportStatus() {
         try {
-            const response = await fetch('/api/support-status', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+            const response = await fetch('/api/support/status', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
             const payload = await response.json().catch(() => ({}));
             if (!response.ok || payload.enabled !== true) throw new Error('unavailable');
-            setSupportMessage('Support bot is available. Ask a question about using the student portal or finding resources.');
+            support.signedIn = payload.signedIn === true;
+            supportForm.hidden = false;
+            supportEmail.hidden = support.signedIn;
+            if (!supportLog.children.length) addSupportBubble({ id: -1, from: 'bot', text: payload.greeting || 'Hi! How can we help?' });
+            setSupportMessage(support.signedIn ? (payload.bot ? 'Ask the assistant, or talk to the team.' : 'The support team will reply here.') : 'Not signed in? Leave your e-mail and the team will reply here.');
+            pollSupport();
         } catch {
-            setSupportMessage('Contact bot service unavailable. Please try again later.');
+            supportForm.hidden = true;
+            setSupportMessage('Support chat is unavailable right now. Please try again later.');
         }
     }
+
+    supportForm.addEventListener('submit', async event => {
+        event.preventDefault();
+        const text = supportInput.value.trim();
+        if (!text) return;
+        supportInput.disabled = true;
+        try {
+            const response = await fetch('/api/support/message', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ text, email: supportEmail.value }) });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) { setSupportMessage(data.error || 'Could not send. Please try again.'); if (data.needEmail) supportEmail.focus(); return; }
+            supportInput.value = '';
+            support.idle = 0;
+            pollSupport();
+        } catch { setSupportMessage('Could not send. Check your connection.'); }
+        finally { supportInput.disabled = false; supportInput.focus(); }
+    });
+    supportHuman.addEventListener('click', async () => {
+        supportHuman.disabled = true;
+        await fetch('/api/support/handoff', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+        supportHuman.disabled = false;
+        pollSupport();
+    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && !supportPanel.hidden) pollSupport(); });
 
     supportTrigger.addEventListener('click', () => {
         const open = supportTrigger.getAttribute('aria-expanded') !== 'true';

@@ -35,7 +35,7 @@ The app also applies a small, additive migration for email verification and deve
 
 ## Developer control center
 
-Open `/develop` and sign in with `DEV_USERNAME`, `DEV_PASSWORD`, and `DEV_VERIFY_TOKEN` (plus the optional e-mail code when SMTP and `DEV_EMAIL` are configured). The dashboard provides live account and registration charts, account verification totals, database/email/Redis configuration indicators, and a suggested integration roadmap. Its controls let the developer make email verification required or optional, switch the student-facing application into maintenance mode, and edit the notice shown to visitors. Developer and admin pages remain accessible during maintenance. SMTP and database credentials are never displayed in the dashboard.
+Open `/team/develop` and sign in with `DEV_USERNAME`, `DEV_PASSWORD`, and `DEV_VERIFY_TOKEN` (plus the optional e-mail code when SMTP and `DEV_EMAIL` are configured). The dashboard provides live account and registration charts, account verification totals, database/email/Redis configuration indicators, and a suggested integration roadmap. Its controls let the developer make email verification required or optional, switch the student-facing application into maintenance mode, and edit the notice shown to visitors. Developer and admin pages remain accessible during maintenance. SMTP and database credentials are never displayed in the dashboard.
 
 The same schema also creates the translation table used by the admin translator. After running it, open **Admin → Translator** to add exact page phrases and their English, Sinhala and optional combined versions. The gear button in the bottom-right opens display settings; each visitor can choose English, Sinhala or combined wording and light or dark mode, with those choices saved in that browser.
 
@@ -45,7 +45,7 @@ If it says the **Supabase connection certificate needs setting up**, copy your d
 
 ## Add a learning resource
 
-1. Sign in with the admin username and password from `.env.local` at `/admin/login`. The admin home page is `/admin/dashboard`; its enrollment charts refresh automatically.
+1. Sign in with the admin username and password from `.env.local` at `/team/admin/login`. The admin home page is `/team/admin/dashboard`; its enrollment charts refresh automatically.
 2. Open **Universities & settings** to manage organizations and review pending campus requests. UoVT is already available. Students can also request a missing campus, faculty or department during signup; approve a request to match/create its organization entries and unlock the related student profiles.
 3. Use **Add resource**, choose a category and semester, then enter the subject, button label and a complete `https://` link.
 4. Links default to **Selected departments**. You can assign one link to multiple departments, or choose **Public** to show it to every signed-in student, including students from other universities.
@@ -112,11 +112,11 @@ Visitors can choose light, dark, eye-care, sepia, rose, lavender, ocean, forest 
 
 **Student sign-in protection.** After `LOGIN_MAX_ATTEMPTS` (default 5) wrong passwords the account is *locked* and the device that did it is *blocked*. A locked account stays locked, even for the correct password, until an admin opens **Admin → User management → Locked (needs approval)** and presses **Approve** (or **Approve + unblock device** when the real student was locked out by typos). A device (private cookie) with 10 failed student sign-ins across any accounts is blocked automatically; admin-login devices are blocked after 6 failures and developer-login devices after 3. A blocked device sees a "device blocked" page on every route. Shared-address (campus) traffic is only slowed down, not blocked, so one bad student cannot lock out a whole campus. Sign-in forms are also rate limited per address.
 
-**Notifications.** Admins see alerts on **Admin → Overview** when an account is locked, when the account limit is near/reached, and when the developer changes the limit. The developer gets the security alerts on **/develop/dashboard**.
+**Notifications.** Admins see alerts on **Admin → Overview** when an account is locked, when the account limit is near/reached, and when the developer changes the limit. The developer gets the security alerts on **/team/develop/dashboard**.
 
-**Account limit.** Admins can set a student account limit on their dashboard. When the developer sets one at **/develop/accounts**, admins can see it but cannot change it, and they are notified. If both are set the lower one applies. Accounts imported from the old Redis store are never refused.
+**Account limit.** Admins can set a student account limit on their dashboard. When the developer sets one at **/team/develop/accounts**, admins can see it but cannot change it, and they are notified. If both are set the lower one applies. Accounts imported from the old Redis store are never refused.
 
-**Developer console (`/develop`).** Completely separate from the admin panel (admin sessions do not open it) with its own pages: Overview, Security, Accounts & limits, Database, System. Sign-in needs `DEV_USERNAME` + `DEV_PASSWORD`, then `DEV_VERIFY_TOKEN`, plus an e-mailed 6-digit code when `DEV_EMAIL` is set. If any of the three variables is missing or weak the console is locked. Sessions last 2 hours, one at a time. If you block your own device by typing the password wrong 3 times, clear your browser cookies for the site, or run `delete from portal_blocked_devices;` in the Supabase SQL editor.
+**Developer console (`/team/develop`).** Completely separate from the admin panel (admin sessions do not open it) with its own pages: Overview, Security, Accounts & limits, Database, System. Sign-in needs `DEV_USERNAME` + `DEV_PASSWORD`, then `DEV_VERIFY_TOKEN`, plus an e-mailed 6-digit code when `DEV_EMAIL` is set. If any of the three variables is missing or weak the console is locked. Sessions last 2 hours, one at a time. If you block your own device by typing the password wrong 3 times, clear your browser cookies for the site, or run `delete from portal_blocked_devices;` in the Supabase SQL editor.
 
 **Database page.** Shows the database size against your plan (set `SUPABASE_PLAN`), connections, the largest tables, and a rough estimate of how many more accounts fit. Free = 500 MB (paused after 1 week idle, 5 GB egress); Pro from $25/month = 8 GB disk, 250 GB egress. Egress is only visible in the Supabase dashboard.
 

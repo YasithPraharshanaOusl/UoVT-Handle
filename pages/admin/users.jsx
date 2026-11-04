@@ -5,7 +5,7 @@ import { adminHead, adminTopbar } from '../../lib/admin-layout.js';
 export default async function(req, res) {
     try {
         const store = req.app.locals.portalStore;
-        if (!await isAdminAuthenticated(req, store)) return res.redirect(302, '/admin/login');
+        if (!await isAdminAuthenticated(req, store)) return res.redirect(302, '/team/admin/login');
         if (!['GET', 'POST'].includes(req.method)) return res.status(405).send('Method not allowed.');
         await store.initialize();
 
@@ -97,27 +97,27 @@ function renderUsersPage(users, universities, departments, filters) {
                         : `<span class="admin-status ${accountActive ? 'is-active' : 'is-inactive'}">${accountActive ? 'Active' : 'Disabled'}</span>`}${user.organization_request_id ? '<small class="admin-user-pending-note">Campus pending review</small>' : ''}</td>
                 <td data-label="Joined">${escapeHtml(registered)}</td>
                 <td data-label="Actions"><div class="admin-user-actions">
-                    ${user.account_locked || user.account_approved === false ? `<form method="POST" action="/admin/users" onsubmit="return confirm('Approve ${escapeHtml(user.username)} so they can sign in again?')">
+                    ${user.account_locked || user.account_approved === false ? `<form method="POST" action="/team/admin/users" onsubmit="return confirm('Approve ${escapeHtml(user.username)} so they can sign in again?')">
                         ${filterFields(filters)}
                         <input type="hidden" name="action" value="approve-account">
                         <input type="hidden" name="username" value="${escapeHtml(user.username)}">
                         <button class="admin-button" type="submit">Approve</button>
-                    </form>${user.account_locked && user.locked_device_blocked ? `<form method="POST" action="/admin/users" onsubmit="return confirm('Approve ${escapeHtml(user.username)} AND unblock the device that locked it?')">
+                    </form>${user.account_locked && user.locked_device_blocked ? `<form method="POST" action="/team/admin/users" onsubmit="return confirm('Approve ${escapeHtml(user.username)} AND unblock the device that locked it?')">
                         ${filterFields(filters)}
                         <input type="hidden" name="action" value="approve-account">
                         <input type="hidden" name="unblockDevice" value="true">
                         <input type="hidden" name="username" value="${escapeHtml(user.username)}">
                         <button class="admin-secondary-button" type="submit">Approve + unblock device</button>
                     </form>` : ''}` : ''}
-                    ${user.organization_request_id ? '<a class="admin-secondary-button" href="/admin/settings#organization-requests">Review campus</a>' : ''}
-                    <form method="POST" action="/admin/users" onsubmit="return confirm('${accountActive ? 'Disable this account? The student will be signed out.' : 'Enable this account?'}')">
+                    ${user.organization_request_id ? '<a class="admin-secondary-button" href="/team/admin/settings#organization-requests">Review campus</a>' : ''}
+                    <form method="POST" action="/team/admin/users" onsubmit="return confirm('${accountActive ? 'Disable this account? The student will be signed out.' : 'Enable this account?'}')">
                         ${filterFields(filters)}
                         <input type="hidden" name="action" value="toggle-account">
                         <input type="hidden" name="username" value="${escapeHtml(user.username)}">
                         <input type="hidden" name="active" value="${accountActive ? 'false' : 'true'}">
                         <button class="admin-secondary-button" type="submit">${accountActive ? 'Disable' : 'Enable'}</button>
                     </form>
-                    <form method="POST" action="/admin/users" onsubmit="return confirm('Permanently delete ${escapeHtml(user.username)}? This cannot be undone.')">
+                    <form method="POST" action="/team/admin/users" onsubmit="return confirm('Permanently delete ${escapeHtml(user.username)}? This cannot be undone.')">
                         ${filterFields(filters)}
                         <input type="hidden" name="action" value="delete-account">
                         <input type="hidden" name="username" value="${escapeHtml(user.username)}">
@@ -142,9 +142,9 @@ ${adminHead('Student management')}
         <section class="admin-users-summary">
             <strong>${new Intl.NumberFormat().format(users.length)}</strong>
             <span>matching accounts ${users.length === 1000 ? '(showing first 1,000 — narrow your search)' : ''}${filters.scope === 'pending' ? ' · Review and approve grouped campus details in Universities & settings.' : ''}</span>
-            ${filters.scope === 'pending' ? '<a href="/admin/settings#organization-requests">Open pending campus approvals</a>' : ''}
+            ${filters.scope === 'pending' ? '<a href="/team/admin/settings#organization-requests">Open pending campus approvals</a>' : ''}
         </section>
-        <form class="admin-user-filters" method="GET" action="/admin/users">
+        <form class="admin-user-filters" method="GET" action="/team/admin/users">
             <label>Search
                 <input type="search" name="q" value="${escapeHtml(filters.query)}" maxlength="100" placeholder="Username, index, email, university or department">
             </label>
@@ -171,7 +171,7 @@ ${adminHead('Student management')}
             </label>
             <div class="admin-filter-actions">
                 <button class="admin-button" type="submit">Apply filters</button>
-                <a class="admin-secondary-button" href="/admin/users">Clear</a>
+                <a class="admin-secondary-button" href="/team/admin/users">Clear</a>
             </div>
         </form>
         <div class="admin-users-table-wrap">

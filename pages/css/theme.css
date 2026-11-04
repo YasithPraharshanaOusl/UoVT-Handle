@@ -1381,3 +1381,21 @@ html[data-tone="sepia"] .form-group select:focus {
     border-color: var(--t-accent);
     outline-color: var(--t-glow);
 }
+
+/* Support chat widget */
+.support-panel { width: min(340px, calc(100vw - 32px)); }
+.support-log { max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.support-msg { max-width: 88%; padding: 8px 11px; border-radius: 12px; background: #eef3f9; color: #17324d; font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.support-msg p { margin: 0; color: inherit; }
+.support-msg.from-student, .support-msg.from-guest { align-self: flex-end; background: #16a34a; color: #fff; }
+.support-msg.from-staff { background: #dbeafe; }
+.support-msg.from-system { align-self: center; background: transparent; color: #526579; font-size: 12px; font-style: italic; }
+.support-rate { margin-top: 4px; display: flex; gap: 6px; }
+.support-rate button { border: 1px solid #cbd5e1; background: #fff; border-radius: 8px; cursor: pointer; padding: 1px 8px; }
+.support-state { margin-bottom: 8px !important; }
+.support-form { display: flex; gap: 6px; }
+.support-form input, .support-email { flex: 1; width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font: inherit; font-size: 13px; margin-bottom: 6px; }
+.support-form input { margin-bottom: 0; }
+.support-email[hidden], .support-form[hidden] { display: none; }
+.support-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.support-actions .support-panel-close { margin-top: 0 !important; }

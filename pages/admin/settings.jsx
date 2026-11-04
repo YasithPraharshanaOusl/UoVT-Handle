@@ -14,7 +14,7 @@ const RESOURCE_CATEGORY_LABELS = {
 export default async function(req, res) {
     try {
         const store = req.app.locals.portalStore;
-        if (!await isAdminAuthenticated(req, store)) return res.redirect(302, '/admin/login');
+        if (!await isAdminAuthenticated(req, store)) return res.redirect(302, '/team/admin/login');
         if (req.method !== 'GET' && req.method !== 'POST') {
             return res.status(405).send('Method not allowed.');
         }
@@ -251,13 +251,13 @@ function renderSettingsPage(universities, faculties, departments, resources, pen
                 <small>${escapeHtml(String(university.faculty_count))} faculties · ${escapeHtml(String(university.student_count))} students</small>
             </div>
             <div class="admin-row-actions">
-                <form method="POST" action="/admin/settings">
+                <form method="POST" action="/team/admin/settings">
                     <input type="hidden" name="action" value="toggle-university">
                     <input type="hidden" name="id" value="${escapeHtml(String(university.id))}">
                     <input type="hidden" name="active" value="${university.active ? 'false' : 'true'}">
                     <button class="admin-secondary-button" type="submit" ${university.is_uovt && university.active ? 'disabled title="The home university must stay active"' : ''}>${university.active ? 'Deactivate' : 'Activate'}</button>
                 </form>
-                <form method="POST" action="/admin/settings" onsubmit="return confirm('Delete this university? It must not contain faculties or student accounts.')">
+                <form method="POST" action="/team/admin/settings" onsubmit="return confirm('Delete this university? It must not contain faculties or student accounts.')">
                     <input type="hidden" name="action" value="delete-university">
                     <input type="hidden" name="id" value="${escapeHtml(String(university.id))}">
                     <button class="admin-danger-button" type="submit" ${university.is_uovt || Number(university.faculty_count) || Number(university.student_count) ? 'disabled title="Move or delete its faculties and users first"' : ''}>Delete</button>
@@ -275,13 +275,13 @@ function renderSettingsPage(universities, faculties, departments, resources, pen
                 <small>${escapeHtml(String(faculty.department_count))} departments</small>
             </div>
             <div class="admin-row-actions">
-                <form method="POST" action="/admin/settings">
+                <form method="POST" action="/team/admin/settings">
                     <input type="hidden" name="action" value="toggle-faculty">
                     <input type="hidden" name="id" value="${escapeHtml(String(faculty.id))}">
                     <input type="hidden" name="active" value="${faculty.active ? 'false' : 'true'}">
                     <button class="admin-secondary-button" type="submit">${faculty.active ? 'Deactivate' : 'Activate'}</button>
                 </form>
-                <form method="POST" action="/admin/settings" onsubmit="return confirm('Delete this faculty? It must not contain departments.')">
+                <form method="POST" action="/team/admin/settings" onsubmit="return confirm('Delete this faculty? It must not contain departments.')">
                     <input type="hidden" name="action" value="delete-faculty">
                     <input type="hidden" name="id" value="${escapeHtml(String(faculty.id))}">
                     <button class="admin-danger-button" type="submit" ${Number(faculty.department_count) ? 'disabled title="Delete its departments first"' : ''}>Delete</button>
@@ -299,13 +299,13 @@ function renderSettingsPage(universities, faculties, departments, resources, pen
                 <small>${escapeHtml(String(request.student_count))} student account(s) · first request by ${escapeHtml(request.submitted_by)}</small>
             </div>
             <div class="admin-row-actions">
-                <form method="POST" action="/admin/settings" onsubmit="return confirm('Verify these campus details and add or reuse the matching university, faculty, and department?')">
+                <form method="POST" action="/team/admin/settings" onsubmit="return confirm('Verify these campus details and add or reuse the matching university, faculty, and department?')">
                     <input type="hidden" name="action" value="review-organization-request">
                     <input type="hidden" name="id" value="${escapeHtml(String(request.id))}">
                     <input type="hidden" name="decision" value="approve">
                     <button class="admin-secondary-button" type="submit">Approve &amp; match</button>
                 </form>
-                <form method="POST" action="/admin/settings" onsubmit="return confirm('Reject this campus request? Students can correct and resubmit.')">
+                <form method="POST" action="/team/admin/settings" onsubmit="return confirm('Reject this campus request? Students can correct and resubmit.')">
                     <input type="hidden" name="action" value="review-organization-request">
                     <input type="hidden" name="id" value="${escapeHtml(String(request.id))}">
                     <input type="hidden" name="decision" value="reject">
@@ -324,13 +324,13 @@ function renderSettingsPage(universities, faculties, departments, resources, pen
                 <small>${escapeHtml(String(department.student_count))} students · ${escapeHtml(String(department.resource_count))} links</small>
             </div>
             <div class="admin-row-actions">
-                <form method="POST" action="/admin/settings">
+                <form method="POST" action="/team/admin/settings">
                     <input type="hidden" name="action" value="toggle-department">
                     <input type="hidden" name="id" value="${escapeHtml(String(department.id))}">
                     <input type="hidden" name="active" value="${department.active ? 'false' : 'true'}">
                     <button class="admin-secondary-button" type="submit" ${!department.faculty_active || !department.university_active ? 'disabled title="Activate the university and faculty first"' : ''}>${department.active ? 'Deactivate' : 'Activate'}</button>
                 </form>
-                <form method="POST" action="/admin/settings" onsubmit="return confirm('Delete this department? It must not contain students or resource links.')">
+                <form method="POST" action="/team/admin/settings" onsubmit="return confirm('Delete this department? It must not contain students or resource links.')">
                     <input type="hidden" name="action" value="delete-department">
                     <input type="hidden" name="id" value="${escapeHtml(String(department.id))}">
                     <button class="admin-danger-button" type="submit" ${Number(department.student_count) || Number(department.resource_count) ? 'disabled title="Move students and links before deleting"' : ''}>Delete</button>
@@ -375,7 +375,7 @@ function renderSettingsPage(universities, faculties, departments, resources, pen
                     <div class="admin-resource-content">
                         <span class="admin-resource-status ${resource.active ? 'is-active' : 'is-inactive'}">${resource.active ? 'Visible to students' : 'Hidden from students'}</span>
                         <a class="admin-resource-preview" href="${escapeHtml(resource.link_url)}" target="_blank" rel="noopener noreferrer">Open current link in a new tab ↗</a>
-                        <form method="POST" action="/admin/settings" class="admin-resource-edit">
+                        <form method="POST" action="/team/admin/settings" class="admin-resource-edit">
                             <input type="hidden" name="action" value="update-resource-details">
                             <input type="hidden" name="resourceId" value="${escapeHtml(String(resource.id))}">
                             <label>Subject name
@@ -394,7 +394,7 @@ function renderSettingsPage(universities, faculties, departments, resources, pen
                                 <button class="admin-button" type="submit">Save link details</button>
                             </div>
                         </form>
-                        <form method="POST" action="/admin/settings" class="admin-resource-access">
+                        <form method="POST" action="/team/admin/settings" class="admin-resource-access">
                             <input type="hidden" name="action" value="update-visibility">
                             <input type="hidden" name="resourceId" value="${escapeHtml(String(resource.id))}">
                             <fieldset class="admin-visibility">
@@ -414,13 +414,13 @@ function renderSettingsPage(universities, faculties, departments, resources, pen
                             <button class="admin-secondary-button" type="submit">Save access</button>
                         </form>
                         <div class="admin-resource-actions admin-resource-management">
-                            <form method="POST" action="/admin/settings">
+                            <form method="POST" action="/team/admin/settings">
                                 <input type="hidden" name="action" value="toggle-resource">
                                 <input type="hidden" name="resourceId" value="${escapeHtml(String(resource.id))}">
                                 <input type="hidden" name="active" value="${resource.active ? 'false' : 'true'}">
                                 <button class="admin-secondary-button" type="submit">${resource.active ? 'Deactivate link' : 'Reactivate link'}</button>
                             </form>
-                            <form method="POST" action="/admin/settings" onsubmit="return confirm('Permanently delete this link and its department access settings? This cannot be undone.')">
+                            <form method="POST" action="/team/admin/settings" onsubmit="return confirm('Permanently delete this link and its department access settings? This cannot be undone.')">
                                 <input type="hidden" name="action" value="delete-resource">
                                 <input type="hidden" name="resourceId" value="${escapeHtml(String(resource.id))}">
                                 <button class="admin-danger-button" type="submit">Delete link</button>
@@ -436,14 +436,14 @@ function renderSettingsPage(universities, faculties, departments, resources, pen
         <div class="admin-row-main"><strong>${escapeHtml(category.icon)} ${escapeHtml(category.label)}</strong>
             <small>${category.system_category ? 'Built-in category' : 'Custom category'} · ${category.active ? 'Visible' : 'Hidden'}</small></div>
         <div class="admin-row-actions">
-            <form method="POST" action="/admin/settings" class="admin-inline-category-form">
+            <form method="POST" action="/team/admin/settings" class="admin-inline-category-form">
                 <input type="hidden" name="action" value="update-resource-category">
                 <input type="hidden" name="slug" value="${escapeHtml(category.slug)}">
                 <input name="label" maxlength="80" value="${escapeHtml(category.label)}" required>
                 <input name="icon" maxlength="4" value="${escapeHtml(category.icon)}" aria-label="Category icon">
                 <button class="admin-secondary-button" type="submit">Save</button>
             </form>
-            ${category.system_category ? '' : `<form method="POST" action="/admin/settings">
+            ${category.system_category ? '' : `<form method="POST" action="/team/admin/settings">
                 <input type="hidden" name="action" value="toggle-resource-category">
                 <input type="hidden" name="slug" value="${escapeHtml(category.slug)}">
                 <input type="hidden" name="active" value="${category.active ? 'false' : 'true'}">
@@ -467,7 +467,7 @@ ${adminHead('Universities & links')}
             <h2>Faculties and departments</h2>
             <p>Add a university, then faculties and departments underneath it. When a student selects a department, their university and faculty are saved automatically. Public links are visible to all registered students, including other universities.</p>
             <div class="admin-setup-grid">
-                <form method="POST" action="/admin/settings" class="admin-add-department">
+                <form method="POST" action="/team/admin/settings" class="admin-add-department">
                     <input type="hidden" name="action" value="add-university">
                     <div class="admin-form-group">
                         <label for="universityName">New university</label>
@@ -475,7 +475,7 @@ ${adminHead('Universities & links')}
                     </div>
                     <button class="admin-button" type="submit">Add university</button>
                 </form>
-                <form method="POST" action="/admin/settings" class="admin-add-department">
+                <form method="POST" action="/team/admin/settings" class="admin-add-department">
                     <input type="hidden" name="action" value="add-faculty">
                     <div class="admin-form-group">
                         <label for="facultyUniversityId">University</label>
@@ -490,7 +490,7 @@ ${adminHead('Universities & links')}
                     </div>
                     <button class="admin-button" type="submit">Add faculty</button>
                 </form>
-                <form method="POST" action="/admin/settings" class="admin-add-department">
+                <form method="POST" action="/team/admin/settings" class="admin-add-department">
                     <input type="hidden" name="action" value="add-department">
                     <div class="admin-form-group">
                         <label for="facultyId">Faculty</label>
@@ -547,7 +547,7 @@ ${adminHead('Universities & links')}
         <section class="admin-settings-section" id="document-categories">
             <h2>Document categories</h2>
             <p>Create categories such as Student Handbooks, Academic Notices, Forms, or other document groups. These categories appear under Learning Library for students.</p>
-            <form method="POST" action="/admin/settings" class="admin-add-department admin-category-add-form">
+            <form method="POST" action="/team/admin/settings" class="admin-add-department admin-category-add-form">
                 <input type="hidden" name="action" value="add-resource-category">
                 <div class="admin-form-group"><label for="resourceCategoryLabel">Category name</label><input id="resourceCategoryLabel" name="label" maxlength="80" placeholder="e.g. Academic notices" required></div>
                 <div class="admin-form-group"><label for="resourceCategoryIcon">Icon</label><input id="resourceCategoryIcon" name="icon" maxlength="4" value="▤" required></div>
