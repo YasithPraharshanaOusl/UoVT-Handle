@@ -6,18 +6,43 @@
     if (!thread) return;
     const id = thread.dataset.id;
     let last = Number(thread.dataset.last) || 0;
+    let pollPromise = null;
+    let pollTimer = null;
     thread.scrollTop = thread.scrollHeight;
-    async function poll() {
-        try {
-            const r = await fetch(`/team/support/c/${id}/poll?after=${last}`, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
-            if (r.status === 401 || r.redirected) return;
-            const d = await r.json();
-            if (d.html) { thread.insertAdjacentHTML('beforeend', d.html); thread.scrollTop = thread.scrollHeight; }
-            if (d.last) last = d.last;
-        } catch { /* retry */ }
-        setTimeout(poll, document.hidden ? 30000 : 5000);
+
+    function appendMessages(html) {
+        if (!html) return;
+        const fragment = document.createElement('template');
+        fragment.innerHTML = html;
+        const seen = new Set([...thread.querySelectorAll('[data-id]')].map(node => node.dataset.id));
+        [...fragment.content.children].forEach(node => {
+            if (!node.dataset.id || seen.has(node.dataset.id)) return;
+            seen.add(node.dataset.id);
+            thread.append(node);
+        });
+        thread.scrollTop = thread.scrollHeight;
     }
-    setTimeout(poll, 5000);
+
+    async function poll() {
+        clearTimeout(pollTimer);
+        if (pollPromise) return pollPromise;
+        pollPromise = (async () => {
+            try {
+                const r = await fetch(`/team/support/c/${id}/poll?after=${last}`, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+                if (r.status === 401 || r.redirected) return;
+                if (!r.ok) throw new Error(`Support poll failed with ${r.status}`);
+                const d = await r.json();
+                appendMessages(d.html);
+                if (d.last) last = Math.max(last, Number(d.last));
+            } catch { /* retry on the next scheduled poll */ }
+            finally {
+                pollPromise = null;
+                pollTimer = setTimeout(poll, document.hidden ? 30000 : 5000);
+            }
+        })();
+        return pollPromise;
+    }
+    pollTimer = setTimeout(poll, 5000);
     const pick = document.getElementById('cannedPick');
     const body = document.getElementById('replyBody');
     if (pick && body) pick.addEventListener('change', () => { if (pick.value) { body.value = pick.value; body.focus(); } });
@@ -28,7 +53,7 @@
         button.disabled = true;
         try {
             const r = await fetch(form.action, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'fetch', Accept: 'application/json' }, body: data });
-            if (r.ok) { body.value = ''; poll.skip = true; const p = await fetch(`/team/support/c/${id}/poll?after=${last}`, { credentials: 'same-origin' }); const d = await p.json(); if (d.html) thread.insertAdjacentHTML('beforeend', d.html); if (d.last) last = d.last; thread.scrollTop = thread.scrollHeight; }
+            if (r.ok) { body.value = ''; await poll(); }
             else form.submit();
         } catch { form.submit(); } finally { button.disabled = false; }
     });
