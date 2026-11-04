@@ -17,6 +17,7 @@ import { createMailService } from './lib/mail-service.js';
 import { createSecurity } from './lib/security.js';
 import { createDeveloperAuth } from './lib/developer-auth.js';
 import * as developerUi from './lib/developer-ui.js';
+import * as adminUi from './lib/admin-ui.js';
 import { createSiteContent } from './lib/site-content.js';
 import { createRuntimeMonitor } from './lib/runtime-monitor.js';
 import { SCHEDULED_BACKUP_TABLES, shouldStoreScheduledBackup } from './lib/backup-policy.js';
@@ -50,6 +51,7 @@ app.locals.developerAuth = createDeveloperAuth({
     mailService: app.locals.mailService
 });
 app.locals.devUi = developerUi;
+app.locals.adminUi = adminUi;
 app.locals.siteContent = createSiteContent({ store: app.locals.portalStore });
 app.locals.runtimeMonitor = createRuntimeMonitor();
 app.use(app.locals.runtimeMonitor.middleware);
