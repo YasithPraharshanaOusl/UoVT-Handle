@@ -10,6 +10,7 @@ import { createPageRenderer } from '../lib/page-renderer.js';
 import { shouldShowNavigationLoading } from '../lib/loading-policy.js';
 import { SCHEDULED_BACKUP_TABLES, shouldStoreScheduledBackup } from '../lib/backup-policy.js';
 import { getUiConfig } from '../lib/ui-config.js';
+import { adminTopbar } from '../lib/admin-layout.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -38,6 +39,19 @@ test('ui config supports rebranding the complete workspace', () => {
         adminLabel: 'Control panel',
         developerLabel: 'Engineering'
     });
+});
+
+test('admin topbar renders with the configured short name', () => {
+    const previousShortName = process.env.APP_SHORT_NAME;
+    process.env.APP_SHORT_NAME = 'Test Admin';
+    try {
+        const html = adminTopbar('dashboard');
+        assert.match(html, />Test Admin <small>/);
+        assert.match(html, /href="\/admin\/dashboard"/);
+    } finally {
+        if (previousShortName === undefined) delete process.env.APP_SHORT_NAME;
+        else process.env.APP_SHORT_NAME = previousShortName;
+    }
 });
 
 test('loading policy ignores non-navigations and hash-only links', () => {
