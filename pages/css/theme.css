@@ -2,10 +2,66 @@
     position: fixed;
     right: 16px;
     bottom: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
     z-index: 2000;
     color: #17324d;
     font: 14px/1.45 Arial, sans-serif;
 }
+
+.floating-tool-button {
+    display: grid;
+    width: 54px;
+    height: 54px;
+    place-items: center;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    border-radius: 50%;
+    background: #173f70;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.28);
+    color: #fff;
+    cursor: pointer;
+    font: inherit;
+    transition: transform 180ms ease, box-shadow 180ms ease, background 180ms ease;
+}
+
+.floating-tool-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.34);
+}
+
+.floating-tool-button svg {
+    width: 23px;
+    height: 23px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+}
+
+.support-bot-trigger { background: linear-gradient(145deg, #0f766e, #115e59); }
+.scroll-top-trigger { background: linear-gradient(145deg, #475569, #1e293b); }
+.scroll-top-trigger[hidden] { display: none; }
+
+.support-panel {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 12px);
+    width: min(320px, calc(100vw - 32px));
+    padding: 18px;
+    border: 1px solid #dbe3ee;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.98);
+    box-shadow: 0 18px 55px rgba(15, 23, 42, 0.22);
+    color: #17324d;
+}
+
+.support-panel[hidden] { display: none; }
+.support-panel h2 { margin: 0 0 8px; font-size: 17px; }
+.support-panel p { margin: 0; color: #526579; font-size: 13px; line-height: 1.6; }
+.support-panel .support-panel-close { margin-top: 14px; }
 
 html[data-theme="dark"] .admin-resource-edit label {
     color: #dbeafe;
@@ -827,6 +883,18 @@ html[data-tone="sepia"] body { background-color: #f4ecd8; }
 html[data-tone="sepia"] body,
 html[data-tone="sepia"] p,
 html[data-tone="sepia"] li { color: #3b2f20; }
+
+html[data-tone="sepia"] .support-panel,
+html[data-tone="sepia"] .site-preference-panel {
+    border-color: #c9ad82;
+    background: #fffaf0;
+    color: #3b2f20;
+}
+
+html[data-tone="sepia"] .support-panel p,
+html[data-tone="sepia"] .site-language-control {
+    color: #5b4630;
+}
 
 /* Text size */
 html[data-text-size="large"] { font-size: 112.5%; }

@@ -18,11 +18,22 @@
     controls.setAttribute('role', 'group');
     controls.setAttribute('aria-label', 'Display settings');
     controls.innerHTML = `
-        <button class="site-preference-trigger" type="button" aria-label="Display settings" aria-expanded="false" aria-controls="sitePreferencePanel">
+        <button class="floating-tool-button support-bot-trigger" type="button" aria-label="Open support bot" aria-expanded="false" aria-controls="supportPanel">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 9h10M7 13h6"></path><path d="M5 19.5 6.5 16H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-7.5L5 19.5Z"></path></svg>
+        </button>
+        <section class="support-panel" id="supportPanel" aria-label="Support bot" hidden>
+            <h2>Support bot</h2>
+            <p data-support-message>Checking support availability…</p>
+            <button class="floating-tool-button support-panel-close" type="button">Close</button>
+        </section>
+        <button class="floating-tool-button site-preference-trigger" type="button" aria-label="Display settings" aria-expanded="false" aria-controls="sitePreferencePanel">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                 <path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"></path>
                 <path d="m19.4 15 .1.1a1.8 1.8 0 0 1-2.5 2.5l-.1-.1a1.8 1.8 0 0 0-3 .9v.2a1.8 1.8 0 0 1-3.6 0v-.2a1.8 1.8 0 0 0-3-.9l-.1.1a1.8 1.8 0 0 1-2.5-2.5l.1-.1a1.8 1.8 0 0 0-.9-3H3.7a1.8 1.8 0 0 1 0-3.6h.2a1.8 1.8 0 0 0 .9-3l-.1-.1a1.8 1.8 0 0 1 2.5-2.5l.1.1a1.8 1.8 0 0 0 3-.9v-.2a1.8 1.8 0 0 1 3.6 0v.2a1.8 1.8 0 0 0 3 .9l.1-.1a1.8 1.8 0 0 1 2.5 2.5l-.1.1a1.8 1.8 0 0 0 .9 3h.2a1.8 1.8 0 0 1 0 3.6h-.2a1.8 1.8 0 0 0-.9 3Z"></path>
             </svg>
+        </button>
+        <button class="floating-tool-button scroll-top-trigger" type="button" aria-label="Scroll to top" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 11 6-6 6 6"></path><path d="M12 5v14"></path></svg>
         </button>
         <section class="site-preference-panel" id="sitePreferencePanel" aria-label="Display preferences" hidden>
             <p class="site-preference-title">Display preferences</p>
@@ -53,12 +64,48 @@
             </label>
         </section>`;
     const trigger = controls.querySelector('.site-preference-trigger');
+    const supportTrigger = controls.querySelector('.support-bot-trigger');
+    const supportPanel = controls.querySelector('.support-panel');
+    const supportMessage = controls.querySelector('[data-support-message]');
+    const supportClose = controls.querySelector('.support-panel-close');
+    const scrollTop = controls.querySelector('.scroll-top-trigger');
     const panel = controls.querySelector('.site-preference-panel');
     const language = controls.querySelector('select');
     const themeSelect = controls.querySelector('.site-theme-select');
     const sizeSelect = controls.querySelector('.site-size-select');
     locales.forEach(locale => language.add(new Option(localeLabels[locale], locale)));
     document.body.append(controls);
+
+    function setSupportMessage(message) {
+        supportMessage.textContent = message;
+    }
+
+    async function checkSupportStatus() {
+        try {
+            const response = await fetch('/api/support-status', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+            const payload = await response.json().catch(() => ({}));
+            if (!response.ok || payload.enabled !== true) throw new Error('unavailable');
+            setSupportMessage('Support bot is available. Ask a question about using the student portal or finding resources.');
+        } catch {
+            setSupportMessage('Contact bot service unavailable');
+        }
+    }
+
+    supportTrigger.addEventListener('click', () => {
+        const open = supportTrigger.getAttribute('aria-expanded') !== 'true';
+        supportTrigger.setAttribute('aria-expanded', String(open));
+        supportPanel.hidden = !open;
+        if (open) checkSupportStatus();
+    });
+    supportClose.addEventListener('click', () => {
+        supportTrigger.setAttribute('aria-expanded', 'false');
+        supportPanel.hidden = true;
+        supportTrigger.focus();
+    });
+    window.addEventListener('scroll', () => {
+        scrollTop.hidden = window.scrollY < 320;
+    }, { passive: true });
+    scrollTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
 
     let activeTranslations = {};
     let observer;

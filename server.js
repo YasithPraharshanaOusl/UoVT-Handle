@@ -232,6 +232,17 @@ app.get('/api/translations', async (req, res) => {
     }
 });
 
+app.get('/api/support-status', async (req, res) => {
+    try {
+        const settings = await app.locals.portalStore.getSystemSettings();
+        res.set('Cache-Control', 'no-store');
+        return res.json({ enabled: settings.supportBotEnabled === true });
+    } catch (error) {
+        app.locals.runtimeMonitor.recordError(error, { path: req.path, kind: 'support-status' });
+        return res.status(503).json({ enabled: false });
+    }
+});
+
 app.post('/api/resource-rating', async (req, res) => {
     try {
         const token = app.locals.security.parseCookies(req).sessionToken;
@@ -525,6 +536,7 @@ app.post('/develop/settings', async (req, res) => {
             ...(flag(req.body?.featureRegistrations) ? { featureRegistrations: req.body.featureRegistrations === 'true' } : {}),
             ...(flag(req.body?.featureSubmissions) ? { featureSubmissions: req.body.featureSubmissions === 'true' } : {}),
             ...(flag(req.body?.featureResourceDownloads) ? { featureResourceDownloads: req.body.featureResourceDownloads === 'true' } : {}),
+            ...(flag(req.body?.supportBotEnabled) ? { supportBotEnabled: req.body.supportBotEnabled === 'true' } : {}),
             maintenanceMessage
         }, developer);
         await store.recordSecurityEvent({ eventType: 'settings_changed', actor: developer, detail: 'Developer updated the platform controls.' });

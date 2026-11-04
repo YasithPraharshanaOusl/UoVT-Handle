@@ -79,6 +79,7 @@ export default async function(req, res) {
             ${chip('New accounts', settings.requireAdminApproval ? 'Need approval' : 'Active immediately', 'ok')}
             ${chip('Registrations', settings.featureRegistrations ? 'Enabled' : 'Paused', settings.featureRegistrations ? 'ok' : 'warn')}
             ${chip('Downloads', settings.featureResourceDownloads ? 'Enabled' : 'Paused', settings.featureResourceDownloads ? 'ok' : 'warn')}
+            ${chip('Support bot', settings.supportBotEnabled ? 'Enabled' : 'Paused', settings.supportBotEnabled ? 'ok' : 'warn')}
         </div>`;
 
         const segmented = (name, label, options, current) =>
@@ -156,6 +157,10 @@ export default async function(req, res) {
                     <div class="dev-setting">
                         <div class="dev-setting-text"><h3>Resource downloads</h3><p>Disable tracked resource access immediately while preserving the library.</p></div>
                         ${segmented('featureResourceDownloads', 'Resource downloads', [['true', 'Enabled'], ['false', 'Paused', true]], settings.featureResourceDownloads ? 'true' : 'false')}
+                    </div>
+                    <div class="dev-setting">
+                        <div class="dev-setting-text"><h3>Support bot</h3><p>Enable or pause the student-facing support bot entry point. Paused or unavailable services show a safe fallback message.</p></div>
+                        ${segmented('supportBotEnabled', 'Support bot', [['true', 'Enabled'], ['false', 'Paused', true]], settings.supportBotEnabled ? 'true' : 'false')}
                     </div>
                     <div class="dev-setting">
                         <div class="dev-setting-text"><h3>Admin approval for new accounts</h3><p>When on, every new sign-up stays inactive until an admin approves it. Locked accounts always need admin approval.</p></div>
