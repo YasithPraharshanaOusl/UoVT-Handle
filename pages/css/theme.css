@@ -1399,3 +1399,7 @@ html[data-tone="sepia"] .form-group select:focus {
 .support-email[hidden], .support-form[hidden] { display: none; }
 .support-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .support-actions .support-panel-close { margin-top: 0 !important; }
+.support-panel .floating-tool-button { width: auto; height: auto; min-height: 36px; padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; line-height: 1.2; white-space: normal; text-align: center; }
+.support-panel .support-form { align-items: stretch; }
+.support-panel .support-actions .floating-tool-button { flex: 1 1 auto; }
+.support-panel { background: #fff; }

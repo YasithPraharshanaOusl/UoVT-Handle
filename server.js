@@ -204,10 +204,14 @@ app.use(async (req, res, next) => {
     if (await app.locals.security.rateLimit(req, res, 'api', 120, 60)) return next();
 });
 
+const MAINTENANCE_OPEN_API = new Set(['/api/translations', '/api/support/status', '/api/support-status']);
 let maintenanceSettingsCache = null;
 let maintenanceSettingsCacheExpiresAt = 0;
 app.use(async (req, res, next) => {
-    if (req.path.startsWith('/team/admin') || req.path.startsWith('/team/develop') || req.path.startsWith('/team')) return next();
+    if (req.path.startsWith('/team')) return next();
+    // Harmless read-only endpoints that every page script calls (language list, chat availability). Keeping them
+    // open during maintenance stops red errors in the browser console of the maintenance page and the team workspaces.
+    if (MAINTENANCE_OPEN_API.has(req.path)) return next();
 
     try {
         if (!maintenanceSettingsCache || Date.now() >= maintenanceSettingsCacheExpiresAt) {
@@ -217,6 +221,7 @@ app.use(async (req, res, next) => {
         if (!maintenanceSettingsCache.maintenanceMode) return next();
 
         res.setHeader('Cache-Control', 'no-store');
+        if (req.path.startsWith('/api/')) return res.status(503).json({ error: 'The site is in maintenance.', maintenance: true });
         return res.status(503).send(`<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Maintenance - ${escapeHtml(UI_CONFIG.shortName)}</title><link href="/css/global.css" rel="stylesheet"></head>
 <body><main class="setup-message"><p class="account-eyebrow">PLATFORM MAINTENANCE</p><h1>We will be back soon.</h1><p>${escapeHtml(maintenanceSettingsCache.maintenanceMessage)}</p></main></body></html>`);

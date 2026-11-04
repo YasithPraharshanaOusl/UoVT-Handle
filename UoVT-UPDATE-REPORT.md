@@ -22,6 +22,11 @@ Base: your latest `UoVT-Handle-main.zip` (admin sidebar + `ui-config.js` kept as
 - Limits: 20 messages/min per address, 3 guest / 10 student chats per day, 1,000 characters per message, 500 messages per chat.
 - Free-tier friendly: widget makes no requests while closed or in a hidden tab, backs off to ~20 s when quiet; bot-only chats purged after 7 days, closed chats after 60 days.
 
+**Fixes after your feedback**
+- When the developer switches the site to maintenance, admin / developer / support pages and the maintenance page no longer show browser errors: harmless script calls (language list, chat status) stay open, other `/api` calls answer JSON instead of an HTML error page.
+- Team pages now load their own CSS/JS correctly (wrong file paths fixed). Checked every admin, developer, support and public page in a real browser (Chromium): no console errors, no failed requests.
+- Chat widget buttons fixed on phone width.
+
 **Hardening**
 - Permissions-Policy, HSTS (HTTPS only), Content-Security-Policy in **report-only** mode (no risk of breaking pages).
 - New tables have row-level security; session type constraint updated; schema mirrored in `supabase/schema.sql`.
