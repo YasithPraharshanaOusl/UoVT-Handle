@@ -42,7 +42,7 @@ test('every page compiles, and compiled pages are reused', async () => {
     assert.equal(await renderer.load('does-not-exist'), null);
     assert.equal(await renderer.load('../server'), null, 'paths outside pages/ are refused');
     for (const page of ['admin/dashboard', 'admin/users', 'admin/settings', 'admin/submit', 'admin/translator',
-        'admin/login', 'account', 'develop/dashboard', 'develop/console']) {
+        'admin/login', 'admin/support', 'account', 'develop/dashboard', 'develop/console']) {
         assert.equal(typeof await renderer.load(page), 'function', page);
     }
 });

@@ -68,11 +68,12 @@ app.use((req, res, next) => {
         if (typeof body !== 'string' || !body.includes('</body>') || body.includes('/js/site-preferences.js')) {
             return send(body);
         }
-        const head = '<link rel="stylesheet" href="/css/theme.css">';
+        const head = '<link rel="stylesheet" href="/css/theme.css"><link rel="stylesheet" href="/css/loading.css">';
+        const loadingScreen = '<div id="app-loading-screen" class="app-loading-screen" role="status" aria-live="polite"><div class="app-loading-card"><span class="app-loading-mark" aria-hidden="true">U</span><strong>UoVT Student Learning Space</strong><span>Loading your workspace…</span><i aria-hidden="true"></i></div></div>';
         const scripts = `<script>document.documentElement.dataset.appVersion=${JSON.stringify(String(app.locals.appVersion || 'dev'))};</script><link rel="manifest" href="/manifest.webmanifest?v=${encodeURIComponent(String(app.locals.appVersion || 'dev'))}"><script src="/js/site-preferences.js" defer></script><script src="/js/app-runtime.js?v=${encodeURIComponent(String(app.locals.appVersion || 'dev'))}" defer></script><script src="/js/loading.js" defer></script>`;
         const html = body
             .replace('</head>', head + '</head>')
-            .replace('</body>', scripts + '</body>');
+            .replace('</body>', loadingScreen + scripts + '</body>');
         return send(versionAssets(html));
     };
     next();
@@ -667,6 +668,7 @@ app.all('/admin/:action?', async (req, res, next) => {
         submit: 'admin/submit',
         settings: 'admin/settings',
         site: 'admin/site',
+        support: 'admin/support',
         login: 'admin/login',
         logout: 'admin/login'
     };

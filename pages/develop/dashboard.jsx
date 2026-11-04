@@ -311,7 +311,7 @@ function renderDeveloperError(error) {
 <meta name="robots" content="noindex,nofollow"><title>Developer control center unavailable</title>
 <link href="/css/developer.css" rel="stylesheet"></head>
 <body class="dev-body dev-login-body"><main class="dev-login-card">
-<div class="dev-login-brand"><span class="dev-brand-mark">U</span><div><strong>Student Learning Space</strong><small>Developer console</small></div></div>
+<div class="dev-login-brand"><span class="dev-brand-mark">U</span><div><strong>Student Learning Space</strong><small>Developer Workspace</small></div></div>
 <h1>Control center unavailable</h1>
 <p class="dev-login-note">${detail} Your authenticated session is still protected. Retry the dashboard or return to the sign-in page.</p>
 <p><a class="dev-btn" href="/develop/dashboard">Retry dashboard</a> <a class="dev-login-back" href="/develop/login">Sign in again</a></p>
