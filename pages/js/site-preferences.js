@@ -87,7 +87,7 @@
             if (!response.ok || payload.enabled !== true) throw new Error('unavailable');
             setSupportMessage('Support bot is available. Ask a question about using the student portal or finding resources.');
         } catch {
-            setSupportMessage('Support bot service unavailable');
+            setSupportMessage('Contact bot service unavailable. Please try again later.');
         }
     }
 

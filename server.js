@@ -82,6 +82,7 @@ const DEFAULT_PORT = Number(process.env.PORT) || 5000;
 
 const pagesDir = path.join(__dirname, 'pages');
 const componentsDir = path.join(__dirname, 'component');
+const publicDir = path.join(__dirname, 'public');
 
 // 1. .jsx ගොනු කෙලින්ම URL එකෙන් ඉල්ලීම වැළැක්වීම (Security)
 app.use((req, res, next) => {
@@ -102,6 +103,11 @@ app.use(express.static(pagesDir, {
         res.setHeader('Cache-Control', IS_PRODUCTION ? 'public, max-age=3600, stale-while-revalidate=86400' : 'no-cache');
     }
 }));
+app.use(express.static(publicDir, {
+    index: false,
+    etag: true,
+    maxAge: IS_PRODUCTION ? '1h' : 0
+}));
 app.use((req, res, next) => {
     if (req.query.v && /^\/(css|js)\//.test(req.path) && IS_PRODUCTION) {
         res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
@@ -113,6 +119,59 @@ app.use((req, res, next) => {
 app.get('/healthz', (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.json({ ok: true });
+});
+
+app.get('/sitemap.xml', async (req, res) => {
+    const baseUrl = String(process.env.PUBLIC_BASE_URL || 'https://uovt.ypcs.com.lk').replace(/\/+$/, '');
+    const entries = [
+        { path: '/', changefreq: 'weekly', priority: '1.0' },
+        { path: '/about', changefreq: 'monthly', priority: '0.8' },
+        { path: '/services', changefreq: 'weekly', priority: '0.9' },
+        { path: '/contact', changefreq: 'monthly', priority: '0.7' },
+        { path: '/privacy', changefreq: 'yearly', priority: '0.3' },
+        { path: '/terms', changefreq: 'yearly', priority: '0.3' }
+    ];
+
+    try {
+        const store = app.locals.portalStore;
+        const [categories, departments] = await Promise.all([
+            store.getResourceCategories(),
+            store.getActiveDepartments()
+        ]);
+        for (const category of categories) {
+            const slug = encodeURIComponent(String(category.slug || '').trim());
+            if (slug) entries.push({ path: `/services#category-${slug}`, changefreq: 'weekly', priority: '0.7' });
+        }
+        for (const department of departments) {
+            const id = Number(department.id);
+            if (Number.isSafeInteger(id) && id > 0) {
+                entries.push({ path: `/services?department=${id}`, changefreq: 'weekly', priority: '0.6' });
+            }
+        }
+    } catch (error) {
+        console.error('Sitemap dynamic entries unavailable:', error);
+    }
+
+    const uniqueEntries = [...new Map(entries.map(entry => [entry.path, entry])).values()];
+    const xmlEscape = value => String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&apos;');
+    const lastmod = new Date().toISOString().slice(0, 10);
+    const body = uniqueEntries.map(entry => `    <url>
+        <loc>${xmlEscape(baseUrl + entry.path)}</loc>
+        <lastmod>${lastmod}</lastmod>
+        <changefreq>${entry.changefreq}</changefreq>
+        <priority>${entry.priority}</priority>
+    </url>`).join('\n');
+
+    res.set({ 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': PUBLIC_CACHE });
+    return res.send(`<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${body}
+</urlset>`);
 });
 
 // Bot protection: refuse blocked devices everywhere and cap how fast one address can hit the sign-in forms.

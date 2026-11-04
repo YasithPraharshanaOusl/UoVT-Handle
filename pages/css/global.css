@@ -58,6 +58,38 @@ button:disabled { cursor: wait; opacity: .7; }
     box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
 }
 
+.public-announcement-banner {
+    position: relative;
+    z-index: 900;
+    display: grid;
+    gap: 10px;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 14px 20px 0;
+}
+
+.public-announcement {
+    padding: 14px 18px;
+    border-left: 4px solid #2563eb;
+    border-radius: 10px;
+    background: #eff6ff;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, .08);
+}
+
+.public-announcement strong {
+    display: block;
+    margin-bottom: 4px;
+}
+
+.public-announcement p {
+    margin: 0;
+    line-height: 1.5;
+}
+
+.public-announcement-success { border-left-color: #16835b; background: #ecfdf5; }
+.public-announcement-warning { border-left-color: #c58a16; background: #fffbeb; }
+.public-announcement-critical { border-left-color: #c0394b; background: #fff1f2; }
+
 .nav-container {
     display: flex;
     max-width: 1200px;
