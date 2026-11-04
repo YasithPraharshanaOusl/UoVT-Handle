@@ -37,9 +37,16 @@ export default async function(req, res) {
         }
         if (req.method !== 'GET') return res.status(405).send('Method not allowed.');
 
+        const eventFilters = {
+            actor: typeof req.query.actor === 'string' ? req.query.actor.trim() : '',
+            eventType: typeof req.query.eventType === 'string' ? req.query.eventType.trim() : '',
+            severity: ['info', 'warning', 'critical'].includes(req.query.severity) ? req.query.severity : '',
+            from: typeof req.query.from === 'string' ? req.query.from : '',
+            to: typeof req.query.to === 'string' ? req.query.to : ''
+        };
         const [overview, events, unread] = await Promise.all([
             store.getSecurityOverview(),
-            store.getSecurityEvents(100),
+            store.getSecurityEvents(100, eventFilters),
             store.countUnreadNotifications('developer')
         ]);
         const blockedSet = new Set(overview.blockedDevices.map(item => item.device_hash));
@@ -129,6 +136,16 @@ export default async function(req, res) {
 
         <section class="dev-section">
             ${sectionHead('Audit log', 'Security events', 'Latest 100 · kept for 90 days')}
+            <form class="dev-filter" method="GET" action="/develop/security">
+                <label class="dev-field">Actor or username<input class="dev-input" name="actor" value="${escapeHtml(eventFilters.actor)}" maxlength="100"></label>
+                <label class="dev-field">Event type<input class="dev-input" name="eventType" value="${escapeHtml(eventFilters.eventType)}" maxlength="100" placeholder="account_locked"></label>
+                <label class="dev-field">Severity<select class="dev-select" name="severity"><option value="">All</option>${['info', 'warning', 'critical'].map(item => `<option value="${item}"${eventFilters.severity === item ? ' selected' : ''}>${item}</option>`).join('')}</select></label>
+                <label class="dev-field">From<input class="dev-input" type="date" name="from" value="${escapeHtml(eventFilters.from)}"></label>
+                <label class="dev-field">To<input class="dev-input" type="date" name="to" value="${escapeHtml(eventFilters.to)}"></label>
+                <button class="dev-btn" type="submit">Filter</button>
+                <a class="dev-btn is-ghost" href="/develop/api/audit/export?${new URLSearchParams(eventFilters).toString()}&format=csv">Export CSV</a>
+                <a class="dev-btn is-ghost" href="/develop/api/audit/export?${new URLSearchParams(eventFilters).toString()}&format=json">Export JSON</a>
+            </form>
             <div class="dev-table-wrap"><table class="dev-table"><thead><tr><th>When</th><th>Event</th><th>Account / actor</th><th>Detail</th><th>Device</th></tr></thead><tbody>${eventRows}</tbody></table></div>
         </section>`;
 

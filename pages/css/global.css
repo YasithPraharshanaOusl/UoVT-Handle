@@ -26,6 +26,7 @@ body.is-loading::before {
     opacity: 1;
     animation: page-loading 1.1s ease-in-out infinite;
 }
+body.is-loading .app-loading-screen { opacity: 1; visibility: visible; }
 @keyframes page-loading {
     0% { transform: translateX(0); }
     50% { transform: translateX(35%); }

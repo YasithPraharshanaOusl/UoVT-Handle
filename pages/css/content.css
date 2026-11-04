@@ -91,6 +91,28 @@
     font-weight: 700;
 }
 
+html[data-tone="sepia"] .home-hero h1 {
+    color: #fffaf0;
+    text-shadow: 0 2px 18px rgba(45, 28, 12, 0.38);
+}
+
+html[data-tone="sepia"] .home-hero-content > p:not(.home-eyebrow, .home-note) {
+    color: #fff3d6;
+}
+
+html[data-tone="sepia"] .home-eyebrow {
+    color: #ffe0a3;
+}
+
+html[data-tone="sepia"] .home-note {
+    color: #ffe8bd;
+}
+
+html[data-tone="sepia"] .home-note a,
+html[data-tone="sepia"] .home-button.secondary {
+    color: #fffaf0;
+}
+
 .home-visual {
     display: grid;
     min-height: 320px;

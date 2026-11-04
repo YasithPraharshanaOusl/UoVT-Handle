@@ -17,6 +17,7 @@ import { createSecurity } from './lib/security.js';
 import { createDeveloperAuth } from './lib/developer-auth.js';
 import * as developerUi from './lib/developer-ui.js';
 import { createSiteContent } from './lib/site-content.js';
+import { createRuntimeMonitor } from './lib/runtime-monitor.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -47,6 +48,8 @@ app.locals.developerAuth = createDeveloperAuth({
 });
 app.locals.devUi = developerUi;
 app.locals.siteContent = createSiteContent({ store: app.locals.portalStore });
+app.locals.runtimeMonitor = createRuntimeMonitor();
+app.use(app.locals.runtimeMonitor.middleware);
 app.use((req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'DENY');
@@ -65,11 +68,12 @@ app.use((req, res, next) => {
         if (typeof body !== 'string' || !body.includes('</body>') || body.includes('/js/site-preferences.js')) {
             return send(body);
         }
-        const head = '<link rel="stylesheet" href="/css/theme.css">';
+        const head = '<link rel="stylesheet" href="/css/theme.css"><link rel="stylesheet" href="/css/loading.css">';
+        const loadingScreen = '<div id="app-loading-screen" class="app-loading-screen" role="status" aria-live="polite"><div class="app-loading-card"><span class="app-loading-mark" aria-hidden="true">U</span><strong>UoVT Student Learning Space</strong><span>Loading your workspace…</span><i aria-hidden="true"></i></div></div>';
         const scripts = `<script>document.documentElement.dataset.appVersion=${JSON.stringify(String(app.locals.appVersion || 'dev'))};</script><link rel="manifest" href="/manifest.webmanifest?v=${encodeURIComponent(String(app.locals.appVersion || 'dev'))}"><script src="/js/site-preferences.js" defer></script><script src="/js/app-runtime.js?v=${encodeURIComponent(String(app.locals.appVersion || 'dev'))}" defer></script><script src="/js/loading.js" defer></script>`;
         const html = body
             .replace('</head>', head + '</head>')
-            .replace('</body>', scripts + '</body>');
+            .replace('</body>', loadingScreen + scripts + '</body>');
         return send(versionAssets(html));
     };
     next();
@@ -129,6 +133,10 @@ app.use(async (req, res, next) => {
     const rule = req.method === 'POST' ? AUTH_RATE_LIMITS[req.path.replace(/\/+$/, '')] : null;
     if (!rule) return next();
     if (await app.locals.security.rateLimit(req, res, ...rule)) return next();
+});
+app.use(async (req, res, next) => {
+    if (!req.path.startsWith('/api/') && !req.path.startsWith('/develop/api/')) return next();
+    if (await app.locals.security.rateLimit(req, res, 'api', 120, 60)) return next();
 });
 
 let maintenanceSettingsCache = null;
@@ -225,6 +233,17 @@ app.get('/api/translations', async (req, res) => {
     }
 });
 
+app.get('/api/support-status', async (req, res) => {
+    try {
+        const settings = await app.locals.portalStore.getSystemSettings();
+        res.set('Cache-Control', 'no-store');
+        return res.json({ enabled: settings.supportBotEnabled === true });
+    } catch (error) {
+        app.locals.runtimeMonitor.recordError(error, { path: req.path, kind: 'support-status' });
+        return res.status(503).json({ enabled: false });
+    }
+});
+
 app.post('/api/resource-rating', async (req, res) => {
     try {
         const token = app.locals.security.parseCookies(req).sessionToken;
@@ -302,6 +321,9 @@ app.post('/api/resource-click', async (req, res) => {
             return res.status(400).json({ error: 'A valid signed-in resource is required.' });
         }
         await store.initialize();
+        if ((await store.getSystemSettings()).featureResourceDownloads === false) {
+            return res.status(503).json({ error: 'Resource downloads are temporarily disabled.' });
+        }
         const saved = await store.recordResourceClick(resourceId, username);
         if (!saved) return res.status(404).json({ error: 'That resource is no longer available.' });
         res.setHeader('Cache-Control', 'no-store');
@@ -356,15 +378,110 @@ app.get('/develop/api/stats', async (req, res) => {
         const store = app.locals.portalStore;
         if (!await app.locals.developerAuth.require(req, res, { api: true })) return;
         await store.initialize();
-        const [stats, overview, capacity] = await Promise.all([
+        const [stats, overview, capacity, settings] = await Promise.all([
             store.getAdminDashboardStats(),
             store.getSystemOverview(),
-            store.getUserCapacity()
+            store.getUserCapacity(),
+            store.getSystemSettings()
         ]);
-        return res.json({ ...stats, overview, capacity });
+        return res.json({ ...stats, overview, capacity, settings, health: app.locals.runtimeMonitor.snapshot(), deployment: deploymentInfo() });
     } catch (error) {
         console.error('Developer dashboard statistics request failed:', error);
         return res.status(503).json({ error: 'Developer dashboard data is temporarily unavailable.' });
+    }
+});
+
+app.get('/develop/api/health', async (req, res) => {
+    try {
+        if (!await app.locals.developerAuth.require(req, res, { api: true })) return;
+        res.setHeader('Cache-Control', 'no-store');
+        return res.json({ health: app.locals.runtimeMonitor.snapshot(), deployment: deploymentInfo() });
+    } catch (error) {
+        app.locals.runtimeMonitor.recordError(error, { path: req.path, kind: 'health-api' });
+        return res.status(503).json({ error: 'Health metrics are temporarily unavailable.' });
+    }
+});
+
+app.get('/develop/api/export', async (req, res) => {
+    try {
+        const developer = await app.locals.developerAuth.require(req, res, { api: true });
+        if (!developer) return;
+        const table = typeof req.query.table === 'string' ? req.query.table : 'portal_users';
+        const format = req.query.format === 'csv' ? 'csv' : 'json';
+        const payload = await app.locals.portalStore.exportTable(table, { limit: 10000 });
+        res.setHeader('Cache-Control', 'no-store');
+        res.setHeader('Content-Disposition', `attachment; filename="${table}.${format}"`);
+        res.type(format === 'csv' ? 'text/csv' : 'application/json');
+        await app.locals.portalStore.recordSecurityEvent({ eventType: 'developer_data_export', actor: developer, detail: `${table} exported as ${format}.` });
+        return res.send(format === 'csv' ? toCsv(payload.columns, payload.rows) : JSON.stringify(payload.rows));
+    } catch (error) {
+        app.locals.runtimeMonitor.recordError(error, { path: req.path, kind: 'export-api' });
+        return res.status(400).json({ error: String(error.message || 'Export failed.').slice(0, 240) });
+    }
+});
+
+app.get('/develop/api/audit/export', async (req, res) => {
+    try {
+        const developer = await app.locals.developerAuth.require(req, res, { api: true });
+        if (!developer) return;
+        const filters = {
+            actor: req.query.actor,
+            eventType: req.query.eventType,
+            severity: req.query.severity,
+            from: req.query.from,
+            to: req.query.to
+        };
+        const rows = await app.locals.portalStore.getSecurityEvents(500, filters);
+        const format = req.query.format === 'json' ? 'json' : 'csv';
+        res.setHeader('Cache-Control', 'no-store');
+        res.setHeader('Content-Disposition', `attachment; filename="security-audit-${new Date().toISOString().slice(0, 10)}.${format}"`);
+        res.type(format === 'json' ? 'application/json' : 'text/csv');
+        await app.locals.portalStore.recordSecurityEvent({ eventType: 'developer_audit_export', actor: developer, detail: `Filtered audit exported as ${format}.` });
+        const columns = ['id', 'event_type', 'severity', 'actor', 'subject', 'device_hash', 'detail', 'created_at'];
+        return res.send(format === 'json' ? JSON.stringify(rows) : toCsv(columns, rows));
+    } catch (error) {
+        app.locals.runtimeMonitor.recordError(error, { path: req.path, kind: 'audit-export-api' });
+        return res.status(400).json({ error: 'Audit export failed.' });
+    }
+});
+
+app.get('/develop/api/backup', async (req, res) => {
+    try {
+        const developer = await app.locals.developerAuth.require(req, res, { api: true });
+        if (!developer) return;
+        const format = req.query.format === 'csv' ? 'csv' : 'json';
+        const tables = ['portal_users', 'portal_resources', 'portal_sessions', 'portal_system_settings', 'portal_security_events'];
+        const dump = {};
+        for (const table of tables) dump[table] = await app.locals.portalStore.exportTable(table, { limit: 10000 });
+        res.setHeader('Cache-Control', 'no-store');
+        res.setHeader('Content-Disposition', `attachment; filename="uovt-backup-${new Date().toISOString().slice(0, 10)}.${format}"`);
+        res.type(format === 'csv' ? 'text/csv' : 'application/json');
+        await app.locals.portalStore.recordSecurityEvent({ eventType: 'developer_backup_export', actor: developer, detail: `Backup exported as ${format}.` });
+        return res.send(format === 'csv'
+            ? Object.entries(dump).map(([name, value]) => `# ${name}\n${toCsv(value.columns, value.rows)}`).join('\n')
+            : JSON.stringify(dump));
+    } catch (error) {
+        app.locals.runtimeMonitor.recordError(error, { path: req.path, kind: 'backup-api' });
+        return res.status(400).json({ error: String(error.message || 'Backup failed.').slice(0, 240) });
+    }
+});
+
+app.get('/api/cron/backup', async (req, res) => {
+    const supplied = req.headers.authorization === `Bearer ${process.env.CRON_SECRET}`;
+    if (!process.env.CRON_SECRET || !supplied) return res.status(401).json({ error: 'Scheduled backup authorization is required.' });
+    try {
+        const tables = ['portal_users', 'portal_resources', 'portal_sessions', 'portal_system_settings', 'portal_security_events'];
+        const dump = {};
+        for (const table of tables) dump[table] = await app.locals.portalStore.exportTable(table, { limit: 10000 });
+        const payload = JSON.stringify({ createdAt: new Date().toISOString(), tables: dump });
+        if (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN) {
+            await app.locals.portalStore.redisCommand('SET', 'uovt:scheduled-backup:last', payload, 'EX', 604800);
+        }
+        await app.locals.portalStore.recordSecurityEvent({ eventType: 'scheduled_backup_completed', actor: 'vercel-cron', detail: 'Scheduled database backup completed.' });
+        return res.json({ ok: true, bytes: Buffer.byteLength(payload), stored: Boolean(process.env.UPSTASH_REDIS_REST_URL) });
+    } catch (error) {
+        app.locals.runtimeMonitor.recordError(error, { path: req.path, kind: 'scheduled-backup' });
+        return res.status(503).json({ error: 'Scheduled backup failed.' });
     }
 });
 
@@ -405,7 +522,8 @@ app.post('/develop/settings', async (req, res) => {
         if (!developer) return;
         const flag = value => ['true', 'false'].includes(value);
         if (!flag(req.body?.emailVerificationRequired) || !flag(req.body?.maintenanceMode)
-            || !flag(req.body?.requireAdminApproval) || typeof req.body?.maintenanceMessage !== 'string') {
+            || !flag(req.body?.requireAdminApproval)
+            || typeof req.body?.maintenanceMessage !== 'string') {
             return res.status(400).send('Choose valid verification, approval and maintenance settings.');
         }
         const maintenanceMessage = req.body.maintenanceMessage.trim();
@@ -416,6 +534,10 @@ app.post('/develop/settings', async (req, res) => {
             emailVerificationRequired: req.body.emailVerificationRequired === 'true',
             maintenanceMode: req.body.maintenanceMode === 'true',
             requireAdminApproval: req.body.requireAdminApproval === 'true',
+            ...(flag(req.body?.featureRegistrations) ? { featureRegistrations: req.body.featureRegistrations === 'true' } : {}),
+            ...(flag(req.body?.featureSubmissions) ? { featureSubmissions: req.body.featureSubmissions === 'true' } : {}),
+            ...(flag(req.body?.featureResourceDownloads) ? { featureResourceDownloads: req.body.featureResourceDownloads === 'true' } : {}),
+            ...(flag(req.body?.supportBotEnabled) ? { supportBotEnabled: req.body.supportBotEnabled === 'true' } : {}),
             maintenanceMessage
         }, developer);
         await store.recordSecurityEvent({ eventType: 'settings_changed', actor: developer, detail: 'Developer updated the platform controls.' });
@@ -427,6 +549,27 @@ app.post('/develop/settings', async (req, res) => {
         return res.status(503).send('Developer settings could not be saved. Please try again later.');
     }
 });
+
+function deploymentInfo() {
+    return {
+        provider: process.env.VERCEL ? 'Vercel' : 'self-hosted',
+        status: 'running',
+        deploymentId: process.env.VERCEL_DEPLOYMENT_ID || null,
+        commit: process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA || process.env.BUILD_ID || null,
+        branch: process.env.VERCEL_GIT_COMMIT_REF || process.env.GITHUB_REF_NAME || null,
+        builtAt: process.env.VERCEL_GIT_COMMIT_AUTHOR_LOGIN ? null : (process.env.BUILD_TIME || null)
+    };
+}
+
+function toCsv(columns, rows) {
+    const cell = value => {
+        if (value === null || value === undefined) return '';
+        let text = typeof value === 'object' ? JSON.stringify(value) : String(value);
+        if (/^[=+\-@\t\r]/.test(text)) text = "'" + text;
+        return `"${text.replace(/"/g, '""')}"`;
+    };
+    return [columns.map(cell).join(','), ...rows.map(row => columns.map(column => cell(row[column])).join(','))].join('\r\n');
+}
 
 // Developer console: read-only SQL (see lib/dev-console.js for the safety rules).
 app.get('/develop/api/schema', async (req, res) => {
@@ -525,6 +668,7 @@ app.all('/admin/:action?', async (req, res, next) => {
         submit: 'admin/submit',
         settings: 'admin/settings',
         site: 'admin/site',
+        support: 'admin/support',
         login: 'admin/login',
         logout: 'admin/login'
     };

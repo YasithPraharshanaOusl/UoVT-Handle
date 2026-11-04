@@ -1,6 +1,16 @@
 (function initializeLoadingFeedback() {
     const body = document.body;
-    const show = () => body.classList.add('is-loading');
+    const screen = document.getElementById('app-loading-screen');
+    const hide = () => {
+        body.classList.remove('is-loading');
+        if (screen) screen.classList.add('is-hidden');
+    };
+    const show = () => {
+        body.classList.add('is-loading');
+        if (screen) screen.classList.remove('is-hidden');
+    };
+    window.addEventListener('DOMContentLoaded', () => window.requestAnimationFrame(hide), { once: true });
+    window.addEventListener('load', hide, { once: true });
     document.addEventListener('click', event => {
         const link = event.target.closest('a[href]');
         if (!link || link.target === '_blank' || link.hasAttribute('download')) return;

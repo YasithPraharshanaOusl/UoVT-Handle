@@ -54,6 +54,20 @@ body:has(.admin-topbar) { background: var(--admin-bg); }
 
 /* Single-form pages stay readable instead of stretching across a wide screen */
 .admin-topbar ~ .admin-form-container { max-width: 820px; }
+.admin-support-container { max-width: 860px; }
+.admin-support-panel {
+    display: grid;
+    gap: 24px;
+    padding: 24px;
+    border: 1px solid var(--admin-border);
+    border-radius: 14px;
+    background: #fbfdff;
+}
+.admin-support-panel h2 { margin: 0 0 8px; color: var(--admin-text); }
+.admin-support-panel p { margin: 0; color: var(--admin-muted); line-height: 1.6; }
+.admin-support-panel form { display: flex; flex-wrap: wrap; align-items: end; gap: 16px; }
+.admin-support-toggle { display: grid; gap: 7px; color: var(--admin-text); font-weight: 700; }
+.admin-support-toggle select { min-width: 180px; }
 .admin-form-container form { display: grid; gap: 4px; }
 .admin-inline-category-form { display: flex; gap: 6px; align-items: center; }
 .admin-inline-category-form input { max-width: 220px; }
