@@ -10,7 +10,8 @@ import * as XLSX from 'xlsx';
 import { createPageRenderer } from './lib/page-renderer.js';
 import { escapeHtml } from './lib/html.js';
 import { isAdminAuthenticated as checkAdminSession } from './lib/admin-auth.js';
-import { checkConfig, normalizeProcessEnv, APP_NAME, APP_SHORT_NAME } from './lib/config.js';
+import { checkConfig, normalizeProcessEnv } from './lib/config.js';
+import { getUiConfig } from './lib/ui-config.js';
 import { createPortalStore } from './lib/portal-store.js';
 import { createMailService } from './lib/mail-service.js';
 import { createSecurity } from './lib/security.js';
@@ -26,6 +27,7 @@ const __dirname = path.dirname(__filename);
 dotenv.config({ path: path.join(__dirname, '.env.local') });
 dotenv.config({ path: path.join(__dirname, '.env') });
 normalizeProcessEnv(); // trims stray spaces in variable names/values
+const UI_CONFIG = getUiConfig();
 
 const IS_PRODUCTION = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
 for (const warning of checkConfig()) console.warn('[config]', warning);
@@ -70,7 +72,7 @@ app.use((req, res, next) => {
             return send(body);
         }
         const head = '<link rel="stylesheet" href="/css/theme.css"><link rel="stylesheet" href="/css/loading.css">';
-        const loadingScreen = `<div id="app-loading-screen" class="app-loading-screen" role="status" aria-live="polite"><div class="app-loading-card"><span class="app-loading-mark" aria-hidden="true">U</span><strong>${escapeHtml(APP_NAME)}</strong><span>Loading your workspace…</span><i aria-hidden="true"></i></div></div>`;
+        const loadingScreen = `<div id="app-loading-screen" class="app-loading-screen" role="status" aria-live="polite"><div class="app-loading-card"><span class="app-loading-mark" aria-hidden="true">${escapeHtml(UI_CONFIG.mark)}</span><strong>${escapeHtml(UI_CONFIG.appName)}</strong><span>Loading your workspace…</span><i aria-hidden="true"></i></div></div>`;
         const scripts = `<script>document.documentElement.dataset.appVersion=${JSON.stringify(String(app.locals.appVersion || 'dev'))};</script><link rel="manifest" href="/manifest.webmanifest?v=${encodeURIComponent(String(app.locals.appVersion || 'dev'))}"><script src="/js/site-preferences.js" defer></script><script src="/js/app-runtime.js?v=${encodeURIComponent(String(app.locals.appVersion || 'dev'))}" defer></script><script src="/js/loading.js" defer></script>`;
         const html = body
             .replace('</head>', head + '</head>')
@@ -209,7 +211,7 @@ app.use(async (req, res, next) => {
 
         res.setHeader('Cache-Control', 'no-store');
         return res.status(503).send(`<!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Maintenance - ${APP_SHORT_NAME}</title><link href="/css/global.css" rel="stylesheet"></head>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Maintenance - ${escapeHtml(UI_CONFIG.shortName)}</title><link href="/css/global.css" rel="stylesheet"></head>
 <body><main class="setup-message"><p class="account-eyebrow">PLATFORM MAINTENANCE</p><h1>We will be back soon.</h1><p>${escapeHtml(maintenanceSettingsCache.maintenanceMessage)}</p></main></body></html>`);
     } catch (error) {
         console.error('Platform availability check failed:', error);

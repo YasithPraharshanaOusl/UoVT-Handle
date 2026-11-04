@@ -9,6 +9,7 @@ import { checkConfig } from '../lib/config.js';
 import { createPageRenderer } from '../lib/page-renderer.js';
 import { shouldShowNavigationLoading } from '../lib/loading-policy.js';
 import { SCHEDULED_BACKUP_TABLES, shouldStoreScheduledBackup } from '../lib/backup-policy.js';
+import { getUiConfig } from '../lib/ui-config.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -21,6 +22,22 @@ test('getCookie finds the right cookie', () => {
     const req = { headers: { cookie: 'a=1; adminSessionToken=abc; b=2' } };
     assert.equal(getCookie(req, 'adminSessionToken'), 'abc');
     assert.equal(getCookie(req, 'missing'), undefined);
+});
+
+test('ui config supports rebranding the complete workspace', () => {
+    assert.deepEqual(getUiConfig({
+        APP_NAME: 'Example System',
+        APP_SHORT_NAME: 'Example',
+        APP_MARK: 'EX',
+        APP_ADMIN_LABEL: 'Control panel',
+        APP_DEVELOPER_LABEL: 'Engineering'
+    }), {
+        appName: 'Example System',
+        shortName: 'Example',
+        mark: 'EX',
+        adminLabel: 'Control panel',
+        developerLabel: 'Engineering'
+    });
 });
 
 test('loading policy ignores non-navigations and hash-only links', () => {

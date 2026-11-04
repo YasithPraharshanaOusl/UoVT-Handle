@@ -951,6 +951,88 @@ html[data-tone="sepia"] {
     --t-grad: linear-gradient(120deg, #b98a5b, #8b5e34 55%, #62401f);
     --t-glow: rgba(139, 94, 52, 0.18);
 }
+
+/* Product-ready palettes. These tokens intentionally cover the public, student
+   and admin shells; the developer workspace maps them to its scoped --dev-* tokens. */
+html[data-tone="ocean"] {
+    --t-accent: #0e7490; --t-accent-dark: #155e75; --t-soft: #ecfeff; --t-border: #a5f3fc;
+    --t-bg: #f0f9ff; --t-text: #123047; --t-muted: #527187; --t-surface: #fff; --t-surface-muted: #f0fdfa;
+    --t-on-accent: #fff; --t-grad: linear-gradient(120deg, #22d3ee, #0e7490 58%, #155e75); --t-glow: rgba(14, 116, 144, .2);
+}
+html[data-tone="forest"] {
+    --t-accent: #15803d; --t-accent-dark: #166534; --t-soft: #f0fdf4; --t-border: #bbf7d0;
+    --t-bg: #f4fbf6; --t-text: #173b27; --t-muted: #587563; --t-surface: #fff; --t-surface-muted: #f0fdf4;
+    --t-on-accent: #fff; --t-grad: linear-gradient(120deg, #4ade80, #15803d 58%, #166534); --t-glow: rgba(21, 128, 61, .18);
+}
+html[data-tone="sunset"] {
+    --t-accent: #c2410c; --t-accent-dark: #9a3412; --t-soft: #fff7ed; --t-border: #fed7aa;
+    --t-bg: #fffaf5; --t-text: #432818; --t-muted: #86644e; --t-surface: #fff; --t-surface-muted: #fff7ed;
+    --t-on-accent: #fff; --t-grad: linear-gradient(120deg, #fb923c, #c2410c 58%, #9a3412); --t-glow: rgba(194, 65, 12, .18);
+}
+
+html[data-tone="ocean"] body,
+html[data-tone="forest"] body,
+html[data-tone="sunset"] body {
+    background: radial-gradient(circle at 85% 4%, var(--t-glow), transparent 32%), var(--t-bg);
+    color: var(--t-text);
+}
+html[data-tone="ocean"] .navbar,
+html[data-tone="forest"] .navbar,
+html[data-tone="sunset"] .navbar {
+    border-bottom: 2px solid var(--t-border);
+    background: var(--t-surface);
+    box-shadow: 0 2px 10px var(--t-glow);
+}
+html[data-tone="ocean"] .logo,
+html[data-tone="forest"] .logo,
+html[data-tone="sunset"] .logo,
+html[data-tone="ocean"] a,
+html[data-tone="forest"] a,
+html[data-tone="sunset"] a { color: var(--t-accent-dark); }
+html[data-tone="ocean"] .nav-links li a:hover,
+html[data-tone="forest"] .nav-links li a:hover,
+html[data-tone="sunset"] .nav-links li a:hover { color: var(--t-accent); }
+html[data-tone="ocean"] .home-hero,
+html[data-tone="forest"] .home-hero,
+html[data-tone="sunset"] .home-hero,
+html[data-tone="ocean"] .account-hero,
+html[data-tone="forest"] .account-hero,
+html[data-tone="sunset"] .account-hero { background: radial-gradient(circle at 86% 20%, rgba(255,255,255,.3), transparent 25%), var(--t-grad); box-shadow: 0 22px 48px var(--t-glow); }
+html[data-tone="ocean"] .auth-card,
+html[data-tone="forest"] .auth-card,
+html[data-tone="sunset"] .auth-card,
+html[data-tone="ocean"] .feature-card,
+html[data-tone="forest"] .feature-card,
+html[data-tone="sunset"] .feature-card,
+html[data-tone="ocean"] .subject-card,
+html[data-tone="forest"] .subject-card,
+html[data-tone="sunset"] .subject-card { border-color: var(--t-border); box-shadow: 0 12px 30px var(--t-glow); }
+html[data-tone="ocean"] .auth-card button,
+html[data-tone="forest"] .auth-card button,
+html[data-tone="sunset"] .auth-card button,
+html[data-tone="ocean"] .settings-tab.is-active,
+html[data-tone="forest"] .settings-tab.is-active,
+html[data-tone="sunset"] .settings-tab.is-active { background: var(--t-accent); }
+
+/* The same palette follows users into authenticated workspaces. */
+html[data-tone="ocean"] body:has(.admin-topbar),
+html[data-tone="forest"] body:has(.admin-topbar),
+html[data-tone="sunset"] body:has(.admin-topbar) {
+    --admin-bg: var(--t-bg); --admin-surface: var(--t-surface); --admin-border: var(--t-border);
+    --admin-text: var(--t-text); --admin-muted: var(--t-muted); --admin-primary: var(--t-accent-dark); --admin-primary-soft: var(--t-soft);
+}
+html[data-tone="ocean"] .dev-body,
+html[data-tone="forest"] .dev-body,
+html[data-tone="sunset"] .dev-body {
+    --dev-primary: var(--t-accent); --dev-primary-hover: var(--t-accent-dark); --dev-primary-soft: var(--t-soft);
+    --dev-primary-text: var(--t-accent-dark); --dev-info: var(--t-accent); --dev-info-soft: var(--t-soft);
+}
+html[data-tone="ocean"] .admin-brand-mark,
+html[data-tone="forest"] .admin-brand-mark,
+html[data-tone="sunset"] .admin-brand-mark,
+html[data-tone="ocean"] .dev-brand-mark,
+html[data-tone="forest"] .dev-brand-mark,
+html[data-tone="sunset"] .dev-brand-mark { background: var(--t-grad); }
 html[data-tone="rose"] body,
 html[data-tone="lavender"] body,
 html[data-tone="eyecare"] body,
