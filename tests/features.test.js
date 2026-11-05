@@ -110,7 +110,7 @@ test('runReadOnlyQuery uses a READ ONLY transaction, caps rows, masks secrets an
 
 test('SQL console page renders for a signed-in developer and embeds the safe config', async () => {
     const renderer = createPageRenderer({ rootDir: root, watchFiles: false });
-    const handler = await renderer.load('develop/console');
+    const handler = await renderer.load('team/develop/console');
     let html = '';
     const req = {
         method: 'GET',

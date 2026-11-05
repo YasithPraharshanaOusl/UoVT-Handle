@@ -42,7 +42,7 @@ Display panel -> Theme. Pill buttons/tabs, gradient hero, soft shadows. Saved in
 - These three pages skip the per-visitor device cookie so the host CDN may cache them: `Cache-Control: public, s-maxage=60, stale-while-revalidate=600`. After an admin saves, visitors see the change within about a minute.
 
 ## Files
-New: `lib/site-content.js`, `lib/site-pages.js`, `pages/admin/site.jsx`, `pages/js/site-editor.js`, `pages/css/site-editor.css`, `tests/site-content.test.js`.
+New: `lib/site-content.js`, `lib/site-pages.js`, `pages/team/admin/site.jsx`, `pages/js/site-editor.js`, `pages/css/site-editor.css`, `tests/site-content.test.js`.
 Changed: `lib/config.js`, `lib/portal-store.js`, `lib/admin-layout.js`, `server.js`, `pages/about.jsx`, `pages/services.jsx`, `pages/contact.jsx`, `pages/account.jsx`, `pages/js/organization-selector.js`, `pages/css/account.css`, `pages/css/content.css`, `supabase/schema.sql`, `vercel.json`, `.env.example`, `ARCHITECTURE.md`, docs.
 Removed: `certs/`.
 

@@ -80,14 +80,15 @@
         form.addEventListener('submit', async event => {
             event.preventDefault();
             if (!body.value.trim()) return;
-            const data = new URLSearchParams(new FormData(form));
-            const button = form.querySelector('button[type=submit]');
-            button.disabled = true;
+            // The button that was pressed decides: "Send to student" (no flag) or "Save internal note" (internal=1).
+            const data = new URLSearchParams(new FormData(form, event.submitter || undefined));
+            const buttons = [...form.querySelectorAll('button[type=submit]')];
+            buttons.forEach(b => { b.disabled = true; });
             try {
                 const r = await fetch(form.action, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'fetch', Accept: 'application/json' }, body: data });
                 if (r.ok) { body.value = ''; updateCount(); await poll(); toBottom(); }
                 else form.submit();
-            } catch { form.submit(); } finally { button.disabled = false; }
+            } catch { form.submit(); } finally { buttons.forEach(b => { b.disabled = false; }); }
         });
         body.addEventListener('keydown', event => {
             if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); form.requestSubmit(); }

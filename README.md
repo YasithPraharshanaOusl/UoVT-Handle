@@ -63,11 +63,11 @@ Resources already in Supabase when the updated schema is run, and resources impo
 - [`pages/about.jsx`](./pages/about.jsx), [`pages/services.jsx`](./pages/services.jsx), [`pages/contact.jsx`](./pages/contact.jsx) — project information, student resources, and project contact page.
 - [`pages/privacy.jsx`](./pages/privacy.jsx), [`pages/terms.jsx`](./pages/terms.jsx) — plain-language privacy notice and usage guidelines.
 - [`pages/account.jsx`](./pages/account.jsx) — student library, categories, semesters and subject search.
-- [`pages/admin/submit.jsx`](./pages/admin/submit.jsx) — resource submission form.
-- [`pages/admin/dashboard.jsx`](./pages/admin/dashboard.jsx) — live admin enrollment dashboard and charts.
-- [`pages/admin/users.jsx`](./pages/admin/users.jsx) — student account search, filters and account controls.
-- [`pages/admin/settings.jsx`](./pages/admin/settings.jsx) — university, faculty, department and saved-link visibility management.
-- [`pages/admin/translator.jsx`](./pages/admin/translator.jsx) — admin phrase translation editor.
+- [`pages/team/admin/submit.jsx`](./pages/team/admin/submit.jsx) — resource submission form.
+- [`pages/team/admin/dashboard.jsx`](./pages/team/admin/dashboard.jsx) — live admin enrollment dashboard and charts.
+- [`pages/team/admin/users.jsx`](./pages/team/admin/users.jsx) — student account search, filters and account controls.
+- [`pages/team/admin/settings.jsx`](./pages/team/admin/settings.jsx) — university, faculty, department and saved-link visibility management.
+- [`pages/team/admin/translator.jsx`](./pages/team/admin/translator.jsx) — admin phrase translation editor.
 - [`pages/js/site-preferences.js`](./pages/js/site-preferences.js) and [`pages/css/theme.css`](./pages/css/theme.css) — saved language and light/dark display preferences.
 - [`supabase/schema.sql`](./supabase/schema.sql) — database tables, departments and resource access mapping.
 - [`component/nav.comp.jsx`](./component/nav.comp.jsx) — top navigation.

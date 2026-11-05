@@ -1,6 +1,6 @@
-import { escapeHtml } from '../../lib/html.js';
-import { isAdminAuthenticated } from '../../lib/admin-auth.js';
-import { adminHead, adminTopbar } from '../../lib/admin-layout.js';
+import { escapeHtml } from '../../../lib/html.js';
+import { isAdminAuthenticated } from '../../../lib/admin-auth.js';
+import { adminHead, adminTopbar } from '../../../lib/admin-layout.js';
 
 const RESOURCE_CATEGORY_LABELS = {
     lectureVideo: 'Lecture videos',

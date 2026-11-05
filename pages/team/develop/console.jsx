@@ -1,4 +1,4 @@
-import { SAMPLE_QUERIES, SQL_KEYWORDS, MAX_ROWS } from '../../lib/dev-console.js';
+import { SAMPLE_QUERIES, SQL_KEYWORDS, MAX_ROWS } from '../../../lib/dev-console.js';
 
 // Developer SQL console: read-only, with code suggestions (keywords, tables, columns).
 // The safety rules live in lib/dev-console.js and are enforced again on the server for every query.

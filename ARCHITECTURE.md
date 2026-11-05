@@ -30,8 +30,8 @@ The browser scripts in `pages/js` talk to the backend only through `/api/...` UR
 | `api/helpers.js` | `PUBLIC_CACHE`, `deploymentInfo()`, `toCsv()` | share a small helper between API files |
 | `pages/*.jsx` | Public pages (`index`, `about`, `services`, `contact`, `privacy`, `terms`) | change page wording/layout |
 | `pages/account.jsx` | Student sign-up, login, library | change the student experience |
-| `pages/admin/*.jsx` | Admin console pages | change an admin screen |
-| `pages/develop/*.jsx` | Developer console (`/team/develop`) | change developer tools |
+| `pages/team/admin/*.jsx` | Admin console pages | change an admin screen |
+| `pages/team/develop/*.jsx` | Developer console (`/team/develop`) | change developer tools |
 | `component/*.comp.jsx` | Small reusable HTML sections used as `<nav.comp></nav.comp>` / `<footer.comp></footer.comp>` | change shared UI or split a page section into an easy-to-edit file |
 | `pages/css/*.css` | Styles. `admin-polish.css` = admin look (colours at the top in `:root`) | change colours/spacing |
 | `pages/js/*.js` | Browser scripts (language, theme: auto/light/eye care/sepia/dark/night, text size) | change browser behaviour |
@@ -44,10 +44,10 @@ The browser scripts in `pages/js` talk to the backend only through `/api/...` UR
 | `lib/security.js` | Device ids, blocks, rate limits, same-origin check | security rules |
 | `lib/developer-auth.js`, `lib/developer-ui.js` | Developer console login + layout | developer login |
 | `lib/dev-console.js` | Safety rules for the read-only SQL console (allowed statements, hidden tables/columns, suggestions) | change what the console may run |
-| `pages/develop/console.jsx` | SQL console page (editor, code suggestions, results, CSV) | change the console UI |
+| `pages/team/develop/console.jsx` | SQL console page (editor, code suggestions, results, CSV) | change the console UI |
 | `lib/site-content.js`, `lib/site-pages.js` | Editable About / Services / Contact text: defaults, validation, rendering, memory + Redis cache | when adding a field |
 | `lib/ui-config.js` | Runtime app name, short name, mark and workspace labels | reuse the system for another product without changing every template |
-| `pages/admin/site.jsx`, `pages/js/site-editor.js` | Admin > Site pages editor | when adding a field |
+| `pages/team/admin/site.jsx`, `pages/js/site-editor.js` | Admin > Site pages editor | when adding a field |
 | `lib/mail-service.js` | Sending e-mails (SMTP) | e-mail wording |
 | `supabase/schema.sql` | Database tables, indexes, Row Level Security | add a table/column (see below) |
 | `tests/*.test.js` | Quick tests (`npm test`) | add a test after fixing a bug |
@@ -56,9 +56,9 @@ The browser scripts in `pages/js` talk to the backend only through `/api/...` UR
 
 **Add an API endpoint** – add the route inside a `register...Api(app)` function in `api/` (or create `api/<name>.js`, export `register<Name>Api(app)` and call it from `api/index.js`). Return JSON with `res.json(...)`; never HTML. Use `app.locals.portalStore` for data.
 
-**Add an admin page** – copy `pages/admin/translator.jsx`, keep its first 3 `import` lines, change the `adminTopbar('translator')` id, add `{ id, href, label }` to `ADMIN_LINKS` in `lib/admin-layout.js`, and add the name to the `pages` list in `server.js` (`app.all('/team/admin/:action?'`).
+**Add an admin page** – copy `pages/team/admin/translator.jsx`, keep its first 3 `import` lines, change the `adminTopbar('translator')` id, add `{ id, href, label }` to `ADMIN_LINKS` in `lib/admin-layout.js`, and add the name to the `pages` list in `server.js` (`app.all('/team/admin/:action?'`).
 
-**Use an import in a page** – pages are bundled, so `import { escapeHtml } from '../lib/html.js'` works (`../../lib/...` inside `pages/admin`). npm packages and `node:` modules work too.
+**Use an import in a page** – pages are bundled, so `import { escapeHtml } from '../lib/html.js'` works (`../../../lib/...` inside `pages/team/admin`). npm packages and `node:` modules work too.
 
 **Use a component** – add a `component/name.comp.jsx` file that exports a default function returning an HTML template string, then place `<name.comp></name.comp>` in a page. Component files are plain JavaScript; React knowledge is not required. The renderer expands these tags before compiling the page, and automatically notices component edits in development. npm packages and `node:` modules work too.
 

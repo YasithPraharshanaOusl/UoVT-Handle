@@ -1,9 +1,9 @@
 // Admin > Site pages: edit the text of the public About, Services and Contact pages.
 // Saved content goes through cleanContent() in lib/site-content.js before it reaches the database.
-import { escapeHtml as e } from '../../lib/html.js';
-import { isAdminAuthenticated } from '../../lib/admin-auth.js';
-import { adminHead, adminTopbar } from '../../lib/admin-layout.js';
-import { SITE_KEYS, DEFAULTS, ICONS, CATEGORIES, cleanContent, withDefaults } from '../../lib/site-content.js';
+import { escapeHtml as e } from '../../../lib/html.js';
+import { isAdminAuthenticated } from '../../../lib/admin-auth.js';
+import { adminHead, adminTopbar } from '../../../lib/admin-layout.js';
+import { SITE_KEYS, DEFAULTS, ICONS, CATEGORIES, cleanContent, withDefaults } from '../../../lib/site-content.js';
 
 const TITLES = { about: 'About page', services: 'Services page', contact: 'Contact page' };
 

@@ -127,7 +127,7 @@ test('about, services, contact and the admin editor compile', async () => {
     const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
     const { createPageRenderer } = await import('../lib/page-renderer.js');   // needs `npm install` (esbuild)
     const renderer = createPageRenderer({ rootDir: root, watchFiles: false });
-    for (const page of ['about', 'services', 'contact', 'admin/site', 'account']) {
+    for (const page of ['about', 'services', 'contact', 'team/admin/site', 'account']) {
         assert.equal(typeof await renderer.load(page), 'function', page);
     }
 });

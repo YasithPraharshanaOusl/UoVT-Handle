@@ -93,8 +93,8 @@ test('every page compiles, and compiled pages are reused', async () => {
     assert.equal(await renderer.load('index'), first, 'second load must come from the cache');
     assert.equal(await renderer.load('does-not-exist'), null);
     assert.equal(await renderer.load('../server'), null, 'paths outside pages/ are refused');
-    for (const page of ['admin/dashboard', 'admin/users', 'admin/settings', 'admin/submit', 'admin/translator',
-        'admin/login', 'admin/support', 'account', 'develop/dashboard', 'develop/console']) {
+    for (const page of ['team/admin/dashboard', 'team/admin/users', 'team/admin/settings', 'team/admin/submit', 'team/admin/translator',
+        'team/admin/login', 'team/admin/support', 'account', 'team/develop/dashboard', 'team/develop/console']) {
         assert.equal(typeof await renderer.load(page), 'function', page);
     }
 });
