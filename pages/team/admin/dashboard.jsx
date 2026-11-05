@@ -124,9 +124,9 @@ ${adminHead('Overview')}
                 <div class="admin-card-heading"><div><h2>Largest departments</h2><p>Student accounts by selected department</p></div></div>
                 <div class="admin-bar-chart" id="departmentChart"></div>
             </article>
-            <article class="admin-chart-card">
+            <article class="admin-chart-card admin-chart-card-wide">
                 <div class="admin-card-heading"><div><h2>Popular resources</h2><p>Student clicks in the last 30 days</p></div></div>
-                <ol class="admin-popular-resources" id="popularResources"><li>Loading usage data…</li></ol>
+                <ol class="admin-popular-resources" id="popularResources"><li class="is-empty">Loading usage data…</li></ol>
             </article>
         </section>
         <section class="admin-structure-summary" aria-label="Portal structure totals">
@@ -277,7 +277,7 @@ ${adminHead('Overview')}
                 row.querySelector('span').textContent = numberFormat.format(Number(item.recent_clicks) || 0) + ' clicks · ' + (item.subject_title || 'Resource');
                 popular.append(row);
             });
-            if (!popular.children.length) popular.innerHTML = '<li>No resource clicks recorded yet.</li>';
+            if (!popular.children.length) popular.innerHTML = '<li class="is-empty">No resource clicks recorded yet.</li>';
             errorBox.hidden = true;
             status.textContent = source + ' · updated ' + new Date().toLocaleTimeString();
         }

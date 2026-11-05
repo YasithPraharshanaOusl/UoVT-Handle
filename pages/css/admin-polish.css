@@ -276,23 +276,66 @@ body:has(.admin-topbar) { background: var(--admin-bg); }
     padding: 11px 24px;
 }
 
+/* Dashboard cards: a short card no longer stretches to match a tall neighbour, and the last card spans the full row. */
+.admin-dashboard-grid { align-items: start; }
+.admin-dashboard-grid .admin-chart-card-wide { grid-column: 1 / -1; }
+
 .admin-popular-resources {
     display: grid;
-    gap: 10px;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 12px;
     margin: 0;
-    padding-left: 1.25rem;
+    padding: 0;
+    list-style: none;
+    counter-reset: rank;
 }
 
 .admin-popular-resources li {
-    padding-left: .25rem;
+    position: relative;
+    min-width: 0;
+    padding: 12px 14px 12px 50px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: #f8fafc;
+    counter-increment: rank;
 }
+
+.admin-popular-resources li::before {
+    content: counter(rank);
+    position: absolute;
+    left: 14px;
+    top: 13px;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--admin-primary-soft);
+    color: var(--admin-primary);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.admin-popular-resources li.is-empty {
+    grid-column: 1 / -1;
+    padding: 12px 14px;
+    color: var(--admin-muted);
+    counter-increment: none;
+}
+
+.admin-popular-resources li.is-empty::before { content: none; }
 
 .admin-popular-resources strong,
 .admin-popular-resources span {
     display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
+.admin-popular-resources strong { color: #17324d; font-size: 15px; }
+
 .admin-popular-resources span {
+    margin-top: 2px;
     color: #627d98;
     font-size: 12px;
 }
