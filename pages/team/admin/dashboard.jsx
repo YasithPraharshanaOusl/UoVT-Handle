@@ -68,11 +68,11 @@ export default async function(req, res) {
             ${announcementNotice}
             <form action="/team/admin/announcements" method="POST" class="admin-announcement-form">
                 <input type="hidden" name="action" value="create">
-                <label>Title<input name="title" maxlength="160" placeholder="Exam timetable released" required></label>
-                <label>Message<textarea name="message" maxlength="2000" rows="3" placeholder="Share the important details with students." required></textarea></label>
-                <label>Severity<select name="severity"><option value="info">Information</option><option value="success">Success</option><option value="warning">Warning</option><option value="critical">Critical</option></select></label>
-                <label>Expires (optional)<input type="datetime-local" name="expiresAt"></label>
-                <button class="admin-button" type="submit">Publish announcement</button>
+                <label class="admin-field admin-field-wide">Title<input name="title" maxlength="160" placeholder="Exam timetable released" required></label>
+                <label class="admin-field admin-field-wide">Message<textarea name="message" maxlength="2000" rows="4" placeholder="Share the important details with students." required></textarea></label>
+                <label class="admin-field">Severity<select name="severity"><option value="info">Information</option><option value="success">Success</option><option value="warning">Warning</option><option value="critical">Critical</option></select></label>
+                <label class="admin-field">Expires (optional)<input type="datetime-local" name="expiresAt"></label>
+                <button class="admin-button admin-announcement-submit" type="submit">Publish announcement</button>
             </form>
             <ul class="admin-notification-list">${announcementRows}</ul>
         </section>`;

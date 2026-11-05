@@ -226,23 +226,54 @@ body:has(.admin-topbar) { background: var(--admin-bg); }
 .admin-announcement-form {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+    gap: 16px;
     margin: 1rem 0 1.25rem;
 }
 
-.admin-announcement-form label {
+.admin-announcement-form .admin-field {
     display: grid;
-    gap: 5px;
-    color: #52606d;
-    font-size: 13px;
+    gap: 6px;
+    color: #334e68;
+    font-size: 14px;
+    font-weight: 700;
 }
 
-.admin-announcement-form label:nth-child(2) {
+.admin-announcement-form .admin-field-wide {
     grid-column: 1 / -1;
 }
 
+.admin-announcement-form input,
+.admin-announcement-form select,
 .admin-announcement-form textarea {
+    box-sizing: border-box;
+    min-height: 46px;
+    padding: 11px 13px;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    background: #fff;
+    color: #102a43;
+    font: inherit;
+    font-weight: 400;
+}
+
+.admin-announcement-form textarea {
+    min-height: 110px;
+    line-height: 1.5;
     resize: vertical;
+}
+
+.admin-announcement-form input:focus,
+.admin-announcement-form select:focus,
+.admin-announcement-form textarea:focus {
+    border-color: #2563eb;
+    outline: 3px solid rgba(37, 99, 235, 0.16);
+}
+
+.admin-announcement-form .admin-announcement-submit {
+    grid-column: 1 / -1;
+    justify-self: start;
+    width: auto;
+    padding: 11px 24px;
 }
 
 .admin-popular-resources {
@@ -269,5 +300,8 @@ body:has(.admin-topbar) { background: var(--admin-bg); }
 @media (max-width: 700px) {
     .admin-announcement-form {
         grid-template-columns: 1fr;
+    }
+    .admin-announcement-form .admin-announcement-submit {
+        justify-self: stretch;
     }
 }
