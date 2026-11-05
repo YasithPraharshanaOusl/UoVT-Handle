@@ -21,6 +21,9 @@ The browser scripts in `pages/js` talk to the backend only through `/api/...` UR
 | Folder / file | What it is | Edit it when you want to… |
 |---|---|---|
 | `server.js` | Middleware, page routes, form POST handlers, `/healthz`, `/sitemap.xml`. Calls `registerApi(app)` | change headers or a page route |
+| `lib/support-store.js` | Support team data. Support-team **accounts** stay in Supabase (`portal_staff`); the **chat** (conversations, messages, bot answers, canned replies, misses, handoffs) is in MongoDB | change chat behaviour or retention |
+| `lib/mongo.js` | MongoDB connection (`MONGODB_CONNECTION_STRING`), one shared client per server instance | change the Mongo connection |
+| `mongodb/support-chat-schema.js` | Layout, indexes and starting bot answers of the MongoDB support chat database. `npm run setup:support-db` runs it by hand | add a chat field or index |
 | `api/index.js` | Registers every API module below | add a new API file |
 | `api/public.js` | `/api/departments`, `/api/organization-options`, `/api/translations`, `/api/resource-rating`, `/api/student-pins`, `/api/resource-click`, `/api/announcements/:id/dismiss` | change a student/public JSON endpoint |
 | `api/support.js` | `/api/support/*` (status, thread, message, handoff, rate, close) and `/api/support-status` | change the student chat or the bot flow |

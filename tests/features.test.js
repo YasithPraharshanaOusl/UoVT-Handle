@@ -28,7 +28,11 @@ test('mail is optional: off when keys are missing, on when complete', () => {
     assert.equal(featureStatus({}).mail, false);
     const warnings = checkConfig({ SMTP_HOST: 'h', SUPABASE_DB_CONNECTION_STRING: 'x', ADMIN_USERNAME: 'a', ADMIN_PASSWORD: 'a-long-password-1' }).join('\n');
     assert.match(warnings, /partly configured/);
-    assert.deepEqual(checkConfig({ SUPABASE_DB_CONNECTION_STRING: 'x', ADMIN_USERNAME: 'a', ADMIN_PASSWORD: 'a-long-password-1' }), []);
+    assert.deepEqual(checkConfig({ SUPABASE_DB_CONNECTION_STRING: 'x', MONGODB_CONNECTION_STRING: 'mongodb://x', ADMIN_USERNAME: 'a', ADMIN_PASSWORD: 'a-long-password-1' }), []);
+    // the support chat lives in MongoDB: a missing connection string is called out once, clearly
+    assert.match(checkConfig({ SUPABASE_DB_CONNECTION_STRING: 'x', ADMIN_USERNAME: 'a', ADMIN_PASSWORD: 'a-long-password-1' }).join('\n'), /MONGODB_CONNECTION_STRING/);
+    assert.equal(featureStatus({ MONGODB_CONNECTION_STRING: 'mongodb://x' }).supportChatDatabase, true);
+    assert.equal(featureStatus({}).supportChatDatabase, false);
 });
 
 test('envReport lists names and set/unset only, never values', () => {

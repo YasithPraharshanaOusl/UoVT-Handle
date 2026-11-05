@@ -1,3 +1,10 @@
+## Support chat moved to MongoDB
+
+- `lib/support-store.js` now keeps conversations, messages, the bot knowledge base, canned replies, bot misses and handoffs in MongoDB. Support-team accounts (`portal_staff`) stay in Supabase.
+- New: `lib/mongo.js`, `mongodb/support-chat-schema.js`, `npm run setup:support-db`, `tests/support-mongo.test.js` (runs when `MONGODB_TEST_URI` is set).
+- `supabase/schema.sql` no longer creates the chat tables. `supabase/drop-support-chat-tables.sql` removes them from an existing database (old chat history is not copied).
+- New environment variables: `MONGODB_CONNECTION_STRING`, optional `MONGODB_DB_NAME`, `MONGODB_POOL_MAX`.
+
 # What changed — session 3
 
 ## 1. Deactivate or delete own account — `/account/settings` (bottom)

@@ -82,7 +82,7 @@ test('checkConfig warns about the common mistakes', () => {
     assert.match(warnings, /ADMIN_PASSWORD/);
     assert.match(warnings, /SUPABASE_ANON_KEY/);
     assert.deepEqual(checkConfig({
-        SUPABASE_DB_CONNECTION_STRING: 'postgresql://x', ADMIN_USERNAME: 'a', ADMIN_PASSWORD: 'a-long-password-123'
+        SUPABASE_DB_CONNECTION_STRING: 'postgresql://x', MONGODB_CONNECTION_STRING: 'mongodb://x', ADMIN_USERNAME: 'a', ADMIN_PASSWORD: 'a-long-password-123'
     }), []);
 });
 

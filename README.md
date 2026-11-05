@@ -18,6 +18,15 @@ A small, server-rendered student resource portal built with Node.js, Express, pl
    ```
 
    The older `SUPABASE_DB_URL` and `DATABASE_URL` names are also accepted. Keep these values private; do not put them in browser code or commit `.env.local`.
+
+   The **support chat** is stored in MongoDB (Atlas). Add:
+
+   ```
+   MONGODB_CONNECTION_STRING=mongodb+srv://USER:PASSWORD@cluster.xxxxx.mongodb.net/?retryWrites=true&w=majority
+   MONGODB_DB_NAME=uovt_support
+   ```
+
+   `MONGODB_DB_NAME` is optional (default `uovt_support`). In Atlas open **Network Access** and allow `0.0.0.0/0` (Vercel has no fixed IP address). Indexes and the starting bot answers are created automatically the first time the chat is used; to prepare the database by hand run `npm run setup:support-db`. The layout is in `mongodb/support-chat-schema.js`.
 5. In Supabase, open **SQL Editor**, paste the contents of [`supabase/schema.sql`](./supabase/schema.sql), and run it once to create the tables.
 6. Start the website with `npm run dev`, then open `http://localhost:5000`.
 

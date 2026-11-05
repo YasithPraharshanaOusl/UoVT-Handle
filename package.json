@@ -9,7 +9,8 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/*.test.js",
+    "setup:support-db": "node mongodb/support-chat-schema.js"
   },
   "dependencies": {
     "@upstash/redis": "^1.40.0",
@@ -19,6 +20,7 @@
     "esbuild": "^0.28.2",
     "esbuild-register": "^3.6.0",
     "express": "^4.19.2",
+    "mongodb": "^7.8.0",
     "multer": "^2.5.0",
     "nodemailer": "^10.3.1",
     "pg": "^8.23.1",
