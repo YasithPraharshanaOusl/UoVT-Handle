@@ -1403,3 +1403,38 @@ html[data-tone="sepia"] .form-group select:focus {
 .support-panel .support-form { align-items: stretch; }
 .support-panel .support-actions .floating-tool-button { flex: 1 1 auto; }
 .support-panel { background: #fff; }
+
+/* ---- Support chat widget polish (v2) ---- */
+.support-panel { display: flex; flex-direction: column; max-height: min(78vh, 560px); }
+.support-panel[hidden] { display: none; }
+.support-log { flex: 1 1 auto; min-height: 140px; max-height: 340px; overscroll-behavior: contain; scroll-behavior: smooth; }
+.support-msg a { color: inherit; text-decoration: underline; overflow-wrap: anywhere; }
+.support-msg.from-bot, .support-msg.from-staff { align-self: flex-start; }
+.support-who { display: block; font-size: 11px; opacity: .7; margin-bottom: 2px; }
+.support-rate button { min-width: 36px; min-height: 30px; }
+.support-panel select.support-email { appearance: auto; background: #fff; color: #17324d; }
+.support-panel .support-end { background: transparent; color: #b91c1c; border: 1px solid #fca5a5; box-shadow: none; }
+.support-panel .support-end[hidden], .support-panel .support-email[hidden] { display: none; }
+.support-panel input:focus-visible, .support-panel select:focus-visible { outline: 3px solid #93c5fd; outline-offset: 1px; }
+.support-panel .support-form .floating-tool-button { flex: none; }
+.support-panel .support-form .floating-tool-button:disabled { opacity: .55; cursor: not-allowed; }
+
+/* Dark theme: the panel was white with white headings (unreadable) */
+html[data-theme="dark"] .support-panel { background: #0f1b2d; border-color: #2b3d57; color: #e2e8f0; }
+html[data-theme="dark"] .support-panel h2 { color: #f1f5f9; }
+html[data-theme="dark"] .support-panel p { color: #b6c4d6; }
+html[data-theme="dark"] .support-msg { background: #1e2d45; color: #e2e8f0; }
+html[data-theme="dark"] .support-msg.from-student, html[data-theme="dark"] .support-msg.from-guest { background: #15803d; color: #fff; }
+html[data-theme="dark"] .support-msg.from-staff { background: #1d4ed8; color: #fff; }
+html[data-theme="dark"] .support-msg.from-system { background: transparent; color: #94a3b8; }
+html[data-theme="dark"] .support-form input, html[data-theme="dark"] .support-email, html[data-theme="dark"] .support-panel select.support-email { background: #16253b; color: #f1f5f9; border-color: #35506f; }
+html[data-theme="dark"] .support-rate button { background: #16253b; border-color: #35506f; color: #e2e8f0; }
+html[data-theme="dark"] .support-panel .support-end { color: #fca5a5; border-color: #7f1d1d; }
+
+/* Phones: panel becomes a bottom sheet that never runs off-screen */
+@media (max-width: 520px) {
+    .support-panel { position: fixed; left: 8px; right: 8px; bottom: 84px; width: auto; max-height: calc(100vh - 110px); max-height: calc(100dvh - 110px); }
+    .support-log { max-height: none; }
+    .support-form input, .support-email { font-size: 16px; } /* stops iOS zooming into the field */
+}
+@media (prefers-reduced-motion: reduce) { .support-log { scroll-behavior: auto; } }

@@ -32,13 +32,45 @@ Base: your latest `UoVT-Handle-main.zip` (admin sidebar + `ui-config.js` kept as
 - New tables have row-level security; session type constraint updated; schema mirrored in `supabase/schema.sql`.
 - New tests: bot matching (3 languages), priority, message cleaning, password hashing.
 
+## 1b. Update 2 — Support team UI and student chat box fixes
+
+**Support team pages (`/team/support`)**
+- **Phone layout:** the inbox table turns into one card per chat on small screens; filter chips scroll sideways instead of wrapping; buttons and inputs are at least 44 px tall.
+- **Inbox refreshes in place:** the old page reloaded every 45 s (lost scroll position and the search box). Now a quiet background refresh swaps only the list (20 s visible, 60 s hidden). The tab title shows `(n)` for chats waiting for staff, and urgent rows have a red edge.
+- **Conversation page:**
+  - Auto-scroll only when you are already at the bottom, so reading older messages is no longer interrupted.
+  - The status chip and a "closed" note update live (before, a chat the student closed still looked open).
+  - Ctrl+Enter sends, with a 0 / 1000 character counter.
+  - A saved reply is inserted at the cursor and no longer overwrites what you typed.
+  - Message times keep updating ("2 min" → "3 min") and show the exact time on hover.
+  - The poll route returns 404 for an unknown chat id.
+- **Safety:** confirm dialogs for close chat, delete bot answer, delete saved reply and disable staff; every form button locks after the first click (no double sends); success messages fade after 5 s.
+- **Accessibility:** "Skip to content" link, `main` landmark, visible focus rings, better contrast for student/staff/bot/note bubbles, reduced-motion respected.
+
+**Student / guest chat box**
+- **Dark theme bug:** the panel stayed white while headings turned white, so text was unreadable. The panel, bubbles, inputs and rating buttons now have proper dark colours.
+- **Phone:** the panel is a bottom sheet that fits the screen (dvh), and input text is 16 px so iPhones do not zoom in.
+- **Ended chats:** when staff or the student closes a chat, the box says "This chat has ended. Write a message to start a new one" instead of keeping an old "Status: …".
+- **End chat button** (the `/api/support/close` endpoint existed but had no button).
+- **Topic picker** (account / not working / resources / other) is sent with the first message, so account problems get the higher priority the server already supports.
+- **Clearer status text** for students ("Waiting for the support team…") instead of raw status names.
+- **Names and times** on staff and bot bubbles; links in bot answers are clickable (only `/path` and `https://` are made links; never HTML).
+- **E-mail** field is kept for the tab session and hidden once a chat has started.
+- **Keyboard:** Escape closes the panel, focus goes to the message box on open, Send is disabled while sending.
+- **Server fix:** if a message could not be stored (a chat is limited to 500 messages) the student now gets a clear error. Before, the API answered "ok" and the message was silently lost.
+- The service-worker cache name was bumped to `v2` so phones pick up the new `theme.css`.
+
+**Files touched:** `lib/team.js`, `pages/js/team-chat.js`, `pages/js/site-preferences.js`, `pages/css/team.css`, `pages/css/theme.css`, `pages/sw.js`. New: `pages/js/team-ui.js`, `pages/js/team-inbox.js`.
+
+**How this was checked (honest):** JS syntax of every changed file, and a smoke test that loads `lib/team.js`, registers all 34 routes and renders the sign-in page. In this sandbox `npm install` is not possible, so 4 test entries could not load (`esbuild` / `nodemailer` missing). That is the environment, not the code. The live server, PostgreSQL and a real browser were **not** run here. Please run `npm install && npm test`, then open `/team/support` and the chat box once on a phone and once in dark theme.
+
 ## 2. Not done (honest list)
 - A single shared sign-in for admin/developer/support (each workspace still has its own login and session, by design for security).
 - Redis/Upstash caching layer (B-04) and shared (cross-server) rate limits; in-memory settings cache only.
 - Realtime push (WebSocket/SSE); chat uses short polling.
 - E-mail notification when staff reply to a guest (mail stays optional; nothing sent today).
 - TV / big-screen mode, audit-log viewer, bulk approve, favourites/search, developer UI rework, service-worker/manifest rework (B-06), and the remaining items in `UoVT-Handle-IMPROVEMENT-PLAN.md` not listed in section 1.
-- Browser visual check of the new widget/team pages (only HTML/HTTP and JS syntax were verified here); please look at them on mobile.
+- Browser visual check of the support pages and chat box (still not done in a real browser; see section 1b); please look at them on mobile and in dark theme.
 - CSP is report-only: not enforced yet.
 
 ## 3. Improvements worth doing next
@@ -46,6 +78,9 @@ Base: your latest `UoVT-Handle-main.zip` (admin sidebar + `ui-config.js` kept as
 - Add attachments (screenshots) to chat, with size limits and storage choice.
 - Per-staff working hours and "away" auto-reply.
 - Surface "bot could not answer" questions with a one-click "turn into answer" button.
+- Dark theme for the staff pages (the chat box has it now; the team pages are light only).
+- Sound or browser notification when a new chat is waiting for staff.
+- Unread badge on the chat button (not added on purpose: it needs polling while the panel is closed, which the free tier avoids).
 - Export conversations (CSV) for reports.
 
 ## 4. Future improvements

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'uovt-shell-v1';
+const CACHE_NAME = 'uovt-shell-v2';
 const SHELL = ['/', '/css/global.css', '/css/theme.css', '/css/account.css', '/manifest.webmanifest'];
 
 self.addEventListener('install', event => {

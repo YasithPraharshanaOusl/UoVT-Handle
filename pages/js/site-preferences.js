@@ -25,12 +25,16 @@
             <h2>Support</h2>
             <div class="support-log" data-support-log role="log" aria-live="polite"></div>
             <p class="support-state" data-support-message>Checking support availability…</p>
-            <input class="support-email" data-support-email type="email" maxlength="200" placeholder="Your e-mail (so we can reply)" aria-label="Your e-mail" hidden>
+            <input class="support-email" data-support-email type="email" maxlength="200" placeholder="Your e-mail (so we can reply)" aria-label="Your e-mail" autocomplete="email" hidden>
+            <select class="support-email" data-support-category aria-label="Topic" hidden>
+                <option value="other">Topic: other</option><option value="account">Account / login</option><option value="problem">Something is not working</option><option value="resources">Notes and resources</option>
+            </select>
             <form class="support-form" data-support-form hidden>
-                <input type="text" data-support-input maxlength="1000" placeholder="Type your question…" aria-label="Your message" autocomplete="off">
-                <button class="floating-tool-button" type="submit">Send</button>
+                <input type="text" data-support-input maxlength="1000" placeholder="Type your question…" aria-label="Your message" autocomplete="off" enterkeyhint="send">
+                <button class="floating-tool-button" type="submit" data-support-send>Send</button>
             </form>
             <div class="support-actions"><button class="floating-tool-button" type="button" data-support-human hidden>Talk to the support team</button>
+            <button class="floating-tool-button support-end" type="button" data-support-end hidden>End chat</button>
             <button class="floating-tool-button support-panel-close" type="button">Close</button></div>
         </section>
         <button class="floating-tool-button site-preference-trigger" type="button" aria-label="Display settings" aria-expanded="false" aria-controls="sitePreferencePanel">
@@ -91,7 +95,15 @@
     const supportInput = controls.querySelector('[data-support-input]');
     const supportEmail = controls.querySelector('[data-support-email]');
     const supportHuman = controls.querySelector('[data-support-human]');
-    const support = { last: 0, timer: null, status: null, signedIn: false, shown: new Set(), idle: 0 };
+    const supportCategory = controls.querySelector('[data-support-category]');
+    const supportEnd = controls.querySelector('[data-support-end]');
+    const supportSend = controls.querySelector('[data-support-send]');
+    const support = { last: 0, timer: null, status: null, signedIn: false, shown: new Set(), idle: 0, hadChat: false };
+    const supportLabels = {
+        bot: 'Chatting with the assistant.', waiting_staff: 'Waiting for the support team. You can leave this page open.', open: 'The support team is on this chat.',
+        waiting_student: 'The team replied. Your answer is welcome below.', escalated: 'Passed to an admin. We will reply here.', closed: 'This chat has ended.'
+    };
+    try { const saved = sessionStorage.getItem('uovt-support-email'); if (saved) supportEmail.value = saved; } catch { /* storage blocked */ }
 
     function setSupportMessage(message) { supportMessage.textContent = message; }
 
@@ -102,7 +114,22 @@
         const row = document.createElement('div');
         row.className = 'support-msg from-' + m.from;
         const text = document.createElement('p');
-        text.textContent = m.text; // textContent: never HTML
+        // Only same-site paths and https links become clickable; everything else stays plain text (never HTML).
+        String(m.text).split(/(\s+)/).forEach(part => {
+            if (/^(https:\/\/[^\s<>"]+|\/[A-Za-z0-9][^\s<>"]*)$/.test(part)) {
+                const a = document.createElement('a');
+                a.href = part; a.textContent = part; a.rel = 'noopener noreferrer';
+                if (part.startsWith('https:')) a.target = '_blank';
+                text.append(a);
+            } else text.append(document.createTextNode(part));
+        });
+        if (m.from === 'staff' || m.from === 'bot') {
+            const who = document.createElement('small');
+            who.className = 'support-who';
+            const when = m.at ? new Date(m.at) : null;
+            who.textContent = (m.name || (m.from === 'bot' ? 'Assistant' : 'Support team')) + (when && !Number.isNaN(when.getTime()) ? ' · ' + when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '');
+            row.append(who);
+        }
         row.append(text);
         if (m.canRate) {
             const rate = document.createElement('div');
@@ -134,7 +161,12 @@
                     support.idle = data.messages && data.messages.length ? 0 : Math.min(support.idle + 1, 6);
                     support.status = data.conversation ? data.conversation.status : null;
                     supportHuman.hidden = !(support.status === 'bot');
-                    if (data.conversation && data.conversation.label) setSupportMessage('Status: ' + data.conversation.label);
+                    supportEnd.hidden = !data.conversation;
+                    const started = Boolean(data.conversation);
+                    supportEmail.hidden = support.signedIn || started;
+                    supportCategory.hidden = started;
+                    if (started) { support.hadChat = true; setSupportMessage(supportLabels[support.status] || 'Chat in progress.'); }
+                    else if (support.hadChat) { support.hadChat = false; setSupportMessage('This chat has ended. Write a message to start a new one.'); }
                 }
             } catch { /* try again on the next tick */ }
         }
@@ -150,6 +182,7 @@
             support.signedIn = payload.signedIn === true;
             supportForm.hidden = false;
             supportEmail.hidden = support.signedIn;
+            supportCategory.hidden = false;
             if (!supportLog.children.length) addSupportBubble({ id: -1, from: 'bot', text: payload.greeting || 'Hi! How can we help?' });
             setSupportMessage(support.signedIn ? (payload.bot ? 'Ask the assistant, or talk to the team.' : 'The support team will reply here.') : 'Not signed in? Leave your e-mail and the team will reply here.');
             pollSupport();
@@ -163,16 +196,17 @@
         event.preventDefault();
         const text = supportInput.value.trim();
         if (!text) return;
-        supportInput.disabled = true;
+        supportInput.disabled = true; supportSend.disabled = true;
         try {
-            const response = await fetch('/api/support/message', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ text, email: supportEmail.value }) });
+            const response = await fetch('/api/support/message', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ text, email: supportEmail.value.trim(), category: supportCategory.value }) });
             const data = await response.json().catch(() => ({}));
             if (!response.ok) { setSupportMessage(data.error || 'Could not send. Please try again.'); if (data.needEmail) supportEmail.focus(); return; }
             supportInput.value = '';
             support.idle = 0;
+            try { if (supportEmail.value) sessionStorage.setItem('uovt-support-email', supportEmail.value.trim()); } catch { /* storage blocked */ }
             pollSupport();
         } catch { setSupportMessage('Could not send. Check your connection.'); }
-        finally { supportInput.disabled = false; supportInput.focus(); }
+        finally { supportInput.disabled = false; supportSend.disabled = false; supportInput.focus(); }
     });
     supportHuman.addEventListener('click', async () => {
         supportHuman.disabled = true;
@@ -180,13 +214,24 @@
         supportHuman.disabled = false;
         pollSupport();
     });
+    supportEnd.addEventListener('click', async () => {
+        if (!window.confirm('End this chat? You can start a new one any time.')) return;
+        supportEnd.disabled = true;
+        await fetch('/api/support/close', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+        supportEnd.disabled = false;
+        support.idle = 0;
+        pollSupport();
+    });
     document.addEventListener('visibilitychange', () => { if (!document.hidden && !supportPanel.hidden) pollSupport(); });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && !supportPanel.hidden) { supportClose.click(); }
+    });
 
     supportTrigger.addEventListener('click', () => {
         const open = supportTrigger.getAttribute('aria-expanded') !== 'true';
         supportTrigger.setAttribute('aria-expanded', String(open));
         supportPanel.hidden = !open;
-        if (open) checkSupportStatus();
+        if (open) checkSupportStatus().then(() => { if (!supportForm.hidden) supportInput.focus(); });
     });
     supportClose.addEventListener('click', () => {
         supportTrigger.setAttribute('aria-expanded', 'false');
