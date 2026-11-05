@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /account/
+Disallow: /admin/
+Disallow: /develop/
+
+Sitemap: https://uovt.ypcs.com.lk/sitemap.xml

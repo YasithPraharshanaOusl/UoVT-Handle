@@ -6,9 +6,13 @@ A one-page map so you can change things without reading the whole project.
 
 ```
 browser ──> server.js ──> middleware (gzip, security headers, device block check, rate limit, maintenance mode)
+                     ├──> api/*          JSON only (/api/..., /team/admin/api/..., /team/develop/api/...)  ──> lib/portal-store.js
                      └──> lib/page-renderer.js  loads pages/<name>.jsx  (compiled ONCE, then cached)
                                  └──> the page function(req, res) asks lib/portal-store.js for data and calls res.send(html)
 ```
+
+**Backend / frontend split.** `api/` is the backend JSON layer. `pages/`, `component/`, `pages/css`, `pages/js` are the frontend.
+The browser scripts in `pages/js` talk to the backend only through `/api/...` URLs. `lib/` is shared data/security code used by both.
 
 `.jsx` files here are plain JavaScript functions that return HTML in a template string. There is no React.
 
@@ -16,7 +20,14 @@ browser ──> server.js ──> middleware (gzip, security headers, device blo
 
 | Folder / file | What it is | Edit it when you want to… |
 |---|---|---|
-| `server.js` | Routes, middleware, public API (`/api/...`), `/healthz` | add a route or change headers |
+| `server.js` | Middleware, page routes, form POST handlers, `/healthz`, `/sitemap.xml`. Calls `registerApi(app)` | change headers or a page route |
+| `api/index.js` | Registers every API module below | add a new API file |
+| `api/public.js` | `/api/departments`, `/api/organization-options`, `/api/translations`, `/api/resource-rating`, `/api/student-pins`, `/api/resource-click`, `/api/announcements/:id/dismiss` | change a student/public JSON endpoint |
+| `api/support.js` | `/api/support/*` (status, thread, message, handoff, rate, close) and `/api/support-status` | change the student chat or the bot flow |
+| `api/admin.js` | `/team/admin/api/stats` | change admin dashboard data |
+| `api/developer.js` | `/team/develop/api/*` (stats, health, export, audit/export, backup, schema, query) | change developer exports or the SQL console API |
+| `api/cron.js` | `/api/cron/backup` (Vercel Cron) | change scheduled jobs |
+| `api/helpers.js` | `PUBLIC_CACHE`, `deploymentInfo()`, `toCsv()` | share a small helper between API files |
 | `pages/*.jsx` | Public pages (`index`, `about`, `services`, `contact`, `privacy`, `terms`) | change page wording/layout |
 | `pages/account.jsx` | Student sign-up, login, library | change the student experience |
 | `pages/admin/*.jsx` | Admin console pages | change an admin screen |
@@ -42,6 +53,8 @@ browser ──> server.js ──> middleware (gzip, security headers, device blo
 | `tests/*.test.js` | Quick tests (`npm test`) | add a test after fixing a bug |
 
 ## Recipes
+
+**Add an API endpoint** – add the route inside a `register...Api(app)` function in `api/` (or create `api/<name>.js`, export `register<Name>Api(app)` and call it from `api/index.js`). Return JSON with `res.json(...)`; never HTML. Use `app.locals.portalStore` for data.
 
 **Add an admin page** – copy `pages/admin/translator.jsx`, keep its first 3 `import` lines, change the `adminTopbar('translator')` id, add `{ id, href, label }` to `ADMIN_LINKS` in `lib/admin-layout.js`, and add the name to the `pages` list in `server.js` (`app.all('/team/admin/:action?'`).
 
