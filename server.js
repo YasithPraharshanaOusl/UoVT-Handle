@@ -80,7 +80,7 @@ app.use((req, res, next) => {
             return send(body);
         }
         const head = '<link rel="stylesheet" href="/css/theme.css"><link rel="stylesheet" href="/css/loading.css">';
-        const loadingScreen = `<div id="app-loading-screen" class="app-loading-screen" role="status" aria-live="polite"><div class="app-loading-card"><span class="app-loading-mark" aria-hidden="true">${escapeHtml(UI_CONFIG.mark)}</span><strong>${escapeHtml(UI_CONFIG.appName)}</strong><span>Loading your workspace…</span><i aria-hidden="true"></i></div></div>`;
+        const loadingScreen = `<div id="app-loading-screen" class="app-loading-screen" role="status" aria-live="polite"><div class="app-loading-card"><span class="app-loading-mark" aria-hidden="true">${escapeHtml(UI_CONFIG.mark)}</span><strong>${escapeHtml(UI_CONFIG.appName)}</strong><span>Loading your workspaceâ€¦</span><i aria-hidden="true"></i></div></div>`;
         const scripts = `<script>document.documentElement.dataset.appVersion=${JSON.stringify(String(app.locals.appVersion || 'dev'))};</script><link rel="manifest" href="/manifest.webmanifest?v=${encodeURIComponent(String(app.locals.appVersion || 'dev'))}"><script src="/js/site-preferences.js" defer></script><script src="/js/app-runtime.js?v=${encodeURIComponent(String(app.locals.appVersion || 'dev'))}" defer></script><script src="/js/loading.js" defer></script>`;
         const html = body
             .replace('</head>', head + '</head>')
@@ -95,7 +95,7 @@ const pagesDir = path.join(__dirname, 'pages');
 const componentsDir = path.join(__dirname, 'component');
 const publicDir = path.join(__dirname, 'public');
 
-// 1. .jsx ගොනු කෙලින්ම URL එකෙන් ඉල්ලීම වැළැක්වීම (Security)
+// 1. .jsx à¶œà·œà¶±à·” à¶šà·™à¶½à·’à¶±à·Šà¶¸ URL à¶‘à¶šà·™à¶±à·Š à¶‰à¶½à·Šà¶½à·“à¶¸ à·€à·à·…à·à¶šà·Šà·€à·“à¶¸ (Security)
 app.use((req, res, next) => {
     if (req.path.endsWith('.jsx')) {
         return res.status(404).send('Page not found');
@@ -103,7 +103,7 @@ app.use((req, res, next) => {
     next();
 });
 
-// 2. ෆ්‍රන්ට්එන්ඩ් ස්ථාවර ගොනු (CSS, Images ආදී) සඳහා static middleware එක
+// 2. à·†à·Šâ€à¶»à¶±à·Šà¶§à·Šà¶‘à¶±à·Šà¶©à·Š à·ƒà·Šà¶®à·à·€à¶» à¶œà·œà¶±à·” (CSS, Images à¶†à¶¯à·“) à·ƒà¶³à·„à· static middleware à¶‘à¶š
 // Files linked as /css/x.css?v=abc123 never change for that "v", so browsers may keep them for a year.
 // Changing a CSS/JS file changes its "v" automatically, so visitors always get the newest version.
 app.use(express.static(pagesDir, {
@@ -323,15 +323,15 @@ app.post('/team/develop/settings', async (req, res) => {
 app.all('/team/develop/:action?', async (req, res, next) => {
     const action = req.params.action || 'index';
     const pages = {
-        dashboard: 'develop/dashboard',
-        security: 'develop/security',
-        accounts: 'develop/accounts',
-        database: 'develop/database',
-        console: 'develop/console',
-        system: 'develop/system',
-        index: 'develop/login',
-        login: 'develop/login',
-        logout: 'develop/login'
+        dashboard: 'team/develop/dashboard',
+        security: 'team/develop/security',
+        accounts: 'team/develop/accounts',
+        database: 'team/develop/database',
+        console: 'team/develop/console',
+        system: 'team/develop/system',
+        index: 'team/develop/login',
+        login: 'team/develop/login',
+        logout: 'team/develop/login'
     };
     if (!pages[action]) return res.status(404).send('Developer page not found.');
     req.params.action = action;
@@ -370,25 +370,25 @@ app.post('/team/admin/notifications', async (req, res) => {
 
 app.post('/team/admin/submit', bulkUpload.single('file'), async (req, res, next) => {
     req.bulkRows = parseBulkRows(req.file);
-    await handleJsxPage('admin/submit', req, res, next);
+    await handleJsxPage('team/admin/submit', req, res, next);
 });
 
 app.all('/team/admin/:action?', async (req, res, next) => {
     const action = req.params.action || 'index';
     const pages = {
-        dashboard: 'admin/dashboard',
-        users: 'admin/users',
-        sessions: 'admin/sessions',
-        translator: 'admin/translator',
-        submit: 'admin/submit',
-        settings: 'admin/settings',
-        site: 'admin/site',
-        support: 'admin/support',
-        login: 'admin/login',
-        logout: 'admin/login'
+        dashboard: 'team/admin/dashboard',
+        users: 'team/admin/users',
+        sessions: 'team/admin/sessions',
+        translator: 'team/admin/translator',
+        submit: 'team/admin/submit',
+        settings: 'team/admin/settings',
+        site: 'team/admin/site',
+        support: 'team/admin/support',
+        login: 'team/admin/login',
+        logout: 'team/admin/login'
     };
     const pageName = action === 'index'
-        ? 'admin/login'
+        ? 'team/admin/login'
         : pages[action];
     if (!pageName) return res.status(404).send('Admin page not found.');
     await handleJsxPage(pageName, req, res, next);
@@ -397,7 +397,7 @@ app.all('/team/admin/:action?', async (req, res, next) => {
 app.all('/submit', async (req, res, next) => {
     if (req.method === 'GET') return res.redirect(302, '/team/admin/submit');
     req.params.action = 'submit';
-    await handleJsxPage('admin/submit', req, res, next);
+    await handleJsxPage('team/admin/submit', req, res, next);
 });
 
 app.all('/login', async (req, res, next) => {
@@ -463,7 +463,7 @@ function parseBulkRows(file) {
     }
 }
 
-// අනෙකුත් සියලුම පිටු සඳහා රවුටරය
+// à¶…à¶±à·™à¶šà·”à¶­à·Š à·ƒà·’à¶ºà¶½à·”à¶¸ à¶´à·’à¶§à·” à·ƒà¶³à·„à· à¶»à·€à·”à¶§à¶»à¶º
 app.get('/:page?', async (req, res, next) => {
     let pageName = req.params.page || 'index';
 
@@ -474,7 +474,7 @@ app.get('/:page?', async (req, res, next) => {
     await handleJsxPage(pageName, req, res, next);
 });
 
-// 4. සියලුම නොපවතින පිටු සඳහා අභිරුචි (Custom) 404 Handler එක
+// 4. à·ƒà·’à¶ºà¶½à·”à¶¸ à¶±à·œà¶´à·€à¶­à·’à¶± à¶´à·’à¶§à·” à·ƒà¶³à·„à· à¶…à¶·à·’à¶»à·”à¶ à·’ (Custom) 404 Handler à¶‘à¶š
 app.use((req, res) => {
     res.status(404).send(`
         <!DOCTYPE html>
@@ -487,8 +487,8 @@ app.use((req, res) => {
         </head>
         <body class="error-page">
             <h1>404</h1>
-            <p>Oops! ඔබ ඉල්ලන පිටුව හමුවුණේ නැත.</p>
-            <a href="/">මුල් පිටුවට යන්න</a>
+            <p>Oops! à¶”à¶¶ à¶‰à¶½à·Šà¶½à¶± à¶´à·’à¶§à·”à·€ à·„à¶¸à·”à·€à·”à¶«à·š à¶±à·à¶­.</p>
+            <a href="/">à¶¸à·”à¶½à·Š à¶´à·’à¶§à·”à·€à¶§ à¶ºà¶±à·Šà¶±</a>
         </body>
         </html>
     `);
