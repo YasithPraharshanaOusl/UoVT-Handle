@@ -1,4 +1,4 @@
-const CACHE_NAME = 'uovt-shell-v2';
+const CACHE_NAME = 'uovt-shell-v3';
 const SHELL = ['/', '/css/global.css', '/css/theme.css', '/css/account.css', '/manifest.webmanifest'];
 
 self.addEventListener('install', event => {
@@ -19,7 +19,10 @@ self.addEventListener('message', event => {
 });
 
 self.addEventListener('fetch', event => {
-    if (event.request.method !== 'GET' || new URL(event.request.url).origin !== self.location.origin) return;
+    const url = new URL(event.request.url);
+    if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
+    // Team workspaces and APIs are never cached or intercepted: always straight to the network.
+    if (url.pathname.startsWith('/team') || url.pathname.startsWith('/api/')) return;
     event.respondWith(
         fetch(event.request).then(response => {
             if (response.ok && (event.request.destination === 'style' || event.request.destination === 'script')) {
@@ -27,6 +30,6 @@ self.addEventListener('fetch', event => {
                 caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy)).catch(() => {});
             }
             return response;
-        }).catch(() => caches.match(event.request))
+        }).catch(() => caches.match(event.request).then(hit => hit || new Response('Offline. Please check your connection.', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })))
     );
 });

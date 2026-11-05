@@ -37,3 +37,14 @@ test('staff passwords are salted and verified in constant time', async () => {
     assert.equal(await verifyPassword('wrong', a.salt, a.hash), false);
     assert.equal(await verifyPassword('x', a.salt, 'not-hex'), false);
 });
+
+test('support account limit defaults to 5 and stays between 1 and 50', async () => {
+    const { normalizeStaffLimit, DEFAULT_STAFF_LIMIT } = await import('../lib/support-store.js');
+    assert.equal(DEFAULT_STAFF_LIMIT, 5);
+    assert.equal(normalizeStaffLimit(undefined), 5);
+    assert.equal(normalizeStaffLimit('abc'), 5);
+    assert.equal(normalizeStaffLimit('7'), 7);
+    assert.equal(normalizeStaffLimit(0), 1);
+    assert.equal(normalizeStaffLimit(999), 50);
+    assert.equal(normalizeStaffLimit(2.5), 5);
+});

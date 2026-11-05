@@ -83,3 +83,54 @@ form.inline { display: inline; }
     .team-actions form .admin-button { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .team-thread { scroll-behavior: auto; } .flash-new, .team-hub-card { animation: none; transition: none; } }
+
+/* ---- Base styles the support pages were missing (nav, forms, tables, buttons) ---- */
+.admin-topbar-inner { gap: 16px; flex-wrap: wrap; }
+.admin-topnav { display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto; margin-left: 12px; }
+.admin-topnav a { padding: 8px 14px; border-radius: 999px; font-weight: 600; font-size: 14px; text-decoration: none; color: #334e68; }
+.admin-topnav a:hover { background: #eef2ff; }
+.admin-topnav a.active { background: #dbeafe; color: #1d4ed8; }
+.admin-topnav a:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+
+.team-container .admin-form { display: flex; flex-direction: column; gap: 14px; }
+.team-container .admin-form label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 14px; color: #334e68; }
+.team-container .admin-form input:not([type=checkbox]):not([type=hidden]),
+.team-container .admin-form select,
+.team-container .admin-form textarea { width: 100%; box-sizing: border-box; min-height: 44px; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 9px; background: #fff; color: #102a43; font: inherit; font-weight: 400; }
+.team-container .admin-form textarea { min-height: 90px; resize: vertical; }
+.team-container .admin-form input:focus, .team-container .admin-form select:focus, .team-container .admin-form textarea:focus { border-color: #2563eb; outline: 3px solid rgba(37,99,235,.16); }
+.team-container .admin-form label.team-check { flex-direction: row; align-items: center; gap: 8px; font-weight: 500; }
+.team-container .admin-form input[type=checkbox] { width: 18px; height: 18px; min-height: 0; }
+.team-container .admin-form .admin-button { width: auto; align-self: flex-start; padding: 11px 24px; }
+.team-card .admin-form { max-width: 720px; }
+
+.team-container .admin-button.secondary { background: transparent; color: #1d4ed8; border: 1px solid #93a8d6; box-shadow: none; }
+.team-container .admin-button.secondary:hover { background: #eff6ff; }
+.team-container form[data-confirm] .admin-button.secondary { color: #b91c1c; border-color: #fca5a5; }
+.team-container form[data-confirm] .admin-button.secondary:hover { background: #fef2f2; }
+.team-search .admin-button, .team-actions .admin-button, td .admin-button { width: auto; flex: none; }
+.team-search input { width: auto; min-height: 44px; padding: 8px 12px; border-radius: 9px; }
+
+.admin-table-wrap { overflow-x: auto; margin: 12px 0; }
+.admin-table { width: 100%; border-collapse: collapse; }
+.admin-table th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: #64748b; padding: 10px 12px; border-bottom: 2px solid #e2e8f0; white-space: nowrap; }
+.admin-table td { padding: 12px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
+.admin-table tbody tr:hover { background: rgba(37,99,235,.04); }
+.admin-table td:last-child { white-space: nowrap; }
+.admin-table td .admin-button { min-height: 36px; padding: 6px 14px; margin-left: 8px; }
+.team-container a { color: #1d4ed8; }
+.admin-topnav a, .team-filters a { color: inherit; }
+.admin-topnav a { color: #334e68; } .admin-topnav a.active { color: #1d4ed8; }
+.team-filters a { color: #1d4ed8; }
+
+/* Team pages have no sidebar: undo the 280px left offset that admin.css gives every .admin-container after the top bar */
+.admin-topbar ~ main.team-container.admin-container { margin-left: auto; margin-right: auto; width: min(100% - 32px, 1100px); max-width: 1100px; }
+@media (max-width: 720px) { .admin-topbar ~ main.team-container.admin-container { width: calc(100% - 24px); } }
+
+/* Support sign-up and account limit */
+.team-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.team-hint { font-size: 13px; opacity: .85; }
+.team-inline-form { flex-direction: row !important; align-items: flex-end; flex-wrap: wrap; }
+.team-inline-form label { flex: 1 1 260px; }
+.team-container .team-inline-form .admin-button { align-self: flex-end; }
+.team-container .admin-button:disabled { opacity: .5; cursor: not-allowed; }

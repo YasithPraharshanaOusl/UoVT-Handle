@@ -62,7 +62,29 @@ Base: your latest `UoVT-Handle-main.zip` (admin sidebar + `ui-config.js` kept as
 
 **Files touched:** `lib/team.js`, `pages/js/team-chat.js`, `pages/js/site-preferences.js`, `pages/css/team.css`, `pages/css/theme.css`, `pages/sw.js`. New: `pages/js/team-ui.js`, `pages/js/team-inbox.js`.
 
+**Update 2b — fixes after the screenshots from the live site (uovt.ypcs.com.lk)**
+- **Root cause of the broken support pages:** the pages used CSS classes that had no styles anywhere (`.admin-topnav`, `.admin-table`, `.admin-table-wrap`, `.admin-button.secondary`, and labels/inputs inside `.admin-form`). That is why the top menu ran together ("InboxDashboardBot…"), the search box collapsed beside a full-width button, form fields sat in one line, tables lost their layout and Edit/Delete buttons stacked. All of these now have proper styles in `team.css` (pill-style menu with an active state, stacked labels with full-width fields, real tables, outlined secondary buttons, red outline for delete/close actions).
+- **Empty left gap:** `admin.css` pushes every page after the top bar 280 px to the right for the admin sidebar. Support pages have no sidebar, so the content was off-centre. Fixed (centred, max 1100 px).
+- **Service worker error** (`Failed to convert value to 'Response'` on `/team/support/bot`): when a request failed and nothing was cached, the worker answered with nothing. Now `/team/*` and `/api/*` are never intercepted (always straight to the network), and any other failed request gets a proper offline response. Cache name bumped to `v3`.
+- **CSP console message** about `static.cloudflareinsights.com`: the host injects that script. It was only a report-only warning, but the address is now allowed in the report-only policy so the console stays clean.
+- Staff page shows "No support staff yet" instead of a header with no rows; the top bar shows `admin` once instead of `admin · admin`.
+- **Still to verify by you:** after deploying, hard-refresh once (Ctrl+Shift+R) or close and reopen the tab so the new service worker and CSS load.
+
 **How this was checked (honest):** JS syntax of every changed file, and a smoke test that loads `lib/team.js`, registers all 34 routes and renders the sign-in page. In this sandbox `npm install` is not possible, so 4 test entries could not load (`esbuild` / `nodemailer` missing). That is the environment, not the code. The live server, PostgreSQL and a real browser were **not** run here. Please run `npm install && npm test`, then open `/team/support` and the chat box once on a phone and once in dark theme.
+
+## 1c. Update 3 — Support account sign-up with admin approval, and an account limit
+
+- **Sign-up page `/team/support/signup`** (linked from the support sign-in page): name, username, e-mail, password twice. It creates the account as **waiting for approval**: it cannot sign in and cannot open any page until an admin approves it.
+- **Admin approval** on `/team/support/staff`: a "Waiting for approval" list with **Approve** and **Reject**. Reject deletes the request (the username becomes free again). The admin also gets a notification when a request arrives.
+- **Sign-in while waiting:** after a correct password the person sees "Your account is waiting for admin approval". A wrong password still gives the normal error, so nobody can probe which usernames exist.
+- **Account limit, default 5.** Admins change it on the same page (1 to 50). Only active support accounts count; admins are not counted.
+  - It is enforced when an admin creates an account, approves a request or re-enables a disabled account.
+  - Sign-up is closed while active accounts plus waiting requests reach the limit ("The support team is full right now"). That also stops the request list from filling with spam.
+  - Lowering the limit never removes anyone; it only blocks new approvals and sign-ups.
+- **Protection on the public form:** 5 requests per hour per address, a hidden bot-trap field, username/e-mail/password checks, the admin username is reserved, passwords are stored with the same scrypt hashing as other staff.
+- **Database:** one new column `portal_staff.approval` (`pending` / `approved`, existing rows stay `approved`). It is added automatically on first start (marker `support-schema-v2`) and is also in `supabase/schema.sql`. The limit is stored as the setting `support_staff_limit`.
+- **Files:** `lib/team.js`, `lib/support-store.js`, `supabase/schema.sql`, `pages/css/team.css`, `tests/support.test.js` (new test for the limit rules).
+- **Not tested live:** the sign-up, approve and limit flow needs PostgreSQL and was not run here (only syntax, route registration and the limit unit test). Please try it once: request an account from a private window, approve it as admin, sign in, then set the limit to 1 and check that a second approval is refused.
 
 ## 2. Not done (honest list)
 - A single shared sign-in for admin/developer/support (each workspace still has its own login and session, by design for security).
@@ -92,5 +114,5 @@ Base: your latest `UoVT-Handle-main.zip` (admin sidebar + `ui-config.js` kept as
 ## 5. Before you deploy
 1. **Rotate every secret that was shared in chat** (DB password, admin, developer, SMTP).
 2. Use different `ADMIN_PASSWORD` and `DEV_PASSWORD` (12+ chars) and a `DEV_VERIFY_TOKEN` of 16+ chars; the app warns/refuses otherwise.
-3. First start creates the support tables automatically (marker `support-schema-v1`); or run `supabase/schema.sql`.
+3. First start creates the support tables automatically (markers `support-schema-v1` and `support-schema-v2`); or run `supabase/schema.sql`.
 4. Create support staff at `/team/support/staff` (sign in via `/team/admin/login` first).
