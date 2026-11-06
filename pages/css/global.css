@@ -291,3 +291,15 @@ aside ul li a.active {
         display: flex;
     }
 }
+
+/* The floating buttons (chat, settings, scroll-to-top) sit at the bottom-right corner.
+   Keep that corner clear in the footer so links such as "Contact" are never hidden behind them. */
+.site-footer {
+    padding-right: max(2rem, 96px);
+    padding-bottom: max(1.25rem, calc(env(safe-area-inset-bottom) + 1rem));
+}
+@media (max-width: 640px) {
+    .site-footer { padding-left: 1rem; padding-right: 84px; min-height: 120px; align-content: flex-start; }
+    .footer-links { flex-wrap: wrap; gap: .5rem 1rem; }
+    .footer-links a { padding: 6px 0; }
+}
