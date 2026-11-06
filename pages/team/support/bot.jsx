@@ -14,6 +14,7 @@ export default async function (req, res) {
     if (req.method === 'POST') {
         const b = req.body || {};
         if (section === 'settings') {
+            if (!req.team.allow(res, ['admin'])) return; // global switch: admins only
             await support.saveSettings({ chatEnabled: b.chatEnabled === 'true', botEnabled: b.botEnabled === 'true', greeting: String(b.greeting ?? '') }, staff.name);
             await store.recordSecurityEvent({ eventType: 'support_settings_changed', actor: staff.name, detail: `Chat ${b.chatEnabled === 'true' ? 'on' : 'off'}, bot ${b.botEnabled === 'true' ? 'on' : 'paused'}.` });
             return back(res, HERE, 'Settings saved.');
@@ -39,7 +40,9 @@ export default async function (req, res) {
     const editing = toInt(req.query.edit) ? kb.find(row => Number(row.id) === toInt(req.query.edit)) : null;
     const sel = (v, current) => v === current ? ' selected' : '';
 
-    const settingsCard = `<section class="team-card"><h2>Chat settings</h2><form method="POST" action="${HERE}/settings" class="admin-form">
+    const settingsCard = staff.role !== 'admin'
+        ? `<section class="team-card"><h2>Chat settings</h2><p>Chat is <strong>${settings.chatEnabled ? 'on' : 'off'}</strong> and the bot is <strong>${settings.botEnabled ? 'on' : 'paused'}</strong>. Only an admin can change these.</p></section>`
+        : `<section class="team-card"><h2>Chat settings</h2><form method="POST" action="${HERE}/settings" class="admin-form">
             <label>Support chat<select name="chatEnabled"><option value="true"${sel('true', String(settings.chatEnabled))}>On</option><option value="false"${sel('false', String(settings.chatEnabled))}>Off</option></select></label>
             <label>Bot for signed-in students<select name="botEnabled"><option value="true"${sel('true', String(settings.botEnabled))}>On</option><option value="false"${sel('false', String(settings.botEnabled))}>Paused (students go straight to the team)</option></select></label>
             <label>Greeting<textarea name="greeting" rows="2" maxlength="400">${e(settings.greeting)}</textarea></label>

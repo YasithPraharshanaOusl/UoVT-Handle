@@ -9,7 +9,7 @@ import fs from 'fs';
 import crypto from 'crypto';
 import compression from 'compression';
 import multer from 'multer';
-import * as XLSX from 'xlsx';
+import { readSheet } from 'read-excel-file/node';
 import { createPageRenderer } from './lib/page-renderer.js';
 import { escapeHtml } from './lib/html.js';
 import { isAdminAuthenticated as checkAdminSession } from './lib/admin-auth.js';
@@ -43,7 +43,8 @@ const bulkUpload = multer({
 });
 app.disable('x-powered-by');
 app.use(compression());
-app.set('trust proxy', 1); // Vercel and most hosts put one proxy in front; req.ip is then the real visitor.
+// Vercel and most hosts put one proxy in front; req.ip is then the real visitor. Set TRUST_PROXY (a number of hops) if your host differs.
+app.set('trust proxy', Number.isInteger(Number(process.env.TRUST_PROXY)) && process.env.TRUST_PROXY !== '' ? Number(process.env.TRUST_PROXY) : 1);
 app.locals.portalStore = createPortalStore();
 app.locals.appVersion = process.env.VERCEL_GIT_COMMIT_SHA || process.env.VERCEL_DEPLOYMENT_ID || process.env.BUILD_ID || 'dev';
 app.locals.mailService = createMailService();
@@ -200,6 +201,7 @@ const AUTH_RATE_LIMITS = {
     '/account/login': ['student-login', 60, 600],
     '/account/signup': ['student-signup', 40, 3600],
     '/account/forgot-password': ['password-reset', 15, 3600],
+    '/account/reset-password': ['password-reset-submit', 20, 3600],
     '/account/resend-verification': ['verification-resend', 15, 3600],
     '/team/admin/login': ['admin-login', 30, 600],
     '/team/support/login': ['staff-login', 30, 600],
@@ -386,7 +388,7 @@ app.post('/team/admin/submit', async (req, res, next) => {
         return next();
     } catch (error) { return next(error); }
 }, bulkUpload.single('file'), async (req, res, next) => {
-    req.bulkRows = parseBulkRows(req.file);
+    req.bulkRows = await parseBulkRows(req.file);
     await handleJsxPage('team/admin/submit', req, res, next);
 });
 
@@ -455,16 +457,51 @@ function normalizeAnnouncementExpiry(value) {
     return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
-function parseBulkRows(file) {
+// Minimal RFC 4180 CSV reader (quotes, escaped quotes, line breaks inside quotes).
+function parseCsv(text) {
+    const rows = []; let row = [], cell = '', quoted = false;
+    for (let i = 0; i < text.length; i += 1) {
+        const ch = text[i];
+        if (quoted) {
+            if (ch === '"' && text[i + 1] === '"') { cell += '"'; i += 1; }
+            else if (ch === '"') quoted = false;
+            else cell += ch;
+        } else if (ch === '"') quoted = true;
+        else if (ch === ',') { row.push(cell); cell = ''; }
+        else if (ch === '\n' || ch === '\r') {
+            if (ch === '\r' && text[i + 1] === '\n') i += 1;
+            row.push(cell); cell = ''; rows.push(row); row = [];
+            if (rows.length > BULK_MAX_ROWS + 1) return rows;
+        } else cell += ch;
+    }
+    if (cell || row.length) { row.push(cell); rows.push(row); }
+    return rows;
+}
+
+const BULK_MAX_ROWS = 2000;
+const BULK_MAX_COLUMNS = 12;
+const BULK_MAX_CELL = 2000;
+
+// Reads .xlsx (read-excel-file, which has no known advisories) or .csv. Old binary .xls files are not supported on purpose.
+async function parseBulkRows(file) {
     if (!file?.buffer || file.size > 5 * 1024 * 1024) return [];
     try {
-        const workbook = XLSX.read(file.buffer, { type: 'buffer', dense: true });
-        const sheet = workbook.Sheets[workbook.SheetNames[0]];
-        return XLSX.utils.sheet_to_json(sheet, { defval: '', raw: false }).map(row => {
-            const normalized = Object.fromEntries(Object.entries(row).map(([key, value]) => [
-                String(key).trim().toLowerCase().replace(/[\s_-]+/g, ''),
-                String(value ?? '').trim()
-            ]));
+        const buffer = file.buffer;
+        let matrix;
+        if (buffer.length > 4 && buffer[0] === 0x50 && buffer[1] === 0x4b) {
+            const sheets = await readSheet(buffer);
+            matrix = Array.isArray(sheets?.[0]?.data) ? sheets[0].data : Array.isArray(sheets) ? sheets : [];
+        } else if (buffer.length > 4 && buffer[0] === 0xd0 && buffer[1] === 0xcf) {
+            return []; // legacy .xls
+        } else {
+            matrix = parseCsv(buffer.toString('utf8').replace(/^\ufeff/, ''));
+        }
+        if (!Array.isArray(matrix) || matrix.length < 2) return [];
+        const clean = value => String(value ?? '').trim().slice(0, BULK_MAX_CELL);
+        const headers = matrix[0].slice(0, BULK_MAX_COLUMNS).map(value => clean(value).toLowerCase().replace(/[\s_-]+/g, ''));
+        return matrix.slice(1, BULK_MAX_ROWS + 1).map(cells => {
+            const normalized = {};
+            headers.forEach((key, index) => { if (key && !(key in normalized)) normalized[key] = clean(cells?.[index]); });
             return {
                 category: normalized.category || '',
                 semester: normalized.semester || '',
@@ -475,7 +512,7 @@ function parseBulkRows(file) {
             };
         });
     } catch (error) {
-        console.error('Bulk resource file parsing failed:', error);
+        console.error('Bulk resource file parsing failed:', error.message);
         return [];
     }
 }

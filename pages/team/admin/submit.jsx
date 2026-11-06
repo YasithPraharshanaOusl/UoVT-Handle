@@ -168,7 +168,7 @@ ${adminHead('Add learning resource')}
                 </div>
                 <div class="admin-form-group">
                     <label for="bulkFile">CSV or Excel file</label>
-                    <input id="bulkFile" type="file" name="file" accept=".csv,.xlsx,.xls" required>
+                    <input id="bulkFile" type="file" name="file" accept=".csv,.xlsx" required>
                 </div>
                 <fieldset class="admin-visibility">
                     <legend>Bulk link visibility</legend>
@@ -183,22 +183,26 @@ ${adminHead('Add learning resource')}
         </section>
     </main>
     <script>
-        const departmentChoices = document.getElementById('departmentChoices');
-        const visibilityRadios = document.querySelectorAll('input[name="visibilityMode"]');
-        function updateDepartmentChoices() {
-            const selectedOnly = document.querySelector('input[name="visibilityMode"]:checked').value === 'selected';
-            departmentChoices.hidden = !selectedOnly;
-            const inputs = [...departmentChoices.querySelectorAll('input[type="checkbox"]')];
-            const hasSelection = inputs.some(input => input.checked);
-            inputs.forEach((input, index) => {
-                input.disabled = !selectedOnly;
-                input.required = selectedOnly && index === 0 && !hasSelection;
-            });
-        }
-
-        visibilityRadios.forEach(input => input.addEventListener('change', updateDepartmentChoices));
-        departmentChoices.addEventListener('change', updateDepartmentChoices);
-        updateDepartmentChoices();
+        // Each form with a visibility choice controls only its own department list.
+        document.querySelectorAll('form').forEach(form => {
+            const radios = form.querySelectorAll('input[name="visibilityMode"]');
+            const choices = form.querySelector('.admin-department-choices');
+            if (!radios.length || !choices) return;
+            function update() {
+                const checked = form.querySelector('input[name="visibilityMode"]:checked');
+                const selectedOnly = !checked || checked.value === 'selected';
+                choices.hidden = !selectedOnly;
+                const inputs = [...choices.querySelectorAll('input[type="checkbox"]')];
+                const hasSelection = inputs.some(input => input.checked);
+                inputs.forEach((input, index) => {
+                    input.disabled = !selectedOnly;
+                    input.required = selectedOnly && index === 0 && !hasSelection;
+                });
+            }
+            radios.forEach(input => input.addEventListener('change', update));
+            choices.addEventListener('change', update);
+            update();
+        });
     </script>
 </body>
 </html>`);

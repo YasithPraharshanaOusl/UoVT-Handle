@@ -131,9 +131,9 @@ function getSessionToken(req) {
     return cookie ? cookie.slice('adminSessionToken='.length) : '';
 }
 
-function makeSessionCookie(token, req, clear = false) {
+function makeSessionCookie(token, req, clear = false, maxAge = SESSION_TTL_SECONDS) {
     const secure = req.secure || req.headers['x-forwarded-proto'] === 'https';
-    return `adminSessionToken=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${clear ? 0 : SESSION_TTL_SECONDS}${secure ? '; Secure' : ''}`;
+    return `adminSessionToken=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${clear ? 0 : maxAge}${secure ? '; Secure' : ''}`;
 }
 
 function safeEqual(value, expected) {

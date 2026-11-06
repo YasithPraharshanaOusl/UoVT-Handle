@@ -102,3 +102,17 @@ Almost all of P1–P6 is still open: CSRF tokens, CSP, MFA, multi-admin, audit l
 - The injected loading screen now uses `APP_NAME` rather than a hard-coded product name.
 
 Tests for the loading and backup policies are included. `npm test` requires the dependencies from `package.json` to be installed.
+
+## Audit fixes (security review of 6 Nov 2026)
+- **Student lock-out is temporary.** 5 wrong passwords pause the account for `AUTO_LOCK_MINUTES` (default 15) and it unlocks by itself. Admin locks never expire. A password reset clears only the automatic lock. Auto device blocks expire after `AUTO_BLOCK_HOURS` (default 2); manual blocks stay.
+- **Same login message** for unknown username and wrong password (no attempts-left hint).
+- **Password reset** checks the token before scrypt, and `/account/reset-password` is rate limited (20/hour per address).
+- **xlsx removed.** Bulk import uses `read-excel-file` (.xlsx) and a built-in CSV reader, with row/column/cell limits. Old binary `.xls` is no longer accepted.
+- **Developer SQL console:** secret columns cannot be named (no aliasing), JSON row functions are refused, and output is masked by value shape (long hex) and by JSON key as well as column name.
+- **Fail-open removed for sign-in routes:** if the rate-limit database check fails, sign-in/reset routes use a stricter in-memory limit; POSTs to /account and /team return 503 if the device-block check cannot run. General API traffic still fails open.
+- **Hacker trap:** at most 20 stored hits per address per minute; query-string payloads no longer count toward blocking a device (only probe paths do).
+- **CSRF:** a POST with cookies but no Origin / Sec-Fetch-Site / Referer is refused.
+- Admin "trust this device" cookie now lasts 30 days like the server session. `TRUST_PROXY` env sets the proxy hop count.
+- Support: bot on/off + greeting are admin-only (server-side); staff escalation page renamed "Support escalations".
+- UI: bulk-import visibility controls scoped per form; preferences work with blocked storage; `<html lang>` follows the language; support handoff/close/rating show errors and can be retried; "Connection interrupted" status after repeated poll failures.
+- Not done: synchronizer CSRF tokens, enforced CSP (needs nonces), distributed trap jail, live staging penetration test.

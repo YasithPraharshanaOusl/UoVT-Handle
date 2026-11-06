@@ -24,7 +24,7 @@ export default async function (req, res) {
             <p><small>From ${e(row.created_by)} · ${agoText(row.created_at)}${row.conversation_id ? ` · <a href="/team/support/c/${row.conversation_id}">open chat</a>` : ''}</small></p>
             <p>${e(row.body)}</p>
             ${row.status === 'answered' ? `<p class="team-answer"><strong>Answer (${e(row.resolved_by || '')}):</strong> ${e(row.resolution || '')}</p>` : staff.role === 'admin' ? answerForm(row) : ''}</article>`;
-    const body = `${Eyebrow('Support → Admin')}<h1>${staff.role === 'admin' ? 'Requests from support' : 'Your escalations'}</h1>${Flash(req)}
+    const body = `${Eyebrow('Support → Admin')}<h1>${staff.role === 'admin' ? 'Requests from support' : 'Support escalations'}</h1>${Flash(req)}
         <nav class="team-filters">${['open', 'answered', 'all'].map(s => `<a href="/team/support/handoffs?s=${s}"${s === status ? ' class="active"' : ''}>${s}</a>`).join('')}</nav>
         ${rows.length ? rows.map(Item).join('') : '<p class="team-empty">No requests.</p>'}`;
     res.send(Page({ title: 'Escalations', staff, active: 'handoffs', body }));

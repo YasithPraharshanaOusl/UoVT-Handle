@@ -381,8 +381,8 @@ function renderDatabaseCertificateMessage(res) {
 }
 
 const LOGIN_MAX_ATTEMPTS = Math.min(Math.max(Number(process.env.LOGIN_MAX_ATTEMPTS) || 5, 3), 20);
-const NOT_FOUND_MESSAGE = 'No student account was found for that username. Check the spelling or create a student account below.';
-const LOCKED_MESSAGE = 'This account is locked after too many failed login attempts. An administrator must approve it before you can sign in again.';
+const NOT_FOUND_MESSAGE = 'Username or password is incorrect. If you are new here, create a student account below.'; // same text for unknown username and wrong password
+const LOCKED_MESSAGE = 'Too many failed sign-in attempts on this account, so it is paused for a short time (about 15 minutes). Wait and try again, or use "Forgot password" to sign in sooner.';
 
 async function handleLogin(req, res, store) {
     if (req.method === 'POST') {
@@ -467,7 +467,7 @@ async function handleLogin(req, res, store) {
             await store.createNotification({
                 audience: 'admin', kind: 'account-locked', severity: 'warning',
                 title: `Account locked: ${username}`,
-                message: `${username} was locked after ${LOGIN_MAX_ATTEMPTS} wrong passwords and the device (ref ${deviceHash.slice(0, 8)}) was blocked. Review it in User management and approve it if it was the real student.`,
+                message: `${username} was paused for a short time after ${LOGIN_MAX_ATTEMPTS} wrong passwords and the device (ref ${deviceHash.slice(0, 8)}) was blocked for a while. It unlocks by itself; you can also approve it in User management or the student can reset the password.`,
                 dedupeKey: `account-locked-${username}`
             });
             await store.createNotification({
@@ -483,14 +483,7 @@ async function handleLogin(req, res, store) {
         }
         if (failure.deviceBlocked) return res.status(403).send('This device has been blocked after repeated failed attempts.');
         res.status(401);
-        const attemptsLeft = LOGIN_MAX_ATTEMPTS - attempt.failedCount;
-        return renderAuthPage(
-            res,
-            'login',
-            attempt.found && attemptsLeft <= 3
-                ? `Username or password is incorrect. ${attemptsLeft} attempt${attemptsLeft === 1 ? '' : 's'} left before this account is locked.`
-                : 'Username or password is incorrect.'
-        );
+        return renderAuthPage(res, 'login', NOT_FOUND_MESSAGE);
     }
     if (req.method !== 'GET') return res.status(405).send('Method not allowed.');
     return renderAuthPage(
@@ -1387,6 +1380,10 @@ async function handleResetPassword(req, res, store) {
     }
     if (password !== passwordConfirm) {
         return renderPasswordResetPage(res, token, 'Passwords do not match.');
+    }
+    // Cheap check first: do not spend CPU on scrypt for a token that does not exist or has expired.
+    if (!await store.getPasswordResetUsername(token)) {
+        return renderPasswordResetPage(res, '', 'This password reset link is invalid or has expired.');
     }
 
     const salt = randomBytes(16).toString('hex');

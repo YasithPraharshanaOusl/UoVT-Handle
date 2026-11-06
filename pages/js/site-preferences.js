@@ -138,8 +138,15 @@
                 const b = document.createElement('button');
                 b.type = 'button'; b.textContent = label; b.setAttribute('aria-label', value ? 'Helpful' : 'Not helpful');
                 b.addEventListener('click', async () => {
-                    rate.remove();
-                    fetch('/api/support/rate', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messageId: m.id, helpful: value }) }).catch(() => {});
+                    rate.querySelectorAll('button').forEach(item => { item.disabled = true; });
+                    try {
+                        const response = await fetch('/api/support/rate', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messageId: m.id, helpful: value }) });
+                        if (!response.ok) throw new Error('rating failed');
+                        rate.textContent = 'Thanks for the feedback.';
+                    } catch {
+                        rate.querySelectorAll('button').forEach(item => { item.disabled = false; });
+                        setSupportMessage('Could not save your rating. Please try again.');
+                    }
                 });
                 rate.append(b);
             });
@@ -156,6 +163,7 @@
             try {
                 const response = await fetch('/api/support/thread?after=' + support.last, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
                 if (response.ok) {
+                    support.failures = 0;
                     const data = await response.json();
                     (data.messages || []).forEach(addSupportBubble);
                     support.idle = data.messages && data.messages.length ? 0 : Math.min(support.idle + 1, 6);
@@ -168,7 +176,12 @@
                     if (started) { support.hadChat = true; setSupportMessage(supportLabels[support.status] || 'Chat in progress.'); }
                     else if (support.hadChat) { support.hadChat = false; setSupportMessage('This chat has ended. Write a message to start a new one.'); }
                 }
-            } catch { /* try again on the next tick */ }
+                else throw new Error('poll ' + response.status);
+            } catch {
+                // Keep retrying, but tell the person once updates keep failing.
+                support.failures = (support.failures || 0) + 1;
+                if (support.failures >= 3) setSupportMessage('Connection interrupted. Retrying automatically…');
+            }
         }
         // 4 s while something is happening, backing off to 20 s when quiet; stops completely when the tab is hidden or the panel closed.
         support.timer = setTimeout(pollSupport, document.hidden ? 20000 : 4000 + support.idle * 2700);
@@ -210,14 +223,26 @@
     });
     supportHuman.addEventListener('click', async () => {
         supportHuman.disabled = true;
-        await fetch('/api/support/handoff', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+        try {
+            const response = await fetch('/api/support/handoff', { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json' } });
+            if (!response.ok) {
+                const data = await response.json().catch(() => ({}));
+                setSupportMessage(data.error || 'The team could not be notified. Please try again.');
+            }
+        } catch { setSupportMessage('The team could not be notified. Check your connection and try again.'); }
         supportHuman.disabled = false;
         pollSupport();
     });
     supportEnd.addEventListener('click', async () => {
         if (!window.confirm('End this chat? You can start a new one any time.')) return;
         supportEnd.disabled = true;
-        await fetch('/api/support/close', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+        try {
+            const response = await fetch('/api/support/close', { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json' } });
+            if (!response.ok) {
+                const data = await response.json().catch(() => ({}));
+                setSupportMessage(data.error || 'The chat could not be ended. Please try again.');
+            }
+        } catch { setSupportMessage('The chat could not be ended. Check your connection and try again.'); }
         supportEnd.disabled = false;
         support.idle = 0;
         pollSupport();
@@ -311,11 +336,16 @@
         sizeSelect.value = size;
     }
 
+    // Storage is optional: private modes and blocked-storage settings make it throw, and the page must work without it.
+    function getPreference(key, fallback) { try { return localStorage.getItem(key) || fallback; } catch { return fallback; } }
+    function setPreference(key, value) { try { localStorage.setItem(key, value); } catch { /* not saved, still applied */ } }
+
     async function renderLanguage(locale) {
         if (!locales.includes(locale)) locale = 'combined';
         const requestId = ++languageRequest;
         language.value = locale;
-        localStorage.setItem(storage.locale, locale);
+        setPreference(storage.locale, locale);
+        document.documentElement.lang = locale === 'sinhala' ? 'si' : 'en'; // screen readers and browser translation follow this
         try {
             const response = await fetch('/api/translations?locale=' + encodeURIComponent(locale), {
                 headers: { Accept: 'application/json' }
@@ -348,11 +378,11 @@
 
     language.addEventListener('change', () => renderLanguage(language.value));
     themeSelect.addEventListener('change', () => {
-        localStorage.setItem(storage.theme, themeSelect.value);
+        setPreference(storage.theme, themeSelect.value);
         renderTheme(themeSelect.value);
     });
     sizeSelect.addEventListener('change', () => {
-        localStorage.setItem(storage.size, sizeSelect.value);
+        setPreference(storage.size, sizeSelect.value);
         renderSize(sizeSelect.value);
     });
     trigger.addEventListener('click', () => {
@@ -377,7 +407,7 @@
         }
     });
 
-    renderTheme(localStorage.getItem(storage.theme) || 'auto');
-    renderSize(localStorage.getItem(storage.size) || 'normal');
-    await renderLanguage(localStorage.getItem(storage.locale) || 'combined');
+    renderTheme(getPreference(storage.theme, 'auto'));
+    renderSize(getPreference(storage.size, 'normal'));
+    await renderLanguage(getPreference(storage.locale, 'combined'));
 })();
