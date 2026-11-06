@@ -18,7 +18,7 @@ export default async function(req, res) {
 
         const body = `
         <section class="dev-section">
-            ${sectionHead('Developer tools', 'SQL console', badge('Read-only', 'ok'))}
+            ${sectionHead('Supabase database', 'Run a query', badge('Read-only', 'ok'))}
             <div class="dev-console-grid">
                 <div class="dev-card dev-console-main">
                     <label class="dev-console-label" for="sql">Query <small>· Ctrl + Enter to run · Tab accepts a suggestion</small></label>

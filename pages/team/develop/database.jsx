@@ -34,7 +34,6 @@ export default async function(req, res) {
                 ? 'Disk is above 70%. Paid plans keep running, but extra disk is billed per GB.'
                 : 'The Free plan stops accepting writes when the 500 MB limit is exceeded (the database becomes read-only). Delete old data or upgrade to Pro before that happens.');
         }
-        if (!plan.paid) advice.push('Free projects pause after one week without activity. Upgrade to Pro, or keep a scheduled request alive, if the portal must always answer.');
         if (!plan.configured) advice.push('Set SUPABASE_PLAN (free, pro, team or custom) in the environment so this page uses your real limits. Plan: Supabase dashboard → Organization → Billing.');
         if (connectionPercent >= 70) advice.push('Connections are nearly exhausted. On Vercel use the Supabase pooled connection string (port 6543) in SUPABASE_DB_CONNECTION_STRING.');
         advice.push('Egress (data sent out) and API traffic are only visible in the Supabase dashboard → Project → Usage; the database connection cannot measure them.');
@@ -79,21 +78,28 @@ export default async function(req, res) {
         <section class="dev-section">
             ${sectionHead('Plan limits', 'What your plan allows')}
             <div class="dev-card dev-prose"><ul>
-                <li>${escapeHtml(plan.note)}</li>
-                <li><strong>Free:</strong> 500 MB database, 5 GB egress, paused after 1 week idle. <strong>Pro (from $25/month):</strong> 8 GB disk, 250 GB egress, never paused. Check <a href="https://supabase.com/pricing" target="_blank" rel="noopener noreferrer">supabase.com/pricing</a> for current numbers.</li>
+                <li>${escapeHtml(plan.note)}${plan.paid ? '' : ' Upgrade to Pro, or keep a scheduled request alive, if the portal must always answer.'}</li>
+                <li><strong>Free:</strong> 500 MB database, 5 GB egress. <strong>Pro (from $25/month):</strong> 8 GB disk, 250 GB egress, never paused. Check <a href="https://supabase.com/pricing" target="_blank" rel="noopener noreferrer">supabase.com/pricing</a> for current numbers.</li>
                 ${advice.map(item => `<li>${escapeHtml(item)}</li>`).join('')}
             </ul></div>
         </section>
 
         <section class="dev-section">
-            ${sectionHead('Breakdown', 'Largest tables', 'Includes indexes · row counts are estimates')}
+            ${sectionHead('Backups', 'Backups and exports')}
             <div class="dev-card dev-prose">
                 <p>Exports are generated as bounded, masked snapshots to avoid runaway serverless memory use. Sensitive columns such as passwords and tokens are replaced with <code>[hidden]</code>. A Vercel cron runs the same snapshot daily when <code>CRON_SECRET</code> and Upstash Redis are configured, retaining the latest copy for seven days.</p>
-                <p><a class="dev-btn" href="/team/develop/api/backup?format=json">Download JSON backup</a>
+                <p><strong>Support chat:</strong> conversations and messages are stored in MongoDB (Atlas), not in this database, so they are not part of these exports or of the table list below. Back them up from the Atlas dashboard.</p>
+                <div class="dev-btn-row">
+                    <a class="dev-btn" href="/team/develop/api/backup?format=json">Download JSON backup</a>
                     <a class="dev-btn is-ghost" href="/team/develop/api/backup?format=csv">Download CSV backup</a>
                     <a class="dev-btn is-ghost" href="/team/develop/api/export?table=portal_users&format=csv">Export users</a>
-                    <a class="dev-btn is-ghost" href="/team/develop/api/export?table=portal_resources&format=csv">Export resources</a></p>
+                    <a class="dev-btn is-ghost" href="/team/develop/api/export?table=portal_resources&format=csv">Export resources</a>
+                </div>
             </div>
+        </section>
+
+        <section class="dev-section">
+            ${sectionHead('Breakdown', 'Largest tables', 'Includes indexes · row counts are estimates')}
             <div class="dev-table-wrap"><table class="dev-table"><thead><tr><th>Table</th><th>Size</th><th>Rows</th><th>Share of database</th></tr></thead><tbody>${tableRows}</tbody></table></div>
         </section>`;
         return res.send(layout({

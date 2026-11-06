@@ -35,3 +35,20 @@
     });
     form.addEventListener('submit', () => form.querySelectorAll('[data-list]').forEach(renumber));
 })();
+
+// Text areas grow to fit their text, so long paragraphs are never cut off (they stop growing at 360px and then scroll).
+(function () {
+    function fit(box) {
+        box.style.height = 'auto';
+        box.style.height = Math.min(box.scrollHeight + 2, 360) + 'px';
+    }
+    function fitAll() { document.querySelectorAll('.site-field textarea').forEach(fit); }
+    document.addEventListener('input', function (event) {
+        if (event.target.matches && event.target.matches('.site-field textarea')) fit(event.target);
+    });
+    window.addEventListener('load', fitAll);
+    window.addEventListener('resize', fitAll);
+    // rows added by the "Add step / Add card" buttons
+    new MutationObserver(fitAll).observe(document.body, { childList: true, subtree: true });
+    fitAll();
+})();

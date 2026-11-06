@@ -1534,3 +1534,12 @@ html[data-theme="dark"] .dev-body .dev-login-card {
 .dev-body .dev-console-schema details { margin-bottom: 8px; }
 .dev-body .dev-console-schema summary { cursor: pointer; font: 600 13px ui-monospace, Menlo, Consolas, monospace; padding: 4px 0; }
 .dev-body .dev-console-columns { padding: 6px 0 4px 8px; }
+
+/* ---- Developer polish ---- */
+.dev-body .dev-btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.dev-body .dev-prose > p + p { margin-top: 10px; }
+.dev-body .dev-section + .dev-section { margin-top: 28px; }
+.dev-body .dev-console-schema { max-height: 340px; overflow: auto; padding-right: 4px; overscroll-behavior: contain; }
+.dev-body .dev-console-side { min-width: 0; }
+.dev-body .dev-console-schema { overflow-x: hidden; }
+.dev-body .dev-console-schema summary { overflow-wrap: anywhere; }

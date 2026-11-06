@@ -348,3 +348,46 @@ body:has(.admin-topbar) { background: var(--admin-bg); }
         justify-self: stretch;
     }
 }
+
+/* ---- Admin polish (dashboard, tables) ---- */
+.admin-announcements-card { margin-bottom: 20px; }
+.admin-stat-grid { margin-top: 20px; }
+.admin-stat-grid .admin-stat-card-link > small { white-space: normal; line-height: 1.4; }
+.admin-dashboard-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.admin-chart-card { min-width: 0; }
+.admin-bar-chart { grid-template-columns: minmax(0, 1fr); }
+.admin-bar-row { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.admin-bar-label span { min-width: 0; }
+.admin-registration-chart { position: relative; }
+/* The day-by-day text is for screen readers only; the chart above already shows it. */
+.admin-chart-text-summary {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+    clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+.admin-table .admin-danger-button { min-height: 0; width: auto; padding: 6px 12px; font-size: 13px; }
+@media (max-width: 760px) { .admin-dashboard-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---- Dark theme for the dashboard lists, announcement form and chart tracks ---- */
+html[data-theme="dark"] .admin-notification-list li { background: #101b31; border-color: #223152; color: #dbe8ff; }
+html[data-theme="dark"] .admin-notification-list li.is-unread { background: #15264a; }
+html[data-theme="dark"] .admin-notification-list li.is-inactive { opacity: .75; }
+html[data-theme="dark"] .admin-notification-list p { color: #a9bbd6; }
+html[data-theme="dark"] .admin-notification-list small { color: #8da2c0; }
+html[data-theme="dark"] .admin-announcement-form .admin-field { color: #c9d6ea; }
+html[data-theme="dark"] .admin-announcement-form input,
+html[data-theme="dark"] .admin-announcement-form select,
+html[data-theme="dark"] .admin-announcement-form textarea { background: #0b1220; border-color: #2b3c63; color: #e6edf7; color-scheme: dark; }
+html[data-theme="dark"] .admin-announcement-form input:focus,
+html[data-theme="dark"] .admin-announcement-form select:focus,
+html[data-theme="dark"] .admin-announcement-form textarea:focus { border-color: #60a5fa; outline-color: rgba(96, 165, 250, .3); }
+html[data-theme="dark"] .admin-bar-track { background: #1e2b45; }
+html[data-theme="dark"] .admin-donut { background-color: #1e2b45; }
+html[data-theme="dark"] .admin-bar-label { color: #a9bbd6; }
+html[data-theme="dark"] .admin-bar-label strong { color: #e6edf7; }
+html[data-theme="dark"] { --admin-track: #1e2b45; }
+html[data-theme="dark"] .admin-popular-resources li { background: #101b31; border-color: #223152; }
+html[data-theme="dark"] .admin-popular-resources li.is-empty { color: #a9bbd6; }
+html[data-theme="dark"] .admin-popular-resources strong { color: #e6edf7; }
+html[data-theme="dark"] .admin-popular-resources span { color: #8da2c0; }
+html[data-theme="dark"] .admin-popular-resources li::before { background: #15264a; color: #93c5fd; }
+html[data-theme="dark"] .admin-stat-grid { background: transparent; }

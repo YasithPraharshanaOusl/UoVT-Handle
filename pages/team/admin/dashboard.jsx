@@ -158,7 +158,7 @@ ${adminHead('Overview')}
                 segments.push(palette[index % palette.length] + ' ' + current.toFixed(2) + '% ' + end.toFixed(2) + '%');
                 current = end;
             });
-            donut.style.background = segments.length ? 'conic-gradient(' + segments.join(', ') + ')' : '#e2e8f0';
+            donut.style.background = segments.length ? 'conic-gradient(' + segments.join(', ') + ')' : 'var(--admin-track, #e2e8f0)';
             document.getElementById('universityTotal').textContent = numberFormat.format(total);
             donut.setAttribute('aria-label', universities.map(item => item.name + ': ' + item.user_count).join(', ') || 'No student accounts');
             legend.replaceChildren();
