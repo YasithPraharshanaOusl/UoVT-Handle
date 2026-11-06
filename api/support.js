@@ -1,18 +1,14 @@
 // Student / guest support chat JSON API (/api/support/*). Returns JSON only; the staff workspace pages are in lib/team.js.
 // registerSupportApi(app) creates the support store once and shares it as app.locals.supportStore.
 import { createSupportStore, matchKnowledgeBase, CATEGORIES } from '../lib/support-store.js';
+import { EMAIL_PATTERN, STATUS_LABEL, toInt } from '../lib/support-constants.js';
+export { EMAIL_PATTERN, STATUS_LABEL, toInt };
 
 export const MAX_GUEST_CONVERSATIONS_PER_DAY = 3;
 export const MAX_STUDENT_CONVERSATIONS_PER_DAY = 10;
-export const EMAIL_PATTERN = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 const NO_MATCH_REPLY = 'I could not find an answer for that. Press "Talk to the support team" and a person will help you.';
 const TEAM_HANDOFF_LIMIT = 2; // unanswered bot questions before a person is called automatically
 
-export const STATUS_LABEL = {
-    bot: 'With bot', waiting_staff: 'Waiting for staff', open: 'Open', waiting_student: 'Waiting for student',
-    escalated: 'Sent to admin', closed: 'Closed'
-};
-export const toInt = value => { const n = Number(value); return Number.isSafeInteger(n) && n > 0 ? n : null; };
 
 export function registerSupportApi(app) {
     const store = app.locals.portalStore;

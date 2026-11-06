@@ -1,0 +1,45 @@
+// /team/support/login — sign-in for support staff (admins can also use /team/admin/login and open Support).
+import { Page, Notice, e } from '../../../component/team-ui.js';
+
+const loginPage = (error = '') => Page({ title: 'Sign in', body: `<section class="admin-auth-card team-login"><h1>Support team sign-in</h1>
+        <p>For support staff and admins.</p>${Notice(error, 'error')}
+        <form method="POST" action="/team/support/login" class="admin-form" autocomplete="off">
+            <label>Username<input name="username" required maxlength="60" autocomplete="username"></label>
+            <label>Password<input name="password" type="password" required maxlength="200" autocomplete="current-password"></label>
+            <button class="admin-button" type="submit">Sign in</button></form>
+        <p class="team-hint">New here? <a href="/team/support/signup">Request a support account</a>. An admin must approve it first.</p>
+        <p class="team-hint">Admins can also use the <a href="/team/admin/login">admin sign-in</a> and then open Support team.</p></section>` });
+
+export default async function (req, res) {
+    const { staff, security } = req.team;
+    if (req.method === 'GET') {
+        if (staff) return res.redirect(302, '/team/support');
+        return res.send(loginPage());
+    }
+    if (req.method !== 'POST') return res.status(405).send('Method not allowed.');
+    try {
+        if (!await security.rateLimit(req, res, 'staff-login', 30, 600)) return;
+        const throttle = await security.checkThrottle(req, 'staff');
+        if (throttle.blocked) {
+            res.setHeader('Retry-After', String(throttle.retryAfter));
+            return res.status(429).send(loginPage(`Too many failed attempts. Try again in ${security.describeWait(throttle.retryAfter)}.`));
+        }
+        const username = String(req.body?.username ?? '').slice(0, 60);
+        const password = String(req.body?.password ?? '').slice(0, 200);
+        const { row, valid } = await req.team.checkPassword(username, password);
+        if (row && valid && row.approval === 'pending') {
+            return res.status(403).send(loginPage('Your account is waiting for admin approval. You can sign in as soon as it is approved.'));
+        }
+        if (row && row.active && valid) {
+            await security.recordSuccess(req, 'staff');
+            await req.team.signIn(row);
+            return res.redirect(303, row.must_change_password ? '/team/support/password' : '/team/support');
+        }
+        const failure = await security.recordFailure(req, 'staff', { username: username || null, detail: 'Support staff sign-in failed.' });
+        if (failure.deviceBlocked) return res.status(403).send('This device has been blocked after repeated failed attempts.');
+        return res.status(401).send(loginPage('Username or password is incorrect.'));
+    } catch (error) {
+        console.error('Staff login error:', error);
+        if (!res.headersSent) res.status(500).send(loginPage('Sign-in is unavailable. Please try again later.'));
+    }
+}

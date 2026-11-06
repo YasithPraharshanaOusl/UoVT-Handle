@@ -1,6 +1,6 @@
 # UoVT Student Learning Space Handle — Update Report
 
-Base: your latest `UoVT-Handle-main.zip` (admin sidebar + `ui-config.js` kept as-is). Result: 44/44 tests pass, plus an end-to-end run against a real PostgreSQL 16.
+Base (latest): your `UoVT-Handle-api-split.zip` (API split, MongoDB chat, staff sign-up with approval and account limit). Result: 52 tests pass (1 needs MongoDB and is skipped), plus a page-by-page comparison and a PostgreSQL run described in Update 4.
 
 ## 1. Done in this update
 
@@ -86,6 +86,28 @@ Base: your latest `UoVT-Handle-main.zip` (admin sidebar + `ui-config.js` kept as
 - **Files:** `lib/team.js`, `lib/support-store.js`, `supabase/schema.sql`, `pages/css/team.css`, `tests/support.test.js` (new test for the limit rules).
 - **Not tested live:** the sign-up, approve and limit flow needs PostgreSQL and was not run here (only syntax, route registration and the limit unit test). Please try it once: request an account from a private window, approve it as admin, sign in, then set the limit to 1 and check that a second approval is refused.
 
+## 1d. Update 4 — Support workspace rebuilt as small page files and components (Next.js style)
+
+Goal: a beginner can open **one small file per screen** and change it, instead of one 500-line `lib/team.js`.
+
+**New structure**
+- `pages/team/support/*.jsx` — **one file per page**: `index` (inbox), `dashboard`, `conversation`, `bot`, `handoffs`, `staff`, `login`, `signup`, `password`, `logout`. The file name is the address, like Next.js: `/team/support/bot` = `bot.jsx`. A new file works at once, with no router change.
+- `pages/team/index.jsx` — the `/team` front door.
+- `component/team-ui.js` — reusable pieces (`Page`, `Flash`, `Notice`, `Card`, `Stat`, `Bubble`, `ActionForm`, `Time`, `back`, `parseRest`). Text you pass in is escaped for you; the file explains the one safety rule at the top.
+- `lib/team.js` — shrank from 494 lines to about 120: only the router and sign-in plumbing, with a comment block explaining how URLs map to files and what `req.team` contains.
+- `lib/support-constants.js` — the few values shared by the API, router and pages (`api/support.js` still exports them, so nothing else changed).
+- Your empty placeholders `pages/team/page.jsx` and `pages/team/support/dashbord.jsx` were replaced by real files (`index.jsx`, `dashboard.jsx`).
+- `ARCHITECTURE.md` has the new table rows and a "Add a support page" example (copy-paste, 6 lines).
+
+**Nothing changes for users.** Same addresses, same HTML, same CSS/JS, same features (sign-up, approval, limit, live inbox, chat, bot, hand-offs).
+
+**How I checked it (honest)**
+- I ran the **old** `lib/team.js` and the **new** pages against the same fake data (55 requests: every page as admin, as support staff and signed out, plus 30 form actions). Result: the same status codes and redirects, and the **same database calls in the same order**. The page HTML is identical apart from indentation spaces, and one cosmetic fix: "just now ago" now reads "just now".
+- I signed in as admin in a real browser (Chromium) and opened `/team`, the sign-in pages and the staff page: no console errors. Created a staff account, sent a sign-up request, saw it under "Waiting for approval", signed in as the new staff member and was sent to the forced password change.
+- New tests: `tests/team-ui.test.js` (escaping, menu by role, forms, helpers).
+- **Not run here:** anything that reads or writes the chat (inbox, conversation, bot page, dashboard) because there is no MongoDB in this sandbox; those pages answer "unavailable" until `MONGODB_CONNECTION_STRING` is set. They were checked with the fake data above only. Please open the inbox and one chat once after deploying.
+- Small server fix: `/team` was redirecting to `/team/` (a folder with the same name exists under `pages`). Static serving no longer redirects folders.
+
 ## 2. Not done (honest list)
 - A single shared sign-in for admin/developer/support (each workspace still has its own login and session, by design for security).
 - Redis/Upstash caching layer (B-04) and shared (cross-server) rate limits; in-memory settings cache only.
@@ -105,6 +127,14 @@ Base: your latest `UoVT-Handle-main.zip` (admin sidebar + `ui-config.js` kept as
 - Unread badge on the chat button (not added on purpose: it needs polling while the panel is closed, which the free tier avoids).
 - Export conversations (CSV) for reports.
 
+## 3b. Feature ideas you sent (not built yet)
+You pasted a list of 17 ideas for admin, support and developer screens. I did **not** build them in this round (you asked for the zip and report update). Suggested order, from your own list:
+1. **#8 Turn bot misses into answers (Small).** The bot already records unanswered questions on `/team/support/dashboard`. Add a button that opens the "Add an answer" form on `bot.jsx` with the question filled in. With the new page files this is one link in `dashboard.jsx` plus reading `?title=` in `bot.jsx`.
+2. **#13 One health page for Supabase, MongoDB and Redis (Medium).** Put it in the developer area; warn at about 80% of the free storage.
+3. **#14 Download support chat as JSON (Small to Medium).** The Supabase backup does not include the MongoDB chat, so this closes a real gap.
+4. **#1 Broken-link checker (Medium, daily cron).** Also #9 waiting-time alerts and #10 rating when a chat closes (both small).
+Everything else (#2-#7, #11, #12, #15-#17) is medium or large; keep polling low on free tiers, and keep cron jobs to once a day on Vercel free.
+
 ## 4. Future improvements
 - Realtime chat (Supabase Realtime) when traffic justifies it.
 - Role-based admin sub-roles (support lead, content editor).
@@ -113,6 +143,7 @@ Base: your latest `UoVT-Handle-main.zip` (admin sidebar + `ui-config.js` kept as
 
 ## 5. Before you deploy
 1. **Rotate every secret that was shared in chat** (DB password, admin, developer, SMTP).
-2. Use different `ADMIN_PASSWORD` and `DEV_PASSWORD` (12+ chars) and a `DEV_VERIFY_TOKEN` of 16+ chars; the app warns/refuses otherwise.
-3. First start creates the support tables automatically (markers `support-schema-v1` and `support-schema-v2`); or run `supabase/schema.sql`.
-4. Create support staff at `/team/support/staff` (sign in via `/team/admin/login` first).
+2. Set `MONGODB_CONNECTION_STRING` (the support chat needs it) and run `npm install`.
+3. Use different `ADMIN_PASSWORD` and `DEV_PASSWORD` (12+ chars) and a `DEV_VERIFY_TOKEN` of 16+ chars; the app warns/refuses otherwise.
+4. First start creates the staff tables automatically (markers `support-schema-v1` and `support-schema-v2`) and the MongoDB collections on first use; or run `supabase/schema.sql` and `npm run setup:support-db`.
+5. Create support staff at `/team/support/staff` (sign in via `/team/admin/login` first).

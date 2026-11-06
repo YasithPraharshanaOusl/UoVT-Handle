@@ -33,6 +33,11 @@ The browser scripts in `pages/js` talk to the backend only through `/api/...` UR
 | `api/helpers.js` | `PUBLIC_CACHE`, `deploymentInfo()`, `toCsv()` | share a small helper between API files |
 | `pages/*.jsx` | Public pages (`index`, `about`, `services`, `contact`, `privacy`, `terms`) | change page wording/layout |
 | `pages/account.jsx` | Student sign-up, login, library | change the student experience |
+| `lib/team.js` | Router for `/team` and `/team/support/*` only (who is signed in, the staff cookie, old `/admin` redirects). No page HTML | change how staff sign in or how URLs map to files |
+| `pages/team/index.jsx` | `/team` front door (Admin / Developer / Support cards) | add a workspace card |
+| `pages/team/support/*.jsx` | **One file per support page**: `index` (inbox), `dashboard`, `conversation`, `bot`, `handoffs`, `staff`, `login`, `signup`, `password`, `logout`. The file name is the URL: `/team/support/bot` = `bot.jsx` | change or add a support screen |
+| `component/team-ui.js` | Reusable pieces for the support pages: `Page` (frame + menu), `Flash`, `Notice`, `Card`, `Stat`, `Bubble`, `ActionForm`, `Time`, `back`, `parseRest` | change the look of every support page at once |
+| `lib/support-constants.js` | `EMAIL_PATTERN`, `STATUS_LABEL`, `toInt` shared by the API, router and pages | rarely |
 | `pages/team/admin/*.jsx` | Admin console pages | change an admin screen |
 | `pages/team/develop/*.jsx` | Developer console (`/team/develop`) | change developer tools |
 | `component/*.comp.jsx` | Small reusable HTML sections used as `<nav.comp></nav.comp>` / `<footer.comp></footer.comp>` | change shared UI or split a page section into an easy-to-edit file |
@@ -93,3 +98,15 @@ Other optional settings include `APP_BASE_URL`, `DB_POOL_MAX`, `LOGIN_MAX_ATTEMP
 ## Running and testing
 
 `npm run dev` · `npm test` · health check: `GET /healthz`.
+
+**Add a support page (like adding a page in Next.js)** – create `pages/team/support/reports.jsx`:
+
+```js
+import { Page, Eyebrow } from '../../../component/team-ui.js';
+export default async function (req, res) {
+    const { staff } = req.team;                       // who is signed in (already checked for you)
+    // if (!req.team.allow(res, ['admin'])) return;   // uncomment to make the page admin-only
+    res.send(Page({ title: 'Reports', staff, active: 'reports', body: Eyebrow('Support') + '<h1>Reports</h1>' }));
+}
+```
+It is live at `/team/support/reports` with no router change. Add `['/team/support/reports', 'reports', 'Reports']` to the `links` list in `component/team-ui.js` to show it in the menu. Forms: POST to `/team/support/reports/<action>` and read `req.team.rest` (or `parseRest`) in the same file.

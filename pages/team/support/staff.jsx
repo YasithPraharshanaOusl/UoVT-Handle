@@ -1,0 +1,100 @@
+// /team/support/staff — admins manage support accounts (admins only).
+//   POST /staff                  create an account directly        POST /staff/limit      change the account limit
+//   POST /staff/<id>/approve | reject     requests from /team/support/signup
+//   POST /staff/<id>/disable | enable
+import { Page, Eyebrow, Flash, Time, ActionForm, back, parseRest, e, agoText, EMAIL_PATTERN } from '../../../component/team-ui.js';
+
+const HERE = '/team/support/staff';
+
+export default async function (req, res) {
+    if (!req.team.allow(res, ['admin'])) return;
+    const { staff, support, store } = req.team;
+    const { id, words } = parseRest(req.team.rest);
+    const action = words[0] || '';
+
+    // How many support accounts are used / waiting / free.
+    const slotInfo = async () => {
+        const [settings, counts] = await Promise.all([support.getSettings(), support.countStaff()]);
+        return { limit: settings.staffLimit, used: counts.active, pending: counts.pending, free: settings.staffLimit - counts.active };
+    };
+
+    if (req.method === 'POST') {
+        const b = req.body || {};
+        if (action === 'limit') {
+            const n = Number(b.limit);
+            if (!Number.isInteger(n) || n < 1 || n > 50) return back(res, HERE, 'Enter a whole number from 1 to 50.', 'error');
+            await support.saveSettings({ staffLimit: n }, staff.name);
+            await store.recordSecurityEvent({ eventType: 'support_staff_limit_changed', actor: staff.name, detail: `Support account limit set to ${n}.` });
+            return back(res, HERE, `Limit saved: ${n} support accounts.`);
+        }
+        if (action === 'approve') {
+            if ((await slotInfo()).free <= 0) return back(res, HERE, 'The team is full. Raise the limit first.', 'error');
+            const approved = await support.approveStaff(id);
+            if (!approved) return back(res, HERE, 'That request was already handled.', 'error');
+            await store.recordSecurityEvent({ eventType: 'staff_approved', actor: staff.name, subject: approved.username, detail: 'Support account approved.' });
+            return back(res, HERE, `${approved.username} approved. They can sign in now.`);
+        }
+        if (action === 'reject') {
+            const rejected = await support.rejectStaff(id);
+            if (!rejected) return back(res, HERE, 'That request was already handled.', 'error');
+            await store.recordSecurityEvent({ eventType: 'staff_rejected', actor: staff.name, subject: rejected.username, detail: 'Support account request rejected.' });
+            return back(res, HERE, 'Request rejected and removed.');
+        }
+        if (action === 'disable' || action === 'enable') {
+            const active = action === 'enable';
+            if (active && (await slotInfo()).free <= 0) return back(res, HERE, 'The support team is full. Raise the limit first.', 'error');
+            await support.setStaffActive(id, active);
+            await store.recordSecurityEvent({ eventType: 'staff_' + action + 'd', actor: staff.name, detail: `Staff account ${action}d.` });
+            return back(res, HERE, active ? 'Account enabled.' : 'Account disabled and signed out.');
+        }
+        if (action === '') { // create an account directly
+            const username = String(b.username ?? '').trim(), displayName = String(b.displayName ?? '').trim(), password = String(b.password ?? '');
+            const email = String(b.email ?? '').trim();
+            if (!/^[A-Za-z0-9._-]{3,40}$/.test(username) || !displayName || password.length < 10) return back(res, HERE, 'Check the username, name and password (10+ characters).', 'error');
+            if (email && !EMAIL_PATTERN.test(email)) return back(res, HERE, 'That e-mail looks wrong.', 'error');
+            if (username.toLowerCase() === String(process.env.ADMIN_USERNAME || '').toLowerCase()) return back(res, HERE, 'That username is reserved.', 'error');
+            if ((await slotInfo()).free <= 0) return back(res, HERE, 'The support team is full. Raise the limit first.', 'error');
+            const created = await support.createStaff({ username, displayName: displayName.slice(0, 60), email: email || null, role: 'support', password }, staff.name);
+            if (!created) return back(res, HERE, 'That username is already taken.', 'error');
+            await store.recordSecurityEvent({ eventType: 'staff_created', actor: staff.name, subject: username, detail: 'Support staff account created.' });
+            return back(res, HERE, 'Account created.');
+        }
+        return res.status(404).send('Unknown action.');
+    }
+
+    // ----- the page -----
+    const [rows, slots] = await Promise.all([support.listStaff(), slotInfo()]);
+    const waiting = rows.filter(r => r.approval === 'pending');
+    const members = rows.filter(r => r.approval !== 'pending');
+    const full = slots.free <= 0;
+
+    const limitCard = `<section class="team-card"><h2>Account limit</h2>
+            <p><strong>${slots.used} of ${slots.limit}</strong> support accounts in use${slots.pending ? ` · ${slots.pending} request${slots.pending === 1 ? '' : 's'} waiting` : ''}.${full ? ' <span class="team-chip s-waiting_staff">Full</span>' : ''}</p>
+            <form method="POST" action="${HERE}/limit" class="admin-form team-inline-form">
+                <label>Maximum support accounts (1-50, default 5)<input type="number" name="limit" min="1" max="50" value="${slots.limit}" required></label>
+                <button class="admin-button" type="submit">Save limit</button></form>
+            <p><small>Only active support accounts count. Admins are not counted. Lowering the limit never removes anyone; it only blocks new approvals and sign-ups.</small></p></section>`;
+
+    const waitingRow = r => `<tr><td data-label="Name">${e(r.display_name)}</td><td data-label="Username">${e(r.username)}</td><td data-label="E-mail">${e(r.email || '—')}</td><td data-label="Asked">${Time(r.created_at)}</td>
+            <td>${ActionForm({ action: `${HERE}/${r.id}/approve`, label: 'Approve', variant: 'primary', disabled: full ? ' disabled title="Raise the limit first"' : '' })}
+            ${ActionForm({ action: `${HERE}/${r.id}/reject`, label: 'Reject', confirm: 'Reject and delete this request?' })}</td></tr>`;
+    const waitingCard = waiting.length ? `<section class="team-card"><h2>Waiting for approval (${waiting.length})</h2><div class="admin-table-wrap"><table class="admin-table team-inbox-table"><thead><tr><th>Name</th><th>Username</th><th>E-mail</th><th>Asked</th><th></th></tr></thead><tbody>
+        ${waiting.map(waitingRow).join('')}</tbody></table></div>
+            ${full ? '<p><small>The team is full. Raise the limit above to approve more people.</small></p>' : ''}</section>` : '';
+
+    const addCard = `<section class="team-card"><h2>Add a staff member</h2><form method="POST" action="${HERE}" class="admin-form">
+            <label>Username<input name="username" required pattern="[A-Za-z0-9._-]{3,40}" maxlength="40"></label>
+            <label>Display name<input name="displayName" required maxlength="60"></label>
+            <label>E-mail (optional)<input name="email" type="email" maxlength="200"></label>
+            <label>Temporary password (10+ characters)<input name="password" type="password" required minlength="10" maxlength="200" autocomplete="new-password"></label>
+            <button class="admin-button" type="submit">Create support account</button></form><p><small>They must choose their own password at first sign-in. Accounts created here have the support role only. People can also ask for an account themselves at <a href="/team/support/signup">/team/support/signup</a>.</small></p></section>`;
+
+    const memberRow = r => `<tr><td>${e(r.display_name)}</td><td>${e(r.username)}</td><td>${e(r.role)}</td><td>${r.last_login_at ? agoText(r.last_login_at) : 'never'}</td><td>${r.active ? 'active' : 'disabled'}</td>
+            <td>${ActionForm({ action: `${HERE}/${r.id}/${r.active ? 'disable' : 'enable'}`, label: r.active ? 'Disable' : 'Enable', confirm: r.active ? 'Disable this account? They will be signed out.' : '' })}</td></tr>`;
+    const membersTable = `${members.length ? '' : '<p class="team-empty">No support staff yet. Add the first one above.</p>'}
+        <div class="admin-table-wrap"${members.length ? '' : ' hidden'}><table class="admin-table"><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Last sign-in</th><th>State</th><th></th></tr></thead><tbody>
+        ${members.map(memberRow).join('')}</tbody></table></div>`;
+
+    const body = `${Eyebrow('Admin')}<h1>Support staff</h1>${Flash(req)}${limitCard}${waitingCard}${addCard}${membersTable}`;
+    res.send(Page({ title: 'Staff', staff, active: 'staff', body }));
+}

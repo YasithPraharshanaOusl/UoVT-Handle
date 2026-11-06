@@ -108,6 +108,7 @@ app.use((req, res, next) => {
 // Changing a CSS/JS file changes its "v" automatically, so visitors always get the newest version.
 app.use(express.static(pagesDir, {
     index: false,
+    redirect: false, // /team must not redirect to /team/ just because a folder named pages/team exists
     etag: true,
     setHeaders(res, filePath) {
         if (!/\.(css|js)$/.test(filePath)) return;
@@ -253,7 +254,7 @@ app.all('/account/:action?', async (req, res, next) => {
 // JSON API (api/). Registered before the pages so /api/... and /team/.../api/... never reach the page router.
 registerApi(app);
 // Support team workspace pages: /team (lib/team.js)
-registerTeam(app);
+registerTeam(app, { renderPage: handleJsxPage });
 
 app.post('/team/admin/announcements', async (req, res) => {
     try {
