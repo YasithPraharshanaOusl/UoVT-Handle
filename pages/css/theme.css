@@ -1438,3 +1438,37 @@ html[data-theme="dark"] .support-panel .support-end { color: #fca5a5; border-col
     .support-form input, .support-email { font-size: 16px; } /* stops iOS zooming into the field */
 }
 @media (prefers-reduced-motion: reduce) { .support-log { scroll-behavior: auto; } }
+
+
+/* ---- Floating buttons (chat / settings / scroll-top) must not cover the footer links ---- */
+.site-footer {
+    /* buttons are 54px wide + 16px from the edge, so keep that space free on the right */
+    padding-right: calc(2rem + 70px);
+    padding-bottom: 1.5rem;
+}
+.footer-links {
+    flex-wrap: wrap;
+    row-gap: .5rem;
+}
+
+@media (max-width: 640px) {
+    .site-footer {
+        padding: 1.25rem 1rem 5.5rem; /* links stay above the button row on phones */
+        justify-content: flex-start;
+    }
+    .site-preference-controls {
+        right: 10px;
+        bottom: 10px;
+        gap: 8px;
+    }
+    .floating-tool-button,
+    .site-preference-trigger {
+        width: 46px;
+        height: 46px;
+    }
+    .floating-tool-button svg,
+    .site-preference-trigger svg {
+        width: 20px;
+        height: 20px;
+    }
+}
