@@ -40,3 +40,6 @@ P2 first (split portal-store.js + tests), as the roadmap advises, or P3 security
 - Security headers: Permissions-Policy, HSTS (HTTPS only), CSP in report-only mode.
 - Tests: `tests/support.test.js`.
 See `UoVT-UPDATE-REPORT.md` for the full done / not done / future list.
+
+- Update 5: bot misses -> "Add answer" link (#8), admin JSON download of all support chats (#14). See `UoVT-UPDATE-REPORT.md` section 1e.
+- Update 6: security fixes (source disclosure, upload before auth, encoded-slash page access, CSRF source check, staff login limit), hacker trap + hacker hall, dark theme for support pages. See `UoVT-UPDATE-REPORT.md` section 1f.

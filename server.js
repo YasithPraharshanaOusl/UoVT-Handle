@@ -18,6 +18,7 @@ import { getUiConfig } from './lib/ui-config.js';
 import { createPortalStore } from './lib/portal-store.js';
 import { createMailService } from './lib/mail-service.js';
 import { createSecurity } from './lib/security.js';
+import { createHackerTrap } from './lib/hacker-trap.js';
 import { createDeveloperAuth } from './lib/developer-auth.js';
 import * as developerUi from './lib/developer-ui.js';
 import * as adminUi from './lib/admin-ui.js';
@@ -47,6 +48,7 @@ app.locals.portalStore = createPortalStore();
 app.locals.appVersion = process.env.VERCEL_GIT_COMMIT_SHA || process.env.VERCEL_DEPLOYMENT_ID || process.env.BUILD_ID || 'dev';
 app.locals.mailService = createMailService();
 app.locals.security = createSecurity(app.locals.portalStore, { mailService: app.locals.mailService });
+app.locals.hackerTrap = createHackerTrap({ security: app.locals.security, store: app.locals.portalStore });
 app.locals.developerAuth = createDeveloperAuth({
     store: app.locals.portalStore,
     security: app.locals.security,
@@ -97,7 +99,10 @@ const publicDir = path.join(__dirname, 'public');
 
 // 1. .jsx ගොනු කෙලින්ම URL එකෙන් ඉල්ලීම වැළැක්වීම (Security)
 app.use((req, res, next) => {
-    if (req.path.endsWith('.jsx')) {
+    // Check the decoded path: /bot.js%78 would otherwise slip past and the static middleware would serve the source.
+    let decoded = req.path;
+    try { decoded = decodeURIComponent(decodeURIComponent(req.path)); } catch { /* keep raw path */ }
+    if (/\.jsx$/i.test(decoded) || /\.jsx$/i.test(req.path)) {
         return res.status(404).send('Page not found');
     }
     next();
@@ -185,15 +190,19 @@ ${body}
 // Bot protection: refuse blocked devices everywhere and cap how fast one address can hit the sign-in forms.
 // About / Services / Contact are the same for everybody. They skip the device cookie so the host's CDN can cache them.
 const CACHEABLE_PAGES = new Set(['/about', '/services', '/contact']);
+app.use(app.locals.hackerTrap.jailGate);
 app.use((req, res, next) => (req.method === 'GET' && CACHEABLE_PAGES.has(req.path.replace(/\/+$/, ''))
     ? next()
     : app.locals.security.deviceGate(req, res, next)));
+// Hacker trap: scanner probes and attack strings are logged, slowed down and escalated (lib/hacker-trap.js).
+app.use(app.locals.hackerTrap.trapGate);
 const AUTH_RATE_LIMITS = {
     '/account/login': ['student-login', 60, 600],
     '/account/signup': ['student-signup', 40, 3600],
     '/account/forgot-password': ['password-reset', 15, 3600],
     '/account/resend-verification': ['verification-resend', 15, 3600],
     '/team/admin/login': ['admin-login', 30, 600],
+    '/team/support/login': ['staff-login', 30, 600],
     '/team/develop/login': ['developer-login', 30, 600]
 };
 app.use(async (req, res, next) => {
@@ -326,6 +335,7 @@ app.all('/team/develop/:action?', async (req, res, next) => {
     const pages = {
         dashboard: 'team/develop/dashboard',
         security: 'team/develop/security',
+        hall: 'team/develop/hall',
         accounts: 'team/develop/accounts',
         database: 'team/develop/database',
         console: 'team/develop/console',
@@ -369,7 +379,13 @@ app.post('/team/admin/notifications', async (req, res) => {
     }
 });
 
-app.post('/team/admin/submit', bulkUpload.single('file'), async (req, res, next) => {
+// Sign-in is checked BEFORE the upload is read, so strangers cannot make the server parse spreadsheets.
+app.post('/team/admin/submit', async (req, res, next) => {
+    try {
+        if (!await isAdminAuthenticated(req, app.locals.portalStore)) return res.redirect(302, '/team/admin/login');
+        return next();
+    } catch (error) { return next(error); }
+}, bulkUpload.single('file'), async (req, res, next) => {
     req.bulkRows = parseBulkRows(req.file);
     await handleJsxPage('team/admin/submit', req, res, next);
 });
@@ -471,6 +487,8 @@ app.get('/:page?', async (req, res, next) => {
     if (pageName.endsWith('.jsx')) {
         pageName = pageName.replace(/\.jsx$/, '');
     }
+    // One plain page name only. %2F decodes to "/" and would otherwise reach pages/team/... without its router (and its sign-in check).
+    if (!/^[a-z0-9-]{1,40}$/i.test(pageName)) return next();
 
     await handleJsxPage(pageName, req, res, next);
 });
@@ -488,8 +506,8 @@ app.use((req, res) => {
         </head>
         <body class="error-page">
             <h1>404</h1>
-            <p>Oops! ඔබ ඉල්ලන පිටුව හමුවුණේ නැත.</p>
-            <a href="/">මුල් පිටුවට යන්න</a>
+            <p>Oops! This page was not found. · ඔබ ඉල්ලන පිටුව හමුවුණේ නැත.</p>
+            <a href="/">Back to home · මුල් පිටුවට යන්න</a>
         </body>
         </html>
     `);

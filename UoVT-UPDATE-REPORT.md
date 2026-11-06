@@ -108,6 +108,43 @@ Goal: a beginner can open **one small file per screen** and change it, instead o
 - **Not run here:** anything that reads or writes the chat (inbox, conversation, bot page, dashboard) because there is no MongoDB in this sandbox; those pages answer "unavailable" until `MONGODB_CONNECTION_STRING` is set. They were checked with the fake data above only. Please open the inbox and one chat once after deploying.
 - Small server fix: `/team` was redirecting to `/team/` (a folder with the same name exists under `pages`). Static serving no longer redirects folders.
 
+## 1e. Update 5 — Two items from your idea list (#8 and #14)
+
+- **#8 Bot misses become answers (done).** On `/team/support/dashboard`, every "question the bot could not answer" has an **Add answer** link. It opens `/team/support/bot` at the "Add an answer" form with the question already in the Title field (escaped, cut at 120 characters). Files: `dashboard.jsx`, `bot.jsx`.
+- **#14 Download all support chats as JSON (done, admin only).** A **Download all chats (JSON)** button appears on the dashboard for admins. It posts to `/team/support/export` (new `pages/team/support/export.jsx`) and returns one file with chats, messages, bot answers, saved replies and hand-offs. Support staff get "Not allowed". Each download is written to the security log. New store function `exportAll()` in `lib/support-store.js`. This closes the gap that the Supabase backup does not include MongoDB.
+  - The file contains student e-mails and chat text: store it privately.
+  - It reads the whole chat in one request, which is fine at free-tier size; if the chat grows very large, split by date before it hits the Vercel time limit.
+- **How I checked it (honest):** syntax of every changed file, and a run of the three pages against fake data (admin sees the button, support staff do not, prefilled title is escaped, support staff are refused, admin gets a JSON attachment, a GET redirects). **Not run:** the real MongoDB export and a real browser. Please log in as admin, open the dashboard and press the download button once.
+
+## 1f. Update 6 — Security fixes, hacker trap, hacker hall, dark staff pages
+
+**Vulnerabilities found by reading the code, and fixed**
+1. **Source code could be downloaded.** `/team/support/bot.js%78` (the last letter written as `%78`) slipped past the ".jsx is private" check, and the static server then decoded it and sent the page source. The check now looks at the decoded address, in any letter case.
+2. **Strangers could make the server parse spreadsheets.** `/team/admin/submit` read and parsed an uploaded file *before* checking the admin sign-in. Sign-in is now checked first.
+3. **Admin pages reachable through an encoded slash.** `/team%2Fadmin%2Fusers` reached `pages/team/admin/users.jsx` through the catch-all route, skipping the `/team` router (support pages even crashed with a 500). The catch-all now accepts one plain page name only (letters, digits, hyphen).
+4. **Weak cross-site (CSRF) check.** A POST with no `Origin` header always passed. The guard now also uses the browser's `Sec-Fetch-Site` header, falls back to `Referer`, and refuses `Origin: null`. (CSRF tokens are still not added; see section 7.)
+5. **No limit on support staff sign-in.** `/team/support/login` now has the same attempt limit as admin and developer sign-in (30 per 10 minutes per address, on top of the existing device lock).
+
+**Hacker trap (`lib/hacker-trap.js`)**
+- **Bait:** requests for things this site never had (`/.env`, `/wp-login.php`, `/phpmyadmin`, `/.git`, any `.php/.asp/.sql/.zip...` file, and four bait folders listed in `robots.txt` that only bots ignoring robots.txt will open) are logged as `trap_hit`, delayed, and answered 404.
+- **Attack strings** in the address (`../`, `/etc/passwd`, script tags, SQL `union select`, `${jndi:`) get a 400 and are logged.
+- **Escalation:** every hit is slower (up to 2 s). 3 hits from one device block that device (shows in Security, can be unblocked) and send the developer an alert. 4 hits from one network address "jail" it for 5 minutes or more, **only for visitors without the device cookie** (bots, curl). Students who already use the site keep working even if they share a campus address; a brand-new visitor on that address may wait a few minutes.
+- Real pages cannot be caught: the bait list is checked by a test against every real address of the site, and files that exist (CSS, JS, images) are served before the trap runs. The trap never throws; if the database is down it still answers 404.
+
+**Hacker hall (`/team/develop/hall`, developer menu "Hacker hall")**
+- Counts: hits in 24 hours and in 7 / 30 / 90 days, different sources, devices blocked by the trap.
+- Ranked table of sources (shown only as a short code, never the real address) with their latest requests, first and last time, and **Block / Unblock device** buttons.
+- "Most probed paths" table. Data comes from the existing security log, so there is **no new database table** (events are kept 90 days). Jails also appear under "Cool-downs" in Security (area `trap`) and can be cleared there.
+
+**UI**
+- Support (team) pages now have a **dark theme** (menu, cards, inputs, tables, chat bubbles) that follows the site theme switch. It uses the same `html[data-theme="dark"]` hook as the rest of the site.
+- The 404 page is now bilingual and no longer Sinhala-only.
+
+**Files:** new `lib/hacker-trap.js`, `pages/team/develop/hall.jsx`, `tests/hacker-trap.test.js`; changed `server.js`, `lib/security.js`, `lib/portal-store.js` (`getTrapHall`), `lib/developer-ui.js`, `public/robots.txt`, `pages/css/team.css`.
+
+**How I checked it (honest):** syntax of all changed files; 4 new tests pass (bait list vs all real addresses, escalation, jail rules, CSRF rules); the hall page was run against fake data (escaping, buttons, denied sign-in). The other tests cannot start in this sandbox because `esbuild`, `mongodb` and `nodemailer` are not installed, so run `npm install && npm test` yourself. **Not checked:** a live server, the real database query of the hall, and the dark theme in a browser (I could not look at it; colours may need a small tweak). Please: open `/team/develop/hall`, request `/wp-login.php` twice from a private window and refresh the hall, then check a support page in dark theme.
+- **Do before relying on the trap:** deploy, then test from a private window, not from your normal browser, so you do not block yourself (Security page lets a developer unblock any device).
+
 ## 2. Not done (honest list)
 - A single shared sign-in for admin/developer/support (each workspace still has its own login and session, by design for security).
 - Redis/Upstash caching layer (B-04) and shared (cross-server) rate limits; in-memory settings cache only.
@@ -121,17 +158,17 @@ Goal: a beginner can open **one small file per screen** and change it, instead o
 - Replace `unsafe-inline` scripts, then enforce CSP.
 - Add attachments (screenshots) to chat, with size limits and storage choice.
 - Per-staff working hours and "away" auto-reply.
-- Surface "bot could not answer" questions with a one-click "turn into answer" button.
+- ~~Surface "bot could not answer" questions with a one-click "turn into answer" button.~~ Done (Update 5).
 - Dark theme for the staff pages (the chat box has it now; the team pages are light only).
 - Sound or browser notification when a new chat is waiting for staff.
 - Unread badge on the chat button (not added on purpose: it needs polling while the panel is closed, which the free tier avoids).
 - Export conversations (CSV) for reports.
 
-## 3b. Feature ideas you sent (not built yet)
-You pasted a list of 17 ideas for admin, support and developer screens. I did **not** build them in this round (you asked for the zip and report update). Suggested order, from your own list:
-1. **#8 Turn bot misses into answers (Small).** The bot already records unanswered questions on `/team/support/dashboard`. Add a button that opens the "Add an answer" form on `bot.jsx` with the question filled in. With the new page files this is one link in `dashboard.jsx` plus reading `?title=` in `bot.jsx`.
+## 3b. Feature ideas you sent (#8 and #14 built, rest not yet)
+You pasted a list of 17 ideas for admin, support and developer screens. Update 5 built #8 and #14; the others are still open. Suggested order, from your own list:
+1. **#8 Turn bot misses into answers (Small). DONE in Update 5.** The bot already records unanswered questions on `/team/support/dashboard`. Add a button that opens the "Add an answer" form on `bot.jsx` with the question filled in. With the new page files this is one link in `dashboard.jsx` plus reading `?title=` in `bot.jsx`.
 2. **#13 One health page for Supabase, MongoDB and Redis (Medium).** Put it in the developer area; warn at about 80% of the free storage.
-3. **#14 Download support chat as JSON (Small to Medium).** The Supabase backup does not include the MongoDB chat, so this closes a real gap.
+3. **#14 Download support chat as JSON (Small to Medium). DONE in Update 5.** The Supabase backup does not include the MongoDB chat, so this closes a real gap.
 4. **#1 Broken-link checker (Medium, daily cron).** Also #9 waiting-time alerts and #10 rating when a chat closes (both small).
 Everything else (#2-#7, #11, #12, #15-#17) is medium or large; keep polling low on free tiers, and keep cron jobs to once a day on Vercel free.
 
@@ -147,3 +184,118 @@ Everything else (#2-#7, #11, #12, #15-#17) is medium or large; keep polling low 
 3. Use different `ADMIN_PASSWORD` and `DEV_PASSWORD` (12+ chars) and a `DEV_VERIFY_TOKEN` of 16+ chars; the app warns/refuses otherwise.
 4. First start creates the staff tables automatically (markers `support-schema-v1` and `support-schema-v2`) and the MongoDB collections on first use; or run `supabase/schema.sql` and `npm run setup:support-db`.
 5. Create support staff at `/team/support/staff` (sign in via `/team/admin/login` first).
+
+## 6. More improvements to ask for later (14 ideas)
+Each line says what to improve and why. Sizes: S = small, M = medium, L = large.
+1. **Enforce the CSP (M).** Remove `unsafe-inline` scripts page by page, watch the report-only log for a week, then switch the header to enforcing. Biggest security gain left.
+2. **Shared rate limits in Upstash Redis (M).** Today limits live in server memory, so each Vercel instance counts separately. One Redis counter makes sign-in and chat limits real.
+3. **Redis cache for the public pages (M).** About / Services / Contact use a memory cache plus Redis already; add the same for the resource list and announcements so cold starts stay fast.
+4. **Inbox paging and a proper search (S).** The inbox shows the newest chats only; add "older" paging and search by student, e-mail or word.
+5. **Saved reply variables (S).** `{student_name}`, `{staff_name}` filled in automatically when a saved reply is inserted.
+6. **Auto-disable bad bot answers (S).** If an answer gets many thumbs-down, hide it and show it on the dashboard for review.
+7. **E-mail a transcript when a chat closes (S).** Optional, only when SMTP works and the student ticked "send me a copy".
+8. **Import / restore the JSON chat backup (M).** The counterpart of the new export, so a backup can really be restored.
+9. **Sinhala and Singlish for the team pages (M).** Student pages already translate; staff pages are English only.
+10. **Error log page for developers (S).** Show the last 50 server errors (without secrets) instead of reading Vercel logs.
+11. **GitHub Actions: run `npm test` on every push (S).** Catches a broken change before it is deployed.
+12. **Image and font diet (S).** Lazy-load images, compress them once, drop unused CSS. Faster on mobile data.
+13. **Accessibility pass on student pages (M).** Keyboard order, labels, contrast in all eight themes, screen-reader names for icon buttons.
+14. **Environment check page (S).** Developer page that says which variables are set, missing or weak (names only, never values).
+
+## 7. Not done yet — full list (32 items)
+Status after Update 5. P = priority (1 do soon, 2 later, 3 when needed). "You" means a step only you can do.
+
+**Security and safety**
+1. Rotate every secret that was ever pasted in chat (DB password, admin, developer, SMTP, Mongo). **You.** P1
+2. CSP still report-only (see 6.1). P1
+3. CSRF tokens on all forms. Update 6 made the browser source check stricter (Sec-Fetch-Site, Referer, `Origin: null`); real tokens are still missing. P1
+4. Bind sessions to the device or network and show "active sessions" to the user. P2
+5. One shared sign-in for admin, developer and support (each has its own login by design). P3
+6. Remove the legacy Redis import (roadmap S22). P2
+7. Test that maintenance mode blocks the APIs (roadmap S21). P2
+
+**Testing and checking**
+8. Open the support pages and chat box in a real browser on a phone and in dark theme. **You.** P1
+9. Test the export, inbox, conversation and bot pages against a real MongoDB (the one Mongo test is skipped here). **You.** P1
+10. Staging test of: mail optional, e-mail required, student profile page, deactivate / delete own account. **You.** P1
+11. Real SMTP test with `DEV_EMAIL` (roadmap S28). **You.** P2
+12. Check the developer SQL console against the real Supabase database. **You.** P2
+13. Browser-level automated tests (Playwright) for sign-in, chat and admin approval. P3
+
+**Support and chat**
+14. Realtime chat (SSE or Supabase Realtime); short polling is used now. P3
+15. E-mail to a guest when staff reply (nothing is sent today). P2
+16. Attachments (screenshots) in chat with size limits and a storage choice. P3
+17. Staff working hours and an "away" auto-reply. P3
+18. Sound or browser notification for a new waiting chat. P3
+19. Unread badge on the chat button (needs polling while closed; skipped on purpose for the free tier). P3
+20. ~~Dark theme for the team (staff) pages.~~ Done in Update 6 (needs a look in a real browser). P2
+21. CSV export of conversations for reports. P3
+22. Satisfaction rating when a chat closes, plus SLA targets and alerts (#9, #10 of your list). P2
+23. Sub-roles: support lead, content editor. P3
+24. Multi-campus routing of chats. P3
+
+**Admin and developer**
+25. Audit-log viewer and bulk approve for students. P2
+26. One health page for Supabase, MongoDB and Redis with an 80% storage warning (#13). P2
+27. Developer UI rework: command palette, health cards, feature flags, backups screen. P3
+28. Broken-link checker with a once-a-day cron (#1). P3
+29. Your remaining list items #2-#7, #11, #12, #15-#17 (medium or large; send them one at a time). P3
+
+**Student side and platform**
+30. Richer student UI: favourites, search, better dashboard. P2
+31. Service-worker and manifest rework (roadmap B-06), including offline page polish. P3
+32. Split `lib/portal-store.js` (about 3,000 lines) into small files, with tests first (roadmap P2). P2
+
+## 8. Guide: how to ask the AI so credits last (free tier)
+**Principle:** credits go on (a) reading the zip, (b) writing code, (c) long explanations. You control all three.
+
+1. **One topic per message.** "Do #8 only" is cheaper and safer than ten ideas at once. Group items that touch the same file (for example 6.4 and 6.6 are both inbox/bot work).
+2. **Name the files.** Say "change `pages/team/support/bot.jsx` and `lib/support-store.js` only". The AI then skips scanning the rest.
+3. **Ask for changed files only.** Write: "Return only the changed files and a 5-line change list, not the full zip." Then copy those files into your own project. Ask for a full zip only when you want a release.
+4. **Do not ask for a new long report every time.** Use: "Add 3 lines to the report." The report should stay one file; do not paste it back unless needed.
+5. **No explanations unless you ask.** Add "no long explanation, just the result and what to test".
+6. **Set the size first.** "Small change, no redesign" or "keep the current style". Redesigns burn the most credits.
+7. **Test yourself, cheaply.** Run `npm install && npm test` on your computer, then send only the error text (not screenshots of everything). Errors are the cheapest way to fix bugs.
+8. **Screenshots: one at a time**, cropped to the problem, with the page address.
+9. **Start a new chat for a new topic**, and upload only what is needed (the report + the files that change). Long chats re-read everything on every message.
+10. **Order of work that wastes least:** secrets rotation and real-browser checks first (free, you do them), then CSP, shared rate limits, tests, then new features.
+11. **Keep AI away from things you can do in a dashboard:** Vercel env vars, Supabase SQL, Mongo Atlas users and IP list.
+12. **Ready prompt you can copy:**
+   > Project: UoVT-Handle (zip attached). Task: do item 6.5 (saved reply variables) only. Touch only the support files that must change. Keep the .jsx-without-React style and my beginner-friendly comments. Return only changed files + a 5-line change list + what I should test. No full report, no extra features.
+
+## 9. System guide (what this project is, in one page)
+**What it is.** A student learning portal for UoVT: students sign up, browse resources, use a pin board and a chat; admins manage students and site pages; developers watch the system; support staff answer chats.
+
+**Parts and where data lives**
+- **Supabase (Postgres):** students, resources, sessions, settings, support staff accounts, security events.
+- **MongoDB:** the support chat (conversations, messages, bot answers, saved replies, hand-offs).
+- **Upstash Redis:** cache and small shared state.
+- **Vercel:** hosts `server.js` (Express). Cron runs once a day (backup).
+
+**How a page is built.** `.jsx` files are plain JavaScript functions that return HTML text (no React). `lib/page-renderer.js` compiles each once and caches it. The file name is the web address, as in Next.js: `pages/team/support/bot.jsx` is `/team/support/bot`. Data calls go through `lib/portal-store.js` (Supabase) or `lib/support-store.js` (chat).
+
+**Three workspaces under `/team`:** `/team/admin`, `/team/develop`, `/team/support`, each with its own sign-in.
+
+**Where to change what**
+| I want to… | Open |
+|---|---|
+| change wording or a public page | `pages/*.jsx` |
+| change colours or spacing | `pages/css/*.css` (admin look: `admin-polish.css`, support: `team.css`) |
+| change a support screen | `pages/team/support/<name>.jsx` |
+| add a support screen | new file in that folder (works with no router change) |
+| change the shared look of support pages | `component/team-ui.js` |
+| change a database query | `lib/portal-store.js` or `lib/support-store.js` |
+| change a JSON endpoint | `api/*.js` |
+| add a check for a bad setting | `lib/config.js` |
+
+**Environment variables (names only).** Supabase: `SUPABASE_DB_CONNECTION_STRING`, `SUPABASE_DB_CA_CERT`, `SUPABASE_URL`, `SUPABASE_HOST`, `SUPABASE_ANON_KEY`. Redis: `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`. Chat: `MONGODB_CONNECTION_STRING`, optional `MONGODB_DB_NAME`. Admin and developer: `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `DEV_PASSWORD`, `DEV_VERIFY_TOKEN`. Optional: SMTP and `DEV_EMAIL`, `APP_NAME`, `APP_SHORT_NAME`, `APP_MARK`.
+
+**Daily routine for you (5 minutes)**
+1. Change code locally, run `npm test`.
+2. Push to GitHub, let Vercel deploy.
+3. Open `/healthz`, then one student page, one admin page, one support page.
+4. Hard-refresh (Ctrl+Shift+R) after CSS or service-worker changes.
+5. Once a week: download the chat JSON (support dashboard) and the Supabase backup, and keep both.
+
+**Safe habits.** Never paste real passwords or connection strings into chat; use fake values and put real ones only in Vercel. Keep `.env` out of the zip. Rotate a secret the moment it leaks.

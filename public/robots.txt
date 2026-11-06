@@ -3,5 +3,9 @@ Allow: /
 Disallow: /account/
 Disallow: /admin/
 Disallow: /develop/
+Disallow: /old-admin/
+Disallow: /private-files/
+Disallow: /backup-db/
+Disallow: /staff-passwords/
 
 Sitemap: https://uovt.ypcs.com.lk/sitemap.xml

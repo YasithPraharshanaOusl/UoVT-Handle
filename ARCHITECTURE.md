@@ -35,7 +35,7 @@ The browser scripts in `pages/js` talk to the backend only through `/api/...` UR
 | `pages/account.jsx` | Student sign-up, login, library | change the student experience |
 | `lib/team.js` | Router for `/team` and `/team/support/*` only (who is signed in, the staff cookie, old `/admin` redirects). No page HTML | change how staff sign in or how URLs map to files |
 | `pages/team/index.jsx` | `/team` front door (Admin / Developer / Support cards) | add a workspace card |
-| `pages/team/support/*.jsx` | **One file per support page**: `index` (inbox), `dashboard`, `conversation`, `bot`, `handoffs`, `staff`, `login`, `signup`, `password`, `logout`. The file name is the URL: `/team/support/bot` = `bot.jsx` | change or add a support screen |
+| `pages/team/support/*.jsx` | **One file per support page**: `index` (inbox), `dashboard`, `conversation`, `bot`, `handoffs`, `staff`, `export` (admin chat download), `login`, `signup`, `password`, `logout`. The file name is the URL: `/team/support/bot` = `bot.jsx` | change or add a support screen |
 | `component/team-ui.js` | Reusable pieces for the support pages: `Page` (frame + menu), `Flash`, `Notice`, `Card`, `Stat`, `Bubble`, `ActionForm`, `Time`, `back`, `parseRest` | change the look of every support page at once |
 | `lib/support-constants.js` | `EMAIL_PATTERN`, `STATUS_LABEL`, `toInt` shared by the API, router and pages | rarely |
 | `pages/team/admin/*.jsx` | Admin console pages | change an admin screen |
@@ -49,6 +49,8 @@ The browser scripts in `pages/js` talk to the backend only through `/api/...` UR
 | `lib/page-renderer.js` | Compiles + caches pages | rarely |
 | `lib/config.js` | Startup warnings for bad environment variables | add a new check |
 | `lib/portal-store.js` | **Every database query** | add/change data logic |
+| `lib/hacker-trap.js` | Hacker trap: bait paths, attack strings, escalation (log, delay, jail, device block). Add a bait path to `PROBE_PREFIXES` | change what the trap catches |
+| `pages/team/develop/hall.jsx` | Hacker hall page (`/team/develop/hall`) | change the hall layout |
 | `lib/security.js` | Device ids, blocks, rate limits, same-origin check | security rules |
 | `lib/developer-auth.js`, `lib/developer-ui.js` | Developer console login + layout | developer login |
 | `lib/dev-console.js` | Safety rules for the read-only SQL console (allowed statements, hidden tables/columns, suggestions) | change what the console may run |
