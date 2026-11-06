@@ -136,3 +136,22 @@ form.inline { display: inline; }
 .team-container .admin-button:disabled { opacity: .5; cursor: not-allowed; }
 
 .team-hint { margin: .5rem 0 0; font-size: .85rem; opacity: .75; }
+
+/* ---- Dark theme for the support (team) pages: follows the site theme switch (html[data-theme="dark"]) ---- */
+html[data-theme="dark"] .admin-topbar { background: #0f172a; border-color: #1e293b; }
+html[data-theme="dark"] .admin-topnav a { color: #cbd5e1; }
+html[data-theme="dark"] .admin-topnav a:hover { background: #1e293b; }
+html[data-theme="dark"] .admin-topnav a.active { background: #1e3a8a; color: #dbeafe; }
+html[data-theme="dark"] .team-card, html[data-theme="dark"] .team-stat { background: #111c2f; border-color: #26364f; color: #e2e8f0; }
+html[data-theme="dark"] .team-card h2, html[data-theme="dark"] .team-card h3, html[data-theme="dark"] .team-stat strong { color: #f8fafc; }
+html[data-theme="dark"] .team-container label, html[data-theme="dark"] .team-container p, html[data-theme="dark"] .team-container li, html[data-theme="dark"] .team-container td, html[data-theme="dark"] .team-container th { color: #e2e8f0; }
+html[data-theme="dark"] .team-container input, html[data-theme="dark"] .team-container select, html[data-theme="dark"] .team-container textarea,
+html[data-theme="dark"] .team-search input { background: #0b1324; color: #f1f5f9; border-color: #334155; }
+html[data-theme="dark"] .admin-table th { background: #172338; }
+html[data-theme="dark"] .admin-table td, html[data-theme="dark"] .admin-table th { border-color: #26364f; }
+html[data-theme="dark"] .admin-button.secondary { background: transparent; color: #cbd5e1; border-color: #475569; }
+html[data-theme="dark"] .team-container a { color: #93c5fd; }
+html[data-theme="dark"] .team-msg.from-student, html[data-theme="dark"] .team-msg.from-guest { background: #1a2740; color: #e2e8f0; border-color: #334155; }
+html[data-theme="dark"] .team-msg.from-staff { background: rgba(22,163,74,.28); }
+html[data-theme="dark"] .team-msg.internal { background: rgba(250,204,21,.16); color: #fde68a; }
+html[data-theme="dark"] .team-filters a.active { background: rgba(34,197,94,.2); }

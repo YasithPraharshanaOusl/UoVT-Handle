@@ -1,0 +1,11 @@
+// /team/support/export — admin only. Downloads every support chat (MongoDB) as one JSON file.
+// Why: the Supabase backup does not include the MongoDB chat. The file holds student e-mails and chat text: keep it private.
+export default async function (req, res) {
+    const { staff, support, store, allow } = req.team;
+    if (!allow(res, ['admin'])) return;
+    if (req.method !== 'POST') return res.redirect(303, '/team/support/dashboard');
+    const data = await support.exportAll();
+    await store.recordSecurityEvent({ eventType: 'support_chat_exported', actor: staff.name, detail: `${data.counts.conversations} chats, ${data.counts.messages} messages downloaded.` });
+    res.set({ 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': `attachment; filename="uovt-support-chats-${new Date().toISOString().slice(0, 10)}.json"` });
+    res.send(JSON.stringify(data, null, 2));
+}

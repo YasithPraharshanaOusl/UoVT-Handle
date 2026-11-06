@@ -45,9 +45,10 @@ export default async function (req, res) {
             <label>Greeting<textarea name="greeting" rows="2" maxlength="400">${e(settings.greeting)}</textarea></label>
             <button class="admin-button" type="submit">Save</button></form></section>`;
 
-    const editorCard = `<section class="team-card"><h2>${editing ? 'Edit answer' : 'Add an answer'}</h2><form method="POST" action="${HERE}/kb" class="admin-form">
+    const prefill = editing ? '' : String(req.query.title ?? '').slice(0, 120); // from the dashboard "Add answer" link
+    const editorCard = `<section class="team-card" id="add-answer"><h2>${editing ? 'Edit answer' : 'Add an answer'}</h2><form method="POST" action="${HERE}/kb" class="admin-form">
             <input type="hidden" name="id" value="${editing ? editing.id : ''}">
-            <label>Title<input name="title" required maxlength="120" value="${e(editing?.title || '')}"></label>
+            <label>Title<input name="title" required maxlength="120" value="${e(editing?.title || prefill)}"></label>
             <label>Keywords (comma separated — English, Sinhala or Singlish)<textarea name="keywords" rows="2" required maxlength="600">${e(editing?.keywords || '')}</textarea></label>
             <label>Answer<textarea name="answer" rows="3" required maxlength="800">${e(editing?.answer || '')}</textarea></label>
             <label>Link (optional, / path or https://)<input name="linkUrl" maxlength="300" value="${e(editing?.link_url || '')}"></label>
