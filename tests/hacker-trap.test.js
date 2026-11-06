@@ -61,3 +61,11 @@ test('cross-site form posts are refused, same-site ones pass', () => {
     assert.equal(isSameSiteRequest({ host, referer: 'https://evil.example/x' }), false);
     assert.equal(isSameSiteRequest({ host }), true);                                             // not a browser form (curl, cron)
 });
+
+test('a request that carries cookies but no origin information is refused; cookie-less clients are not', () => {
+    const { isSameSiteRequest } = createSecurity({});
+    const host = 'example.test';
+    assert.equal(isSameSiteRequest({ host, cookie: 'sessionToken=abc' }), false);
+    assert.equal(isSameSiteRequest({ host, cookie: 'sessionToken=abc', 'sec-fetch-site': 'same-origin' }), true);
+    assert.equal(isSameSiteRequest({ host }), true);
+});

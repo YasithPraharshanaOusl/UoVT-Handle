@@ -78,6 +78,19 @@ test('console hides secret-looking columns', () => {
     assert.deepEqual(rows[0], { username: 'a', password_hash: '[hidden]', created_at: '2026-01-01T00:00:00.000Z' });
 });
 
+test('console cannot be used to read secrets through aliases, expressions or row functions', () => {
+    for (const sql of ['SELECT password_hash AS x FROM portal_users', 'SELECT password_hash::text AS a FROM portal_users', 'SELECT u.password_salt n FROM portal_users u',
+        'SELECT token_hash AS t FROM portal_email_verifications2', 'SELECT to_jsonb(u) FROM portal_users u', 'SELECT row_to_json(u) FROM portal_users u']) {
+        assert.equal(validateQuery(sql).ok, false, sql);
+    }
+    // Whole-row output (SELECT u FROM ...) comes back as text: long hex values are hidden by their shape, and JSON keys by name.
+    const hex = 'a'.repeat(128);
+    const rows = maskRows(['u', 'j', 'plain'], [{ u: `(alice,${hex})`, j: { password_hash: 'x', nested: { v: hex }, ok: 'fine' }, plain: 'hello' }]);
+    assert.equal(rows[0].u, '[hidden]');
+    assert.deepEqual(JSON.parse(rows[0].j), { password_hash: '[hidden]', nested: { v: '[hidden]' }, ok: 'fine' });
+    assert.equal(rows[0].plain, 'hello');
+});
+
 class FakePool {
     constructor() { this.log = []; FakePool.last = this; }
     async connect() {
@@ -99,7 +112,7 @@ class FakePool {
 test('runReadOnlyQuery uses a READ ONLY transaction, caps rows, masks secrets and always rolls back', async () => {
     process.env.SUPABASE_DB_CONNECTION_STRING = 'postgresql://u:p@aws-0-x.pooler.supabase.com:6543/postgres';
     const store = createPortalStore({ PoolClass: FakePool });
-    const result = await store.runReadOnlyQuery('SELECT username, password_hash FROM portal_users', { limit: 2 });
+    const result = await store.runReadOnlyQuery('SELECT * FROM portal_users', { limit: 2 });
     const log = FakePool.last.log;
     assert.equal(log[0], 'BEGIN READ ONLY');
     assert.match(log[1], /statement_timeout/);
