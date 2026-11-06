@@ -146,3 +146,25 @@ test('rose and lavender themes are offered and styled', () => {
         assert.ok(css.includes(`html[data-tone="${theme}"]`));
     }
 });
+
+test('language preferences populate the language selector, not the support topic selector', () => {
+    const script = fs.readFileSync(path.join(root, 'pages/js/site-preferences.js'), 'utf8');
+    assert.match(script, /<select class="site-language-select" aria-label="Choose language"><\/select>/);
+    assert.match(script, /controls\.querySelector\('\.site-language-select'\)/);
+    assert.doesNotMatch(script, /const language = controls\.querySelector\('select'\)/);
+});
+
+test('site language translation is disabled only on the Admin Translator route', () => {
+    const script = fs.readFileSync(path.join(root, 'pages/js/site-preferences.js'), 'utf8');
+    assert.match(script, /window\.location\.pathname === '\/team\/admin\/translator'/);
+    assert.match(script, /if \(translationDisabledOnPage\) \{\s+document\.documentElement\.lang = 'en';\s+activeTranslations = \{\};\s+if \(observer\) observer\.disconnect\(\);\s+return;/);
+    assert.match(script, /language\.addEventListener\('change', \(\) => renderLanguage\(language\.value\)\)/);
+});
+
+test('support panel offers retry when its status endpoint is unavailable', () => {
+    const script = fs.readFileSync(path.join(root, 'pages/js/site-preferences.js'), 'utf8');
+    assert.match(script, /data-support-retry hidden>Retry connection/);
+    assert.match(script, /supportRetry\.hidden = false/);
+    assert.match(script, /supportRetry\.addEventListener\('click', \(\) => \{\s+supportRetry\.disabled = true;\s+setSupportMessage\('Reconnecting to support…'\);\s+checkSupportStatus\(\)\.finally\(\(\) => \{ supportRetry\.disabled = false; \}\);/);
+    assert.match(script, /supportRetry\.hidden = true/);
+});

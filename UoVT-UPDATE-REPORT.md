@@ -1,6 +1,6 @@
 # UoVT Student Learning Space Handle — Update Report
 
-Base (latest): your `UoVT-Handle-api-split.zip` (API split, MongoDB chat, staff sign-up with approval and account limit). Result: 52 tests pass (1 needs MongoDB and is skipped), plus a page-by-page comparison and a PostgreSQL run described in Update 4.
+Base (latest): your `UoVT-Handle-api-split.zip` (API split, MongoDB chat, staff sign-up with approval and account limit). Result: 58 tests pass (1 needs MongoDB and is skipped), plus a page-by-page comparison and a PostgreSQL run described in Update 4.
 
 ## 1. Done in this update
 
@@ -145,6 +145,40 @@ Goal: a beginner can open **one small file per screen** and change it, instead o
 **How I checked it (honest):** syntax of all changed files; 4 new tests pass (bait list vs all real addresses, escalation, jail rules, CSRF rules); the hall page was run against fake data (escaping, buttons, denied sign-in). The other tests cannot start in this sandbox because `esbuild`, `mongodb` and `nodemailer` are not installed, so run `npm install && npm test` yourself. **Not checked:** a live server, the real database query of the hall, and the dark theme in a browser (I could not look at it; colours may need a small tweak). Please: open `/team/develop/hall`, request `/wp-login.php` twice from a private window and refresh the hall, then check a support page in dark theme.
 - **Do before relying on the trap:** deploy, then test from a private window, not from your normal browser, so you do not block yourself (Security page lets a developer unblock any device).
 
+## 1g. Update 7 — Fixes from the full audit report (6 Nov 2026) and the footer button overlap
+
+Source: `UoVT-Handle-Full-Audit-Report.md`. Each finding was checked in the code first; all the items below were confirmed and fixed. Result: **58 tests pass**, plus a run against a real PostgreSQL 16 and a Chromium check.
+
+**Security**
+1. **Student lock-out abuse (High).** Five wrong passwords now *pause* the account for `AUTO_LOCK_MINUTES` (default 15) and it unlocks by itself. Locks set by an admin never expire. Automatic device blocks expire after `AUTO_BLOCK_HOURS` (default 2); manual blocks stay.
+2. **Password reset CPU (High).** The reset token is checked *before* the expensive hashing, and `/account/reset-password` is rate limited (20 per hour per address; the 21st request gets 429).
+3. **Reset did not clear the lock (Medium-High).** A valid reset now clears only the automatic lock and failed-login counter. An admin lock stays.
+4. **Username enumeration (Medium).** Unknown username and wrong password show the same message; the "attempts left" hint is gone.
+5. **`xlsx@0.18.5` (High).** Removed. Bulk import uses `read-excel-file` (.xlsx) and a built-in CSV reader, with limits (2,000 rows, 12 columns, 2,000 characters per cell, 5 MB). Old binary `.xls` is no longer accepted. (The official SheetJS download was not reachable from my build environment, so I switched parser instead of waiting.)
+6. **SQL console alias bypass (Medium-High).** Secret columns cannot be named in a query, JSON row functions are refused, and results are masked by column name, by JSON key *and* by value shape (long hex strings such as hashes). `SELECT *` still works with secrets hidden.
+7. **Fail-open checks (High / Medium-High).** If the database rate-limit check fails, sign-in, sign-up, reset, admin, staff and developer routes switch to a stricter in-memory limit instead of switching protection off. If the device-block check cannot run, POST requests to `/account` and `/team` get a 503. Ordinary page views and API traffic still fail open so the site stays usable.
+8. **Hacker trap load (Medium-High).** At most 20 trap events per address per minute are stored; extra hits are answered cheaply without database work or long delays. Attack-looking text in a query string (for example a search box) no longer counts toward blocking a device; only real probe paths do.
+9. **Support bot settings roles (Medium).** Chat on/off, bot on/off and greeting are admin-only on the server; support staff still manage answers and saved replies and see a read-only status card.
+10. **CSRF (Medium).** A POST that carries cookies but has no `Origin`, `Sec-Fetch-Site` or `Referer` is now refused (cookie-less clients such as cron are unaffected). Real CSRF tokens are still not added.
+11. **Admin "trust this device" (Medium).** The browser cookie now lasts 30 days, matching the server session.
+12. **`trust proxy`.** Now read from `TRUST_PROXY` (number of proxy hops, default 1). Still check it against your real host.
+
+**UI and workflow**
+- Bulk-import visibility controls (public / selected departments) now work separately for the single-link form and the bulk form.
+- Display preferences (theme, text size, language) work even when browser storage is blocked.
+- `<html lang>` now follows the chosen language (Sinhala = `si`, otherwise `en`).
+- Support chat: "Talk to the support team", "End chat" and thumbs up/down now show an error and can be retried; after three failed polls the chat shows "Connection interrupted. Retrying automatically…".
+- Support staff page heading renamed "Support escalations" (it is a shared queue).
+- **Footer overlap:** the footer's "Contact" link was hidden behind the floating chat / settings / scroll-to-top buttons. The footer now keeps that corner clear on desktop and phones (checked in a browser: every footer link is clickable).
+
+**Tests added or changed:** SQL alias / row-function / value-masking test, CSRF cookie rule test; the old console test now uses `SELECT *`. **Real database check:** auto-unlock after 15 min, admin lock stays, reset clears only the automatic lock, device-block expiry, DB-down fallback limit, API still open.
+
+**Files:** `lib/portal-store.js`, `lib/security.js`, `lib/dev-console.js`, `lib/hacker-trap.js`, `pages/account.jsx`, `server.js`, `pages/team/admin/login.jsx`, `pages/team/admin/submit.jsx`, `pages/team/support/bot.jsx`, `pages/team/support/handoffs.jsx`, `pages/js/site-preferences.js`, `pages/css/global.css`, `package.json` (`xlsx` removed, `read-excel-file` added), tests, `CHANGES.md`.
+
+**Still open from the audit:** real CSRF tokens, enforced CSP (needs nonces), shared (cross-server) trap jail, a staging penetration test, and a full `npm audit` on your side. The audit findings about "no tests could load dependencies" no longer apply: all tests ran after `npm install`.
+
+**New settings (all optional):** `AUTO_LOCK_MINUTES` (1-1440, default 15), `AUTO_BLOCK_HOURS` (1-168, default 2), `TRUST_PROXY` (default 1).
+
 ## 2. Not done (honest list)
 - A single shared sign-in for admin/developer/support (each workspace still has its own login and session, by design for security).
 - Redis/Upstash caching layer (B-04) and shared (cross-server) rate limits; in-memory settings cache only.
@@ -208,7 +242,7 @@ Status after Update 5. P = priority (1 do soon, 2 later, 3 when needed). "You" m
 **Security and safety**
 1. Rotate every secret that was ever pasted in chat (DB password, admin, developer, SMTP, Mongo). **You.** P1
 2. CSP still report-only (see 6.1). P1
-3. CSRF tokens on all forms. Update 6 made the browser source check stricter (Sec-Fetch-Site, Referer, `Origin: null`); real tokens are still missing. P1
+3. CSRF tokens on all forms. Update 6 made the browser source check stricter (Sec-Fetch-Site, Referer, `Origin: null`); real tokens are still missing (Update 7 also refuses cookie-carrying POSTs with no origin information). P1
 4. Bind sessions to the device or network and show "active sessions" to the user. P2
 5. One shared sign-in for admin, developer and support (each has its own login by design). P3
 6. Remove the legacy Redis import (roadmap S22). P2

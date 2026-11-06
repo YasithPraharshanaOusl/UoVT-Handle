@@ -78,13 +78,13 @@ export default async function(req, res) {
             if (req.body?.action === 'bulk-import') {
                 // The bulk form is handled above; do not also validate its single-link fields.
             } else if (!validSubmission) {
-                message = 'කරුණාකර සියලුම ක්ෂේත්‍ර නිවැරදිව පුරවන්න.';
+                message = 'Please complete all fields with valid information.';
                 messageType = 'error';
             } else if (await store.saveResource(pageClass, String(semNumber), {
                 title: title.trim(),
                 link: { type: linkType, label: label.trim(), url: url.trim() }
             }, { all: visibleToAll, departmentIds })) {
-                message = 'Resource එක සාර්ථකව සුරැකුණා. Link එක duplicate නොකර තෝරාගත් departments සඳහා access යාවත්කාලීන කළා.';
+                message = 'Resource saved. Access was updated for the selected departments without duplicating the link.';
                 messageType = 'success';
             }
         }
@@ -102,23 +102,23 @@ ${adminHead('Add learning resource')}
         ${message ? `<div class="admin-alert ${messageType}">${escapeHtml(message)}</div>` : ''}
         <form method="POST" action="/team/admin/submit">
             <div class="admin-form-group">
-                <label for="pageClass">අංශය (Category)</label>
+                <label for="pageClass">Category</label>
                 <select id="pageClass" name="pageClass" required>
                     ${categories.map(category => `<option value="${escapeHtml(category.slug)}">${escapeHtml(category.label)}</option>`).join('')}
                 </select>
             </div>
             <div class="admin-form-group">
-                <label for="semNumber">සෙමෙස්ටරය (Semester)</label>
+                <label for="semNumber">Semester</label>
                 <select id="semNumber" name="semNumber" required>
                     ${Array.from({ length: 8 }, (_, index) => `<option value="${index + 1}">Semester ${index + 1}</option>`).join('')}
                 </select>
             </div>
             <div class="admin-form-group">
-                <label for="title">විෂයේ නම (Subject / Title)</label>
-                <input id="title" type="text" name="title" maxlength="160" placeholder="උදා: Mathematics for IT (IT1101)" required>
+                <label for="title">Subject or title</label>
+                <input id="title" type="text" name="title" maxlength="160" placeholder="For example: Mathematics for IT (IT1101)" required>
             </div>
             <div class="admin-form-group">
-                <label for="linkType">ලින්ක් වර්ගය (Link Type)</label>
+                <label for="linkType">Link type</label>
                 <select id="linkType" name="linkType" required>
                     <option value="yt">YouTube Playlist</option>
                     <option value="telegram">Telegram Group / Channel</option>
@@ -128,11 +128,11 @@ ${adminHead('Add learning resource')}
                 </select>
             </div>
             <div class="admin-form-group">
-                <label for="label">බටන් එකේ නම (Button Label)</label>
+                <label for="label">Button label</label>
                 <input id="label" type="text" name="label" maxlength="120" placeholder="YouTube Playlist 1" required>
             </div>
             <div class="admin-form-group">
-                <label for="url">සම්පූර්ණ ලින්ක් ලිපිනය (URL)</label>
+                <label for="url">Full link address (URL)</label>
                 <input id="url" type="url" name="url" maxlength="2048" placeholder="https://..." required>
             </div>
             <fieldset class="admin-visibility">
@@ -151,7 +151,7 @@ ${adminHead('Add learning resource')}
                         : '<p>No active departments yet. Add one in Departments &amp; settings first.</p>'}
                 </div>
             </fieldset>
-            <button class="admin-button" type="submit">දත්ත සුරකින්න (Submit)</button>
+            <button class="admin-button" type="submit">Save resource</button>
         </form>
         <section class="admin-bulk-import">
             <h2>Bulk import links</h2>

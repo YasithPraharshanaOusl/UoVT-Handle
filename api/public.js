@@ -32,20 +32,24 @@ export function registerPublicApi(app) {
         }
     });
 
+    app.get('/api/site-languages', async (req, res) => {
+        try {
+            const languages = await app.locals.portalStore.getSiteLanguages({ includeDisabled: false });
+            res.setHeader('Cache-Control', 'no-store');
+            return res.json({ defaultLanguage: 'en', languages: languages.map(({ code, name }) => ({ code, name })) });
+        } catch (error) {
+            console.error('Site language list request failed:', error);
+            return res.status(503).json({ error: 'Language choices are temporarily unavailable.' });
+        }
+    });
+
     app.get('/api/translations', async (req, res) => {
         try {
-            const locale = ['english', 'sinhala', 'combined'].includes(req.query.locale)
-                ? req.query.locale
-                : 'combined';
-            const translations = await app.locals.portalStore.getTranslationMap();
-            const map = Object.fromEntries(translations.map(item => {
-                const value = locale === 'sinhala'
-                    ? item.sinhala_text || item.english_text
-                    : locale === 'english'
-                        ? item.english_text || item.sinhala_text
-                        : item.combined_text || item.sinhala_text || item.english_text;
-                return [item.source_text, value || item.source_text];
-            }));
+            const languages = await app.locals.portalStore.getSiteLanguages({ includeDisabled: false });
+            const requestedLocale = typeof req.query.locale === 'string' ? req.query.locale : 'en';
+            const locale = languages.some(language => language.code === requestedLocale) ? requestedLocale : 'en';
+            const translations = await app.locals.portalStore.getTranslationMap(locale);
+            const map = Object.fromEntries(translations.map(item => [item.source_text, item.translated_text]));
             res.setHeader('Cache-Control', PUBLIC_CACHE);
             return res.json({ locale, translations: map });
         } catch (error) {

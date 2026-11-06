@@ -90,7 +90,7 @@ ${adminHead('Overview')}
                 <h1>Overview</h1>
                 <p>Enrollment and account activity across every university.</p>
             </div>
-            <div class="admin-live-status"><span class="admin-live-dot"></span><span id="refreshStatus" aria-live="polite">Loading live statistics…</span></div>
+            <div class="admin-live-status"><span class="admin-live-dot"></span><span id="refreshStatus" aria-live="polite">Loading live statistics…</span><a class="admin-secondary-button" href="/team/admin/collaboration">Message Developer</a></div>
         </header>
         <div id="dashboardError" class="admin-alert" role="alert" hidden></div>
         ${alertsSection}

@@ -1,10 +1,7 @@
 (async function initializeSitePreferences() {
-    const locales = ['combined', 'sinhala', 'english'];
-    const localeLabels = {
-        combined: 'සිංහල + English',
-        sinhala: 'සිංහල',
-        english: 'English'
-    };
+    const translationDisabledOnPage = window.location.pathname === '/team/admin/translator';
+    let languages = [{ code: 'en', name: 'English' }];
+    let locales = ['en'];
     const storage = {
         locale: 'uovt-language',
         theme: 'uovt-theme',
@@ -25,6 +22,17 @@
             <h2>Support</h2>
             <div class="support-log" data-support-log role="log" aria-live="polite"></div>
             <p class="support-state" data-support-message>Checking support availability…</p>
+            <section class="support-team-rating" data-support-team-rating aria-label="Rate your support experience" hidden>
+                <p>How was your experience with the support team?</p>
+                <div class="support-team-rating-options" data-support-rating-options>
+                    <button type="button" data-support-rating="1" aria-label="1 out of 5 stars">★</button>
+                    <button type="button" data-support-rating="2" aria-label="2 out of 5 stars">★</button>
+                    <button type="button" data-support-rating="3" aria-label="3 out of 5 stars">★</button>
+                    <button type="button" data-support-rating="4" aria-label="4 out of 5 stars">★</button>
+                    <button type="button" data-support-rating="5" aria-label="5 out of 5 stars">★</button>
+                </div>
+                <p class="support-team-rating-message" data-support-rating-message role="status"></p>
+            </section>
             <input class="support-email" data-support-email type="email" maxlength="200" placeholder="Your e-mail (so we can reply)" aria-label="Your e-mail" autocomplete="email" hidden>
             <select class="support-email" data-support-category aria-label="Topic" hidden>
                 <option value="other">Topic: other</option><option value="account">Account / login</option><option value="problem">Something is not working</option><option value="resources">Notes and resources</option>
@@ -35,6 +43,7 @@
             </form>
             <div class="support-actions"><button class="floating-tool-button" type="button" data-support-human hidden>Talk to the support team</button>
             <button class="floating-tool-button support-end" type="button" data-support-end hidden>End chat</button>
+            <button class="floating-tool-button" type="button" data-support-retry hidden>Retry connection</button>
             <button class="floating-tool-button support-panel-close" type="button">Close</button></div>
         </section>
         <button class="floating-tool-button site-preference-trigger" type="button" aria-label="Display settings" aria-expanded="false" aria-controls="sitePreferencePanel">
@@ -49,11 +58,12 @@
         <section class="site-preference-panel" id="sitePreferencePanel" aria-label="Display preferences" hidden>
             <p class="site-preference-title">Display preferences</p>
             <label class="site-language-control">
-                <span>Language / භාෂාව</span>
-                <select aria-label="Choose language"></select>
+                <span>Language</span>
+                <select class="site-language-select" aria-label="Choose language"></select>
+                <span class="site-language-error" data-language-message role="status" hidden></span>
             </label>
             <label class="site-language-control">
-                <span>Theme / තේමාව</span>
+                <span>Theme</span>
                 <select class="site-theme-select" aria-label="Choose theme">
                     <option value="auto">Auto (time of day)</option>
                     <option value="light">Light</option>
@@ -69,7 +79,7 @@
                 </select>
             </label>
             <label class="site-language-control">
-                <span>Text size / අකුරු ප්‍රමාණය</span>
+                <span>Text size</span>
                 <select class="site-size-select" aria-label="Choose text size">
                     <option value="normal">Normal</option>
                     <option value="large">Large</option>
@@ -84,10 +94,28 @@
     const supportClose = controls.querySelector('.support-panel-close');
     const scrollTop = controls.querySelector('.scroll-top-trigger');
     const panel = controls.querySelector('.site-preference-panel');
-    const language = controls.querySelector('select');
+    const language = controls.querySelector('.site-language-select');
+    const languageMessage = controls.querySelector('[data-language-message]');
     const themeSelect = controls.querySelector('.site-theme-select');
     const sizeSelect = controls.querySelector('.site-size-select');
-    locales.forEach(locale => language.add(new Option(localeLabels[locale], locale)));
+    let languageListUnavailable = false;
+    try {
+        const response = await fetch('/api/site-languages', { headers: { Accept: 'application/json' } });
+        if (!response.ok) throw new Error('Enabled site languages could not be loaded.');
+        const payload = await response.json();
+        if (!Array.isArray(payload.languages) || !payload.languages.some(item => item.code === 'en')) {
+            throw new Error('The site language list is invalid.');
+        }
+        languages = payload.languages;
+        locales = languages.map(item => item.code);
+    } catch (error) {
+        console.error('Site language list error:', error);
+        languageListUnavailable = true;
+        languageMessage.textContent = 'Additional languages are temporarily unavailable. The site remains in English.';
+        languageMessage.hidden = false;
+        language.setAttribute('aria-invalid', 'true');
+    }
+    languages.forEach(item => language.add(new Option(item.name, item.code)));
     document.body.append(controls);
 
     const supportLog = controls.querySelector('[data-support-log]');
@@ -97,7 +125,11 @@
     const supportHuman = controls.querySelector('[data-support-human]');
     const supportCategory = controls.querySelector('[data-support-category]');
     const supportEnd = controls.querySelector('[data-support-end]');
+    const supportRetry = controls.querySelector('[data-support-retry]');
     const supportSend = controls.querySelector('[data-support-send]');
+    const supportTeamRating = controls.querySelector('[data-support-team-rating]');
+    const supportRatingOptions = controls.querySelector('[data-support-rating-options]');
+    const supportRatingMessage = controls.querySelector('[data-support-rating-message]');
     const support = { last: 0, timer: null, status: null, signedIn: false, shown: new Set(), idle: 0, hadChat: false };
     const supportLabels = {
         bot: 'Chatting with the assistant.', waiting_staff: 'Waiting for the support team. You can leave this page open.', open: 'The support team is on this chat.',
@@ -168,11 +200,19 @@
                     (data.messages || []).forEach(addSupportBubble);
                     support.idle = data.messages && data.messages.length ? 0 : Math.min(support.idle + 1, 6);
                     support.status = data.conversation ? data.conversation.status : null;
+                    const closed = support.status === 'closed';
+                    supportForm.hidden = closed;
                     supportHuman.hidden = !(support.status === 'bot');
-                    supportEnd.hidden = !data.conversation;
+                    supportEnd.hidden = !data.conversation || closed;
                     const started = Boolean(data.conversation);
                     supportEmail.hidden = support.signedIn || started;
                     supportCategory.hidden = started;
+                    const rating = data.conversation?.supportRating;
+                    const showRating = closed && (data.conversation.canRateSupport || rating);
+                    supportTeamRating.hidden = !showRating;
+                    support.ratingConversationId = showRating ? data.conversation.id : null;
+                    supportRatingOptions.hidden = Boolean(rating);
+                    supportRatingMessage.textContent = rating ? 'Thank you for rating the support team.' : '';
                     if (started) { support.hadChat = true; setSupportMessage(supportLabels[support.status] || 'Chat in progress.'); }
                     else if (support.hadChat) { support.hadChat = false; setSupportMessage('This chat has ended. Write a message to start a new one.'); }
                 }
@@ -192,6 +232,7 @@
             const response = await fetch('/api/support/status', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
             const payload = await response.json().catch(() => ({}));
             if (!response.ok || payload.enabled !== true) throw new Error('unavailable');
+            supportRetry.hidden = true;
             support.signedIn = payload.signedIn === true;
             supportForm.hidden = false;
             supportEmail.hidden = support.signedIn;
@@ -201,9 +242,16 @@
             pollSupport();
         } catch {
             supportForm.hidden = true;
+            supportRetry.hidden = false;
             setSupportMessage('Support chat is unavailable right now. Please try again later.');
         }
     }
+
+    supportRetry.addEventListener('click', () => {
+        supportRetry.disabled = true;
+        setSupportMessage('Reconnecting to support…');
+        checkSupportStatus().finally(() => { supportRetry.disabled = false; });
+    });
 
     supportForm.addEventListener('submit', async event => {
         event.preventDefault();
@@ -225,9 +273,11 @@
         supportHuman.disabled = true;
         try {
             const response = await fetch('/api/support/handoff', { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json' } });
+            const data = await response.json().catch(() => ({}));
             if (!response.ok) {
-                const data = await response.json().catch(() => ({}));
                 setSupportMessage(data.error || 'The team could not be notified. Please try again.');
+            } else {
+                setSupportMessage(data.message || 'Your request has been sent to the support team.');
             }
         } catch { setSupportMessage('The team could not be notified. Check your connection and try again.'); }
         supportHuman.disabled = false;
@@ -246,6 +296,27 @@
         supportEnd.disabled = false;
         support.idle = 0;
         pollSupport();
+    });
+    supportRatingOptions.addEventListener('click', async event => {
+        const button = event.target.closest('[data-support-rating]');
+        if (!button || !support.ratingConversationId) return;
+        const buttons = [...supportRatingOptions.querySelectorAll('button')];
+        buttons.forEach(item => { item.disabled = true; });
+        supportRatingMessage.textContent = 'Saving your rating…';
+        try {
+            const response = await fetch('/api/support/rate-support', {
+                method: 'POST', credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                body: JSON.stringify({ conversationId: support.ratingConversationId, score: Number(button.dataset.supportRating) })
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(result.error || 'Could not save your rating. Please try again.');
+            supportRatingOptions.hidden = true;
+            supportRatingMessage.textContent = 'Thank you for rating the support team.';
+        } catch (error) {
+            supportRatingMessage.textContent = error.message || 'Could not save your rating. Please try again.';
+            buttons.forEach(item => { item.disabled = false; });
+        }
     });
     document.addEventListener('visibilitychange', () => { if (!document.hidden && !supportPanel.hidden) pollSupport(); });
     document.addEventListener('keydown', event => {
@@ -300,7 +371,7 @@
         }
         if (node.nodeType !== Node.ELEMENT_NODE) return;
         const element = node;
-        if (element.closest('script, style, textarea, [data-no-translate], .site-preference-controls')) return;
+        if (element.closest('script, style, textarea, [data-no-translate]')) return;
         ['placeholder', 'title', 'aria-label'].forEach(attribute => {
             if (element.hasAttribute(attribute)) translateAttribute(element, attribute);
         });
@@ -341,11 +412,17 @@
     function setPreference(key, value) { try { localStorage.setItem(key, value); } catch { /* not saved, still applied */ } }
 
     async function renderLanguage(locale) {
-        if (!locales.includes(locale)) locale = 'combined';
+        if (!locales.includes(locale)) locale = 'en';
         const requestId = ++languageRequest;
         language.value = locale;
         setPreference(storage.locale, locale);
-        document.documentElement.lang = locale === 'sinhala' ? 'si' : 'en'; // screen readers and browser translation follow this
+        if (translationDisabledOnPage) {
+            document.documentElement.lang = 'en';
+            activeTranslations = {};
+            if (observer) observer.disconnect();
+            return;
+        }
+        document.documentElement.lang = locale;
         try {
             const response = await fetch('/api/translations?locale=' + encodeURIComponent(locale), {
                 headers: { Accept: 'application/json' }
@@ -353,8 +430,15 @@
             if (!response.ok) throw new Error('Language translations could not be loaded.');
             const payload = await response.json();
             if (requestId !== languageRequest) return;
+            if (typeof payload.locale === 'string' && locales.includes(payload.locale)) {
+                locale = payload.locale;
+                language.value = locale;
+                setPreference(storage.locale, locale);
+                document.documentElement.lang = locale;
+            }
             activeTranslations = payload.translations || {};
             language.removeAttribute('aria-invalid');
+            if (!languageListUnavailable) languageMessage.hidden = true;
             if (observer) observer.disconnect();
             translateNode(document.body);
             observer = new MutationObserver(records => records.forEach(record => {
@@ -372,7 +456,14 @@
         } catch (error) {
             if (requestId !== languageRequest) return;
             console.error('Language preference error:', error);
+            languageMessage.textContent = 'Translations for the selected language could not be loaded.';
+            languageMessage.hidden = false;
             language.setAttribute('aria-invalid', 'true');
+            if (locale !== 'en') {
+                await renderLanguage('en');
+                languageMessage.textContent = 'The selected language could not be loaded. The site has switched to English.';
+                languageMessage.hidden = false;
+            }
         }
     }
 
@@ -409,5 +500,5 @@
 
     renderTheme(getPreference(storage.theme, 'auto'));
     renderSize(getPreference(storage.size, 'normal'));
-    await renderLanguage(getPreference(storage.locale, 'combined'));
+    await renderLanguage(getPreference(storage.locale, 'en'));
 })();

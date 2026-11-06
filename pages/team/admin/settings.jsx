@@ -49,90 +49,90 @@ export default async function(req, res) {
             } else if (action === 'add-university') {
                 const name = normalizeName(req.body?.name, 100);
                 if (!name) {
-                    [message, messageType] = ['University name එක අකුරු 1-100 අතර විය යුතුයි.', 'error'];
+                    [message, messageType] = ['University name must be between 1 and 100 characters.', 'error'];
                 } else if (await store.addUniversity(name)) {
-                    [message, messageType] = ['University එක එකතු කළා. දැන් ඒ යටතේ faculties සහ departments එකතු කළ හැකියි.', 'success'];
+                    [message, messageType] = ['University added. You can now add faculties and departments under it.', 'success'];
                 } else {
-                    [message, messageType] = ['මෙම නම ඇති university එකක් දැනටමත් තිබෙනවා.', 'error'];
+                    [message, messageType] = ['A university with this name already exists.', 'error'];
                 }
             } else if (action === 'toggle-university') {
                 const id = parsePositiveId(req.body?.id);
                 const active = parseActiveValue(req.body?.active);
                 if (!id || active === null) {
-                    [message, messageType] = ['University තොරතුරු නිවැරදි නැහැ.', 'error'];
+                    [message, messageType] = ['University details are invalid.', 'error'];
                 } else if (await store.setUniversityActive(id, active)) {
-                    [message, messageType] = [active ? 'University එක නැවත සක්‍රිය කළා.' : 'University එක අක්‍රිය කළා. එහි accounts හා content මැකෙන්නේ නැහැ.', 'success'];
+                    [message, messageType] = [active ? 'University reactivated.' : 'University deactivated. Its accounts and content were kept.', 'success'];
                 } else {
-                    [message, messageType] = ['UoVT university එක අක්‍රිය කළ නොහැකියි.', 'error'];
+                    [message, messageType] = ['The UoVT university cannot be deactivated.', 'error'];
                 }
             } else if (action === 'delete-university') {
                 const id = parsePositiveId(req.body?.id);
                 if (!id) {
-                    [message, messageType] = ['University ID එක නිවැරදි නැහැ.', 'error'];
+                    [message, messageType] = ['University ID is invalid.', 'error'];
                 } else if (await store.deleteUniversity(id)) {
-                    [message, messageType] = ['භාවිතයේ නොතිබූ university එක delete කළා.', 'success'];
+                    [message, messageType] = ['Unused university deleted.', 'success'];
                 } else {
-                    [message, messageType] = ['UoVT හෝ faculties/users තිබෙන university එක delete කරන්න බැහැ. මුලින් ඒවා move කරන්න.', 'error'];
+                    [message, messageType] = ['The UoVT university or a university with faculties or users cannot be deleted. Move them first.', 'error'];
                 }
             } else if (action === 'add-faculty') {
                 const name = normalizeName(req.body?.name);
                 const universityId = parsePositiveId(req.body?.universityId);
                 if (!name) {
-                    [message, messageType] = ['Faculty name එක අකුරු 1-80 අතර විය යුතුයි.', 'error'];
+                    [message, messageType] = ['Faculty name must be between 1 and 80 characters.', 'error'];
                 } else if (!universityId) {
-                    [message, messageType] = ['Faculty එකට අදාළ university එක තෝරන්න.', 'error'];
+                    [message, messageType] = ['Choose the university for this faculty.', 'error'];
                 } else if (await store.addFaculty(name, universityId)) {
-                    [message, messageType] = ['Faculty එක සාර්ථකව එකතු කළා.', 'success'];
+                    [message, messageType] = ['Faculty added.', 'success'];
                 } else {
-                    [message, messageType] = ['මෙම university එකේ එම නම ඇති faculty එකක් දැනටමත් තිබෙනවා.', 'error'];
+                    [message, messageType] = ['A faculty with this name already exists at that university.', 'error'];
                 }
             } else if (action === 'add-department') {
                 const name = normalizeName(req.body?.name);
                 const facultyId = parsePositiveId(req.body?.facultyId);
                 if (!name || !facultyId) {
-                    [message, messageType] = ['Faculty එකක් තෝරා නිවැරදි department නමක් ඇතුළත් කරන්න.', 'error'];
+                    [message, messageType] = ['Choose a faculty and enter a valid department name.', 'error'];
                 } else if (await store.addDepartment(name, facultyId)) {
-                    [message, messageType] = ['Department එක එකතු කළා. Signup එකේදී department සහ එහි faculty එක දෙකම auto-fill වෙනවා.', 'success'];
+                    [message, messageType] = ['Department added. The department and faculty will be filled in automatically during sign-up.', 'success'];
                 } else {
-                    [message, messageType] = ['එම university/faculty එක active ද සහ නම duplicate නැද්ද කියලා පරීක්ෂා කරන්න.', 'error'];
+                    [message, messageType] = ['Check that the university and faculty are active and that the name is not already in use.', 'error'];
                 }
             } else if (action === 'toggle-faculty') {
                 const id = parsePositiveId(req.body?.id);
                 const active = parseActiveValue(req.body?.active);
                 if (!id || active === null) {
-                    [message, messageType] = ['Faculty мэдээлනය නිවැරදි නැහැ.', 'error'];
+                    [message, messageType] = ['Faculty details are invalid.', 'error'];
                 } else if (await store.setFacultyActive(id, active)) {
-                    [message, messageType] = [active ? 'Faculty එක නැවත සක්‍රිය කළා.' : 'Faculty එක අක්‍රිය කළා. එහි departments සහ student records මැකෙන්නේ නැහැ.', 'success'];
+                    [message, messageType] = [active ? 'Faculty reactivated.' : 'Faculty deactivated. Its departments and student records were kept.', 'success'];
                 } else {
-                    [message, messageType] = ['Faculty එක සොයාගත නොහැකියි.', 'error'];
+                    [message, messageType] = ['Faculty not found.', 'error'];
                 }
             } else if (action === 'delete-faculty') {
                 const id = parsePositiveId(req.body?.id);
                 if (!id) {
-                    [message, messageType] = ['Faculty ID එක නිවැරදි නැහැ.', 'error'];
+                    [message, messageType] = ['Faculty ID is invalid.', 'error'];
                 } else if (await store.deleteFaculty(id)) {
-                    [message, messageType] = ['භාවිතයේ නොතිබූ faculty එක මකා දැම්මා.', 'success'];
+                    [message, messageType] = ['Unused faculty deleted.', 'success'];
                 } else {
-                    [message, messageType] = ['Departments තිබෙන faculty එකක් delete කරන්න බැහැ. මුලින් departments මකන්න හෝ වෙනස් කරන්න.', 'error'];
+                    [message, messageType] = ['A faculty with departments cannot be deleted. Move or delete its departments first.', 'error'];
                 }
             } else if (action === 'toggle-department') {
                 const id = parsePositiveId(req.body?.id);
                 const active = parseActiveValue(req.body?.active);
                 if (!id || active === null) {
-                    [message, messageType] = ['Department තොරතුරු නිවැරදි නැහැ.', 'error'];
+                    [message, messageType] = ['Department details are invalid.', 'error'];
                 } else if (await store.setDepartmentActive(id, active)) {
-                    [message, messageType] = [active ? 'Department එක නැවත සක්‍රිය කළා.' : 'Department එක අක්‍රිය කළා. Student accounts සහ links ඉතිරි වෙනවා.', 'success'];
+                    [message, messageType] = [active ? 'Department reactivated.' : 'Department deactivated. Student accounts and resource links were kept.', 'success'];
                 } else {
-                    [message, messageType] = ['Department එක හෝ එහි active faculty එක සොයාගත නොහැකියි.', 'error'];
+                    [message, messageType] = ['Department or its active faculty was not found.', 'error'];
                 }
             } else if (action === 'delete-department') {
                 const id = parsePositiveId(req.body?.id);
                 if (!id) {
-                    [message, messageType] = ['Department ID එක නිවැරදි නැහැ.', 'error'];
+                    [message, messageType] = ['Department ID is invalid.', 'error'];
                 } else if (await store.deleteDepartment(id)) {
-                    [message, messageType] = ['භාවිතයේ නොතිබූ department එක මකා දැම්මා.', 'success'];
+                    [message, messageType] = ['Unused department deleted.', 'success'];
                 } else {
-                    [message, messageType] = ['මෙම department එකට students හෝ resource links සම්බන්ධයි. Data නැතිවීම වැළැක්වීමට මුලින් ඒවා වෙනත් department එකකට මාරු කරන්න.', 'error'];
+                    [message, messageType] = ['Students or resource links use this department. Move them to another department first to prevent data loss.', 'error'];
                 }
             } else if (action === 'update-resource-details') {
                 const resourceId = parsePositiveId(req.body?.resourceId);
@@ -185,14 +185,14 @@ export default async function(req, res) {
                     && departmentIds.every(id => departments.some(department => String(department.id) === id))
                 );
                 if (!resourceId || !validMode || !validSelection) {
-                    [message, messageType] = ['Public තෝරන්න, නැත්නම් අවම වශයෙන් එක් active department එකක් තෝරන්න.', 'error'];
+                    [message, messageType] = ['Choose Public or select at least one active department.', 'error'];
                 } else if (await store.updateResourceVisibility(resourceId, {
                     all: mode === 'public',
                     departmentIds
                 })) {
-                    [message, messageType] = ['Link visibility සුරැකුණා.', 'success'];
+                    [message, messageType] = ['Link visibility saved.', 'success'];
                 } else {
-                    [message, messageType] = ['මෙම resource එක සොයාගත නොහැකියි.', 'error'];
+                    [message, messageType] = ['Resource not found.', 'error'];
                 }
             } else if (action === 'add-resource-category') {
                 const category = await store.addResourceCategory(req.body?.label, req.body?.icon);
@@ -213,7 +213,7 @@ export default async function(req, res) {
                     ? [active ? 'Document category activated.' : 'Document category hidden from students.', 'success']
                     : ['Built-in categories cannot be disabled, and this category was not changed.', 'error'];
             } else {
-                [message, messageType] = ['ඉල්ලූ admin ක්‍රියාව හඳුනාගත නොහැකියි.', 'error'];
+                [message, messageType] = ['Unknown admin action.', 'error'];
             }
         }
 

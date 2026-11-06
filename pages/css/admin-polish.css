@@ -55,6 +55,22 @@ body:has(.admin-topbar) { background: var(--admin-bg); }
 }
 .admin-sidebar-nav a:hover, .admin-sidebar-nav a:focus-visible { background: #1b2b49; color: #fff; }
 .admin-sidebar-nav a.active { background: #2453a6; color: #fff; box-shadow: inset 3px 0 #7db2ff; }
+.admin-nav-count {
+    display: inline-flex;
+    min-width: 22px;
+    height: 22px;
+    align-items: center;
+    justify-content: center;
+    margin-left: auto;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: #ef4444;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1;
+}
+.admin-nav-count[hidden] { display: none; }
 .admin-icon { flex: 0 0 auto; }
 .admin-sidebar-backdrop { display: none; }
 .admin-topbar ~ .admin-container {

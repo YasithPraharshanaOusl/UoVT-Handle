@@ -6,11 +6,11 @@ export default function Navbar() {
             <div class="nav-container">
                 <a href="/" class="logo">${safeName}</a>
                 <ul class="nav-links" id="navLinks">
-                    <li><a href="/">මුල් පිටුව</a></li>
-                    <li><a href="/about">අපි ගැන</a></li>
-                    <li><a href="/services">සේවා</a></li>
-                    <li><a href="/contact">සම්බන්ධ වන්න</a></li>
-                    <li><a href="/account">ඔබගේ ගිණුම</a></li>
+                    <li><a href="/">Home</a></li>
+                    <li><a href="/about">About</a></li>
+                    <li><a href="/services">Services</a></li>
+                    <li><a href="/contact">Contact</a></li>
+                    <li><a href="/account">My account</a></li>
                 </ul>
                 <button class="menu-toggle" id="mobileMenu" type="button" aria-label="Toggle navigation" aria-controls="navLinks" aria-expanded="false">
                     <span></span>

@@ -204,7 +204,11 @@ html[data-theme="dark"] .dev-body {
 }
 
 .dev-body .dev-nav-count {
+    display: inline-flex;
     min-width: 22px;
+    height: 22px;
+    align-items: center;
+    justify-content: center;
     margin-left: auto;
     padding: 1px 7px;
     border-radius: 999px;
@@ -214,6 +218,7 @@ html[data-theme="dark"] .dev-body {
     font-weight: 700;
     text-align: center;
 }
+.dev-body .dev-nav-count[hidden] { display: none; }
 
 .dev-body .dev-sidebar-foot {
     display: grid;

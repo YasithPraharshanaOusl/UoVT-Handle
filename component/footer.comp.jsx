@@ -3,7 +3,7 @@ export default function Footer() {
     const safeName = shortName.replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
     return `
         <footer class="site-footer">
-            <small>© ${new Date().getFullYear()} ${safeName}. All rights reserved.</small>
+            <small>© ${new Date().getFullYear()} ${safeName}. <span>All rights reserved.</span></small>
             <nav class="footer-links" aria-label="Footer navigation">
                 <a href="https://uovt.ac.lk">UoVT</a>
                 <a href="/privacy">Privacy</a>

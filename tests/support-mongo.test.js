@@ -149,6 +149,30 @@ test('support chat on MongoDB', { skip }, async t => {
         assert.equal(await support.resolveHandoff(id, 'again', 'admin'), null);
         assert.equal((await support.listHandoffs('open')).length, 0);
         assert.equal((await support.listHandoffs('all'))[0].status, 'answered');
+
+        const studentTicket = await support.createStudentEscalation({
+            conversation: await support.getConversation(1),
+            reason: 'The notes link still does not work.'
+        });
+        assert.equal(await support.countOpenAdminHandoffs(), 1);
+        assert.equal(await support.createStudentEscalation({
+            conversation: await support.getConversation(1),
+            reason: 'Duplicate click should return the existing ticket.'
+        }), studentTicket);
+        assert.equal(await support.addHandoffMessage(studentTicket, {
+            sender: 'admin', role: 'admin', body: 'I am checking the resource link.'
+        }), true);
+        const studentRequest = (await support.listHandoffs('open')).find(item => item.id === studentTicket);
+        assert.equal(studentRequest.kind, 'student_to_support');
+        assert.equal(studentRequest.student_username, 'kasun');
+        assert.equal(studentRequest.escalation_reason, 'The notes link still does not work.');
+        assert.equal(studentRequest.messages.at(-1).body, 'I am checking the resource link.');
+        assert.deepEqual(await support.resolveHandoff(studentTicket, 'The link has been fixed.', 'admin'), {
+            id: studentTicket,
+            conversation_id: 1,
+            title: 'no pastpaper',
+            created_by: 'kasun'
+        });
     });
 
     await t.test('stats', async () => {
@@ -164,6 +188,26 @@ test('support chat on MongoDB', { skip }, async t => {
         assert.deepEqual(stats.misses, [{ question: 'how do i get past papers', times: 2 }]);
         assert.ok(stats.oldest_wait_s >= 0);
         assert.ok(stats.avg_first_response_s >= 0);
+    });
+
+    await t.test('human support ratings require a closed, owned chat with a staff reply', async () => {
+        const rated = await support.createConversation({ studentUsername: 'rated-user' });
+        await support.addMessage(rated.id, { senderType: 'staff', senderName: 'maya', body: 'Here is the answer.' });
+        await support.setStatus(rated.id, 'closed');
+        assert.equal((await support.findLatestConversation({ studentUsername: 'rated-user' })).id, rated.id);
+        assert.equal(await support.rateSupportConversation(rated.id, { studentUsername: 'someone-else' }, 5), false);
+        assert.equal(await support.rateSupportConversation(rated.id, { studentUsername: 'rated-user' }, 0), false);
+        assert.equal(await support.rateSupportConversation(rated.id, { studentUsername: 'rated-user' }, 5), true);
+        assert.equal(await support.rateSupportConversation(rated.id, { studentUsername: 'rated-user' }, 4), false);
+
+        const botOnly = await support.createConversation({ studentUsername: 'bot-only', startWithBot: true });
+        await support.addMessage(botOnly.id, { senderType: 'bot', body: 'Try the help page.' });
+        await support.setStatus(botOnly.id, 'closed');
+        assert.equal(await support.rateSupportConversation(botOnly.id, { studentUsername: 'bot-only' }, 5), false);
+
+        const stats = await support.getStats();
+        assert.equal(stats.support_rating_average, 5);
+        assert.equal(stats.support_rating_count, 1);
     });
 
     await t.test('old chats are purged with their messages', async () => {

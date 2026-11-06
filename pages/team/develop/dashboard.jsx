@@ -87,7 +87,8 @@ export default async function(req, res) {
                 `<label><input type="radio" name="${name}" value="${value}"${current === value ? ' checked' : ''}${warning ? ' class="is-warning"' : ''}><span>${escapeHtml(text)}</span></label>`
             ).join('')}</div>`;
 
-        const actions = `<span class="dev-live" id="liveStatus"><span class="dev-live-dot"></span><span id="updatedAt">Connecting…</span></span>
+        const actions = `<a class="dev-btn is-ghost" href="/team/develop/collaboration">Message Admin</a>
+            <span class="dev-live" id="liveStatus"><span class="dev-live-dot"></span><span id="updatedAt">Connecting…</span></span>
             <button class="dev-btn is-ghost" type="button" id="refreshButton">${icon('refresh', 16)}Refresh</button>`;
 
         const body = `

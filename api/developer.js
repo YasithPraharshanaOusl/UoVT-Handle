@@ -3,6 +3,18 @@
 import { deploymentInfo, toCsv } from './helpers.js';
 
 export function registerDeveloperApi(app) {
+    app.get('/team/develop/api/navigation-counts', async (req, res) => {
+        try {
+            if (!await app.locals.developerAuth.require(req, res, { api: true })) return;
+            const messages = await app.locals.portalStore.countUnreadWorkspaceMessages('developer');
+            res.setHeader('Cache-Control', 'no-store');
+            return res.json({ messages });
+        } catch (error) {
+            app.locals.runtimeMonitor.recordError(error, { path: req.path, kind: 'developer-navigation-counts' });
+            return res.status(503).json({ error: 'Workspace notifications are temporarily unavailable.' });
+        }
+    });
+
     app.get('/team/develop/api/stats', async (req, res) => {
         try {
             const store = app.locals.portalStore;

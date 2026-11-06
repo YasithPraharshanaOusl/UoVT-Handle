@@ -15,8 +15,8 @@
 //   support_kb             bot knowledge base:   _id, title, keywords, answer, link_url | null, enabled, hits, helpful, unhelpful, updated_at
 //   support_canned         staff canned replies: _id, title, body
 //   support_misses         questions the bot could not answer: _id (the text), times, last_seen
-//   support_handoffs       support -> admin escalations: _id, kind, status ('open' | 'answered' | 'closed'), title, body,
-//                          conversation_id | null, created_by, resolution | null, resolved_by | null, created_at, resolved_at | null
+//   support_handoffs       student/support escalations: _id, kind, status ('open' | 'answered' | 'closed'), title, body,
+//                          conversation_id | null, student_username/contact_email/category, created_by, resolution, created_at
 //   support_counters       {_id: <collection name>, seq}  gives the next number for _id
 //   support_meta           {_id: 'schema', version}       so a cold start costs one read once the schema is ready
 //
@@ -25,7 +25,7 @@
 
 import { pathToFileURL } from 'node:url';
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export const COLLECTIONS = {
     conversations: 'support_conversations',
@@ -47,20 +47,29 @@ export const INDEXES = [
     ['messages', { conversation_id: 1, _id: 1 }, { name: 'thread' }],
     ['misses', { last_seen: -1 }, { name: 'recent' }],
     ['handoffs', { status: 1, created_at: -1 }, { name: 'status' }],
-    ['handoffs', { conversation_id: 1 }, { name: 'conversation' }]
+    ['handoffs', { conversation_id: 1 }, { name: 'conversation' }],
+    ['handoffs', { conversation_id: 1 }, {
+        name: 'one_open_student_escalation_per_conversation',
+        unique: true,
+        partialFilterExpression: {
+            kind: 'student_to_support',
+            status: 'open',
+            conversation_id: { $type: 'number' }
+        }
+    }]
 ];
 
-// Answers every new database starts with (English, Sinhala and Singlish keywords). Staff can edit all of them.
+// Answers every new database starts with (English and Singlish keywords). Staff can edit all of them.
 export const SEED_KB = [
-    ['Forgot password', 'forgot password,reset password,password reset,lost password,mama password,password eka,mathaka naha,මුරපදය,මුරපද', 'Use "Forgot your password?" on the log-in page. We will e-mail a reset link to the university e-mail you registered with. The link works for 30 minutes.', '/account/forgot-password'],
-    ['Verification e-mail not arriving', 'verification,verify email,verify e-mail,email not coming,mail not received,mail eka enne naha,තහවුරු', 'Check your spam folder first. On the log-in page you can ask for a new verification link. If e-mail is switched off for this site, an admin can approve your account instead.', '/account/login'],
-    ['Account locked', 'locked,account locked,too many attempts,can not login,cannot login,login wenna ba,lock una,අගුලු', 'After several wrong passwords an account is locked to protect it. Press "Talk to the support team" and tell us your username. An admin will check and unlock it.', null],
-    ['Change department or campus', 'change department,change campus,wrong department,wrong faculty,faculty eka,department eka wenas,දෙපාර්තමේන්තු', 'Open Settings in your account and update your campus, faculty and department. If yours is not listed you can request a new one there.', '/account/settings'],
+    ['Forgot password', 'forgot password,reset password,password reset,lost password,mama password,password eka,mathaka naha', 'Use "Forgot your password?" on the log-in page. We will e-mail a reset link to the university e-mail you registered with. The link works for 30 minutes.', '/account/forgot-password'],
+    ['Verification e-mail not arriving', 'verification,verify email,verify e-mail,email not coming,mail not received,mail eka enne naha', 'Check your spam folder first. On the log-in page you can ask for a new verification link. If e-mail is switched off for this site, an admin can approve your account instead.', '/account/login'],
+    ['Account locked', 'locked,account locked,too many attempts,can not login,cannot login,login wenna ba,lock una', 'After several wrong passwords an account is locked to protect it. Press "Talk to the support team" and tell us your username. An admin will check and unlock it.', null],
+    ['Change department or campus', 'change department,change campus,wrong department,wrong faculty,faculty eka,department eka wenas', 'Open Settings in your account and update your campus, faculty and department. If yours is not listed you can request a new one there.', '/account/settings'],
     ['Missing subject or broken link', 'missing subject,broken link,link not working,link eka wada naha,subject eka naha,resource missing,video not playing', 'Tell us the subject, semester and which link is broken. Press "Talk to the support team" and we will fix it or pass it to the admin.', null],
     ['Pin or favourite a resource', 'pin,favourite,favorite,save resource,bookmark,pin board', 'Use the pin button on a resource card to add it to your Pin Board on the dashboard. You can keep a few pins at a time.', '/account/dashboard'],
-    ['Change language, theme or text size', 'language,theme,dark mode,eye care,text size,font size,sinhala,bhashawa,භාෂාව', 'Open the settings button (gear) at the bottom right. There you can choose the language, an eye-care theme and the text size.', null],
+    ['Change language, theme or text size', 'language,theme,dark mode,eye care,text size,font size,sinhala,bhashawa', 'Open the settings button (gear) at the bottom right. There you can choose the language, an eye-care theme and the text size.', null],
     ['Delete or deactivate my account', 'delete account,deactivate,remove account,close account,account eka delete', 'You can deactivate or delete your own account from Settings in your account. Deleting removes your profile and cannot be undone.', '/account/settings'],
-    ['Contact an admin', 'admin,contact admin,talk to admin,human,person,agent,real person,කතා කරන්න', 'Press "Talk to the support team". A person will read your message and, if needed, pass it to an admin.', null]
+    ['Contact an admin', 'admin,contact admin,talk to admin,human,person,agent,real person', 'Press "Talk to the support team". A person will read your message and, if needed, pass it to an admin.', null]
 ];
 
 // Creates the indexes and the starting bot answers. Safe to run any number of times.

@@ -180,6 +180,13 @@ html[data-theme="dark"] .admin-resource-status.is-inactive {
     padding: 8px 10px;
 }
 
+.site-language-error {
+    color: #b91c1c;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
 .site-theme-toggle {
     padding: 9px 12px;
     background: #eff6ff;
@@ -391,6 +398,10 @@ html[data-theme="dark"] .site-theme-toggle {
     border-color: #475569;
     background: #1e293b;
     color: #e2e8f0;
+}
+
+html[data-theme="dark"] .site-language-error {
+    color: #fca5a5;
 }
 
 html[data-theme="dark"] .admin-resource-summary-main > strong,
@@ -1392,6 +1403,14 @@ html[data-tone="sepia"] .form-group select:focus {
 .support-msg.from-system { align-self: center; background: transparent; color: #526579; font-size: 12px; font-style: italic; }
 .support-rate { margin-top: 4px; display: flex; gap: 6px; }
 .support-rate button { border: 1px solid #cbd5e1; background: #fff; border-radius: 8px; cursor: pointer; padding: 1px 8px; }
+.support-team-rating { margin: 0 0 8px; padding: 10px; border: 1px solid #dbe5ef; border-radius: 10px; background: #f8fafc; }
+.support-team-rating[hidden] { display: none; }
+.support-team-rating p { margin: 0 0 6px; }
+.support-team-rating-options { display: flex; gap: 6px; }
+.support-team-rating-options button { min-width: 36px; min-height: 34px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #b7791f; font-size: 19px; cursor: pointer; }
+.support-team-rating-options button:hover:not(:disabled) { background: #fef3c7; border-color: #d6a64f; }
+.support-team-rating-options button:disabled { cursor: wait; opacity: .6; }
+.support-team-rating-message:empty { display: none; }
 .support-state { margin-bottom: 8px !important; }
 .support-form { display: flex; gap: 6px; }
 .support-form input, .support-email { flex: 1; width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font: inherit; font-size: 13px; margin-bottom: 6px; }
@@ -1429,6 +1448,9 @@ html[data-theme="dark"] .support-msg.from-staff { background: #1d4ed8; color: #f
 html[data-theme="dark"] .support-msg.from-system { background: transparent; color: #94a3b8; }
 html[data-theme="dark"] .support-form input, html[data-theme="dark"] .support-email, html[data-theme="dark"] .support-panel select.support-email { background: #16253b; color: #f1f5f9; border-color: #35506f; }
 html[data-theme="dark"] .support-rate button { background: #16253b; border-color: #35506f; color: #e2e8f0; }
+html[data-theme="dark"] .support-team-rating { background: #16253b; border-color: #35506f; }
+html[data-theme="dark"] .support-team-rating-options button { background: #0f1b2d; border-color: #35506f; color: #f6c453; }
+html[data-theme="dark"] .support-team-rating-options button:hover:not(:disabled) { background: #273751; }
 html[data-theme="dark"] .support-panel .support-end { color: #fca5a5; border-color: #7f1d1d; }
 
 /* Phones: panel becomes a bottom sheet that never runs off-screen */

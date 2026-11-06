@@ -59,7 +59,7 @@ export const ActionForm = ({ action, label, confirm = '', variant = 'secondary',
 // Page = <html>, top bar with the menu, and the main area. Pass staff = null for sign-in style pages (no menu).
 export function Page({ title, staff = null, active = '', body, head = '' }) {
     const links = [['/team/support', 'inbox', 'Inbox'], ['/team/support/dashboard', 'dashboard', 'Dashboard'], ['/team/support/bot', 'bot', 'Bot & replies']];
-    if (staff?.role === 'admin') links.push(['/team/support/handoffs', 'handoffs', 'From support'], ['/team/support/staff', 'staff', 'Staff']);
+    if (staff?.role === 'admin') links.push(['/team/support/handoffs', 'handoffs', 'Escalations'], ['/team/support/staff', 'staff', 'Staff']);
     else links.push(['/team/support/handoffs', 'handoffs', 'Escalations']);
     return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow"><title>${e(title)} - Support Team</title>

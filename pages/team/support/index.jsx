@@ -15,7 +15,16 @@ export default async function (req, res) {
     const { staff, support } = req.team;
     const filter = FILTERS.some(([id]) => id === req.query.f) ? req.query.f : 'all';
     const search = String(req.query.q ?? '').slice(0, 60);
-    const rows = await support.listInbox({ filter, staffName: staff.name, search });
+    let rows;
+    try {
+        rows = await support.listInbox({ filter, staffName: staff.name, search });
+    } catch (error) {
+        req.app?.locals?.runtimeMonitor?.recordError(error, { path: req.path, kind: 'support-inbox' });
+        const body = `${Eyebrow('Support workspace')}<h1>Inbox temporarily unavailable</h1>
+            <p class="team-empty" role="alert">The support chat database could not be reached. Check the MongoDB connection and network access, then try again.</p>
+            <p><a class="admin-button" href="/team/support">Retry inbox</a></p>`;
+        return res.status(503).send(Page({ title: 'Inbox unavailable', staff, active: 'inbox', body }));
+    }
     const body = `${Eyebrow('Support workspace')}<h1>Inbox</h1>${Flash(req)}
         <nav class="team-filters" aria-label="Filter conversations">${FILTERS.map(([id, label]) => `<a href="/team/support?f=${id}"${id === filter ? ' class="active"' : ''}>${label}</a>`).join('')}</nav>
         <form class="team-search" method="GET" action="/team/support"><input type="hidden" name="f" value="${e(filter)}"><input name="q" value="${e(search)}" placeholder="Search subject or username" maxlength="60"><button class="admin-button" type="submit">Search</button></form>

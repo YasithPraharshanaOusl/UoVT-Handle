@@ -94,7 +94,7 @@ test('every page compiles, and compiled pages are reused', async () => {
     assert.equal(await renderer.load('does-not-exist'), null);
     assert.equal(await renderer.load('../server'), null, 'paths outside pages/ are refused');
     for (const page of ['team/admin/dashboard', 'team/admin/users', 'team/admin/settings', 'team/admin/submit', 'team/admin/translator',
-        'team/admin/login', 'team/admin/support', 'account', 'team/develop/dashboard', 'team/develop/console']) {
+        'team/admin/login', 'team/admin/support', 'team/collaboration', 'account', 'team/develop/dashboard', 'team/develop/console']) {
         assert.equal(typeof await renderer.load(page), 'function', page);
     }
 });
@@ -106,4 +106,5 @@ test('home page renders the shared nav and footer', async () => {
     await handler({}, { send: body => { html = body; } });
     assert.match(html, /class="navbar"/);
     assert.match(html, /site-footer/);
+    assert.match(html, /<span>All rights reserved\.<\/span>/);
 });

@@ -305,30 +305,33 @@ CREATE TABLE IF NOT EXISTS public.portal_translations (
     english_text TEXT NOT NULL DEFAULT '',
     sinhala_text TEXT NOT NULL DEFAULT '',
     combined_text TEXT NOT NULL DEFAULT '',
+    translations JSONB NOT NULL DEFAULT '{}'::jsonb,
     updated_by TEXT,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+ALTER TABLE public.portal_translations
+    ADD COLUMN IF NOT EXISTS translations JSONB NOT NULL DEFAULT '{}'::jsonb;
+
 CREATE UNIQUE INDEX IF NOT EXISTS portal_translations_source_unique
     ON public.portal_translations (LOWER(BTRIM(source_text)));
 
-INSERT INTO public.portal_translations (source_text, english_text, sinhala_text)
-VALUES
-    ('ශිෂ්‍ය අවකාශය', 'Student Learning Space', 'ශිෂ්‍ය අවකාශය'),
-    ('මුල් පිටුව', 'Home', 'මුල් පිටුව'),
-    ('අපි ගැන', 'About us', 'අපි ගැන'),
-    ('සේවා', 'Services', 'සේවා'),
-    ('සම්බන්ධ වන්න', 'Contact us', 'සම්බන්ධ වන්න'),
-    ('ඔබගේ ගිණුම', 'Your account', 'ඔබගේ ගිණුම'),
-    ('Privacy', 'Privacy', 'පෞද්ගලිකත්වය'),
-    ('Terms', 'Terms', 'භාවිත නියමයන්'),
-    ('Contact', 'Contact', 'සම්බන්ධ වන්න'),
-    ('All rights reserved.', 'All rights reserved.', 'සියලු හිමිකම් ඇවිරිණි.'),
-    ('Explore learning resources', 'Explore learning resources', 'ඉගෙනුම් සම්පත් බලන්න'),
-    ('Create a free account', 'Create a free account', 'නොමිලේ ගිණුමක් සාදන්න'),
-    ('Log in', 'Log in', 'පිවිසෙන්න'),
-    ('Already have an account?', 'Already have an account?', 'දැනටමත් ගිණුමක් තිබේද?')
-ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS public.portal_site_languages (
+    code TEXT PRIMARY KEY CHECK (code ~ '^[a-z]{2,3}(-[a-z0-9]{2,8})*$'),
+    name TEXT NOT NULL,
+    enabled BOOLEAN NOT NULL DEFAULT FALSE,
+    updated_by TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+INSERT INTO public.portal_site_languages (code, name, enabled)
+VALUES ('en', 'English', TRUE), ('si', 'Sinhala', FALSE)
+ON CONFLICT (code) DO NOTHING;
+
+UPDATE public.portal_site_languages
+SET name = 'English', enabled = TRUE, updated_at = NOW()
+WHERE code = 'en';
 
 CREATE TABLE IF NOT EXISTS public.portal_sessions (
     token_hash TEXT PRIMARY KEY,
@@ -702,6 +705,7 @@ ALTER TABLE public.portal_universities               ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.portal_faculties                  ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.portal_departments                ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.portal_translations               ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.portal_site_languages              ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.portal_sessions                   ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.portal_system_settings            ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.portal_email_verifications        ENABLE ROW LEVEL SECURITY;

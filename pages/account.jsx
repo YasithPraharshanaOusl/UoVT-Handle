@@ -160,7 +160,7 @@ export default async function(req, res) {
             if (!subjects.length) {
                 const empty = document.createElement('div');
                 empty.className = 'empty-state library-empty-state';
-                empty.textContent = 'මෙම සෙමෙස්ටර් එක සඳහා තවදුරටත් දත්ත එකතු කර නොමැත.';
+                empty.textContent = 'No resources have been added for this semester yet.';
                 results.append(empty);
             } else if (!matchingSubjects.length) {
                 const empty = document.createElement('div');
@@ -1937,19 +1937,19 @@ const DATABASE_CACHE = new Map();
 class content {
     static getPageHeader(pageClass) {
         const headers = {
-            lectureVideo: '<h2>Lecture Videos අංශය</h2><p>ඔබගේ අධ්‍යයන වර්ෂයට අදාළ දේශන වීඩියෝ සහ ප්ලේලිස්ට් මෙහි ඇත.</p>',
-            pastPaper: '<h2>Past Papers අංශය</h2><p>පසුගිය විභාග ප්‍රශ්න පත්‍ර සහ පිළිතුරු මෙහි ඇත.</p>',
-            lecturePresenNote: '<h2>Presentations & Notes</h2><p>දේශන සටහන් සහ විනිවිදක (Slides) මෙහි ඇත.</p>',
-            shortNote: '<h2>Short Notes</h2><p>විභාගය සඳහා වැදගත් කෙටි සටහන් මෙහි ඇත.</p>'
-            ,studentHandbook: '<h2>Student Handbook</h2><p>Student handbook සහ academic guidance documents මෙහි ඇත.</p>'
-            ,otherDocuments: '<h2>Other Documents</h2><p>ඔබගේ අධ්‍යයනයට අදාළ වෙනත් documents මෙහි ඇත.</p>'
+            lectureVideo: '<h2>Lecture videos</h2><p>Watch lectures and playlists for your programme here.</p>',
+            pastPaper: '<h2>Past papers</h2><p>Browse past examination papers and answers here.</p>',
+            lecturePresenNote: '<h2>Presentations and notes</h2><p>Find lecture notes and presentation slides here.</p>',
+            shortNote: '<h2>Short notes</h2><p>Review concise notes to support your exam preparation.</p>',
+            studentHandbook: '<h2>Student handbook</h2><p>Find the student handbook and academic guidance documents here.</p>',
+            otherDocuments: '<h2>Other documents</h2><p>Browse other documents related to your studies here.</p>'
         };
-        return headers[pageClass] || '<h2>සාදරයෙන් පිළිගනිමු!</h2><p>කරුණාකර වම්පස මෙනුවෙන් අංශයක් තෝරන්න.</p>';
+        return headers[pageClass] || '<h2>Welcome!</h2><p>Choose a collection from the menu.</p>';
     }
 
     static renderSemesterTabs(semNumber, pageClass) {
         let html = '<section class="semester-tabs">';
-        html += '<div class="semester-tabs-heading"><div><p class="control-eyebrow">YOUR STUDY PLAN</p><h3>Semester එක තෝරන්න:</h3></div><p>Switch instantly without reloading the library.</p></div>';
+        html += '<div class="semester-tabs-heading"><div><p class="control-eyebrow">YOUR STUDY PLAN</p><h3>Choose a semester:</h3></div><p>Switch instantly without reloading the library.</p></div>';
         html += '<div class="semester-tabs-list">';
         
         for (let i = 1; i <= 8; i++) {
@@ -1993,7 +1993,7 @@ class content {
 
         if (subjects.length === 0) {
             return `<div class="empty-state">
-                <p>මෙම සෙමෙස්ටර් එක සඳහා තවදුරටත් දත්ත එකතු කර නොමැත.</p>
+                <p>No resources have been added for this semester yet.</p>
             </div>`;
         }
 

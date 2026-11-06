@@ -79,13 +79,16 @@ app.use(app.locals.security.sameOriginGuard);
 app.use((req, res, next) => {
     const send = res.send.bind(res);
     res.send = body => {
-        if (typeof body !== 'string' || !body.includes('</body>') || body.includes('/js/site-preferences.js')) {
-            return send(body);
-        }
+        if (typeof body !== 'string' || !body.includes('</body>')) return send(body);
+        const hasFavicon = /<link\b[^>]*\brel=["'][^"']*\bicon\b/i.test(body);
+        const withFavicon = hasFavicon
+            ? body
+            : body.replace('</head>', '<link rel="icon" type="image/png" href="/fevicon.png"></head>');
+        if (withFavicon.includes('/js/site-preferences.js')) return send(withFavicon);
         const head = '<link rel="stylesheet" href="/css/theme.css"><link rel="stylesheet" href="/css/loading.css">';
         const loadingScreen = `<div id="app-loading-screen" class="app-loading-screen" role="status" aria-live="polite"><div class="app-loading-card"><span class="app-loading-mark" aria-hidden="true">${escapeHtml(UI_CONFIG.mark)}</span><strong>${escapeHtml(UI_CONFIG.appName)}</strong><span>Loading your workspace…</span><i aria-hidden="true"></i></div></div>`;
         const scripts = `<script>document.documentElement.dataset.appVersion=${JSON.stringify(String(app.locals.appVersion || 'dev'))};</script><link rel="manifest" href="/manifest.webmanifest?v=${encodeURIComponent(String(app.locals.appVersion || 'dev'))}"><script src="/js/site-preferences.js" defer></script><script src="/js/app-runtime.js?v=${encodeURIComponent(String(app.locals.appVersion || 'dev'))}" defer></script><script src="/js/loading.js" defer></script>`;
-        const html = body
+        const html = withFavicon
             .replace('</head>', head + '</head>')
             .replace('</body>', loadingScreen + scripts + '</body>');
         return send(versionAssets(html));
@@ -98,7 +101,7 @@ const pagesDir = path.join(__dirname, 'pages');
 const componentsDir = path.join(__dirname, 'component');
 const publicDir = path.join(__dirname, 'public');
 
-// 1. .jsx ගොනු කෙලින්ම URL එකෙන් ඉල්ලීම වැළැක්වීම (Security)
+// 1. Prevent direct requests for .jsx files.
 app.use((req, res, next) => {
     // Check the decoded path: /bot.js%78 would otherwise slip past and the static middleware would serve the source.
     let decoded = req.path;
@@ -109,7 +112,7 @@ app.use((req, res, next) => {
     next();
 });
 
-// 2. ෆ්‍රන්ට්එන්ඩ් ස්ථාවර ගොනු (CSS, Images ආදී) සඳහා static middleware එක
+// 2. Serve static frontend assets such as CSS and images.
 // Files linked as /css/x.css?v=abc123 never change for that "v", so browsers may keep them for a year.
 // Changing a CSS/JS file changes its "v" automatically, so visitors always get the newest version.
 app.use(express.static(pagesDir, {
@@ -342,6 +345,7 @@ app.all('/team/develop/:action?', async (req, res, next) => {
         database: 'team/develop/database',
         console: 'team/develop/console',
         system: 'team/develop/system',
+        collaboration: 'team/collaboration',
         index: 'team/develop/login',
         login: 'team/develop/login',
         logout: 'team/develop/login'
@@ -403,6 +407,7 @@ app.all('/team/admin/:action?', async (req, res, next) => {
         settings: 'team/admin/settings',
         site: 'team/admin/site',
         support: 'team/admin/support',
+        collaboration: 'team/collaboration',
         login: 'team/admin/login',
         logout: 'team/admin/login'
     };
@@ -517,7 +522,7 @@ async function parseBulkRows(file) {
     }
 }
 
-// අනෙකුත් සියලුම පිටු සඳහා රවුටරය
+// Route all remaining pages.
 app.get('/:page?', async (req, res, next) => {
     let pageName = req.params.page || 'index';
 
@@ -530,7 +535,7 @@ app.get('/:page?', async (req, res, next) => {
     await handleJsxPage(pageName, req, res, next);
 });
 
-// 4. සියලුම නොපවතින පිටු සඳහා අභිරුචි (Custom) 404 Handler එක
+// 4. Render a custom 404 page for missing routes.
 app.use((req, res) => {
     res.status(404).send(`
         <!DOCTYPE html>
@@ -543,8 +548,8 @@ app.use((req, res) => {
         </head>
         <body class="error-page">
             <h1>404</h1>
-            <p>Oops! This page was not found. · ඔබ ඉල්ලන පිටුව හමුවුණේ නැත.</p>
-            <a href="/">Back to home · මුල් පිටුවට යන්න</a>
+            <p>Oops! This page was not found.</p>
+            <a href="/">Back to home</a>
         </body>
         </html>
     `);

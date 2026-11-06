@@ -52,11 +52,19 @@ export function registerSupportApi(app) {
 
     api('/thread', 'get', async (req, res) => {
         const who = await whoAmI(req, res);
-        const conversation = await support.findOpenConversation(who);
+        const conversation = await support.findOpenConversation(who) || await support.findLatestConversation(who);
         if (!conversation) return res.json({ conversation: null, messages: [] });
         const after = toInt(req.query.after) || 0;
         const messages = await support.listMessages(conversation.id, { after });
-        res.json({ conversation: { id: Number(conversation.id), status: conversation.status, label: STATUS_LABEL[conversation.status] }, messages: messages.map(publicMessage) });
+        const canRateSupport = conversation.status === 'closed' && !conversation.support_rating &&
+            await support.hasPublicStaffReply(Number(conversation.id));
+        res.json({
+            conversation: {
+                id: Number(conversation.id), status: conversation.status, label: STATUS_LABEL[conversation.status],
+                supportRating: conversation.support_rating?.score ?? null, canRateSupport
+            },
+            messages: messages.map(publicMessage)
+        });
     });
 
     api('/message', 'post', async (req, res) => {
@@ -114,11 +122,19 @@ export function registerSupportApi(app) {
         const who = await whoAmI(req, res);
         const conversation = await support.findOpenConversation(who);
         if (!conversation) return res.status(404).json({ error: 'Send a message first.' });
+        const messages = await support.listMessages(Number(conversation.id), { limit: 200 });
+        const latestStudentMessage = [...messages].reverse().find(message =>
+            message.sender_type === 'student' || message.sender_type === 'guest');
+        const ticketId = await support.createStudentEscalation({
+            conversation,
+            reason: latestStudentMessage?.body || conversation.subject
+        });
+        if (!ticketId) return res.status(503).json({ error: 'The support request could not be saved. Please try again.' });
         if (conversation.status === 'bot') {
             await support.setStatus(conversation.id, 'waiting_staff');
             await support.addMessage(conversation.id, { senderType: 'system', body: 'You asked for a person. The support team has been told and will reply here.' });
         }
-        res.json({ ok: true });
+        res.json({ ok: true, ticketId, message: 'Your request has been sent to the support team.' });
     });
 
     api('/rate', 'post', async (req, res) => {
@@ -130,11 +146,24 @@ export function registerSupportApi(app) {
         res.json({ ok: true });
     });
 
+    api('/rate-support', 'post', async (req, res) => {
+        if (!await security.rateLimit(req, res, 'support-rating', 10, 60)) return;
+        const who = await whoAmI(req, res);
+        const conversationId = toInt(req.body?.conversationId);
+        const score = toInt(req.body?.score);
+        if (!conversationId || !score || score > 5) {
+            return res.status(400).json({ error: 'Choose a rating from 1 to 5.' });
+        }
+        const saved = await support.rateSupportConversation(conversationId, who, score);
+        if (!saved) return res.status(409).json({ error: 'This chat cannot accept a rating. It may already be rated or may not have had a team reply.' });
+        res.json({ ok: true });
+    });
+
     api('/close', 'post', async (req, res) => {
         const who = await whoAmI(req, res);
         const conversation = await support.findOpenConversation(who);
         if (conversation) await support.setStatus(conversation.id, 'closed');
-        res.json({ ok: true });
+        res.json({ ok: true, conversationId: conversation ? Number(conversation.id) : null });
     });
 
     // The old endpoint is kept so cached copies of the site script keep working.
