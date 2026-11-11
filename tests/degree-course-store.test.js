@@ -94,9 +94,9 @@ test('names and codes are cleaned the way the unique index reads them', () => {
 
 // ---------------------------------------------------------------- the store (fake pool)
 
-test('the factory returns the five functions and needs the pool, the schema check and the cache clear', () => {
+test('the factory returns the six functions and needs the pool, the schema check and the cache clear', () => {
     assert.deepEqual(Object.keys(setup().store).sort(),
-        ['addDegreeCourse', 'getDegreeCourseRows', 'getDegreeCourses', 'setDegreeCourseActive', 'updateDegreeCourse']);
+        ['addDegreeCourse', 'getAllDegreeCourseRows', 'getDegreeCourseRows', 'getDegreeCourses', 'setDegreeCourseActive', 'updateDegreeCourse']);
 });
 
 test('getDegreeCourseRows lists every course of a department, the turned-off ones last, and refuses a bad id without asking the database', async () => {
@@ -216,9 +216,9 @@ test('the store has no delete function at all', () => {
 
 // ---------------------------------------------------------------- the real store
 
-test('the real portal store offers the five functions', { skip: NO_PG }, () => {
+test('the real portal store offers the six functions', { skip: NO_PG }, () => {
     const real = createPortalStore({ PoolClass: class { } });
-    for (const name of ['getDegreeCourseRows', 'getDegreeCourses', 'addDegreeCourse', 'updateDegreeCourse', 'setDegreeCourseActive']) {
+    for (const name of ['getDegreeCourseRows', 'getAllDegreeCourseRows', 'getDegreeCourses', 'addDegreeCourse', 'updateDegreeCourse', 'setDegreeCourseActive']) {
         assert.equal(typeof real[name], 'function', name);
     }
     assert.match(read('lib/portal-store.js'), /from '\.\/degree-course-store\.js'/);

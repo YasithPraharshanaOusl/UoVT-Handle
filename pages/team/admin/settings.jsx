@@ -1,6 +1,7 @@
 import { escapeHtml } from '../../../lib/html.js';
 import { adminMay, adminUsername } from '../../../lib/admin-auth.js';
 import { adminHead, adminTopbar, adminErrorPage } from '../../../lib/admin-layout.js';
+import { DEGREE_COURSE_ACTIONS, runDegreeCourseAction, groupCoursesByDepartment, renderDegreeCourses } from '../../../lib/degree-course-admin.js';
 
 const RESOURCE_CATEGORY_LABELS = {
     lectureVideo: 'Lecture videos',
@@ -22,9 +23,16 @@ export default async function (req, res) {
 
         let message = '';
         let messageType = '';
+        let focusDepartmentId = null;
         if (req.method === 'POST') {
             const action = req.body?.action;
-            if (action === 'review-organization-request') {
+            if (DEGREE_COURSE_ACTIONS.includes(action)) {
+                if (await adminMay(req, store, 'admin.handbooks.manage')) {
+                    ({ message, messageType, departmentId: focusDepartmentId } = await runDegreeCourseAction(store, req.body));
+                } else {
+                    [message, messageType] = ['This account may not manage degree courses.', 'error'];
+                }
+            } else if (action === 'review-organization-request') {
                 const id = parsePositiveId(req.body?.id);
                 const approved = req.body?.decision === 'approve';
                 if (!id || !['approve', 'reject'].includes(req.body?.decision)) {
@@ -224,7 +232,7 @@ export default async function (req, res) {
         const resourcePage = Math.max(Number(filters?.resourcePage) || 1, 1);
         const resourcePageSize = 25;
 
-        const [universities, faculties, departments, resourceData, pendingRequests, categories] = await Promise.all([
+        const [universities, faculties, departments, resourceData, pendingRequests, categories, degreeRows] = await Promise.all([
             store.getUniversities(),
             store.getFaculties(),
             store.getDepartments(),
@@ -237,7 +245,9 @@ export default async function (req, res) {
                 paged: true
             }),
             store.getPendingOrganizationRequests(),
-            store.getResourceCategories({ includeInactive: true })
+            store.getResourceCategories({ includeInactive: true }),
+            // A failed course list must not take the whole page down; the block then says it could not be loaded.
+            store.getAllDegreeCourseRows().catch(error => { console.error('Degree course list failed:', error); return null; })
         ]);
         const resources = Array.isArray(resourceData) ? resourceData : (resourceData.items || []);
         const totalResources = typeof resourceData.total === 'number' ? resourceData.total : resources.length;
@@ -251,7 +261,9 @@ export default async function (req, res) {
             resourcePage: effectiveResourcePage,
             resourcePageSize,
             totalResources,
-            resourcePageCount
+            resourcePageCount,
+            degreeRows,
+            focusDepartmentId
         }));
     } catch (error) {
         console.error('Admin settings error:', error);
@@ -267,8 +279,11 @@ function renderSettingsPage(universities, faculties, departments, resources, pen
         resourcePage = 1,
         resourcePageSize = 25,
         totalResources = resources.length,
-        resourcePageCount = Math.max(1, Math.ceil((resourceFilters.totalResources || resources.length) / (resourceFilters.resourcePageSize || 25)))
+        resourcePageCount = Math.max(1, Math.ceil((resourceFilters.totalResources || resources.length) / (resourceFilters.resourcePageSize || 25))),
+        degreeRows = [],
+        focusDepartmentId = null
     } = resourceFilters;
+    const coursesByDepartment = degreeRows === null ? null : groupCoursesByDepartment(degreeRows);
 
     const resourceFilterFields = `<input type="hidden" name="resourceSearch" value="${escapeHtml(resourceSearch)}">
         <input type="hidden" name="resourceVisibility" value="${escapeHtml(resourceVisibility)}">
@@ -369,7 +384,7 @@ function renderSettingsPage(universities, faculties, departments, resources, pen
         : '<li class="admin-empty-state">No campus requests are waiting. You are all caught up.</li>';
 
     const departmentRows = departments.length
-        ? departments.map(department => `<li class="admin-department-row admin-managed-department" data-search="${escapeHtml(`${department.university} ${department.faculty} ${department.name}`.toLowerCase())}">
+        ? departments.map(department => `<li class="admin-department-row admin-managed-department"${focusDepartmentId === Number(department.id) ? ' data-focus' : ''} data-search="${escapeHtml(`${department.university} ${department.faculty} ${department.name}`.toLowerCase())}">
             <div class="admin-row-main">
                 <strong>${escapeHtml(department.name)}</strong>
                 <span class="admin-row-subtitle">${escapeHtml(department.university)} → ${escapeHtml(department.faculty)}</span>
@@ -389,6 +404,7 @@ function renderSettingsPage(universities, faculties, departments, resources, pen
                     <button class="admin-danger-button" type="submit" ${Number(department.student_count) || Number(department.resource_count) ? 'disabled title="Move students and links before deleting"' : ''}>Delete</button>
                 </form>
             </div>
+            ${renderDegreeCourses(department, coursesByDepartment === null ? null : (coursesByDepartment.get(String(department.id)) || []), { open: focusDepartmentId === Number(department.id) })}
         </li>`).join('')
         : '<li class="admin-empty-state">No departments yet. Add a faculty first, then its departments.</li>';
 
@@ -523,6 +539,7 @@ ${adminHead('Universities & links')}
         <section class="admin-settings-section" id="manage-organization">
             <h2>Faculties and departments</h2>
             <p>Add a university, then faculties and departments underneath it. When a student selects a department, their university and faculty are saved automatically. Public links are visible to all registered students, including other universities.</p>
+            <p class="admin-relations"><strong>How it fits together:</strong> a university has one or more faculties · a faculty has one or more departments · a department has one or more degree courses. A department is one degree course until you add more under it (open <em>Manage departments</em> below).</p>
             <div class="admin-setup-grid">
                 <form method="POST" action="/team/admin/settings" class="admin-add-department">
                     <input type="hidden" name="action" value="add-university">
@@ -591,7 +608,7 @@ ${adminHead('Universities & links')}
                 <ul class="admin-department-list" data-paginated-list="faculties">${facultyRows}</ul>
                 <div class="admin-pagination" data-pagination="faculties"></div>
             </details>
-            <details class="admin-manage-group">
+            <details class="admin-manage-group"${focusDepartmentId ? ' open' : ''}>
                 <summary>Manage departments <span>${departments.length}</span></summary>
                 <div class="admin-list-toolbar">
                     <label>Find a department<input type="search" data-search-list="departments" placeholder="Search faculty or department"></label>
@@ -660,7 +677,8 @@ ${adminHead('Universities & links')}
             const pagination = document.querySelector('[data-pagination="' + name + '"]');
             if (!list || !search || !count || !pagination) return;
             const rows = [...list.querySelectorAll(rowSelector)];
-            let page = 0;
+            const focusIndex = rows.findIndex(row => row.hasAttribute('data-focus'));
+            let page = focusIndex > 0 ? Math.floor(focusIndex / pageSize) : 0;
             function render() {
                 const query = search.value.trim().toLocaleLowerCase();
                 const matched = rows.filter(row => (row.dataset.search || '').includes(query));
@@ -687,6 +705,7 @@ ${adminHead('Universities & links')}
             }
             search.addEventListener('input', () => { page = 0; render(); });
             render();
+            if (focusIndex >= 0) rows[focusIndex].scrollIntoView({ block: 'center' });
         }
 
         setupPagedList('universities', 'li', 10);

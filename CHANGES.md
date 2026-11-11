@@ -14,6 +14,15 @@
 
 # Release log (newest first)
 
+## The admin edits degree courses, and a friendlier "Add a learning resource" page
+
+- **Degree courses under each department** (Admin → Universities & links → Manage departments). Each department has a quiet **Degree courses** line that says what it offers ("One degree course (the department itself)" or "2 degree courses · 1 turned off"). Open it to **add**, **rename**, change the **code** and the **length** (4 years = 8 semesters, 3 years = 6), and **turn off / on**. Nothing is ever deleted. A department that offers one degree needs nothing added. After a change the same department stays open, on the right page of the list. A short line explains how it fits together: a university has one or more faculties, a faculty one or more departments, a department one or more degree courses.
+- **New permission line `admin.handbooks.manage`** (admin only). The three form actions ask it before they call the store. A failed course list does not break the page; the block says it could not be loaded instead of guessing.
+- **One query for the whole list** (`getAllDegreeCourseRows`), not one per department.
+- **Add a learning resource is now four calm steps:** ① what and which semester, ② the link (title, address, type, button label, with a hint under each), ③ who can see it, ④ a plain sentence before saving ("Will appear under Timetable → Semester 3, for students of Software Engineering and 2 more departments."). Departments are grouped by faculty, can be searched, and ticked or cleared one faculty at a time. **Nothing is pre-ticked any more** (the first department used to be ticked for the admin), and when a save does not go through the page keeps what was typed. The bulk import is one quiet closed section that opens after an import. The fields, the https-only rule and the messages are the same.
+- **Styles:** a small block in `admin-calm.css` on the theme tokens (no raw colour). Admin CSS is 37.0 KB of the 40 KB budget.
+- **Tests:** new `tests/degree-course-admin.test.js` and `tests/admin-add-resource-steps.test.js`; the permission table test and the admin guard test know the new line.
+
 ## Degree courses: the groundwork (no screen yet)
 
 - **Study periods as one number line.** New `lib/study-period.js`: a year has two semesters, so year = ceil(semester / 2); a 4-year Honours degree has 8 semesters, a 3-year degree 6. Helpers name a period ("Semester 3", "Year 2 (semesters 3–4)", "Whole degree programme") and say which periods a student in semester S sees (this semester, this year, the whole programme). Input is strict, and a bad duration falls back to 4 years so no semester is ever hidden by mistake.

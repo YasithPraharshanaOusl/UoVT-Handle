@@ -121,4 +121,52 @@ body:has(.admin-auth-container) { background: var(--t-bg, #f8fafc) radial-gradie
 .admin-error-actions a { text-decoration: none; }
 .admin-error-reference { display: block; font-size: 13px; }
 
+/* Add a learning resource: four numbered steps, one idea each, a plain-words sentence before saving. */
+.admin-add-resource form#resourceForm { gap: var(--sp-4); }
+.admin-step { display: grid; gap: var(--sp-3); padding: var(--sp-5); border: 1px solid var(--t-border); border-radius: var(--r-lg); background: var(--t-surface-muted); }
+.admin-step-head { display: flex; align-items: center; gap: var(--sp-3); }
+.admin-step-head h2 { margin: 0; font-size: 18px; }
+.admin-step-num { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: var(--r-pill); background: var(--t-accent-dark); color: var(--t-on-accent); font-weight: 800; }
+.admin-step-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--sp-4); }
+.admin-step .admin-form-group { margin: 0; }
+.admin-step .admin-form-group label, .admin-step .admin-visibility legend { color: var(--t-text); }
+.admin-step input:not([type="checkbox"]):not([type="radio"]), .admin-step select, .admin-degree-edit input, .admin-degree-edit select, .admin-bulk-import select, .admin-bulk-import input[type="file"] { min-height: 44px; border: 1px solid var(--t-border); border-radius: var(--r-md); background: var(--t-surface); color: var(--t-text); }
+.admin-field-hint { margin: var(--sp-1) 0 0; color: var(--t-muted); font-size: 13px; }
+.admin-step .admin-visibility { margin: 0; border-color: var(--t-border); background: var(--t-surface); }
+.admin-step .admin-choice, .admin-bulk-import .admin-choice { color: var(--t-text); }
+.admin-step .admin-department-choices, .admin-bulk-import .admin-department-choices { display: grid; grid-template-columns: 1fr; gap: var(--sp-3); margin-left: 0; border-left: 0; padding: 0; }
+.admin-dept-tools { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--sp-3); }
+.admin-dept-tools label { display: grid; gap: var(--sp-1); flex: 1 1 220px; color: var(--t-text); font-size: 13px; font-weight: 700; }
+.admin-dept-tools input { min-height: 44px; padding: 0 var(--sp-3); border: 1px solid var(--t-border); border-radius: var(--r-md); background: var(--t-surface); color: var(--t-text); font: inherit; }
+.admin-dept-count { color: var(--t-muted); font-size: 13px; }
+.admin-dept-group { min-width: 0; margin: 0; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--t-border); border-radius: var(--r-md); }
+.admin-dept-group[hidden], [data-dept-item][hidden] { display: none; }
+.admin-dept-group legend { padding: 0 var(--sp-2); color: var(--t-text); font-weight: 700; }
+.admin-dept-group legend small { color: var(--t-muted); font-weight: 400; }
+.admin-dept-group-actions { display: flex; gap: var(--sp-4); margin-bottom: var(--sp-1); }
+.admin-link-button { padding: var(--sp-2) 0; border: 0; background: none; color: var(--t-accent-dark); font: inherit; font-size: 13px; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.admin-summary { margin: 0; padding: var(--sp-3) var(--sp-4); border-left: 4px solid var(--t-accent); border-radius: var(--r-md); background: var(--t-soft); color: var(--t-text); font-weight: 600; }
+.admin-add-resource .admin-step-last .admin-button { justify-self: start; width: auto; min-width: 180px; }
+.admin-bulk-import > summary { color: var(--t-accent-dark); font-weight: 700; cursor: pointer; }
+.admin-bulk-import[open] > summary { margin-bottom: var(--sp-3); }
+
+/* Degree courses under a department: closed by default, one line says what the department offers. */
+.admin-managed-department { flex-wrap: wrap; }
+.admin-managed-department[data-focus] { border-color: var(--t-accent); box-shadow: var(--elev-1); }
+.admin-degree-courses { flex: 1 0 100%; border-top: 1px dashed var(--t-border); padding-top: var(--sp-2); }
+.admin-degree-courses > summary, .admin-degree-add > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-2) var(--sp-3); min-height: 44px; padding: var(--sp-2) 0; cursor: pointer; }
+.admin-degree-title { color: var(--t-text); font-weight: 700; }
+.admin-degree-summary { color: var(--t-muted); font-size: 13px; }
+.admin-degree-body { display: grid; gap: var(--sp-3); padding: var(--sp-2) 0 var(--sp-3); }
+.admin-degree-list { display: grid; gap: var(--sp-3); margin: 0; padding: 0; list-style: none; }
+.admin-degree-item { display: grid; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--t-border); border-radius: var(--r-md); background: var(--t-surface); }
+.admin-degree-item.is-off { background: var(--t-surface-muted); }
+.admin-degree-edit { display: flex; flex-wrap: wrap; align-items: end; gap: var(--sp-3); }
+.admin-degree-edit label { display: grid; gap: var(--sp-1); flex: 1 1 160px; color: var(--t-text); font-size: 13px; font-weight: 700; }
+.admin-degree-edit label:first-of-type { flex: 2 1 240px; }
+.admin-degree-edit input, .admin-degree-edit select { padding: 0 var(--sp-3); font: inherit; font-weight: 400; }
+.admin-degree-toggle { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
+.admin-degree-note { margin: 0; color: var(--t-muted); font-size: 13px; }
+.admin-relations { padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); background: var(--t-soft); color: var(--t-text); font-size: 14px; }
+
 @keyframes admin-calm-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

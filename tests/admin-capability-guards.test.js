@@ -20,7 +20,7 @@ const GUARDS = {
     'pages/team/admin/storage.jsx': ['admin.storage.view'],
     'pages/team/admin/sessions.jsx': ['admin.sessions.manage'],
     'pages/team/admin/submit.jsx': ['admin.resources.add'],
-    'pages/team/admin/settings.jsx': ['admin.settings.manage'],
+    'pages/team/admin/settings.jsx': ['admin.settings.manage', 'admin.handbooks.manage'],
     'pages/team/admin/site.jsx': ['admin.site.edit'],
     'pages/team/admin/translator.jsx': ['admin.translator.manage'],
     'pages/team/collaboration.jsx': ['team.chat.use'],

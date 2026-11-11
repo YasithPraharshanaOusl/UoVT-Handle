@@ -91,6 +91,39 @@ export default async function(req, res) {
             }
         }
 
+        // Keep what the admin typed when a save did not go through, so nothing has to be typed twice.
+        const kept = req.method === 'POST' && messageType === 'error' && req.body?.action !== 'bulk-import' ? (req.body || {}) : {};
+        const keptDepartments = new Set(normalizeDepartmentIds(kept.departmentIds));
+        const bulkDone = req.method === 'POST' && req.body?.action === 'bulk-import';
+        const categoryOptions = (selected) => categories.map(category => `<option value="${escapeHtml(category.slug)}"${category.slug === selected ? ' selected' : ''}>${escapeHtml(category.label)}</option>`).join('');
+        const semesterOptions = (selected) => Array.from({ length: 8 }, (_, index) => `<option value="${index + 1}"${String(index + 1) === String(selected) ? ' selected' : ''}>Semester ${index + 1}</option>`).join('');
+        const linkTypeOptions = [['yt', 'YouTube playlist'], ['telegram', 'Telegram group / channel'], ['drive', 'Google Drive notes'], ['whatsapp', 'WhatsApp group'], ['default', 'Other website']]
+            .map(([value, text]) => `<option value="${value}"${value === kept.linkType ? ' selected' : ''}>${text}</option>`).join('');
+        // Departments grouped by faculty, so a long list is easy to scan; each group can be ticked or cleared at once.
+        const groups = new Map();
+        departments.forEach(department => {
+            const key = `${department.university}\u0000${department.faculty}`;
+            if (!groups.has(key)) groups.set(key, { university: department.university, faculty: department.faculty, items: [] });
+            groups.get(key).items.push(department);
+        });
+        const departmentPicker = (preselected) => departments.length
+            ? `<div class="admin-dept-tools">
+                    <label>Find a department<input type="search" data-dept-filter placeholder="Type a name" autocomplete="off"></label>
+                    <span class="admin-dept-count" data-dept-count aria-live="polite"></span>
+                </div>
+                ${[...groups.values()].map(group => `<fieldset class="admin-dept-group" data-dept-group>
+                    <legend>${escapeHtml(group.faculty)} <small>${escapeHtml(group.university)}</small></legend>
+                    <div class="admin-dept-group-actions"><button class="admin-link-button" type="button" data-pick="all">Select all</button><button class="admin-link-button" type="button" data-pick="none">Clear</button></div>
+                    ${group.items.map(department => `<label class="admin-choice" data-dept-item data-name="${escapeHtml(department.name.toLowerCase())}"><input type="checkbox" name="departmentIds" value="${escapeHtml(String(department.id))}" data-label="${escapeHtml(department.name)}"${preselected.has(String(department.id)) ? ' checked' : ''}><span>${escapeHtml(department.name)}</span></label>`).join('')}
+                </fieldset>`).join('')}`
+            : '<p class="admin-empty-state">No active departments yet. Add one in Universities &amp; links first.</p>';
+        const visibilityFieldset = (legend, publicText, preselected, publicChecked) => `<fieldset class="admin-visibility">
+                <legend>${legend}</legend>
+                <label class="admin-choice"><input type="radio" name="visibilityMode" value="public"${publicChecked ? ' checked' : ''}><span>${publicText}</span></label>
+                <label class="admin-choice"><input type="radio" name="visibilityMode" value="selected"${publicChecked ? '' : ' checked'}><span>Only selected departments</span></label>
+                <div class="admin-department-choices" hidden>${departmentPicker(preselected)}</div>
+            </fieldset>`;
+
         return res.send(`<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -98,113 +131,123 @@ ${adminHead('Add learning resource')}
 </head>
 <body>
     ${adminTopbar('submit')}
-    <main id="admin-main" tabindex="-1" class="admin-container admin-form-container">
+    <main id="admin-main" tabindex="-1" class="admin-container admin-form-container admin-add-resource">
         <h1>Add a learning resource</h1>
-        <p class="admin-page-intro">Choose who may see the link, then paste the full https:// address. Students see it in their library straight away.</p>
-        ${message ? `<div class="admin-alert ${messageType}">${escapeHtml(message)}</div>` : ''}
-        <form method="POST" action="/team/admin/submit">
-            <div class="admin-form-group">
-                <label for="pageClass">Category</label>
-                <select id="pageClass" name="pageClass" required>
-                    ${categories.map(category => `<option value="${escapeHtml(category.slug)}">${escapeHtml(category.label)}</option>`).join('')}
-                </select>
-            </div>
-            <div class="admin-form-group">
-                <label for="semNumber">Semester</label>
-                <select id="semNumber" name="semNumber" required>
-                    ${Array.from({ length: 8 }, (_, index) => `<option value="${index + 1}">Semester ${index + 1}</option>`).join('')}
-                </select>
-            </div>
-            <div class="admin-form-group">
-                <label for="title">Subject or title</label>
-                <input id="title" type="text" name="title" maxlength="160" placeholder="For example: Mathematics for IT (IT1101)" required>
-            </div>
-            <div class="admin-form-group">
-                <label for="linkType">Link type</label>
-                <select id="linkType" name="linkType" required>
-                    <option value="yt">YouTube Playlist</option>
-                    <option value="telegram">Telegram Group / Channel</option>
-                    <option value="drive">Google Drive Notes</option>
-                    <option value="whatsapp">WhatsApp Group</option>
-                    <option value="default">Other Website</option>
-                </select>
-            </div>
-            <div class="admin-form-group">
-                <label for="label">Button label</label>
-                <input id="label" type="text" name="label" maxlength="120" placeholder="YouTube Playlist 1" required>
-            </div>
-            <div class="admin-form-group">
-                <label for="url">Full link address (URL)</label>
-                <input id="url" type="url" name="url" maxlength="2048" placeholder="https://..." required>
-            </div>
-            <fieldset class="admin-visibility">
-                <legend>Who can see this link?</legend>
-                <label class="admin-choice">
-                    <input type="radio" name="visibilityMode" value="public">
-                    <span>Public — all registered students, including other universities</span>
-                </label>
-                <label class="admin-choice">
-                    <input type="radio" name="visibilityMode" value="selected" checked>
-                    <span>Only selected departments</span>
-                </label>
-                <div id="departmentChoices" class="admin-department-choices" hidden>
-                    ${departments.length
-                        ? departments.map((department, index) => `<label class="admin-choice"><input type="checkbox" name="departmentIds" value="${escapeHtml(String(department.id))}" ${index === 0 ? 'checked' : ''}><span>${escapeHtml(department.faculty)} — ${escapeHtml(department.name)}</span></label>`).join('')
-                        : '<p>No active departments yet. Add one in Departments &amp; settings first.</p>'}
+        <p class="admin-page-intro">Four short steps. Students see the link in their library straight away. Only secure <code>https://</code> links are accepted.</p>
+        ${message ? `<div class="admin-alert ${messageType}" role="${messageType === 'success' ? 'status' : 'alert'}">${escapeHtml(message)}</div>` : ''}
+        <form method="POST" action="/team/admin/submit" id="resourceForm">
+            <section class="admin-step" aria-labelledby="stepWhat">
+                <div class="admin-step-head"><span class="admin-step-num" aria-hidden="true">1</span><h2 id="stepWhat">What is it, and for which semester?</h2></div>
+                <div class="admin-step-grid">
+                    <div class="admin-form-group"><label for="pageClass">Category</label>
+                        <select id="pageClass" name="pageClass" required>${categoryOptions(kept.pageClass)}</select></div>
+                    <div class="admin-form-group"><label for="semNumber">Semester</label>
+                        <select id="semNumber" name="semNumber" required>${semesterOptions(kept.semNumber)}</select></div>
                 </div>
-            </fieldset>
-            <button class="admin-button" type="submit">Save resource</button>
+            </section>
+            <section class="admin-step" aria-labelledby="stepLink">
+                <div class="admin-step-head"><span class="admin-step-num" aria-hidden="true">2</span><h2 id="stepLink">The link</h2></div>
+                <div class="admin-form-group"><label for="title">Subject or title</label>
+                    <input id="title" type="text" name="title" maxlength="160" placeholder="For example: Mathematics for IT (IT1101)" value="${escapeHtml(kept.title || '')}" required></div>
+                <div class="admin-form-group"><label for="url">Full link address</label>
+                    <input id="url" type="url" name="url" maxlength="2048" inputmode="url" placeholder="https://..." value="${escapeHtml(kept.url || '')}" required>
+                    <p class="admin-field-hint">Paste the whole address, starting with https://</p></div>
+                <div class="admin-step-grid">
+                    <div class="admin-form-group"><label for="linkType">Link type</label>
+                        <select id="linkType" name="linkType" required>${linkTypeOptions}</select></div>
+                    <div class="admin-form-group"><label for="label">Button label</label>
+                        <input id="label" type="text" name="label" maxlength="120" placeholder="YouTube Playlist 1" value="${escapeHtml(kept.label || '')}" required>
+                        <p class="admin-field-hint">The words on the button students tap.</p></div>
+                </div>
+            </section>
+            <section class="admin-step" aria-labelledby="stepWho">
+                <div class="admin-step-head"><span class="admin-step-num" aria-hidden="true">3</span><h2 id="stepWho">Who can see it?</h2></div>
+                ${visibilityFieldset('Choose the audience', 'Public — all registered students, including other universities', keptDepartments, kept.visibilityMode === 'public')}
+            </section>
+            <section class="admin-step admin-step-last" aria-labelledby="stepSave">
+                <div class="admin-step-head"><span class="admin-step-num" aria-hidden="true">4</span><h2 id="stepSave">Check and save</h2></div>
+                <p class="admin-summary" id="resourceSummary" role="status" aria-live="polite">Choose who can see this link.</p>
+                <button class="admin-button" type="submit">Save resource</button>
+            </section>
         </form>
-        <section class="admin-bulk-import">
-            <h2>Bulk import links</h2>
+        <details class="admin-bulk-import"${bulkDone ? ' open' : ''}>
+            <summary>Have many links? Import a file instead</summary>
             <p>Upload a CSV or Excel file with columns: <code>category, semester, title, linkType, label, url</code>. Missing category or semester values use the defaults below. Only secure HTTPS links are accepted.</p>
             <form method="POST" action="/team/admin/submit" enctype="multipart/form-data">
                 <input type="hidden" name="action" value="bulk-import">
-                <div class="admin-form-group">
-                    <label for="defaultCategory">Default category</label>
-                    <select id="defaultCategory" name="defaultCategory">${categories.map(category => `<option value="${escapeHtml(category.slug)}">${escapeHtml(category.label)}</option>`).join('')}</select>
+                <div class="admin-step-grid">
+                    <div class="admin-form-group"><label for="defaultCategory">Default category</label>
+                        <select id="defaultCategory" name="defaultCategory">${categoryOptions('')}</select></div>
+                    <div class="admin-form-group"><label for="defaultSemester">Default semester</label>
+                        <select id="defaultSemester" name="defaultSemester">${semesterOptions('')}</select></div>
                 </div>
-                <div class="admin-form-group">
-                    <label for="defaultSemester">Default semester</label>
-                    <select id="defaultSemester" name="defaultSemester">${Array.from({ length: 8 }, (_, index) => `<option value="${index + 1}">Semester ${index + 1}</option>`).join('')}</select>
-                </div>
-                <div class="admin-form-group">
-                    <label for="bulkFile">CSV or Excel file</label>
-                    <input id="bulkFile" type="file" name="file" accept=".csv,.xlsx" required>
-                </div>
-                <fieldset class="admin-visibility">
-                    <legend>Bulk link visibility</legend>
-                    <label class="admin-choice"><input type="radio" name="visibilityMode" value="public"><span>Public — all registered students</span></label>
-                    <label class="admin-choice"><input type="radio" name="visibilityMode" value="selected" checked><span>Only selected departments</span></label>
-                    <div class="admin-department-choices">
-                        ${departments.map((department, index) => `<label class="admin-choice"><input type="checkbox" name="departmentIds" value="${escapeHtml(String(department.id))}" ${index === 0 ? 'checked' : ''}><span>${escapeHtml(department.faculty)} — ${escapeHtml(department.name)}</span></label>`).join('')}
-                    </div>
-                </fieldset>
+                <div class="admin-form-group"><label for="bulkFile">CSV or Excel file</label>
+                    <input id="bulkFile" type="file" name="file" accept=".csv,.xlsx" required></div>
+                ${visibilityFieldset('Who can see the imported links?', 'Public — all registered students', new Set(), false)}
                 <button class="admin-button" type="submit">Import file</button>
             </form>
-        </section>
+        </details>
     </main>
     <script>
-        // Each form with a visibility choice controls only its own department list.
+        // Each form with an audience choice controls only its own department list.
         document.querySelectorAll('form').forEach(form => {
             const radios = form.querySelectorAll('input[name="visibilityMode"]');
             const choices = form.querySelector('.admin-department-choices');
             if (!radios.length || !choices) return;
+            const boxes = () => [...choices.querySelectorAll('input[type="checkbox"]')];
+            const count = choices.querySelector('[data-dept-count]');
+            const summary = form.querySelector('#resourceSummary');
+            function sentence() {
+                if (!summary) return;
+                const mode = form.querySelector('input[name="visibilityMode"]:checked');
+                const category = form.querySelector('#pageClass');
+                const semester = form.querySelector('#semNumber');
+                const where = category && semester ? 'Will appear under ' + category.selectedOptions[0].text + ' → ' + semester.selectedOptions[0].text + ', for ' : '';
+                if (mode && mode.value === 'public') { summary.textContent = where + 'all registered students, from every university.'; return; }
+                const names = boxes().filter(box => box.checked).map(box => box.dataset.label);
+                if (!names.length) { summary.textContent = 'Choose at least one department, or make it public.'; return; }
+                const who = names.length === 1 ? names[0] : names.length === 2 ? names[0] + ' and ' + names[1] : names[0] + ' and ' + (names.length - 1) + ' more departments';
+                summary.textContent = where + 'students of ' + who + '.';
+            }
             function update() {
                 const checked = form.querySelector('input[name="visibilityMode"]:checked');
                 const selectedOnly = !checked || checked.value === 'selected';
                 choices.hidden = !selectedOnly;
-                const inputs = [...choices.querySelectorAll('input[type="checkbox"]')];
+                const inputs = boxes();
                 const hasSelection = inputs.some(input => input.checked);
                 inputs.forEach((input, index) => {
                     input.disabled = !selectedOnly;
                     input.required = selectedOnly && index === 0 && !hasSelection;
                 });
+                if (count) count.textContent = inputs.filter(input => input.checked).length + ' selected';
+                sentence();
             }
             radios.forEach(input => input.addEventListener('change', update));
             choices.addEventListener('change', update);
+            form.addEventListener('change', event => { if (event.target.matches('#pageClass, #semNumber')) sentence(); });
+            choices.addEventListener('click', event => {
+                const button = event.target.closest('[data-pick]');
+                if (!button) return;
+                button.closest('[data-dept-group]').querySelectorAll('input[type="checkbox"]').forEach(box => { box.checked = button.dataset.pick === 'all'; });
+                update();
+            });
+            const filter = choices.querySelector('[data-dept-filter]');
+            if (filter) filter.addEventListener('input', () => {
+                const query = filter.value.trim().toLowerCase();
+                choices.querySelectorAll('[data-dept-item]').forEach(item => { item.hidden = Boolean(query) && !item.dataset.name.includes(query); });
+                choices.querySelectorAll('[data-dept-group]').forEach(group => { group.hidden = ![...group.querySelectorAll('[data-dept-item]')].some(item => !item.hidden); });
+            });
             update();
         });
+        // A sensible suggestion for the button label (only a placeholder, never filled in for you).
+        const typeSelect = document.getElementById('linkType');
+        const labelInput = document.getElementById('label');
+        if (typeSelect && labelInput) {
+            const hints = { yt: 'YouTube Playlist 1', telegram: 'Telegram group', drive: 'Notes (Google Drive)', whatsapp: 'WhatsApp group', default: 'Open the link' };
+            const hint = () => { labelInput.placeholder = hints[typeSelect.value] || ''; };
+            typeSelect.addEventListener('change', hint);
+            hint();
+        }
     </script>
 </body>
 </html>`);
