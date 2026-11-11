@@ -85,6 +85,19 @@ ${adminHead('Overview')}
 <body>
     ${adminTopbar('dashboard')}
     <main id="admin-main" tabindex="-1" class="admin-container admin-dashboard-container">
+        <section class="admin-welcome" aria-label="Welcome">
+            <span class="admin-welcome-role">Administrator · UoVT</span>
+            <h2 data-admin-greeting>Welcome back</h2>
+            <p>You are in charge here, and everything is in one place. Take it one step at a time; the numbers below are kept up to date for you.</p>
+        </section>
+        <script>
+            (() => {
+                const heading = document.querySelector('[data-admin-greeting]');
+                if (!heading) return;
+                const hour = new Date().getHours();
+                heading.textContent = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+            })();
+        </script>
         <header class="admin-dashboard-heading">
             <div>
                 <h1>Overview</h1>

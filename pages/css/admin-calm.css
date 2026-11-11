@@ -1,0 +1,88 @@
+/* Admin calm layer: loaded LAST on the admin pages. It makes the workspace quiet, roomy and confident.
+   Rules: colours come only from the theme tokens (tokens.css), so every theme and tone stays readable;
+   no raw hex here (the colour ratchet counts it); motion uses the --dur-* tokens, so reduced motion switches it off. */
+
+/* The older admin palette now follows the theme tokens. */
+:root {
+    --admin-bg: var(--t-bg, #f8fafc);
+    --admin-surface: var(--t-surface, #fff);
+    --admin-border: var(--t-border, #cbd5e1);
+    --admin-text: var(--t-text, #18324d);
+    --admin-muted: var(--t-muted, #4b5d73);
+    --admin-primary: var(--t-accent-dark, #1d4ed8);
+    --admin-primary-soft: var(--t-soft, #dbeafe);
+    --admin-danger: var(--t-danger, #b91c1c);
+}
+
+/* Soft page: a very light wash from the theme colour at the top, plenty of air, a readable size. */
+body:has(.admin-topbar) {
+    background: var(--t-bg, #f8fafc) radial-gradient(120% 60% at 50% -10%, var(--t-soft, #dbeafe), transparent 70%) no-repeat;
+    color: var(--t-text, #18324d);
+    font-size: 16px;
+    line-height: 1.6;
+}
+
+/* Top bar: light, frosted, no hard line. */
+.admin-topbar {
+    background: var(--t-surface, #fff);
+    border-bottom: 1px solid var(--t-border, #cbd5e1);
+    box-shadow: var(--elev-1);
+}
+.admin-brand-mark { background: var(--t-grad); color: var(--t-on-accent, #fff); border-radius: var(--r-md); }
+.admin-logout-button { background: var(--t-surface, #fff); color: var(--t-text, #18324d); border-radius: var(--r-pill); }
+.admin-logout-button:hover { background: var(--t-danger-soft); color: var(--t-danger-text); border-color: var(--t-danger); }
+
+/* Sidebar: same family as the page (no heavy dark block); the open page is a soft pill. */
+.admin-sidebar { background: var(--t-surface, #fff); border-right: 1px solid var(--t-border, #cbd5e1); box-shadow: var(--elev-1); }
+.admin-sidebar-header { color: var(--t-muted, #4b5d73); }
+.admin-sidebar-nav { gap: var(--sp-1); }
+.admin-sidebar-nav a { min-height: 48px; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); color: var(--t-text, #18324d); }
+.admin-sidebar-nav a:hover,
+.admin-sidebar-nav a:focus-visible { background: var(--t-surface-muted, #f1f5f9); color: var(--t-text, #18324d); }
+.admin-sidebar-nav a.active { background: var(--t-soft, #dbeafe); color: var(--t-accent-dark, #1d4ed8); box-shadow: inset 4px 0 var(--t-accent, #2563eb); }
+
+/* Page: a wide, calm sheet. */
+.admin-topbar ~ .admin-container {
+    padding: clamp(20px, 3.5vw, 40px);
+    border: 1px solid var(--t-border, #cbd5e1);
+    border-radius: var(--r-lg);
+    background: var(--t-surface, #fff);
+    box-shadow: var(--elev-1);
+    animation: admin-calm-in var(--dur-slow) var(--ease) both;
+}
+.admin-topbar ~ .admin-container h1 { color: var(--t-text, #18324d); letter-spacing: -0.01em; }
+.admin-dashboard-heading p, .admin-page-intro { color: var(--t-muted, #4b5d73); }
+
+/* Welcome block at the top of the Overview. */
+.admin-welcome { display: grid; gap: var(--sp-2); margin: 0 0 var(--sp-5); padding: var(--sp-5); border-radius: var(--r-lg); background: var(--t-soft, #dbeafe); color: var(--t-text, #18324d); }
+.admin-welcome h2 { margin: 0; font-size: clamp(22px, 3vw, 28px); }
+.admin-welcome p { margin: 0; color: var(--t-muted, #4b5d73); max-width: 60ch; }
+.admin-welcome-role { justify-self: start; padding: 2px var(--sp-3); border-radius: var(--r-pill); background: var(--t-surface, #fff); color: var(--t-accent-dark, #1d4ed8); font-size: 13px; font-weight: 700; }
+
+/* Cards: rounder, softer, more space; numbers are the loudest thing. */
+.admin-stat-card, .admin-chart-card {
+    border: 1px solid var(--t-border, #cbd5e1);
+    border-radius: var(--r-lg);
+    background: var(--t-surface, #fff);
+    box-shadow: var(--elev-1);
+}
+.admin-stat-card { padding: var(--sp-5); background: var(--t-surface-muted, #f1f5f9); }
+.admin-chart-card { padding: var(--sp-5); }
+.admin-stat-card > span, .admin-stat-card > small { color: var(--t-muted, #4b5d73); }
+.admin-stat-card > strong { color: var(--t-accent-dark, #1d4ed8); }
+.admin-stat-card-link { transition: transform var(--dur-base) var(--ease), box-shadow var(--dur-base) var(--ease); }
+.admin-stat-card-link:hover { transform: translateY(-2px); box-shadow: var(--elev-2); }
+
+/* Buttons and notices: pill buttons, soft notices. */
+.admin-button { border-radius: var(--r-pill); background: var(--t-accent-dark, #1d4ed8); color: var(--t-on-accent, #fff); }
+.admin-secondary-button { border-radius: var(--r-pill); background: var(--t-surface, #fff); color: var(--t-accent-dark, #1d4ed8); border-color: var(--t-border, #cbd5e1); }
+.admin-alert { border-radius: var(--r-md); }
+.admin-alert.success { background: var(--t-success-soft); color: var(--t-success-text); border-color: var(--t-success); }
+.admin-alert.error { background: var(--t-danger-soft); color: var(--t-danger-text); border-color: var(--t-danger); }
+
+/* Focus is always easy to see. */
+.admin-topbar a:focus-visible, .admin-topbar button:focus-visible, .admin-container a:focus-visible,
+.admin-container button:focus-visible, .admin-container input:focus-visible, .admin-container select:focus-visible,
+.admin-container textarea:focus-visible { outline: 3px solid var(--t-focus, #1d4ed8); outline-offset: 2px; }
+
+@keyframes admin-calm-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

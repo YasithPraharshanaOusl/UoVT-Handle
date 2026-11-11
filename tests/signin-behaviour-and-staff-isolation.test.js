@@ -8,6 +8,7 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { createPageRenderer } from '../lib/page-renderer.js';
 import { createStaffCredentials } from '../lib/staff-credentials.js';
+import { pageTitle } from '../lib/ui-config.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
@@ -174,8 +175,8 @@ test('the server and the boot script use the same staff pattern', () => {
     assert.equal(server, boot);
 });
 
-// ---------- UXD-01: two more stylesheets on the spacing and radius tokens ----------
-for (const file of ['pages/css/admin-storage.css', 'pages/css/site-editor.css']) {
+// ---------- UXD-01: stylesheets on the spacing and radius tokens ----------
+for (const file of ['pages/css/admin-storage.css', 'pages/css/site-editor.css', 'pages/css/team.css', 'pages/css/workspace-chat.css']) {
     test(`${file} uses the spacing and radius tokens; no value that is on the scale stays in pixels`, () => {
         const css = read(file);
         const tokens = read('pages/css/tokens.css');
@@ -191,3 +192,49 @@ for (const file of ['pages/css/admin-storage.css', 'pages/css/site-editor.css'])
         assert.deepEqual(bad, []);
     });
 }
+
+// ---------- ADM-04: the Log out confirm page (the no-JavaScript fallback) uses the shared admin layout ----------
+async function adminLogoutPage({ signedIn }) {
+    const renderer = createPageRenderer({ rootDir: root, watchFiles: false });
+    const handler = await renderer.load('team/admin/login');
+    const out = { status: 200, html: '', redirect: null };
+    const res = { setHeader() {}, send(value) { out.html = String(value); return this; }, status(code) { out.status = code; return this; }, redirect(...args) { out.redirect = args; return this; } };
+    const store = {
+        getSession: async token => (token === 'good-token' ? 'boss' : null),
+        staffCredentials: createStaffCredentials({ store: { getStaffCredential: async () => null, insertStaffCredentialIfMissing: async () => true } })
+    };
+    const env = { u: process.env.ADMIN_USERNAME, p: process.env.ADMIN_PASSWORD };
+    process.env.ADMIN_USERNAME = 'boss'; process.env.ADMIN_PASSWORD = 'the-right-password';
+    try {
+        const headers = signedIn ? { cookie: 'adminSessionToken=good-token' } : {};
+        await handler({ method: 'GET', params: { action: 'logout' }, headers, secure: true, body: {}, query: {}, app: { locals: { portalStore: store, security: {} } } }, res);
+    } finally {
+        if (env.u === undefined) delete process.env.ADMIN_USERNAME; else process.env.ADMIN_USERNAME = env.u;
+        if (env.p === undefined) delete process.env.ADMIN_PASSWORD; else process.env.ADMIN_PASSWORD = env.p;
+    }
+    return out;
+}
+
+test('Log out confirm page: drawn in the shared admin layout (one head, skip link, top bar, one main landmark, one heading)', async () => {
+    const { html, status } = await adminLogoutPage({ signedIn: true });
+    assert.equal(status, 200);
+    assert.ok(html.includes(`<title>${pageTitle('Log out', { space: 'admin' })}</title>`), 'title from the one helper');
+    assert.equal((html.match(/<title>/g) || []).length, 1);
+    assert.equal((html.match(/<meta charset/g) || []).length, 1);
+    for (const sheet of ['global.css', 'admin.css', 'admin-polish.css', 'admin-a11y.css']) assert.ok(html.includes(`href="/css/${sheet}"`), `${sheet} linked`);
+    assert.match(html, /<a class="admin-skip-link" href="#admin-main">/);
+    assert.match(html, /<header class="admin-topbar">/);
+    assert.equal((html.match(/<main\b/g) || []).length, 1);
+    assert.match(html, /<main id="admin-main" tabindex="-1" class="admin-auth-container">/);
+    assert.equal((html.match(/<h1>/g) || []).length, 1);
+    assert.match(html, /<meta name="robots" content="noindex, nofollow">/);
+});
+
+test('Log out confirm page: one POST to sign out, a Cancel link back to the dashboard, and no page for someone who is not signed in', async () => {
+    const { html } = await adminLogoutPage({ signedIn: true });
+    assert.match(html, /<form action="\/team\/admin\/logout" method="POST"><button class="admin-button" type="submit">Logout<\/button><\/form>/);
+    assert.match(html, /<a class="admin-back-link" href="\/team\/admin\/dashboard">Cancel<\/a>/);
+    const anonymous = await adminLogoutPage({ signedIn: false });
+    assert.equal(anonymous.html, '', 'nothing drawn');
+    assert.deepEqual(anonymous.redirect, [302, '/team/admin/login']);
+});

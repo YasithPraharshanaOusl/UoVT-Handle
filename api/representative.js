@@ -4,40 +4,54 @@ import { parseId, cleanString as cleanTextStrict } from '../lib/api-validate.js'
 const SESSION_COOKIE = 'sessionToken';
 const MAX_SUBMISSIONS = 50;
 
+// "" when the link can be used, otherwise one sentence that says what is wrong with it.
+export function videoLinkProblem(value) {
+    const text = typeof value === 'string' ? value.trim() : '';
+    if (!text) return 'Paste a video link.';
+    let url;
+    try { url = new URL(text); } catch { return 'That is not a web address. Paste the whole link, starting with https://.'; }
+    if (url.protocol === 'http:') return 'The link must start with https:// (not http://).';
+    if (url.protocol !== 'https:') return 'That is not a web address. Paste the whole link, starting with https://.';
+    const host = url.hostname.toLowerCase();
+    const allowed = host === 'youtu.be' || host === 'youtube.com' || host.endsWith('.youtube.com')
+        || host === 'drive.google.com' || host === 'docs.google.com';
+    return allowed ? '' : 'Only YouTube and Google Drive links are accepted.';
+}
+
 export function isRepresentativeVideoUrl(value) {
-    try {
-        const url = new URL(value);
-        if (url.protocol !== 'https:') return false;
-        const host = url.hostname.toLowerCase();
-        return host === 'youtu.be' || host === 'youtube.com' || host.endsWith('.youtube.com')
-            || host === 'drive.google.com' || host === 'docs.google.com';
-    } catch {
-        return false;
-    }
+    return typeof value === 'string' && videoLinkProblem(value) === '';
 }
 
 const cleanText = cleanTextStrict;
 
-function parseSubmission(entry) {
-    const title = cleanText(entry?.title, 120);
-    const course = cleanText(entry?.course, 160);
+// Course and semester are checked on their own so the message names the field that is wrong (one sentence per problem).
+function courseAndSemesterProblems(entry) {
+    const problems = [];
+    if (!cleanText(entry?.course, 160)) problems.push('Add the course name.');
     const semester = parseId(entry?.semester); // true, [3], " 3 " and "3.0" are not semesters
+    if (!semester || semester > 8) problems.push('Choose a semester from 1 to 8.');
+    return problems;
+}
+
+function parseSubmission(entry) {
+    const problems = [];
+    if (!cleanText(entry?.title, 120)) problems.push('Add a title for the video.');
+    problems.push(...courseAndSemesterProblems(entry));
     const url = cleanText(entry?.url, 2048);
-    const note = cleanText(entry?.note, 500);
-    if (!title || !course || !semester || semester > 8) {
-        return { error: 'Add a title, course, and semester 1–8 for each video.' };
-    }
-    if (!isRepresentativeVideoUrl(url)) return { error: 'Use a secure YouTube or Google Drive link.' };
-    return { value: { title, course, semester, url, note } };
+    const linkProblem = videoLinkProblem(url);
+    if (linkProblem) problems.push(linkProblem);
+    if (problems.length) return { error: problems.join(' ') };
+    return { value: { title: cleanText(entry.title, 120), course: cleanText(entry.course, 160), semester: parseId(entry.semester), url, note: cleanText(entry?.note, 500) } };
 }
 
 export function parseRepresentativeSubmissions(body = {}) {
     if (body.mode === 'bulk') {
         const links = typeof body.links === 'string' ? body.links.split(/\r?\n/).map(line => line.trim()).filter(Boolean) : [];
-        if (!links.length || links.length > MAX_SUBMISSIONS) {
-            return { error: 'Add between 1 and 50 video links.' };
-        }
+        if (!links.length) return { error: 'Paste at least one video link, one on each line.' };
+        if (links.length > MAX_SUBMISSIONS) return { error: `Add at most ${MAX_SUBMISSIONS} video links at a time (you added ${links.length}).` };
         const shared = { course: body.course, semester: body.semester, note: body.note || '' };
+        const sharedProblems = courseAndSemesterProblems(shared);
+        if (sharedProblems.length) return { error: sharedProblems.join(' ') };
         const entries = links.map((url, index) => {
             const parsed = parseSubmission({ ...shared, title: `${cleanText(body.course, 120)} video ${index + 1}`, url });
             return parsed.value || { error: `Line ${index + 1}: ${parsed.error}` };

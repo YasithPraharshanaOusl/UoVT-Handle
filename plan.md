@@ -1,6 +1,6 @@
 # UoVT Student Learning Space Handle — Improvement Plan (Revision 2)
 
-> Status: **Plan + build log.** The plan itself changes no code; the code is built in versions, easiest items first — see *Build progress* below for what is already done (marked ✅ / ◐ in the tables). Versions 1 to 84 are done; Version 85 is next.
+> Status: **Plan + build log.** The plan itself changes no code; the code is built in versions, easiest items first — see *Build progress* below for what is already done (marked ✅ / ◐ in the tables). Versions 1 to 87 are done; Version 88 is next.
 > Written: 2026-11-09 · Based on a read-through of the code in this zip (v2.0.0), the existing `ARCHITECTURE.md`, `README.md`, `ROADMAP_STATUS.md`, `CHANGES.md`, `UoVT-UPDATE-REPORT.md`, a clean `npm test` run (114 pass, 1 skipped) and a real Chromium scan (Playwright) of the pages that render without a database.
 > Brand spelling used everywhere in this plan: **UoVT** (capital U, lowercase o, capital V, capital T).
 
@@ -1714,13 +1714,73 @@ The "browser run" item of this version needs your machine, so it moved to Versio
 3. Open `/team/admin/site` and `/team/admin/storage` once: spacing should look the same as before.
 4. The browser run from Version 83 (item 5 there) is still waiting: `npm install --no-save @playwright/test axe-core && npx playwright install chromium`, start the site, `E2E_BASE_URL=http://localhost:3000 npm run test:e2e`.
 
-### Version 85 — NEXT
+### Version 85 — DONE (two more stylesheets on the tokens, Log out confirm page on the shared admin layout)
 
-1. **Run the browser file** (Version 83, item 5) and fix what axe reports: needs your machine and your result.
-2. **Still waiting for your two decisions** (a) index About / Services / Contact? (b) offline student API answers (needs a logout cache rule)?
-3. **Needs a yes from you:** DEV-12 rest (fresh password check before export, backup, SQL).
-4. **No-decision candidates** (four at the start of the version, easiest first): next stylesheets onto the tokens (`team.css`, `workspace-chat.css`), the `◐ ADM-01/04` leftovers of the admin sign-in page, a support-agent inbox item from §20 that needs no database, a representative-workspace item from §7.
-5. The "still waiting" list from earlier versions is unchanged (including the zip having no `.github/` folder and still holding `UoVT-UPDATE-REPORT.md`).
+Two of the four no-decision candidates were built (the stylesheets, the ADM-04 leftover); the other two (a support-agent item, a representative item) did not fit this version and move to Version 86.
+
+| Item | What changed | Where |
+|---|---|---|
+| ✅ UXD-01 (use the tokens) | **Fifth and sixth stylesheets on the tokens: `team.css` and `workspace-chat.css`** (spacing and radii only): 73 and 21 values moved to `--sp-*` / `--r-*`. Off-scale values (10, 14, 18 px and so on) were left as written, so nothing looks different. The test that fails when an on-scale pixel value comes back now covers four stylesheets. Support CSS is **38.5 KB of the 40 KB** gzip budget (team.css +47 bytes, workspace-chat.css +30 bytes): little room is left. Left: `global.css`, `content.css`, `developer.css`, `admin.css`, `representative.css`, the type scale. | two stylesheets, `docs/DESIGN-SYSTEM.md` |
+| ◐ ADM-04 | **The Log out confirm page (no-JavaScript fallback) uses the shared admin layout**: shared head, top bar, skip link, one `<main id="admin-main">`. Not signed in → 302 to the sign-in page. Left: the **sign-in page** is still its own HTML document (waits for ADM-01), so "no standalone HTML document in `login.jsx`" is not true yet. | `pages/team/admin/login.jsx` |
+| ✅ DOC | `CHANGES.md` entry; design-system list of stylesheets on the tokens. | docs |
+
+**Tests:** `tests/signin-behaviour-and-staff-isolation.test.js` now has **17 pass** (token test for 4 stylesheets, 2 new tests for the confirm page). `tests/admin-accessibility.test.js` leaves `login.jsx` out of its "pages with the admin shell" list on purpose (that file also holds the sign-in page, a second `<main>`); the other 11 pages keep the exact rule. Whole suite in this sandbox (with throw-away stub packages outside the project): **765 tests, 717 pass, 45 fail, 3 skipped**. 42 of the fails need `express` (the server cannot start here: route-smoke, print-bfcache, prefetch, api-contract); 3 are the known ones (no `.github/` folder twice, `UoVT-UPDATE-REPORT.md` still present). The real run is on your machine.
+
+**Not verified yet (your machine):**
+1. `npm ci && npm run check` (the 42 server tests only run there).
+2. Open `/team/support`, `/team` and `/team/collaboration`: spacing and rounded corners should look the same as before.
+3. Signed in as admin, open `/team/admin/logout`: the card is centred under the top bar; Logout signs out, Cancel returns to the dashboard.
+4. The browser run from Version 83 (item 5 there) is still waiting.
+
+### Version 86 — DONE (clear messages for representative video links, G-then-letter keys on the support pages)
+
+Two of the no-decision candidates were built (a representative item, a support-agent item). The ADM-01 start and the next stylesheets move to Version 87.
+
+| Item | What changed | Where |
+|---|---|---|
+| ◐ ROLE-41 | **Clear error messages when a representative shares links.** The old single sentence ("Add a title, course, and semester 1–8 for each video.") is replaced by one sentence per problem that names the field: title, course name, semester 1 to 8, and for the link: empty, not a web address, `http://` instead of `https://`, not YouTube or Google Drive. Several problems come back together. Bulk mode checks course and semester once, names the bad line ("Line 2: …"), and the 50-link limit says how many were added. The accepted links are exactly the same as before (new `videoLinkProblem`, `isRepresentativeVideoUrl` now uses it). Left in ROLE-41: draft / publish, edit / delete, link-type and subject fields (need the database and a decision on the flow). | `api/representative.js` |
+| ◐ SPA-13 | **`G` then `I` / `D` / `B`** go to Inbox / Dashboard / Bot and replies on the support pages. The key clicks the matching link of the support menu (so the loader and the cross-fade work), waits 1.5 s for the second key, is off while typing, with Ctrl / Alt / Meta / Shift, and while the `?` list is open, and does nothing where there is no support menu. The `?` list shows the rows. Left in SPA-13: `J/K`, `Enter`, `R`, `N`, `A`, `T`, `E`, `/` saved replies (they belong to the one-screen console, SPA-02 / SPA-04). | `pages/js/staff-shortcuts.js` |
+| ✅ DOC | `CHANGES.md` entry. | docs |
+
+**Tests:** new `tests/representative-link-messages.test.js` (**5 pass**: each message, the yes / no check unchanged for 16 addresses including look-alike hosts, several problems together, bulk lines and limit) and `tests/support-go-shortcuts.test.js` (**6 pass**: the three keys, the 1.5 s window and reset, typing / modifier / open-list guards, pages without the menu, the list rows, the real menu holds the links). The harness of `tests/staff-shortcuts-and-role-checks.test.js` now answers `querySelector` per selector (it returned the search box for every selector). Whole suite in this sandbox (stub packages outside the project): **776 tests, 728 pass, 45 fail, 3 skipped**; the same 45 as in Version 85 (42 need `express`, 3 are the known ones).
+
+**Not verified yet (your machine):**
+1. `npm ci && npm run check`.
+2. On `/team/support`: press `G` then `I`, `D`, `B`; press `?` and read the list; type `g` in the reply box (nothing should happen).
+3. As an approved representative, send a link with `http://`, a link from another site, and an empty title: each message should say what to fix.
+4. The browser run from Version 83 (item 5 there) is still waiting.
+
+### Version 87 — DONE (calm admin workspace: new `admin-calm.css`, welcome block on the Overview)
+
+Your request for this version: make the admin workplace look beautiful, give a calm mind to a person who works under stress, and let the screen make the admin feel big and in charge. Built as one small token-only stylesheet, so it follows every theme.
+
+| Item | What changed | Where |
+|---|---|---|
+| ✅ UXD (calm look), ◐ ADM-05 (look only) | **Calm layer for every admin page.** The old admin palette (`--admin-bg`, `--admin-text`, `--admin-primary` …) now points at the theme tokens, so Light, Dark, Night and the seven tones reach the admin pages. Soft wash of the theme colour at the top, light sidebar (no heavy dark block; the open page is a soft pill with an accent edge), rounder cards (16 px) with soft shadows, bigger numbers, pill buttons, soft success / error notices, base text 16 px with 1.6 line height, a 320 ms fade-in (switched off by reduced motion), one clear focus ring. No raw hex colour in the file; text only sits on surfaces the contrast contract allows. Left in ADM-05: grouped navigation, icon rail, `Ctrl/Cmd+K`, breadcrumb, user menu. | `pages/css/admin-calm.css` (new), `lib/admin-layout.js` (one `<link>`), `tests/css-colour-baseline.json` (new file, 0) |
+| ◐ ADM-06 (feel only) | **Welcome block on the Overview:** "Administrator · UoVT", a greeting by the hour of the person's own clock, and one calm sentence ("You are in charge here …"). It sits above the alerts so the first thing seen is a quiet frame, not a list of problems. The six "Today" numbers, quick actions and skeleton cards are still to do. | `pages/team/admin/dashboard.jsx` |
+| ✅ DOC | `CHANGES.md` entry. | docs |
+
+**Size:** `admin-calm.css` is 1.6 KB gzip; admin pages total 35.4 KB of the 40 KB budget; support pages do not load it (38.5 KB, unchanged).
+
+**Tests:** new `tests/admin-calm-workspace.test.js` (**10 pass**): the file is the last stylesheet of the admin head, no raw hex or `rgb()` / `hsl()`, the old palette points at tokens, text-on-surface pairs are allowed ones, the button keeps `on-accent` on the accent, motion uses duration tokens, focus ring uses the focus token, welcome block comes first and greets by the hour, size budget. Also green: `css-colour-ratchet`, `theme-contrast` (200 pairs PASS), `admin-accessibility`, `staff-shell-accessibility`, `no-unused-files`. In this sandbox the packages `pg` and `express` are missing, so the files that need them (including `admin-list-paging.test.js`, which holds the 40 KB budget check; the same check is repeated in the new test) could not run here; none of them touches the changed files. `maintenance-gate-and-ci` still fails on the missing `.github/` folder (known).
+
+**Not verified yet (your machine):**
+1. `npm ci && npm run check`.
+2. Open `/team/admin/dashboard` in Light, Dark, Night, Rose and Sepia (display settings are not on staff pages, so set the theme on a student page first, then come back) and read it by eye: the sidebar, the welcome block, the cards, the buttons. Tell me which part still feels busy or heavy and it goes into the next version.
+3. Open Students, Add resource, Site pages, Data & storage and Developer messages: they load the same layer, so check that no table or form looks off with the lighter sidebar.
+4. The browser run from Version 83 (item 5 there) is still waiting.
+
+**Found but not done in Version 87:**
+- The admin sign-in page and the Log out page (`login.jsx`) do not load the calm layer yet (they belong to the shared sign-in layout, ADM-01).
+- `admin.css` and `admin-polish.css` still hold hard-coded colours (236 and 259); the calm layer wins over them where it sets a rule, the rest moves onto tokens in later stylesheet steps.
+
+### Version 88 — NEXT
+
+1. **Run the browser file** (Version 83, item 5) and fix what axe reports; and **tell me what you see on the calm admin pages** (item 2 above): needs your machine and your result.
+2. **Still waiting for your decisions:** (a) index About / Services / Contact? (b) offline student API answers (needs a logout cache rule)? (c) DEV-12 rest (fresh password check before export, backup, SQL).
+3. **No-decision candidates** (easiest first): the calm layer on the admin sign-in and Log out pages (start of the `◐ ADM-01` shared sign-in layout), the six "Today" numbers as links on the Overview (ADM-06, uses data the page already loads), next stylesheets onto the tokens (`content.css`, `global.css`; the support CSS budget is 38.5 of 40 KB, so check it), a representative-workspace item that needs no database (the table without a caption in `component/rep-ui.js`), a support-agent item from §20 that needs no database (SPA-03 lane labels as plain text).
+4. The "still waiting" list from earlier versions is unchanged (including the zip having no `.github/` folder and still holding `UoVT-UPDATE-REPORT.md`).
+
 ---
 
 ## 0. How to read this plan
@@ -2098,7 +2158,7 @@ Covered mainly by SUP-10…SUP-14 and SUP-20…SUP-35. Additional:
 
 ### 7.6 Representative (ROLE-40…45)
 - **ROLE-40 P1** Own look and navigation (THM-13); dashboard with videos shared, views, department students count.
-- **ROLE-41 P1** Upload/share flow with validation (link types, title, semester, subject), draft/publish, edit/delete, and clear error messages.
+- **◐ ROLE-41 P1** Upload/share flow with validation (link types, title, semester, subject), draft/publish, edit/delete, and clear error messages.
 - **ROLE-42 P1** Contact Admin from inside the workspace (uses ROLE-11 `#admin-representatives`).
 - **ROLE-43 P1** Department announcements to students (needs admin approval flag).
 - **ROLE-44 P2** Simple analytics per video (clicks) using the existing resource-click events.
@@ -2435,8 +2495,8 @@ That is **4 faculties and 18 departments**. The official pages also say the same
 | ◐ ADM-02 | P0 | **Sign-in behaviour**: username is kept after an error; show/hide password; Caps Lock hint; error in an `aria-live` region; lock message counts down ("Try again in 4:32"); button shows a spinner without changing width; Enter submits; first field is focused; password managers work (`autocomplete`); per-IP `rateLimit` added to the POST like support sign-in (BUG-20). | TST-15 green. |
 | ◐ ADM-03 | P1 | **After sign-in**: a short "Welcome back · last sign-in 9 Nov, 08:12 from Chrome on Windows" line, and a warning banner if this device is new (uses the security-event data that already exists). "Trust this device" is renamed "Keep me signed in on this device (30 days)" with a one-line explanation and a link to Active sessions to revoke it. | The banner appears only for an unseen device. |
 | ◐ ADM-04 | P1 | **One-click sign out** from the user menu (a POST, no separate confirm page); the sign-in page then shows "You have been signed out." The old confirm page stays only as a no-JavaScript fallback and uses the shared layout. | No standalone HTML document remains in `login.jsx`. |
-| ADM-05 | P0 | **Grouped navigation and command palette.** Groups: *Overview* · *People* (Students, Representatives, Faculties and departments) · *Content* (Add resource, Site pages, Translator, Universities and links) · *Communication* (Contact Center, Announcements, Support requests) · *System* (Data and storage, Active sessions, Audit log). Icon rail on laptops, drawer on phones, `Ctrl/Cmd+K` searches pages, students and resources, breadcrumb above the title, user menu with theme and sign out. | Every old page is reachable in two clicks or one search. |
-| ADM-06 | P0 | **"Today" overview**: the six things an admin acts on — pending approvals, locked accounts, representative requests, open support and developer requests, storage against the free-tier limit, errors in the last 24 h — each a number with a link to the filtered list, plus quick actions (Approve all pending, Add resource, Post announcement). Skeleton cards while data loads. | Overview paints its frame in under 200 ms; numbers fill in without layout shift. |
+| ◐ ADM-05 | P0 | **Grouped navigation and command palette.** Groups: *Overview* · *People* (Students, Representatives, Faculties and departments) · *Content* (Add resource, Site pages, Translator, Universities and links) · *Communication* (Contact Center, Announcements, Support requests) · *System* (Data and storage, Active sessions, Audit log). Icon rail on laptops, drawer on phones, `Ctrl/Cmd+K` searches pages, students and resources, breadcrumb above the title, user menu with theme and sign out. | Every old page is reachable in two clicks or one search. |
+| ◐ ADM-06 | P0 | **"Today" overview**: the six things an admin acts on — pending approvals, locked accounts, representative requests, open support and developer requests, storage against the free-tier limit, errors in the last 24 h — each a number with a link to the filtered list, plus quick actions (Approve all pending, Add resource, Post announcement). Skeleton cards while data loads. | Overview paints its frame in under 200 ms; numbers fill in without layout shift. |
 | ADM-07 | P1 | **Tables** (students, resources, sessions): sticky header, server-side pagination, saved filters, bulk select with an undo toast (ROLE-15), density toggle, CSV export, row count, helpful empty state ("No students match. Clear filters"). | 1,000 students load and filter in under 300 ms. |
 | ADM-08 | P1 | **Forms and dangerous actions**: inline validation, unsaved-changes guard, autosaved drafts for announcements and site pages, typed confirmation ("type the student's username") for delete and block, always with a visible Undo where the data allows it. | No destructive action runs on a single click. |
 | ADM-09 | P1 | **Faculty and Department manager** (FAC-03). | See §17. |
@@ -2495,7 +2555,7 @@ That is **4 faculties and 18 departments**. The official pages also say the same
 | SPA-10 | P1 | **Notifications that do not nag**: tab-title count, optional soft chime (off by default), optional desktop notification, a Do-not-disturb switch. | Respects `prefers-reduced-motion`. |
 | SPA-11 | P1 | **Shift tools**: handover notes (ROLE-22), a today summary (resolved, first-response time, rating), end-of-day export. | One click from the user menu. |
 | SPA-12 | P1 | **Escalate in one step**: "Escalate to Admin" or "Ask Developer" opens a short form pre-filled with the chat link, the student context and what was tried; the answer returns inside the same chat as a note (ROLE-11, ROLE-14, DEV-06). | Admin or developer gets a notification; the agent sees the status change live. |
-| SPA-13 | P1 | **Keyboard map** with a `?` overlay: `J/K` move, `Enter` open, `R` reply, `N` note, `A` assign to me, `T` transfer, `E` resolve, `/` saved replies, `G` then `I`/`D`/`B` for Inbox, Dashboard, Bot. | Every action also has a visible button. |
+| ◐ SPA-13 | P1 | **Keyboard map** with a `?` overlay: `J/K` move, `Enter` open, `R` reply, `N` note, `A` assign to me, `T` transfer, `E` resolve, `/` saved replies, `G` then `I`/`D`/`B` for Inbox, Dashboard, Bot. | Every action also has a visible button. |
 | SPA-14 | P2 | **Phone agent mode**: quick reply, swipe to resolve, large touch targets. | Usable one-handed. |
 | ✅ SPA-15 | P2 | Friendly empty states ("Inbox zero — nice work"), in English and Sinhala, in every theme. | |
 | ◐ SPA-16 | P1 | Move support onto the shared staff shell (ROLE-03, UXD-03); delete the duplicate `dashbord.jsx` (BUG-10); title pattern from TTL-01. | One log-out button, one menu. |

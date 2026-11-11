@@ -13,7 +13,7 @@ function boot({ withSearch = true } = {}) {
         addEventListener(n, f) { this.listeners[n] = f; }, focus() { document.activeElement = this; }, remove() { this.removed = true; added.splice(added.indexOf(this), 1); } });
     const search = make('input');
     const document = { activeElement: null, listeners: {}, createElement: make, body: { appendChild: c => { added.push(c); return c; } },
-        querySelector: () => (withSearch ? search : null), addEventListener(n, f) { this.listeners[n] = f; } };
+        querySelector: selector => (withSearch && /search|name="q"/.test(selector) ? search : null), addEventListener(n, f) { this.listeners[n] = f; } };
     vm.runInNewContext(read('pages/js/staff-shortcuts.js'), { document, Boolean });
     const press = (key, extra = {}) => { const e = { key, target: make('div'), prevented: false, preventDefault() { this.prevented = true; }, ...extra }; document.listeners.keydown(e); return e; };
     return { document, added, search, press, make };

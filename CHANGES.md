@@ -14,13 +14,25 @@
 
 # Release log (newest first)
 
+## A calm admin workspace
+
+- **New stylesheet `admin-calm.css`**, loaded last on every admin page. The admin pages are quieter and roomier: a soft wash of the theme colour at the top of the page, a light sidebar (the heavy dark block is gone) where the open page is a soft pill, rounder cards with soft shadows, larger numbers, pill buttons, softer notices, a slightly larger base text size and a calm 320 ms fade-in of the page.
+- **Every colour is a theme token.** The older admin palette (`--admin-bg`, `--admin-text`, ...) now points at the tokens, so the admin pages follow Light, Dark, Night and every tone (Rose, Lavender, Eye care, Sepia, Ocean, Forest, Sunset) and stay inside the contrast contract. The file has no raw hex colour; motion uses the duration tokens, so reduced motion switches it off; focus rings use the focus token.
+- **Overview opens with a welcome block:** "Administrator · UoVT", a greeting by the hour of the person's own clock (Good morning / afternoon / evening) and one calm sentence. No numbers are invented; the figures below stay as they were.
+- **Size:** the new file is 1.6 KB gzip; the admin pages are 35.4 KB of the 40 KB budget. The support pages do not load it (38.5 KB, unchanged).
+- **Tests:** new `tests/admin-calm-workspace.test.js` (10 tests): link order, no raw colours, old palette on the tokens, allowed text-on-surface pairs, button pair, motion and focus tokens, welcome block, size budget.
+
 ## Sign-in busy state, sign-in and staff-page tests, two more stylesheets on the tokens
 
 - **Admin sign-in button:** while the sign-in is sent the button shows a small spinner inside itself and carries `aria-busy="true"`. The text and the width do not change, the button is not disabled (it would leave the tab order mid-request), a second send is stopped, and coming back with the Back button clears the busy state. The spinner stops turning when the person asked for less motion. The page now links `admin-a11y.css`, where the spinner is styled (tokens only).
 - **Tests for sign-in behaviour:** `tests/signin-behaviour-and-staff-isolation.test.js` renders the real admin sign-in page and checks: password-manager attributes, first field focused, username kept and password never echoed after a wrong password, the lock message counting down from the real wait, the Caps Lock hint, Show / Hide, the busy state, and the same attributes on the support sign-in. The page's inline script runs against a small fake page, exactly as shipped.
 - **Staff pages carry no student scripts, for the whole list:** every page file of the admin, developer and support spaces, the `/team` hub and collaboration matches the staff-page pattern; the representative, public and student addresses do not; no staff file or shell asks for `site-preferences.js`, the chat panel or the language list; the server and the boot script hold the same pattern.
 - **Design tokens:** `admin-storage.css` and `site-editor.css` use `--sp-*` and `--r-*` for every gap, margin, padding and radius that is on the scale (4, 8, 12, 16, 24, 32 px; 6, 10, 16 px and the pill). Off-scale values (14, 18, 20 px and similar) were left as written, so nothing looks different. A test fails if an on-scale pixel value comes back.
-- **Tests:** whole suite 786 tests, 780 pass, 3 fail (the same 3 as before), 3 skipped (2 are the browser tests).
+- **Design tokens:** `team.css` (support and `/team` hub) and `workspace-chat.css` (collaboration chat) now use `--sp-*` and `--r-*` for every gap, margin, padding and radius that is on the scale (73 and 21 values). Off-scale values are left as written, so nothing looks different. The support CSS stays under its 40 KB gzip budget (38.5 KB).
+- **Admin log out confirm page:** the no-JavaScript fallback of the Log out button is drawn in the shared admin layout (shared head, top bar, skip link, one `<main id="admin-main">`) instead of its own HTML document. A person who is not signed in is sent to the sign-in page. The sign-in page itself is still its own document.
+- **Clear messages when a representative shares video links:** the message now names what is wrong instead of one general sentence: "Add a title for the video.", "Add the course name.", "Choose a semester from 1 to 8.", and for the link "Paste a video link.", "The link must start with https:// (not http://).", "That is not a web address…" or "Only YouTube and Google Drive links are accepted.". Several problems are told together. With many links, course and semester are checked once, each bad link says its line ("Line 2: …"), and the limit message says how many were added. Which links are accepted did not change.
+- **Support pages: G then I, D or B** go to Inbox, Dashboard and Bot and replies (`G` waits 1.5 seconds for the second key). The keys click the matching link of the support menu, so the loader works as for a mouse click; they are off while typing, with Ctrl, Alt, Meta or Shift, and while the list is open, and they do nothing on pages without the support menu. The `?` list shows them.
+- **Tests:** the token test covers four stylesheets; two new tests for the log out confirm page; new tests for the link messages and for the go-to keys.
 
 ## Sign-in forms, default-details warning, representative accessibility, browser test file
 

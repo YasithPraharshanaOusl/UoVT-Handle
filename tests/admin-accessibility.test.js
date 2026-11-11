@@ -13,8 +13,10 @@ const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const rawHexCount = (css) => (css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/var\(--[a-z-]+,\s*#[0-9a-fA-F]{3,8}\)/g, 'var(--x)').match(/#[0-9a-fA-F]{3,8}\b(?![\w-])/g) || []).length;
 
 // Every page that draws the admin shell (the pages call adminTopbar).
+// login.jsx is left out on purpose: it draws the shell only for its Log out confirm page and also holds the sign-in page
+// (a second <main>, without the shell), so it has its own check in signin-behaviour-and-staff-isolation.test.js.
 const shellPages = ['pages/team/collaboration.jsx', ...fs.readdirSync(path.join(root, 'pages/team/admin')).map((f) => `pages/team/admin/${f}`)]
-    .filter((file) => file.endsWith('.jsx') && read(file).includes('adminTopbar('));
+    .filter((file) => file.endsWith('.jsx') && file !== 'pages/team/admin/login.jsx' && read(file).includes('adminTopbar('));
 
 test('the admin shell is used by eleven pages (the list this test checks is not empty by accident)', () => {
     assert.equal(shellPages.length, 11, shellPages.join(', '));

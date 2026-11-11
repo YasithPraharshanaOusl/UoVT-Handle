@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { getUiConfig, pageTitle } from '../../../lib/ui-config.js';
 import { renderErrorPage } from '../../../lib/error-pages.js';
 import { isAdminAuthenticated, adminMustChange } from '../../../lib/admin-auth.js';
+import { adminHead, adminTopbar } from '../../../lib/admin-layout.js';
 
 const SESSION_TTL_SECONDS = 28800;
 
@@ -18,10 +19,9 @@ export default async function(req, res) {
         if (action === 'logout') {
             if (req.method === 'GET') {
                 if (!isAuthenticated) return res.redirect(302, `${basePath}/login`);
-                return res.send(`<!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${pageTitle('Log out', { space: 'admin' })}</title><link href="/css/global.css" rel="stylesheet"><link href="/css/admin.css" rel="stylesheet">
-    <link href="/css/admin-polish.css" rel="stylesheet"></head>
-<body><main class="admin-auth-container"><section class="admin-auth-card"><h1>${panelLabel} logout</h1><form action="${basePath}/logout" method="POST"><button class="admin-button" type="submit">Logout</button></form><a class="admin-back-link" href="${basePath}/dashboard">Cancel</a></section></main></body></html>`);
+                // The no-JavaScript fallback for the Log out button: drawn in the shared admin layout (head, top bar, main landmark).
+                return res.send(`<!doctype html><html lang="en"><head>${adminHead('Log out')}</head><body>${adminTopbar('')}
+    <main id="admin-main" tabindex="-1" class="admin-auth-container"><section class="admin-auth-card"><h1>${panelLabel} logout</h1><form action="${basePath}/logout" method="POST"><button class="admin-button" type="submit">Logout</button></form><a class="admin-back-link" href="${basePath}/dashboard">Cancel</a></section></main></body></html>`);
             }
             if (req.method !== 'POST') return res.status(405).send('Method not allowed.');
 

@@ -51,7 +51,7 @@ Components read these instead of writing numbers. They are the same in every the
 | `--ease` | one curve | Every transition and animation |
 | `--z-sticky`, `--z-drawer`, `--z-modal`, `--z-toast`, `--z-loader` | 100, 300, 400, 500, 900 | The only layer numbers a stylesheet should use |
 
-Stylesheets already on these tokens: `loading.css` (spacing, radii, shadow, fade time) `support-widget.css` (spacing, radii, shadow; also `admin-storage.css` and `site-editor.css`, spacing and radii only; values that are off the scale, such as 10, 11, 14 and 18 px, are left as written). Its `z-index: 5000` stays literal because `--z-loader` (900) would put the loader under the 1000 and 3000 layers in `global.css`; moving the layers is a separate step. Looping animations (the progress bar, the button ring) keep their own times; the tokens are for transitions.
+Stylesheets already on these tokens: `loading.css` (spacing, radii, shadow, fade time) `support-widget.css` (spacing, radii, shadow; also `admin-storage.css`, `site-editor.css`, `team.css` and `workspace-chat.css`, spacing and radii only; values that are off the scale, such as 10, 11, 14 and 18 px, are left as written). Its `z-index: 5000` stays literal because `--z-loader` (900) would put the loader under the 1000 and 3000 layers in `global.css`; moving the layers is a separate step. Looping animations (the progress bar, the button ring) keep their own times; the tokens are for transitions.
 
 ## 3. Themes
 
