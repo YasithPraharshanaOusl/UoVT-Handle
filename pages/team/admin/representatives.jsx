@@ -1,6 +1,6 @@
 import { escapeHtml } from '../../../lib/html.js';
 import { adminMay } from '../../../lib/admin-auth.js';
-import { adminHead, adminTopbar } from '../../../lib/admin-layout.js';
+import { adminHead, adminTopbar, adminErrorPage } from '../../../lib/admin-layout.js';
 
 function initials(name) {
     return String(name || 'R')
@@ -105,6 +105,6 @@ export default async function representativeManagementPage(req, res) {
             </main><script src="/js/representatives-admin.js" defer></script></body></html>`);
     } catch (error) {
         console.error('Admin representative page failed:', error);
-        if (!res.headersSent) return res.status(503).send('Representative management is temporarily unavailable.');
+        if (!res.headersSent) return res.status(503).send(adminErrorPage({ active: 'representatives', requestId: req.id, message: 'Representative management is temporarily unavailable.' }));
     }
 }

@@ -1,12 +1,14 @@
 # UoVT Student Learning Space Handle — Improvement Plan (Revision 2)
 
-> Status: **Plan + build log.** The plan itself changes no code; the code is built in versions, easiest items first — see *Build progress* below for what is already done (marked ✅ / ◐ in the tables). Versions 1 to 87 are done; Version 88 is next.
+> Status: **Plan + build log.** The plan itself changes no code; the code is built in versions, easiest items first — see *Build progress* below for what is already done (marked ✅ / ◐ in the tables). Versions 1 to 91 are done; Version 92 is next.
 > Written: 2026-11-09 · Based on a read-through of the code in this zip (v2.0.0), the existing `ARCHITECTURE.md`, `README.md`, `ROADMAP_STATUS.md`, `CHANGES.md`, `UoVT-UPDATE-REPORT.md`, a clean `npm test` run (114 pass, 1 skipped) and a real Chromium scan (Playwright) of the pages that render without a database.
 > Brand spelling used everywhere in this plan: **UoVT** (capital U, lowercase o, capital V, capital T).
 
 > **Revision 2 · 2026-11-09** — expanded after a second audit: full read of the zip again, a clean `npm test` (114 pass, 1 skipped), a local server run, and a real Chromium scan (1280×800 and 390×844) of `/team`, `/team/admin/login`, `/team/support/login`, `/team/support/signup` and `/team/representative/login`. The developer login could not be shown (it returns a bare 500 without a database, see BUG-19).
 > **What is new in Revision 2:** 21 new bugs (BUG-17…BUG-37) · redesign plans for the **Admin** (§18), **Developer** (§19) and **Support agent** (§20) workspaces, including their sign-in pages · a **speed plan with budgets** (§21) · a shared **UX design language** with measured contrast ratios (§22) · the **founder story** in Sinhala + English (§23, Appendix B) that was in your first brief but missing from Revision 1 · **every UoVT faculty and department, ready for the database** (§17, Appendix A — the SQL was run twice on a real Postgres engine to prove it is idempotent) · re-sequenced delivery phases (§15) · corrected documentation section (§14).
 > **One correction to Revision 1:** §14 said the `.md` files in the zip had already been updated to the planned state. I checked: they had not (no "Planned" markers, no Session-4 entry). That work is now an explicit task (DOC-01…DOC-05).
+
+> **Added 2026-11-11 (Revision 3 note):** a new request is planned in **§25 Degree courses, handbooks, timetables and who sees what (DEG-xx)**: the content upload takes a degree course handbook and semester or year timetables; any material can be set by semester, by year or for the whole degree programme, and shown inside a department, a faculty, the whole university or common; a department can have one degree course (UoVT today) or several. Nothing of §25 is built yet; its first slice is in *Version 92 — NEXT*.
 
 ---
 
@@ -16,6 +18,8 @@
 - Build **version by version, easiest items first**; tick what is finished here, because the next version starts from these ticks.
 - **The version label lives only in this file.** It is not written into any file of the system (code, `package.json`, `README.md`, `CHANGES.md`, `ARCHITECTURE.md`, the zip name). It is only for Claude development.
 - Model: Sonnet 5.5 (high), free-tier budget, so each version is kept small enough to finish and test.
+- **Tick an item only after it was run and tested** (from Version 92 on: the whole test suite three times, and any SQL on a real Postgres twice, a fresh database and an upgrade of an old one). A test that could not run here is written under "Not verified yet".
+- **Design brief for every screen (2026-11-11):** the admin and the developer spaces are the **most attractive** ones, and easy to use; the support space is lovely too. The feeling is **eye-catching, calm, strong**. Screens use `admin-calm.css` and the theme tokens (no new colour, one choice at a time, kind empty states, readable on a phone). It starts to matter with the first screen of §25 (DEG-04).
 
 **Legend:** ✅ done (code written and covered by automated tests) · ◐ partly done (what is left is written below) · no mark = not started. The real-browser check from §13 is **still pending for every ✅**, because this sandbox has no database and could not start the site (see *Not verified yet*).
 
@@ -1774,12 +1778,116 @@ Your request for this version: make the admin workplace look beautiful, give a c
 - The admin sign-in page and the Log out page (`login.jsx`) do not load the calm layer yet (they belong to the shared sign-in layout, ADM-01).
 - `admin.css` and `admin-polish.css` still hold hard-coded colours (236 and 259); the calm layer wins over them where it sets a rule, the rest moves onto tokens in later stylesheet steps.
 
-### Version 88 — NEXT
+### Version 88 — DONE (grouped admin menu, calm admin sign-in page)
 
-1. **Run the browser file** (Version 83, item 5) and fix what axe reports; and **tell me what you see on the calm admin pages** (item 2 above): needs your machine and your result.
-2. **Still waiting for your decisions:** (a) index About / Services / Contact? (b) offline student API answers (needs a logout cache rule)? (c) DEV-12 rest (fresh password check before export, backup, SQL).
-3. **No-decision candidates** (easiest first): the calm layer on the admin sign-in and Log out pages (start of the `◐ ADM-01` shared sign-in layout), the six "Today" numbers as links on the Overview (ADM-06, uses data the page already loads), next stylesheets onto the tokens (`content.css`, `global.css`; the support CSS budget is 38.5 of 40 KB, so check it), a representative-workspace item that needs no database (the table without a caption in `component/rep-ui.js`), a support-agent item from §20 that needs no database (SPA-03 lane labels as plain text).
-4. The "still waiting" list from earlier versions is unchanged (including the zip having no `.github/` folder and still holding `UoVT-UPDATE-REPORT.md`).
+Next step of "make the admin UI more beautiful": a menu that is easy on the eyes and a sign-in page in the same quiet look. No decision and no database needed.
+
+| Item | What changed | Where |
+|---|---|---|
+| ◐ ADM-05 (menu) | **Five groups instead of one flat list:** Overview · People (Students, Representatives) · Content (Add resource, Universities & links, Site pages, Translator) · Communication (Developer messages, Support requests) · System (Data & storage, Active sessions, My sign-in). Small quiet group labels, more air between groups, the Overview stands alone. Every old page is still one click away, the open page is marked once, the two badges are kept. Left in ADM-05: icon rail, `Ctrl/Cmd+K`, breadcrumb, user menu, "Audit log" and "Faculties and departments" links (the pages do not exist yet). | `lib/admin-ui.js` (`ADMIN_GROUPS`, `navigation`), `pages/css/admin-calm.css` |
+| ◐ ADM-01 (look only) | **Admin sign-in page loads the calm layer:** card on the theme tokens, soft wash, roomy 16 px card, short fade-in (off with reduced motion). The behaviour (username kept, show password, Caps Lock hint, lock countdown, busy button) is untouched. Left in ADM-01: two-column layout with the brand panel and one line of the founder story, the same markup for all three staff sign-ins. | `pages/team/admin/login.jsx` (one `<link>`), `pages/css/admin-calm.css` |
+| ✅ DOC | `CHANGES.md` entry. | docs |
+
+**Size:** admin pages 35.6 KB of the 40 KB budget; support pages unchanged (38.5 KB).
+
+**Tests:** new `tests/admin-nav-groups.test.js` (**6 pass**). Also green with it: `admin-calm-workspace`, `css-colour-ratchet`, `theme-contrast`, `admin-accessibility`, `staff-shell-accessibility`, `no-unused-files` (32 tests in this run). The files that need `pg` or `express` could not run in this sandbox (as before); none of them reads the menu markup.
+
+**Not verified yet (your machine):**
+1. `npm ci && npm run check`.
+2. Open any admin page: read the five groups; open the menu on a phone (the drawer is the same sidebar) and check the labels fit.
+3. Open `/team/admin/login` in Light, Rose and Sepia (and Dark, Night): read the card, the labels, the Show button and the Caps Lock hint. In Dark the older rules of `theme.css` still colour the card; tell me if anything looks mixed.
+4. The browser run from Version 83 (item 5 there) is still waiting.
+
+**Found but not done in Version 88:** the developer and support sign-in pages and the `/team` hub do not load the calm layer (they belong to ADM-01 / SPA-01 shared sign-in layout).
+
+### Version 89 — DONE ("Today" strip on the admin Overview)
+
+First part of ADM-06, built only from data the Overview already loads, so it needs no decision and no new query.
+
+| Item | What changed | Where |
+|---|---|---|
+| ◐ ADM-06 | **"Today" block under the welcome:** locked accounts, new alerts, student accounts against the limit (three numbers, each a link), quick actions *Add resource*, *Post announcement*, *Representative requests*. An item that needs the admin has a warning border. A calm line: "Nothing needs you right now. You can take a breath." when nothing waits, "One at a time is fine." when something does. Correct singular / plural. The alerts and announcements sections have an `id` for the links. Left in ADM-06: pending approvals, representative requests, open support and developer requests, storage against the free-tier limit and errors in the last 24 h as numbers (they need new queries or the database), "Approve all pending", skeleton cards, the 200 ms frame budget. | `pages/team/admin/dashboard.jsx`, `pages/css/admin-calm.css` |
+| ✅ DOC | `CHANGES.md` entry. | docs |
+
+**Size:** admin pages 35.8 KB of the 40 KB budget; support pages unchanged.
+
+**Tests:** new `tests/admin-today-strip.test.js` (**6 pass**); with `admin-calm-workspace`, `admin-nav-groups`, `css-colour-ratchet`, `theme-contrast`, `admin-accessibility`, `no-unused-files` 35 tests green in this run. The files that need `pg` or `express` could not run here (as before).
+
+**Not verified yet (your machine):**
+1. `npm ci && npm run check`.
+2. Open `/team/admin/dashboard`: read the "Today" block with real data. Click each number and each quick action (the two `#` links should scroll to Alerts and Announcements, the others open their pages).
+3. Lock a test account and see the border and the sentence change; clear it and see "Nothing needs you right now."
+4. The browser run from Version 83 (item 5 there) is still waiting.
+
+### Version 90 — DONE (kinder empty lists on the admin pages)
+
+Text-only part of ADM-11: an empty list should tell the admin what is true and what to do next, never look like a fault.
+
+| Item | What changed | Where |
+|---|---|---|
+| ◐ ADM-11 (empty state) | **Eight empty sentences rewritten:** Overview alerts and announcements (now in the shared quiet box), Active sessions, Universities, Faculties, Departments, campus requests ("You are all caught up."), Students table ("Try a different search, or clear the filters."). Left in ADM-11: loading skeletons, the error state with Retry and request id, the forbidden state that names the role needed, the empty states of the lists that are drawn by scripts (`dashboard.jsx` charts, `representatives`, translator) and of the resource list. | `pages/team/admin/dashboard.jsx`, `sessions.jsx`, `settings.jsx`, `users.jsx`, `pages/css/admin-calm.css` |
+| ✅ DOC | `CHANGES.md` entry. | docs |
+
+**Tests:** new `tests/admin-empty-states.test.js` (**5 pass**); with the earlier admin tests, `css-colour-ratchet`, `theme-contrast`, `admin-accessibility`, `no-unused-files` 40 tests green in this run. Files that need `pg` or `express` could not run here (as before); none of them reads these sentences.
+
+**Not verified yet (your machine):**
+1. `npm ci && npm run check`.
+2. Open Students with a search that finds nobody, Active sessions, Universities & links on a fresh database, and the Overview with no alerts: read each sentence and the box in Light, Dark and Sepia.
+3. The browser run from Version 83 (item 5 there) is still waiting.
+
+### Version 91 — DONE (calm error page for the admin pages)
+
+The error part of ADM-11. The planned start of the shared developer and support sign-in (calm layer on those pages) was **not** built: the support pages are at 38.5 of 40 KB, and `admin-calm.css` (about 2.4 KB gzip) would push them over the budget. It needs the shared sign-in layout (ADM-01 / SPA-01) with its own small stylesheet; it stays in the list.
+
+| Item | What changed | Where |
+|---|---|---|
+| ◐ ADM-11 (error state) | **`adminErrorPage({ active, requestId, message })`:** the admin shell and menu, "This page did not load", the page's own plain sentence, "Nothing you did caused this, and nothing was lost.", **Try again**, **Back to Overview**, **Reference: id** (the `X-Request-Id`). The request id is checked (letters, digits, `.`, `_`, `-`), the sentence is escaped and cut at 300 characters, nothing from the error is printed. Used by the nine pages that sent one bare sentence: Overview, Representatives, Universities & links, Site pages, Data & storage, Add resource, Translator, Students, Developer messages. Same sentences and same status codes (500 / 503) as before. Left in ADM-11: loading skeletons, the forbidden state that names the role needed, the pages that answer JSON, the "support chat database is not connected" and "submissions disabled" sentences (they are not faults). | `lib/admin-layout.js`, the nine pages, `pages/css/admin-calm.css` |
+| ✅ DOC | `CHANGES.md` entry. | docs |
+
+**Size:** admin pages 36 KB of the 40 KB budget; support pages unchanged (38.5 KB).
+
+**Tests:** new `tests/admin-error-state.test.js` (**7 pass**); with the earlier admin tests, `css-colour-ratchet`, `theme-contrast`, `admin-accessibility`, `no-unused-files` 47 tests green in this run. Files that need `pg` or `express` could not run here (as before); none of them reads the old bare sentences (checked).
+
+**Not verified yet (your machine):**
+1. `npm ci && npm run check`.
+2. Make a page fail on purpose (for example stop the database, then open Students): read the page, press Try again (it should reload), press Back to Overview, and copy the Reference number to find the log line.
+3. Look at it in Light, Dark and Sepia.
+4. The browser run from Version 83 (item 5 there) is still waiting.
+
+### Version 92 — DONE (§25 first slice: study-period helpers, degree-course table and store, two categories; no screen)
+
+The easiest slice of the new request (degree courses, handbooks, timetables, who sees what). It follows the rule **"a department with no active course row is its own single course"**, so UoVT data and students change in no way. Your answers to §16 Q13, Q14, Q16–Q19 are now written into §16 and §25.
+
+| Item | What changed | Where |
+|---|---|---|
+| ✅ DEG-01 | **Study periods as one number line.** `yearOfSemester` (1–2 → year 1 … 7–8 → year 4), `semestersOfYear`, `semestersFor(years)` (empty = 4 years = 8 semesters; 3 years = 6), `yearsFor`, `periodOf` (a row is a semester, a year, or the whole degree programme; both at once is invalid), `periodLabel` ("Semester 3", "Year 2 (semesters 3–4)", "Whole degree programme"), `periodsForStudent` (This semester, This year, Whole degree programme, in that order; a student with no semester still gets the whole-programme items) and `isVisibleInPeriod`. Strict input (`"1e1"`, `" 7 "`, `true`, `[5]` are refused). A duration that is not valid falls back to 4 years, so a bad row can never hide a semester. | `lib/study-period.js` |
+| ✅ DEG-02 | **`portal_degree_courses`** (department, name 2–120 characters, code, `duration_years` 1–4 or empty, order, on/off; the same name twice in one department is refused, ignoring case and spaces; Row Level Security on). **`createDegreeCourseStore`:** `getDegreeCourseRows` (admin, all rows), `getDegreeCourses` (the rule applied), `addDegreeCourse` (only under an active department, faculty and university), `updateDegreeCourse` (a taken name answers `null`, not an error), `setDegreeCourseActive`. **Nothing is ever deleted**; a course is turned off. `resolveCourses` is the rule; `shouldAskDegreeCourse` is true only for **two or more active courses** (so the sign-up of every UoVT department stays as it is). **A department that still has courses can no longer be deleted** (it answers "no" like a department with students; without this the database would have refused with an error). Schema version raised (v15 → v16) in `lib/platform-schema.js` and `supabase/schema.sql`, so a database that is already prepared runs the new statements once. | `lib/degree-course-store.js`, `lib/platform-schema.js`, `supabase/schema.sql`, `lib/portal-store.js` (one line), `lib/organization-admin-store.js` (one guard) |
+| ✅ DEG-03 | **Two categories:** *Degree handbook* (`degreeHandbook`) and *Timetable* (`timetable`), ordinary categories (the admin can rename or switch them off in Settings), sorted after the six old ones. A category the admin already made by hand with the same name (any case) is left alone, so there is no second "Timetable". The six system categories, `legacy-redis` and its list are unchanged. The student page got a proper heading for each (before, a category without one showed "Welcome!"). | `lib/platform-schema.js`, `supabase/schema.sql`, `pages/account.jsx` (two lines) |
+| ✅ DOC | `CHANGES.md` entry; two rows in `ARCHITECTURE.md`. | docs |
+
+**What students will notice:** the learning menu now shows two new, empty collections, *Degree handbook* and *Timetable*. If you do not want them to appear before the first handbook is added, switch them off in Admin → Settings → resource categories (they are not system categories); DEG-08 later gives them their own "Your timetable has not been added yet." state.
+
+**Tested on a real database this time.** This sandbox had a Postgres 16 (not Supabase), so the SQL was run, not only read: `supabase/schema.sql` twice on an empty database; the real `ensurePlatformSchema()` statements (97) twice on it; an **old** database made with the previous `schema.sql` (with a hand-made "timetable" category) upgraded: no error, no duplicate; every store statement as a prepared statement (add, same name with other case and spaces → nothing, unknown department → nothing, 5 years → refused by the check, rename to a taken name → unique violation, turn off / off again / on, and the department delete guard). The one thing it cannot show is Supabase itself.
+
+**Tests:** new `tests/study-period.test.js` (**14 pass**) and `tests/degree-course-store.test.js` (**26 pass**: the rule, the strict input, the hostile name stays a parameter, rename and turn off, no delete in the file, the schema text of both files, the version in both places, the two categories, the six old ones untouched, the student headings). The whole suite was run three times: the same results as the original zip each time (without `pg` and `express` 88 tests of 490 cannot start, exactly as before; with a stand-in `pg` 67 of 643, identical to the original; none of them touches this slice). One run showed a single failure in `tests/site-security-throttle-store-split.test.js`, which passed alone three times and in the two further full runs, and whose files this version did not touch (a flaky test, noted below).
+
+**Size:** `lib/portal-store.js` 431 lines (limit 600), `lib/platform-schema.js` 515 (limit 800), `pages/account.jsx` 1484 (baseline 1649). No CSS changed.
+
+**Not verified yet (your machine):**
+1. `npm ci && npm run check`.
+2. Start the site against your Supabase once: the first start runs the new statements (the log shows schema work once, then nothing). Then open the learning page as a student: the two empty collections appear; as the admin, switch them off and on in Settings.
+3. In the Supabase table editor `portal_degree_courses` exists with Row Level Security on and no rows.
+4. The browser run from Version 83 (item 5 there) is still waiting.
+
+**Found but not done in Version 92:** `tests/site-security-throttle-store-split.test.js` failed once in a full run (`Cannot read properties of undefined (reading 'request_count')`) and passed alone three times and in two further full runs. Its files (`lib/throttle-store.js` and the test) were not changed in this version. It needs a look, with the other "still waiting" items.
+
+### Version 93 — NEXT
+
+1. **DEG-04 (the admin edits degree courses)** is the next slice of §25 and the first screen: under a department on the Universities & links page, **Degree courses** with Add / Rename / Turn off and the years (3 or 4). A department with none shows "One degree course (the department itself)" and a quiet *Add a second degree course*. New permission line `admin.handbooks.manage` first, then the guard. It uses the **design brief** above. **Check the admin CSS budget first** (36 KB of 40 KB): if the new block does not fit in `admin-calm.css`, make room before adding it.
+2. **Run the browser file** (Version 83, item 5) and fix what axe reports; and **tell me what you see** on the calm admin pages, sign-in page, Today block, empty lists and the error page: needs your machine and your result.
+3. **Still waiting for your decisions:** (a) index About / Services / Contact? (b) offline student API answers (needs a logout cache rule)? (c) DEV-12 rest (fresh password check before export, backup, SQL). (d) which staff roles to add (Lecturer, Content reviewer, Department coordinator, Student affairs, IT helper, Viewer) and whether lecturers already add content today. (e) **§16 Q15:** is a handbook one per degree course or one per **intake**? (Until you say, the intake goes in the title and the newest item of a kind is shown first.) (f) **MAPT spelling:** "Media Art Production Technology" (yours) or "Media Arts Production Technology" (the official 2026 page, Appendix A)? Both are listed as aliases in the Appendix A seed (the seed itself is not run by the site yet, FAC-xx).
+4. **No-decision candidates** (easiest first): the flaky throttle test above, the forbidden state for the admin pages (ADM-11: "this needs the X role"), a first loading skeleton for the Overview cards (ADM-06 / ADM-11), the shared staff sign-in layout with its own small stylesheet for the developer and support sign-in pages (check the 40 KB budget first), next stylesheets onto the tokens (`content.css`, `global.css`).
+5. The "still waiting" list from earlier versions is unchanged (including the zip having no `.github/` folder and still holding `UoVT-UPDATE-REPORT.md`).
 
 ---
 
@@ -1811,11 +1919,14 @@ Your request for this version: make the admin workplace look beautiful, give a c
 | 22 | **UX design language for every space** (UXD-xx) + Appendix C (wireframes) |
 | 23 | **Founder story on the site, Sinhala + English** (STY-xx) + Appendix B |
 | 24 | **Admin and developer sign-in details in the database** (ACC-xx) |
+| 25 | **Degree courses, handbooks, timetables and who sees what** (DEG-xx) |
 
 ID prefixes: `BUG` bug · `THM` theme · `LOAD` loading · `SUP` support · `ROLE` roles · `BDAY` birthday · `TTL` titles · `FR` functional · `NFR` non-functional · `IMP` improvement · `TST` test.
 Priority: **P0** do first (visible to every user or a real defect) · **P1** important · **P2** nice to have.
 
 Revision 2 prefixes: `ADM` admin · `DEV` developer · `SPA` support agent · `SPD` speed · `UXD` design language · `FAC` faculty/department data · `STY` story · `ACC` staff sign-in details · `DOC` documentation.
+
+Revision 3 prefix: `DEG` degree course and degree handbook.
 
 ---
 
@@ -1845,6 +1956,7 @@ Revision 2 prefixes: `ADM` admin · `DEV` developer · `SPA` support agent · `S
 | 20 | Think about more UI improvements, bug fixes and system improvements and put them in plan.md | BUG-17…BUG-37, IMP-10…IMP-15 |
 | 21 | (First brief) Put the founder story on the site in Sinhala and English | STY-01…STY-06, Appendix B |
 | 22 | Admin and developer sign-in details in the database; `.env` only as the default after a reset; forced change at the first sign-in; most secure; the developer protects the system, the admin manages it | ACC-01…ACC-12, §24 |
+| 23 | (2026-11-11) Content upload should also take a **degree course handbook** and **semester / year timetables**; a department has one degree course at UoVT, can differ in MAPT, and may later have 2–3 or more; two semesters a year, Hons = 4 years = 8 semesters; any material by semester, year or whole programme, and by department, faculty, university or common | DEG-01…DEG-15, §25, §16 Q13–Q19 |
 
 ---
 
@@ -2373,7 +2485,7 @@ Additional rows in Revision 2:
 | **4 — Loading and transitions** (2–3 days) | LOAD-02/03/05…18, SPD-07, SPD-14 | new loader, View Transitions, prefetch, skeletons, service-worker strategy, bfcache | TST-05/06/26 green, CLS ≤ 0.05 |
 | **5 — Student, birthday, story** (3–4 days) | THM-07/08/12, BDAY-01…06, FR-01…05, STY-02…06 | gallery, student look, birthday overlay, representative isolation, story section | TST-07/19 green |
 | **6 — Support agent workspace and scale** (5–7 days) | SPA-02…15, SUP-01…09, SUP-10…14, SUP-20…35 | three-pane console, ownership by id, presence, bot assist, cheaper polling, optional realtime, load test | TST-08/17, TST-20…23, TST-28 green |
-| **7 — Admin and Developer consoles, roles** (5–7 days) | ADM-06…14, DEV-04…16, ROLE-01…45, FAC-04…FAC-12 | Contact Center, incident board, error groups, feature flags, faculty manager, audit log, MFA | TST-11/18 green |
+| **7 — Admin and Developer consoles, roles** (5–7 days) | ADM-06…14, DEV-04…16, ROLE-01…45, FAC-04…FAC-12, DEG-01…DEG-15 (small slices; they can start earlier, see §25) | Contact Center, incident board, error groups, feature flags, faculty manager, audit log, MFA | TST-11/18 green |
 | **8 — Speed hardening** (2–3 days) | SPD-03…06, SPD-08…13, SPD-15…17 | precompiled pages, session memo, parallel queries, cached public HTML, split bundles, self-hosted fonts, vitals, performance CI | TST-12/24/25/27 meet the budgets in §21 |
 | **9 — Polish and release** (1–2 days) | docs, Lighthouse, real devices | DOC-02…05, TST-09/10, manual QA script (13.5), real-phone pass | Definition of done (13.6) |
 
@@ -2407,6 +2519,20 @@ Order rationale: measure first and run tests in a browser (Phase 0); fix what ev
 10. Do you want separate named admin accounts and an authenticator-app code now (Phase 7) or later?
 11. Founder story: is the wording in Appendix B right, and can a Sinhala speaker check the spelling of your name and the Sinhala text? Do you want a photo? (If yes, please attach your own; none is taken from the web.)
 12. Should the degree level (Bachelor or Honours) be a profile field on a student, or ignored for now?
+13. **What is MAPT?** Neither the code nor this plan mentions it. Is it another university or campus (a row in `portal_universities`, FAC-11) or a programme inside UoVT? §25 works either way, because a degree course hangs under a department and its name is free text.
+    **Your answer (2026-11-11): MAPT = Media Art Production Technology**, a department (programme) inside UoVT, in the Faculty of Industrial Technology (Appendix A row *MAP*). So it is not another university. It is where a department may first have **two or more** degree courses. The spelling "Art" (yours) and "Arts" (the official 2026 page) are both listed as aliases in the Appendix A seed; please say which one is the display name.
+14. Today one UoVT department row is one degree programme (assumption 6). Please confirm: keep it so, and add degree courses only to a department that really has two or more.
+    **Your answer: yes, keep it so.** One department row = one degree programme. Example: in Building Services Technology you did the General degree; the 4th year (Honours) is possible too. A General (3-year) and an Honours (4-year) degree of the same programme are **not** split into two courses on the site (Honours needs its own registration at the campus, outside this site). All the material of every year sits in the one department. A second degree course is added only where a department really has different degrees.
+15. Is a handbook one document per degree course or one per **intake** ("2023 intake")? §25 has no separate intake field: put it in the title, and the newest item of a kind is shown first.
+    **Not answered yet.** Until then: the intake goes in the title and the newest item of a kind is shown first.
+16. Handbooks and timetables as a **link** (Drive or a PDF or image URL, the same https rule as every resource), or should the admin upload the file itself? A real upload needs Supabase Storage (1 GB on the free plan) and a size limit; §25 plans links first.
+    **Your answer: links only.** No file upload, so no Supabase Storage and no size limit are needed.
+17. May representatives submit a handbook or a timetable for review, or is it admin only? §25 plans admin only, because these are official documents.
+    **Your answer: yes, representatives too.** (DEG-11 changes: a representative may send a handbook or a timetable link; it goes through the same review as any submission and shows to students only after the admin approves it. That review step is my assumption, tell me if a representative should publish directly.)
+18. **What does "common" mean?** Every student on the site, including other universities, or every UoVT student? §25 keeps both levels, *Common* and *University*, so either answer works.
+    **Your answer: common = every student on the site**, from all universities. The five levels of §25 stay as planned (Common, University, Faculty, Department, Degree course).
+19. Are there UoVT programmes shorter than 4 years (for example a 3-year degree with 6 semesters)? §25 lets a degree course say its years (empty = 4 years, 8 semesters).
+    **Your answer: yes, there are 3-year degrees, and 4-year ones where the Honours year is on offer; but one department keeps them together** (see 14). `duration_years` stays an optional field of a degree course (empty = 4 years = 8 semesters) and is not needed for UoVT today.
 
 ---
 
@@ -2449,7 +2575,7 @@ The 2026 programme names are used as the department names, and the older departm
 |---|---|---|---|
 | Food Process Technology | FPT | Agricultural and Food Technology | Yes |
 | Film and Television Production Technology | FTP | Film & Television Production Technology | Yes |
-| Media Arts Production Technology | MAP | | Yes |
+| Media Arts Production Technology | MAP | MAPT, Media Art Production Technology | Yes |
 | Quantity Surveying | QS | | Yes |
 | Hotel Management | HM | Tourism Studies | Yes |
 | Industrial Management Technology | IMT | Industrial Management | Yes |
@@ -2692,6 +2818,111 @@ Your first brief asked for the story behind the system to be on the site in both
 
 ---
 
+## 25. Degree courses, handbooks, timetables and who sees what (DEG-xx)
+
+**What you asked (2026-11-11, two messages):**
+1. Content upload should also take a **degree course handbook**. At UoVT a department has one degree course; in MAPT it can differ; later a department may have 2–3 degree courses or more.
+2. A handbook is **not only links**: there is also a **semester timetable** and a **year timetable**. By the guideline a year has **two semesters**, and the system was built to cover **Hons** too: 4 years × 2 semesters = **8 semesters**.
+3. This is not only for timetables. Any material or link can be set **by semester, by year, or for the whole degree programme**, and shown **inside a department, inside a faculty, inside the whole university, or common**.
+
+**Decisions (your answers, 2026-11-11):**
+1. **Common** means every student on the site, from every university. The five levels below stay as planned.
+2. Handbooks and timetables are **links only** (the same `https` rule as every resource). No upload, no Supabase Storage.
+3. **Representatives may also submit** a handbook or a timetable (they go through the review; nothing shows before the admin approves). DEG-11 is changed to say so.
+4. **One department = one degree programme, 3-year and 4-year together.** A General (3-year) and an Honours (4-year) degree of one programme are not split into two courses; the material for every year sits in the one department. A second degree course is added only where a department has genuinely different degrees.
+5. **MAPT = Media Art Production Technology**, a UoVT department (Faculty of Industrial Technology). It is the likely first department with two or more degree courses.
+6. Still open: **Q15** (handbook per course or per intake; the title carries the intake meanwhile).
+
+**What the code does today (read from the zip):**
+- Hierarchy: university (`portal_universities`) → faculty (`portal_faculties`) → department (`portal_departments`). By assumption 6 one department row is one programme, so **today one department is one degree course.**
+- A resource (`portal_resources`) is an **https link** with a category, a **semester 1–8 (required)**, a title and a scope. The scope is only two things: `visible_to_all_departments` (everyone) or a list of departments (`portal_resource_departments`). There is **no faculty scope, no year, no whole-programme period, no degree course.**
+- Categories are in the database (`portal_resource_categories`) and the admin can already create more in Settings, so *Degree handbook* and *Timetable* need **no new table**, only the two missing axes below.
+- The student library is read once per department and kept in memory (`resources:<department id>`), grouped category → semester → subject → links. A student has `department_id` and `current_semester` (1–8).
+- Representatives send a semester-based link for review (`portal_representative_submissions`).
+- "Degree course" and "MAPT" appear nowhere in the code.
+
+**Design (the least change). Two axes on every resource, plus one new level under the department:**
+
+*Axis A — when (the period).* Year and semester are one number line, never two sources of truth: **year = ceil(semester / 2)**, so year 1 = semesters 1–2 … year 4 = semesters 7–8. A resource has exactly one of: a **semester** (1–8), a **study year** (1–4), or **neither = the whole degree programme**.
+
+*Axis B — who (the scope).* Five levels, one or several per resource:
+
+| Level | Meaning | Stored as |
+|---|---|---|
+| Common | every student on the site | `visible_to_all_departments` (exists) |
+| University | every student of one university | `portal_resource_scopes.university_id` (new) |
+| Faculty | every student of one faculty | `portal_resource_scopes.faculty_id` (new) |
+| Department | the students of one or more departments | `portal_resource_departments` (exists) |
+| Degree course | the students of one degree course | `portal_resource_scopes.degree_course_id` (new) |
+
+*The new level — degree course.* `portal_degree_courses` hangs under a department. **A department with no course rows has one implicit course, the department itself**, so UoVT needs no seed, no migration and no new question. A course may carry `duration_years` (1–4); empty means 4, the 8 semesters the system already allows (a 3-year degree then offers 6 semesters).
+
+*A student sees a resource when:* the scope matches their university, faculty, department or degree course (or it is Common), **and** the period matches: their current semester, the year of that semester, or the whole programme. Nothing is hidden by mistake: a student who has not chosen a degree course sees the department-wide items.
+
+Sketch, not applied (names may change when built):
+
+```sql
+CREATE TABLE IF NOT EXISTS public.portal_degree_courses (
+    id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    department_id BIGINT NOT NULL REFERENCES public.portal_departments(id) ON DELETE RESTRICT,
+    name TEXT NOT NULL,
+    code TEXT,
+    duration_years SMALLINT CHECK (duration_years BETWEEN 1 AND 4),
+    sort_order INTEGER NOT NULL DEFAULT 100,
+    active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS portal_degree_courses_department_name_unique
+    ON public.portal_degree_courses (department_id, LOWER(REGEXP_REPLACE(BTRIM(name), '[[:space:]]+', ' ', 'g')));
+
+CREATE TABLE IF NOT EXISTS public.portal_resource_scopes (
+    resource_id BIGINT NOT NULL REFERENCES public.portal_resources(id) ON DELETE CASCADE,
+    university_id BIGINT REFERENCES public.portal_universities(id) ON DELETE CASCADE,
+    faculty_id BIGINT REFERENCES public.portal_faculties(id) ON DELETE CASCADE,
+    degree_course_id BIGINT REFERENCES public.portal_degree_courses(id) ON DELETE CASCADE,
+    CHECK (num_nonnulls(university_id, faculty_id, degree_course_id) = 1)
+);
+-- portal_resources: ADD study_year SMALLINT CHECK (1..4); DROP NOT NULL on semester;
+--   CHECK (NOT (semester IS NOT NULL AND study_year IS NOT NULL));
+--   the unique index becomes (category, COALESCE(semester,0), COALESCE(study_year,0), LOWER(subject_title), link_url)
+-- later: portal_users.degree_course_id, portal_representative_submissions.degree_course_id (nullable)
+```
+
+**Careful part:** `semester` is `NOT NULL` today, the unique index and the bulk import's `ON CONFLICT` (`lib/resource-store.js`) use it, and old rows must stay untouched. This is its own slice (DEG-06), run twice on a Postgres engine before it is ticked.
+
+| ID | Pri | Status | What | Why |
+|---|---|---|---|---|
+| DEG-01 | P1 | ✅ | `lib/study-period.js`: pure helpers (`yearOfSemester`, `semestersOfYear`, `periodLabel` → "Semester 3", "Year 2 (semesters 3–4)", "Whole degree programme", `semestersFor(durationYears)`) and the rule "which periods does a student in semester S see". Tests, no database | The easiest piece and the base of the period axis |
+| DEG-02 | P1 | ✅ | `portal_degree_courses` in `lib/platform-schema.js` **and** `supabase/schema.sql`, `lib/degree-course-store.js` (list by department, add, rename, turn off, the implicit-course rule). Tests with a fake pool | One place holds the rule |
+| DEG-03 | P1 | ✅ | Two categories added by the migration with `ON CONFLICT DO NOTHING`, **not** system categories: `degreeHandbook` "Degree handbook" and `timetable` "Timetable" (the admin can rename them). The six existing ones, `legacy-redis` and their tests stay as they are | Handbooks and timetables with no new table |
+| DEG-04 | P1 | | Admin page for faculties and departments (Version 47): under a department, **Degree courses** with Add / Rename / Turn off and the years (3 or 4). A department with none shows "One degree course (the department itself)" and a quiet *Add a second degree course*. New permission line `admin.handbooks.manage` first, then the guard | UoVT stays uncluttered |
+| DEG-05 | P1 | | `portal_resource_scopes` (above) and the read query: one more `OR EXISTS` for university, faculty and degree course, taken from the student's department (one small join). Memory key `resources:<department>:<course or 0>`, so only departments with several courses get more keys | Faculty, university and course scope with the same cost for everyone else |
+| DEG-06 | P1 | | Period columns on `portal_resources` (the careful part above): `study_year`, semester optional, new unique index, bulk-import `ON CONFLICT` updated, old rows unchanged | Year-wise and whole-programme materials |
+| DEG-07 | P1 | | **Add resource form**, one calm step at a time: ① kind (any category, handbook and timetable included) ② **Applies to**: *a semester / a whole year / the whole degree programme* (only the picker that choice needs; semesters 1–8, years 1–4, limited by the course's years) ③ **Shown to**: *Common / a university / a faculty / departments / a degree course* (only the picker that choice needs; the degree course picker appears only for a department with 2+ courses) ④ title and https link (**links only**, no file upload). A live sentence at the end: "Will show to: Year 2 students of Building Services." Same https rule and message as other links | The admin sees the result before saving |
+| DEG-08 | P2 | | Student library: for current semester S show **This semester**, **This year** (year of S) and **Whole degree programme** together, and a **Start here** strip with *Your degree handbook* and *Your timetable* (semester first, then year). Kind empty states: "Your timetable has not been added yet." | Students find their own documents at once |
+| DEG-09 | P2 | | Sign-up and settings: the degree course question only when the department has 2+ active courses; otherwise nothing is asked and `degree_course_id` stays empty | No extra question for UoVT students |
+| DEG-10 | P2 | | Admin resource list: small chips for period and scope ("Year 2 · Faculty"), and a filter for each | The admin can check what is shown where |
+| DEG-11 | P2 | | Representative submissions: optional degree course; the period stays a semester. **Representatives may also send a handbook or a timetable link** (your answer to question 17); it goes through the same review and shows only after the admin approves | An official document comes from the admin |
+| DEG-12 | P2 | | Other universities (FAC-11) and MAPT (a UoVT department, *Media Art Production Technology*; its degree courses are added by the admin in DEG-04, nothing special is built); a test adds a course and a university-level item under a non-UoVT university | One model for every place |
+| DEG-13 | P2 | | A quiet line in the admin *Today* strip: "Missing: handbook for 3 departments · timetable for Semester 2" (hidden when nothing is missing) | The admin sees what still needs adding |
+| DEG-14 | P1 | | Speed and limits: no new Redis keys, the course list kept in the existing session memo and dropped when the admin changes it, the library payload size checked after year-wise and programme-wide items are added, CSS budgets rechecked (admin 40 KB, student) | Supabase and Upstash free tiers; students first |
+| DEG-15 | P1 | | Tests: period helpers; schema text (check, index, `IF NOT EXISTS`); stores; the "student in semester S sees" rule for every level; the form shows only the picker a choice needs; student sections and empty states; the permission table | Each slice proven here without a database |
+
+**Look and feel:** the new screens use the calm admin layer (`admin-calm.css`) and the existing tokens, no new colour and no new stylesheet. One choice at a time, a plain-words preview of who will see it, kind empty states, readable on phone, tablet, desktop and a TV.
+
+**Slices, easiest first (each one version, ticked in the table when done):**
+1. ✅ DEG-01 (period helpers, tests) + DEG-02 (degree-course table and store, tests) + DEG-03 (two categories). No screen. **Done in Version 92.**
+2. DEG-04 (the admin edits degree courses).
+3. DEG-05 (faculty, university and course scope: table, query, tests).
+4. DEG-06 (the period migration, run twice on Postgres).
+5. DEG-07 (the Add resource form).
+6. DEG-08 (students see it), then DEG-09.
+7. DEG-10, DEG-11, DEG-12, DEG-13, with DEG-14 and DEG-15 checked each time.
+
+**Not verified yet:** `portal_degree_courses` and the two categories (DEG-02, DEG-03) were run on a real Postgres 16 in Version 92 (empty database twice, an old database upgraded, every store statement), but not on Supabase. The rest of the SQL above (`portal_resource_scopes` and the `portal_resources` period columns, DEG-05 and DEG-06) is still a sketch and has not been run.
+
+---
+
 ## Appendix A — Faculty and department seed (SQL, tested)
 
 **How it was checked:** the script below was run twice against an in-memory PostgreSQL engine that had copies of the real tables and unique indexes from `supabase/schema.sql`, plus the legacy rows (four same-name departments, the old `BST` row and one student linked to it). Result: 4 faculties and 5 departments before; **4 and 22 after the first run; 4 and 22 after the second** (nothing duplicated); the student stayed linked to the renamed department. It has **not** been run on your real database — run it first on staging.
@@ -2752,7 +2983,7 @@ WITH seed(faculty, name, code, sort_order, verified, aliases, note) AS (VALUES
  ('Information Technology','Web and Creative Media','WCM',3,TRUE, ARRAY['Multimedia and Web Technology','Multimedia & Web Technology'], 'uovt.ac.lk 2026; earlier name Multimedia & Web Technology'),
  ('Industrial Technology','Food Process Technology','FPT',1,TRUE, ARRAY['Agricultural and Food Technology'], 'uovt.ac.lk 2026 programme page'),
  ('Industrial Technology','Film and Television Production Technology','FTP',2,TRUE, ARRAY['Film & Television Production Technology'], 'uovt.ac.lk 2026 programme page'),
- ('Industrial Technology','Media Arts Production Technology','MAP',3,TRUE, ARRAY[]::TEXT[], 'uovt.ac.lk 2026 programme page'),
+ ('Industrial Technology','Media Arts Production Technology','MAP',3,TRUE, ARRAY['MAPT','Media Art Production Technology'], 'uovt.ac.lk 2026 programme page'),
  ('Industrial Technology','Quantity Surveying','QS',4,TRUE, ARRAY[]::TEXT[], 'uovt.ac.lk 2026 programme page'),
  ('Industrial Technology','Hotel Management','HM',5,TRUE, ARRAY['Tourism Studies'], 'uovt.ac.lk 2026 programme page'),
  ('Industrial Technology','Industrial Management Technology','IMT',6,TRUE, ARRAY['Industrial Management'], 'uovt.ac.lk 2026 programme page'),

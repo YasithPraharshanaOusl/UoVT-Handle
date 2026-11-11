@@ -1403,7 +1403,9 @@ class content {
             lecturePresenNote: '<h2>Presentations and notes</h2><p>Find lecture notes and presentation slides here.</p>',
             shortNote: '<h2>Short notes</h2><p>Review concise notes to support your exam preparation.</p>',
             studentHandbook: '<h2>Student handbook</h2><p>Find the student handbook and academic guidance documents here.</p>',
-            otherDocuments: '<h2>Other documents</h2><p>Browse other documents related to your studies here.</p>'
+            otherDocuments: '<h2>Other documents</h2><p>Browse other documents related to your studies here.</p>',
+            degreeHandbook: '<h2>Degree handbook</h2><p>Find the handbook of your degree programme here.</p>',
+            timetable: '<h2>Timetable</h2><p>Find your semester and year timetables here.</p>'
         };
         return headers[pageClass] || '<h2>Welcome!</h2><p>Choose a collection from the menu.</p>';
     }

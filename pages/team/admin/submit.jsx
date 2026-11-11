@@ -1,6 +1,6 @@
 import { escapeHtml } from '../../../lib/html.js';
 import { adminMay } from '../../../lib/admin-auth.js';
-import { adminHead, adminTopbar } from '../../../lib/admin-layout.js';
+import { adminHead, adminTopbar, adminErrorPage } from '../../../lib/admin-layout.js';
 
 const LINK_TYPES = ['yt', 'telegram', 'drive', 'whatsapp', 'default'];
 
@@ -210,7 +210,7 @@ ${adminHead('Add learning resource')}
 </html>`);
     } catch (error) {
         console.error('Admin submit error:', error);
-        if (!res.headersSent) return res.status(500).send('Admin service is unavailable. Please try again later.');
+        if (!res.headersSent) return res.status(500).send(adminErrorPage({ active: 'submit', requestId: req.id, message: 'Admin service is unavailable. Please try again later.' }));
     }
 }
 

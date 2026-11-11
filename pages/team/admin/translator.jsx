@@ -1,6 +1,6 @@
 import { escapeHtml } from '../../../lib/html.js';
 import { adminMay, adminUsername } from '../../../lib/admin-auth.js';
-import { adminHead, adminTopbar } from '../../../lib/admin-layout.js';
+import { adminHead, adminTopbar, adminErrorPage } from '../../../lib/admin-layout.js';
 
 const MAX_TRANSLATION_LENGTH = 4000;
 const PAGE_SIZES = [10, 25, 50, 100];
@@ -143,7 +143,7 @@ export default async function(req, res) {
     } catch (error) {
         console.error('Admin translation tool error:', error);
         if (acceptsJson(req) && !res.headersSent) return res.status(500).json({ ok: false, message: 'The translation could not be saved. Please try again.' });
-        if (!res.headersSent) return res.status(500).send('The translation tool is temporarily unavailable.');
+        if (!res.headersSent) return res.status(500).send(adminErrorPage({ active: 'translator', requestId: req.id, message: 'The translation tool is temporarily unavailable.' }));
     }
 }
 

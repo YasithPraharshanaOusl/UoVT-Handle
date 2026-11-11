@@ -1,6 +1,6 @@
 import { escapeHtml } from '../../../lib/html.js';
 import { adminMay, adminUsername } from '../../../lib/admin-auth.js';
-import { adminHead, adminTopbar } from '../../../lib/admin-layout.js';
+import { adminHead, adminTopbar, adminErrorPage } from '../../../lib/admin-layout.js';
 
 const RESOURCE_CATEGORY_LABELS = {
     lectureVideo: 'Lecture videos',
@@ -255,7 +255,7 @@ export default async function (req, res) {
         }));
     } catch (error) {
         console.error('Admin settings error:', error);
-        if (!res.headersSent) return res.status(500).send('Admin settings are unavailable. Please try again later.');
+        if (!res.headersSent) return res.status(500).send(adminErrorPage({ active: 'settings', requestId: req.id, message: 'Admin settings are unavailable. Please try again later.' }));
     }
 }
 
@@ -317,7 +317,7 @@ function renderSettingsPage(universities, faculties, departments, resources, pen
                 </form>
             </div>
         </li>`).join('')
-        : '<li class="admin-empty-state">No universities yet.</li>';
+        : '<li class="admin-empty-state">No universities yet. Add the first one to get started.</li>';
 
     const facultyRows = faculties.length
         ? faculties.map(faculty => `<li class="admin-department-row admin-faculty-row" data-search="${escapeHtml(`${faculty.university} ${faculty.name}`.toLowerCase())}">
@@ -341,7 +341,7 @@ function renderSettingsPage(universities, faculties, departments, resources, pen
                 </form>
             </div>
         </li>`).join('')
-        : '<li class="admin-empty-state">No faculties yet. Add one above.</li>';
+        : '<li class="admin-empty-state">No faculties yet. Add the first one above, and its departments can follow.</li>';
 
     const requestRows = pendingRequests.length
         ? pendingRequests.map(request => `<li class="admin-department-row" data-search="${escapeHtml(`${request.university_name} ${request.faculty_name} ${request.department_name} ${request.submitted_by}`.toLowerCase())}">
@@ -366,7 +366,7 @@ function renderSettingsPage(universities, faculties, departments, resources, pen
                 </form>
             </div>
         </li>`).join('')
-        : '<li class="admin-empty-state">No organization requests are waiting for review.</li>';
+        : '<li class="admin-empty-state">No campus requests are waiting. You are all caught up.</li>';
 
     const departmentRows = departments.length
         ? departments.map(department => `<li class="admin-department-row admin-managed-department" data-search="${escapeHtml(`${department.university} ${department.faculty} ${department.name}`.toLowerCase())}">
@@ -390,7 +390,7 @@ function renderSettingsPage(universities, faculties, departments, resources, pen
                 </form>
             </div>
         </li>`).join('')
-        : '<li class="admin-empty-state">No departments yet. Add a faculty first.</li>';
+        : '<li class="admin-empty-state">No departments yet. Add a faculty first, then its departments.</li>';
 
     const resourceRows = resources.length
         ? resources.map(resource => {

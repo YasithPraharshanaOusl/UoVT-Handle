@@ -85,4 +85,40 @@ body:has(.admin-topbar) {
 .admin-container button:focus-visible, .admin-container input:focus-visible, .admin-container select:focus-visible,
 .admin-container textarea:focus-visible { outline: 3px solid var(--t-focus, #1d4ed8); outline-offset: 2px; }
 
+/* Sidebar groups: small quiet labels, a little air between groups. */
+.admin-nav-group { display: grid; gap: var(--sp-1); }
+.admin-nav-group + .admin-nav-group { margin-top: var(--sp-4); }
+.admin-nav-label { margin: 0; padding: 0 var(--sp-4) var(--sp-1); color: var(--t-muted, #4b5d73); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+
+/* Sign-in page: the same quiet wash, one roomy card, no heavy shadow. */
+body:has(.admin-auth-container) { background: var(--t-bg, #f8fafc) radial-gradient(120% 60% at 50% -10%, var(--t-soft, #dbeafe), transparent 70%) no-repeat; color: var(--t-text, #18324d); line-height: 1.6; }
+.admin-auth-card { border: 1px solid var(--t-border, #cbd5e1); border-radius: var(--r-lg); background: var(--t-surface, #fff); color: var(--t-text, #18324d); box-shadow: var(--elev-2); animation: admin-calm-in var(--dur-slow) var(--ease) both; }
+.admin-auth-card h1 { color: var(--t-text, #18324d); }
+.admin-eyebrow { color: var(--t-muted, #4b5d73); }
+
+/* "Today": three numbers that matter, one quiet line, three quick actions. */
+.admin-today { margin: 0 0 var(--sp-5); }
+.admin-today h2 { margin: 0; }
+.admin-today-note { margin: var(--sp-1) 0 var(--sp-4); color: var(--t-muted, #4b5d73); }
+.admin-today-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--sp-4); }
+.admin-today-item { display: grid; gap: var(--sp-1); padding: var(--sp-4) var(--sp-5); border: 1px solid var(--t-border, #cbd5e1); border-radius: var(--r-lg); background: var(--t-surface-muted, #f1f5f9); color: var(--t-text, #18324d); text-decoration: none; transition: transform var(--dur-base) var(--ease), box-shadow var(--dur-base) var(--ease); }
+.admin-today-item:hover { transform: translateY(-2px); box-shadow: var(--elev-2); }
+.admin-today-item strong { color: var(--t-accent-dark, #1d4ed8); font-size: clamp(26px, 4vw, 34px); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.admin-today-item span { color: var(--t-muted, #4b5d73); font-size: 14px; }
+.admin-today-item.needs-you { border-color: var(--t-warning, #b45309); }
+.admin-today-actions { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-top: var(--sp-4); }
+.admin-today-actions a { text-decoration: none; }
+
+/* Empty lists: a short, kind sentence in a quiet box instead of bare text (the table cell keeps the older rule in admin.css). */
+.admin-empty-state { padding: var(--sp-5); border: 1px dashed var(--t-border, #cbd5e1); border-radius: var(--r-md); background: var(--t-surface-muted, #f1f5f9); color: var(--t-muted, #4b5d73); text-align: center; list-style: none; }
+
+/* Error state: one calm card, a way forward, the reference number. */
+.admin-error-state { max-width: 640px; text-align: center; }
+.admin-error-message { margin: var(--sp-3) 0 var(--sp-1); color: var(--t-text, #18324d); }
+.admin-error-calm, .admin-error-reference { color: var(--t-muted, #4b5d73); }
+.admin-error-actions { display: flex; flex-wrap: wrap; gap: var(--sp-3); justify-content: center; margin: var(--sp-5) 0 var(--sp-4); }
+.admin-error-actions .admin-button { width: auto; }
+.admin-error-actions a { text-decoration: none; }
+.admin-error-reference { display: block; font-size: 13px; }
+
 @keyframes admin-calm-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

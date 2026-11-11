@@ -31,7 +31,7 @@ export default async function (req, res) {
         <div><strong>${session.is_current ? 'This device' : 'Remote device'}</strong>
         <small>${escapeHtml(session.user_agent || 'Unknown browser')} · Signed in ${escapeHtml(new Date(session.created_at).toLocaleString())}</small></div>
         ${session.is_current ? '<span class="admin-status is-active">Current</span>' : `<form method="POST"><input type="hidden" name="action" value="logout-one"><input type="hidden" name="tokenHash" value="${escapeHtml(session.token_hash)}"><button class="admin-secondary-button" type="submit">Terminate</button></form>`}
-    </li>`).join('') : '<li class="admin-empty-state">No active sessions found.</li>';
+    </li>`).join('') : '<li class="admin-empty-state">Nothing here yet. Active sign-ins will show up in this list.</li>';
     return res.send(`<!doctype html><html lang="en"><head>${adminHead('Active sessions')}</head><body>${adminTopbar('sessions')}
     <main id="admin-main" tabindex="-1" class="admin-container"><h1>Active sessions</h1><p class="admin-page-intro">Review admin logins and terminate devices you no longer trust.</p>
     ${message ? `<div class="admin-alert success" role="status">${escapeHtml(message)}</div>` : ''}

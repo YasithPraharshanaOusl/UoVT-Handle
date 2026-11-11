@@ -1,6 +1,6 @@
 import { escapeHtml } from '../../../lib/html.js';
 import { adminMay } from '../../../lib/admin-auth.js';
-import { adminHead, adminTopbar } from '../../../lib/admin-layout.js';
+import { adminHead, adminTopbar, adminErrorPage } from '../../../lib/admin-layout.js';
 
 export default async function(req, res) {
     try {
@@ -26,9 +26,9 @@ export default async function(req, res) {
             ? notifications.map(item => `<li class="${item.read_at ? '' : 'is-unread'} is-${escapeHtml(item.severity)}">
                     <strong>${escapeHtml(item.title)}</strong><p>${escapeHtml(item.message)}</p>
                     <small>${escapeHtml(new Date(item.created_at).toISOString().replace('T', ' ').slice(0, 16))} UTC</small></li>`).join('')
-            : '<li>No notifications yet.</li>';
+            : '<li class="admin-empty-state">All quiet. New alerts will appear here.</li>';
         const alertsSection = `
-        <section class="admin-chart-card admin-alerts-card" aria-label="Alerts and account limit">
+        <section class="admin-chart-card admin-alerts-card" id="admin-alerts" aria-label="Alerts and account limit">
             <div class="admin-card-heading"><div><h2>Alerts ${unreadCount ? `<span class="admin-status is-inactive">${unreadCount} new</span>` : ''}</h2>
                 <p>${lockedAccounts.length
                     ? `<a href="/team/admin/users?scope=locked"><strong>${lockedAccounts.length}</strong> locked account${lockedAccounts.length === 1 ? '' : 's'} waiting for your approval</a>`
@@ -49,6 +49,23 @@ export default async function(req, res) {
                        </form>`}
             </div>
         </section>`;
+        const accountsLine = capacity.effectiveLimit ? `${capacity.total} of ${capacity.effectiveLimit}` : String(capacity.total);
+        const allClear = lockedAccounts.length === 0 && unreadCount === 0;
+        const todaySection = `
+        <section class="admin-today" aria-labelledby="adminTodayHeading">
+            <h2 id="adminTodayHeading">Today</h2>
+            <p class="admin-today-note">${allClear ? 'Nothing needs you right now. You can take a breath.' : 'These are the things that are waiting for you. One at a time is fine.'}</p>
+            <div class="admin-today-grid">
+                <a class="admin-today-item${lockedAccounts.length ? ' needs-you' : ''}" href="/team/admin/users?scope=locked"><strong>${lockedAccounts.length}</strong><span>Locked account${lockedAccounts.length === 1 ? '' : 's'}</span></a>
+                <a class="admin-today-item${unreadCount ? ' needs-you' : ''}" href="#admin-alerts"><strong>${unreadCount}</strong><span>New alert${unreadCount === 1 ? '' : 's'}</span></a>
+                <a class="admin-today-item" href="#admin-alerts"><strong>${accountsLine}</strong><span>Student accounts${capacity.effectiveLimit ? ' used' : ''}</span></a>
+            </div>
+            <div class="admin-today-actions" aria-label="Quick actions">
+                <a class="admin-button" href="/team/admin/submit">Add resource</a>
+                <a class="admin-secondary-button" href="#admin-announcements">Post announcement</a>
+                <a class="admin-secondary-button" href="/team/admin/representatives#representative-requests">Representative requests</a>
+            </div>
+        </section>`;
         const announcementNotice = req.query.announcement === 'saved'
             ? '<div class="admin-alert success" role="status">Announcement saved.</div>'
             : req.query.announcement === 'invalid'
@@ -61,9 +78,9 @@ export default async function(req, res) {
                 <div><strong>${escapeHtml(item.title)}</strong><p>${escapeHtml(item.message)}</p><small>${escapeHtml(item.severity)} · ${item.active ? 'Visible' : 'Hidden'}</small></div>
                 <form action="/team/admin/announcements" method="POST"><input type="hidden" name="action" value="toggle"><input type="hidden" name="id" value="${item.id}"><input type="hidden" name="active" value="${item.active ? 'false' : 'true'}"><button class="admin-secondary-button" type="submit">${item.active ? 'Hide' : 'Show'}</button></form>
             </li>`).join('')
-            : '<li>No announcements yet.</li>';
+            : '<li class="admin-empty-state">No announcements yet. Write one above and students will see it on their dashboard.</li>';
         const announcementSection = `
-        <section class="admin-chart-card admin-announcements-card">
+        <section class="admin-chart-card admin-announcements-card" id="admin-announcements">
             <div class="admin-card-heading"><div><h2>Student announcements</h2><p>Broadcast dismissible notices on the student dashboard.</p></div></div>
             ${announcementNotice}
             <form action="/team/admin/announcements" method="POST" class="admin-announcement-form">
@@ -98,6 +115,7 @@ ${adminHead('Overview')}
                 heading.textContent = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
             })();
         </script>
+        ${todaySection}
         <header class="admin-dashboard-heading">
             <div>
                 <h1>Overview</h1>
@@ -344,6 +362,6 @@ ${adminHead('Overview')}
 </html>`);
     } catch (error) {
         console.error('Admin dashboard error:', error);
-        if (!res.headersSent) return res.status(500).send('Admin dashboard is unavailable. Please try again later.');
+        if (!res.headersSent) return res.status(500).send(adminErrorPage({ active: 'dashboard', requestId: req.id, message: 'Admin dashboard is unavailable. Please try again later.' }));
     }
 }

@@ -2,7 +2,7 @@
 // Saved content goes through cleanContent() in lib/site-content.js before it reaches the database.
 import { escapeHtml as e } from '../../../lib/html.js';
 import { adminMay, adminUsername } from '../../../lib/admin-auth.js';
-import { adminHead, adminTopbar } from '../../../lib/admin-layout.js';
+import { adminHead, adminTopbar, adminErrorPage } from '../../../lib/admin-layout.js';
 import { SITE_KEYS, DEFAULTS, ICONS, CATEGORIES, cleanContent, withDefaults } from '../../../lib/site-content.js';
 
 const TITLES = { about: 'About page', services: 'Services page', contact: 'Contact page' };
@@ -142,6 +142,6 @@ ${adminHead('Site pages')}
 </html>`);
     } catch (error) {
         console.error('Site pages admin failed:', error);
-        return res.status(503).send('The site pages editor is temporarily unavailable. Please try again later.');
+        return res.status(503).send(adminErrorPage({ active: 'site', requestId: req.id, message: 'The site pages editor is temporarily unavailable. Please try again later.' }));
     }
 }

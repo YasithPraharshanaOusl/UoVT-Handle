@@ -14,6 +14,45 @@
 
 # Release log (newest first)
 
+## Degree courses: the groundwork (no screen yet)
+
+- **Study periods as one number line.** New `lib/study-period.js`: a year has two semesters, so year = ceil(semester / 2); a 4-year Honours degree has 8 semesters, a 3-year degree 6. Helpers name a period ("Semester 3", "Year 2 (semesters 3–4)", "Whole degree programme") and say which periods a student in semester S sees (this semester, this year, the whole programme). Input is strict, and a bad duration falls back to 4 years so no semester is ever hidden by mistake.
+- **Degree courses under a department.** New table `portal_degree_courses` and `lib/degree-course-store.js` (list, add, rename, years, turn off; nothing is deleted). **A department with no active course is its own single course**, so UoVT needs no data and no new question; a second course is only added where a department really has different degrees. The sign-up will ask for a degree course only when a department has two or more.
+- **A department that still has degree courses cannot be deleted** (the admin gets the same "no" as for a department with students, not a database error).
+- **Two new collections for students:** *Degree handbook* and *Timetable*. They are ordinary categories (the admin can rename or switch them off in Settings), they sort after the six old ones, and a category the admin already made with the same name is not duplicated. Each has a proper heading on the student page.
+- **Database:** the schema version is raised, so a database that is already prepared runs the new statements once. Row Level Security is on for the new table. `supabase/schema.sql` and the start-up schema say the same.
+- **Nothing existing changed for a student's data:** no resource, student or department row is touched.
+- **Tests:** new `tests/study-period.test.js` (14 tests) and `tests/degree-course-store.test.js` (26 tests): the rule, strict input, hostile names stay parameters, rename and turn off, the schema text of both files, the version in both places, the two categories and the six old ones untouched. The SQL was also run on a real PostgreSQL 16: an empty database twice, the start-up statements twice, an old database upgraded, and every store statement.
+
+## A calm error page for the admin pages
+
+- **When an admin page cannot load, the admin sees a proper page** instead of one bare sentence on a white screen: the same admin shell and menu (the page's own entry is marked), the heading "This page did not load", one plain sentence about what could not be done, "Nothing you did caused this, and nothing was lost.", a **Try again** button, **Back to Overview**, and the **Reference** number (the `X-Request-Id`), so a screenshot leads straight to one log line. Nothing from the error itself is printed.
+- **Nine pages use it:** Overview, Representatives, Universities & links, Site pages, Data & storage, Add resource, Translator, Students and the Developer messages page. The sentences and the status codes (500 for a fault, 503 for a service that is down) are the ones the pages had before.
+- **Size:** admin pages 36 KB of the 40 KB budget; support pages unchanged.
+- **Tests:** new `tests/admin-error-state.test.js` (7 tests): shell and menu entry, the sentences and buttons, an unsafe id or message cannot break the page, the retry script, the nine pages, the status codes, token-only styles.
+
+## Kinder empty lists on the admin pages
+
+- **Empty lists say what is true and what to do next.** Overview (alerts: "All quiet. New alerts will appear here."; announcements: write one above and students will see it), Active sessions, Universities, Faculties, Departments, campus requests ("You are all caught up.") and the Students table ("Try a different search, or clear the filters.").
+- **A quiet box** (dashed border, soft surface, muted text, all theme tokens) is used for the two lists on the Overview; the other lists already had the shared box.
+- **Nothing else changed:** no query, no new element, no behaviour.
+- **Tests:** new `tests/admin-empty-states.test.js` (5 tests): each sentence, the old bare sentences gone, the shared box on the Overview, token-only style, no blaming words or exclamation marks.
+
+## "Today" strip on the admin Overview
+
+- **A short "Today" block under the welcome:** three numbers the page already loads (locked accounts, new alerts, student accounts against the limit), each one a link, and three quick actions: Add resource, Post announcement, Representative requests. A number that needs the admin gets a warning-coloured border.
+- **A calm sentence:** when no account is locked and no alert is new, the block says "Nothing needs you right now. You can take a breath."; otherwise it says "One at a time is fine." Singular and plural are right ("1 locked account").
+- **No new database query.** The alerts and announcements sections got an `id` so the links can jump to them.
+- **Size:** admin pages 35.8 KB of the 40 KB budget; support pages unchanged.
+- **Tests:** new `tests/admin-today-strip.test.js` (6 tests): order on the page, same five queries, link targets, the calm sentences, plural forms, token-only styles.
+
+## Grouped admin menu and a calm sign-in page
+
+- **The admin menu is in five groups** instead of one flat list of twelve: Overview, People (Students, Representatives), Content (Add resource, Universities & links, Site pages, Translator), Communication (Developer messages, Support requests), System (Data & storage, Active sessions, My sign-in). Each group has a small quiet label; the Overview stands alone. Every page is still one click away, the open page is still marked, and the two new-message badges work as before.
+- **Calm admin sign-in page.** The sign-in card follows the theme tokens (surface, text, border), with the same soft wash as the workspace, a roomy 16 px card and a short fade-in (off with reduced motion). The sign-in behaviour is unchanged.
+- **Size:** the admin pages are 35.6 KB of the 40 KB budget; support pages are unchanged.
+- **Tests:** new `tests/admin-nav-groups.test.js` (6 tests): five groups in order, one group per link, every old address once, labels and order, one open page and the badges, token-only label styles, the sign-in page loads the calm layer last.
+
 ## A calm admin workspace
 
 - **New stylesheet `admin-calm.css`**, loaded last on every admin page. The admin pages are quieter and roomier: a soft wash of the theme colour at the top of the page, a light sidebar (the heavy dark block is gone) where the open page is a soft pill, rounder cards with soft shadows, larger numbers, pill buttons, softer notices, a slightly larger base text size and a calm 320 ms fade-in of the page.

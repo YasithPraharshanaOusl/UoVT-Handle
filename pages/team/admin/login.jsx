@@ -98,6 +98,7 @@ function renderLogin(res, errorMessage = '', basePath = '/team/admin', username 
     <link href="/css/admin.css" rel="stylesheet">
     <link href="/css/admin-polish.css" rel="stylesheet">
     <link href="/css/admin-a11y.css" rel="stylesheet">
+    <link href="/css/admin-calm.css" rel="stylesheet">
 </head>
 <body>
     <main class="admin-auth-container">

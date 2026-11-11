@@ -1,5 +1,5 @@
 import { adminMay, adminUsername } from '../../lib/admin-auth.js';
-import { adminHead, adminTopbar } from '../../lib/admin-layout.js';
+import { adminHead, adminTopbar, adminErrorPage } from '../../lib/admin-layout.js';
 import { can } from '../../lib/permissions.js';
 
 const MAX_MESSAGE_LENGTH = 2000;
@@ -239,6 +239,6 @@ export default async function (req, res) {
         });
     } catch (error) {
         console.error('Workspace conversation error:', error);
-        if (!res.headersSent) res.status(503).send('The team conversation is temporarily unavailable. Please try again later.');
+        if (!res.headersSent) res.status(503).send(adminErrorPage({ active: 'collaboration', requestId: req.id, message: 'The team conversation is temporarily unavailable. Please try again later.' }));
     }
 }

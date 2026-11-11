@@ -8,7 +8,7 @@
 // Only a signed-in admin can open this page or press any button on it.
 import { escapeHtml } from '../../../lib/html.js';
 import { adminMay, adminUsername } from '../../../lib/admin-auth.js';
-import { adminHead, adminTopbar } from '../../../lib/admin-layout.js';
+import { adminHead, adminTopbar, adminErrorPage } from '../../../lib/admin-layout.js';
 import { describeRetention, getRetentionPolicy, runMaintenance } from '../../../lib/retention.js';
 
 const CONFIRM_WORD = 'CLEAR';
@@ -156,6 +156,6 @@ export default async function storagePage(req, res) {
             </main></body></html>`);
     } catch (error) {
         console.error('Admin storage page failed:', error);
-        if (!res.headersSent) return res.status(503).send('Data and storage is temporarily unavailable.');
+        if (!res.headersSent) return res.status(503).send(adminErrorPage({ active: 'storage', requestId: req.id, message: 'Data and storage is temporarily unavailable.' }));
     }
 }

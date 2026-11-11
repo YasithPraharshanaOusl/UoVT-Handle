@@ -1,6 +1,6 @@
 import { escapeHtml } from '../../../lib/html.js';
 import { adminMay, adminUsername } from '../../../lib/admin-auth.js';
-import { adminHead, adminTopbar } from '../../../lib/admin-layout.js';
+import { adminHead, adminTopbar, adminErrorPage } from '../../../lib/admin-layout.js';
 import { normalizeUsername } from '../../../lib/student-profile.js';
 
 export default async function(req, res) {
@@ -74,7 +74,7 @@ export default async function(req, res) {
         }));
     } catch (error) {
         console.error('Admin user management error:', error);
-        if (!res.headersSent) return res.status(500).send('User management is unavailable. Please try again later.');
+        if (!res.headersSent) return res.status(500).send(adminErrorPage({ active: 'users', requestId: req.id, message: 'User management is unavailable. Please try again later.' }));
     }
 }
 
@@ -146,7 +146,7 @@ function renderUsersPage(users, universities, departments, filters) {
                 </div></td>
             </tr>`;
         }).join('')
-        : '<tr><td class="admin-empty-table" colspan="7">No student accounts match these filters.</td></tr>';
+        : '<tr><td class="admin-empty-table" colspan="7">No student accounts match these filters. Try a different search, or clear the filters.</td></tr>';
 
     return `<!DOCTYPE html>
 <html lang="en">
