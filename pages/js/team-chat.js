@@ -11,6 +11,11 @@
     const counter = document.getElementById('replyCount');
     const pick = document.getElementById('cannedPick');
     let last = Number(thread.dataset.last) || 0;
+    // Tab title: while the tab is hidden, new messages from the student or guest show as "(2) Title" and the number is cleared
+    // when the tab is visible again. Staff replies and internal notes are never counted.
+    const baseTitle = document.title.replace(/^\(\d+\)\s*/, '');
+    let unread = 0;
+    const showUnread = () => { document.title = (unread ? `(${unread}) ` : '') + baseTitle; };
     let pollPromise = null;
     let pollTimer = null;
     const nearBottom = () => thread.scrollHeight - thread.scrollTop - thread.clientHeight < 80;
@@ -29,8 +34,10 @@
             seen.add(node.dataset.id);
             thread.append(node);
             added++;
+            if (document.hidden && (node.classList.contains('from-student') || node.classList.contains('from-guest')) && !node.classList.contains('internal')) unread++;
         });
         if (added && stick) toBottom();
+        if (unread) showUnread();
     }
 
     function applyStatus(data) {
@@ -63,7 +70,9 @@
         return pollPromise;
     }
     pollTimer = setTimeout(poll, 5000);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) { unread = 0; showUnread(); poll(); }
+    });
 
     function updateCount() { if (counter && body) counter.textContent = `${body.value.length} / 1000 · Ctrl+Enter to send`; }
     if (body) body.addEventListener('input', updateCount);
@@ -86,8 +95,13 @@
             buttons.forEach(b => { b.disabled = true; });
             try {
                 const r = await fetch(form.action, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'fetch', Accept: 'application/json' }, body: data });
-                if (r.ok) { body.value = ''; updateCount(); await poll(); toBottom(); }
-                else form.submit();
+                if (r.ok) { body.value = ''; const fb = form.querySelector('[name=force]'); if (fb) fb.checked = false; const fx = document.getElementById('forceBox'); if (fx) fx.hidden = true; const lk = document.getElementById('replyLock'); if (lk) lk.hidden = true; updateCount(); await poll(); toBottom(); }
+                else if (r.status === 409) {
+                    const info = await r.json().catch(() => ({}));
+                    const lock = document.getElementById('replyLock'); const force = document.getElementById('forceBox');
+                    if (lock) { lock.textContent = info.error || 'A colleague replied a moment ago.'; lock.hidden = false; }
+                    if (force) force.hidden = false;
+                } else form.submit();
             } catch { form.submit(); } finally { buttons.forEach(b => { b.disabled = false; }); }
         });
         body.addEventListener('keydown', event => {

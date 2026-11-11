@@ -1,11 +1,11 @@
 // Admin JSON API (the dashboard polls this). Pages live in pages/team/admin.
-import { isAdminAuthenticated } from '../lib/admin-auth.js';
+import { adminMay } from '../lib/admin-auth.js';
 
 export function registerAdminApi(app) {
     app.get('/team/admin/api/navigation-counts', async (req, res) => {
         try {
             const store = app.locals.portalStore;
-            if (!await isAdminAuthenticated(req, store)) {
+            if (!await adminMay(req, store, 'admin.dashboard.use')) {
                 return res.status(401).json({ error: 'Admin authentication is required.' });
             }
             const [messages, support] = await Promise.allSettled([
@@ -30,7 +30,7 @@ export function registerAdminApi(app) {
     app.get('/team/admin/api/stats', async (req, res) => {
         try {
             const store = app.locals.portalStore;
-            if (!await isAdminAuthenticated(req, store)) {
+            if (!await adminMay(req, store, 'admin.dashboard.use')) {
                 return res.status(401).json({ error: 'Admin authentication is required.' });
             }
             await store.initialize();

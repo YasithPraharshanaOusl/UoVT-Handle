@@ -3,17 +3,41 @@
 //   GET  /c/12/poll       new messages as JSON (used by pages/js/team-chat.js)
 //   POST /c/12/reply | assign | close | reopen | escalate
 import { Page, Eyebrow, Flash, StatusChip, Bubble, back, parseRest, toInt, e, STATUS_LABEL } from '../../../component/team-ui.js';
+import { can } from '../../../lib/permissions.js';
+
+// "Is replying" soft lock: a colleague's public reply in the last 30 seconds. Uses the message time already stored (no database change).
+const REPLY_LOCK_MS = 30 * 1000;
+export function recentColleagueReply(messages, staffName, now = Date.now()) {
+    for (let i = (messages || []).length - 1; i >= 0; i--) {
+        const m = messages[i];
+        if (m.sender_type !== 'staff' || m.is_internal) continue;
+        const age = now - new Date(m.created_at).getTime();
+        if (m.sender_name && m.sender_name !== staffName && age >= 0 && age < REPLY_LOCK_MS) return { name: m.sender_name, seconds: Math.max(1, Math.round(age / 1000)) };
+        return null; // the newest public staff reply is the one that counts
+    }
+    return null;
+}
 
 export default async function (req, res) {
     const { staff, support, store } = req.team;
     const { id, words } = parseRest(req.team.rest);
     const action = words[0] || '';
     const here = `/team/support/c/${id}`;
-    const conversation = id ? await support.getConversation(id) : null;
+    // The queries a page view needs do not depend on each other, so they run together (the page waits for the slowest one, not the sum).
+    // A conversation that does not exist gets an empty message list, and the 404 below is the same as before.
+    const isPage = req.method === 'GET' && action === '';
+    const isPoll = req.method === 'GET' && action === 'poll';
+    const [conversation, early] = await Promise.all([
+        id ? support.getConversation(id) : null,
+        !id ? null
+            : isPage ? Promise.all([support.listMessages(id, { includeInternal: true, limit: 200 }), support.listCanned()])
+            : isPoll ? support.listMessages(id, { after: toInt(req.query.after) || 0, includeInternal: true })
+            : null
+    ]);
 
-    if (req.method === 'GET' && action === 'poll') {
+    if (isPoll) {
         if (!conversation) return res.status(404).json({ error: 'not found' });
-        const messages = await support.listMessages(id, { after: toInt(req.query.after) || 0, includeInternal: true });
+        const messages = early;
         return res.json({ html: messages.map(Bubble).join(''), last: messages.length ? Number(messages[messages.length - 1].id) : null, status: conversation.status, label: STATUS_LABEL[conversation.status] });
     }
 
@@ -21,6 +45,14 @@ export default async function (req, res) {
         if (action === 'reply') {
             if (!conversation || conversation.status === 'closed') return back(res, '/team/support', 'That conversation is closed.', 'error');
             const internal = req.body?.internal === '1';
+            if (!internal && req.body?.force !== '1' && typeof support.listMessages === 'function') {
+                const lock = recentColleagueReply(await support.listMessages(id, { includeInternal: false, limit: 200 }), staff.name);
+                if (lock) {
+                    const text = `${lock.name} replied ${lock.seconds} s ago. Read their message first, then tick “Send anyway” and send again.`;
+                    if (req.get('x-requested-with') === 'fetch') return res.status(409).json({ error: text, locked: true });
+                    return back(res, here, text, 'error');
+                }
+            }
             const message = await support.addMessage(id, { senderType: internal ? 'system' : 'staff', senderName: staff.name, body: req.body?.body, isInternal: internal });
             if (!message) return back(res, here, 'Write a message (max 1,000 characters).', 'error');
             if (!internal) await support.setStatus(id, 'waiting_student', { assignTo: conversation.assigned_staff || staff.name, firstResponse: true });
@@ -30,16 +62,28 @@ export default async function (req, res) {
         }
         if (action === 'assign') {
             if (!conversation) return back(res, '/team/support', 'Not found.', 'error');
+            if (conversation.status === 'closed') return back(res, here, 'This conversation is closed. Reopen it first.', 'error');
+            const owner = conversation.assigned_staff;
+            const takeover = Boolean(owner) && owner !== staff.name;
+            // A chat that belongs to a colleague is only taken after an explicit confirmation, and the colleague can see who took it.
+            if (takeover && req.body?.confirm !== '1') return back(res, here, `This chat belongs to ${owner}. Use “Take over from ${owner}” to confirm.`, 'error');
+            const note = String(req.body?.note ?? '').trim().slice(0, 300);
+            if (takeover && !note) return back(res, here, `Write a short note for ${owner} (why you are taking this chat).`, 'error');
             await support.assign(id, staff.name);
+            if (takeover) await support.addMessage(id, { senderType: 'system', senderName: staff.name, body: `${staff.name} took over this chat from ${owner}. Note: ${note}`, isInternal: true });
             if (conversation.status === 'waiting_staff') await support.setStatus(id, 'open', { firstResponse: false });
-            return back(res, here, 'You took this chat.');
+            return back(res, here, takeover ? `You took over this chat from ${owner}.` : 'You took this chat.');
         }
         if (action === 'close') {
+            if (!conversation) return back(res, '/team/support', 'Not found.', 'error');
+            if (conversation.status === 'closed') return back(res, '/team/support', 'That conversation was already closed.');
             await support.addMessage(id, { senderType: 'system', body: 'This conversation was closed by the support team. You can start a new one any time.' });
             await support.setStatus(id, 'closed');
             return back(res, '/team/support', 'Conversation closed.');
         }
         if (action === 'reopen') {
+            if (!conversation) return back(res, '/team/support', 'Not found.', 'error');
+            if (conversation.status !== 'closed') return back(res, here, 'That conversation is already open.');
             await support.setStatus(id, 'open');
             return back(res, here, 'Reopened.');
         }
@@ -59,7 +103,8 @@ export default async function (req, res) {
     if (!conversation) {
         return res.status(404).send(Page({ title: 'Not found', staff, body: '<h1>Conversation not found</h1><p>It may have been removed after the retention period.</p>' }));
     }
-    const [messages, canned] = await Promise.all([support.listMessages(id, { includeInternal: true, limit: 200 }), support.listCanned()]);
+    const [messages, canned] = early || await Promise.all([support.listMessages(id, { includeInternal: true, limit: 200 }), support.listCanned()]);
+    const lock = recentColleagueReply(messages, staff.name);
     const mine = conversation.assigned_staff === staff.name;
     const open = conversation.status !== 'closed';
     const body = `<p class="admin-eyebrow"><a href="/team/support">← Inbox</a></p>
@@ -72,17 +117,21 @@ export default async function (req, res) {
         ${open ? `
         <form class="team-reply admin-form" id="replyForm" method="POST" action="${here}/reply">
             ${canned.length ? `<label>Quick reply<select id="cannedPick"><option value="">Choose a saved reply…</option>${canned.map(c => `<option value="${e(c.body)}">${e(c.title)}</option>`).join('')}</select></label>` : ''}
+            ${lock ? `<p class="team-hint" id="replyLock" role="status">${e(lock.name)} replied ${lock.seconds} s ago. Read their message before you answer.</p>` : '<p class="team-hint" id="replyLock" role="status" hidden></p>'}
             <label>Message<textarea name="body" id="replyBody" rows="4" maxlength="1000" required></textarea><small class="team-counter" id="replyCount" aria-live="off">0 / 1000 · Ctrl+Enter to send</small></label>
             <div class="team-actions">
                 <button class="admin-button" type="submit">Send to student</button>
                 <button class="admin-button secondary" type="submit" name="internal" value="1" title="Only staff can see this note">Save internal note</button>
             </div>
+            <label class="team-hint" id="forceBox"${lock ? '' : ' hidden'}><input type="checkbox" name="force" value="1"> Send anyway</label>
             <p class="team-hint">“Send to student” shows the message in the student's chat. “Save internal note” is visible to staff only.</p></form>` : ''}
         <div class="team-actions">
-            ${mine ? '' : `<form method="POST" action="${here}/assign"><button class="admin-button secondary" type="submit">Take this chat</button></form>`}
+            ${mine || !open ? '' : (conversation.assigned_staff
+                ? `<form method="POST" action="${here}/assign" data-confirm="${e(`This chat belongs to ${conversation.assigned_staff}. Take it over?`)}"><input type="hidden" name="confirm" value="1"><label>Note for ${e(conversation.assigned_staff)}<input name="note" maxlength="300" required placeholder="Why are you taking this chat?"></label><button class="admin-button secondary" type="submit">Take over from ${e(conversation.assigned_staff)}</button></form>`
+                : `<form method="POST" action="${here}/assign"><button class="admin-button secondary" type="submit">Take this chat</button></form>`)}
             ${open ? `<form method="POST" action="${here}/close" data-confirm="Close this conversation? The student will see that it was closed."><button class="admin-button secondary" type="submit">Close</button></form>` : `<form method="POST" action="${here}/reopen"><button class="admin-button secondary" type="submit">Reopen</button></form>`}
         </div>
-        ${open && staff.role !== 'admin' ? `<details class="team-escalate"><summary>Send to admin</summary><form method="POST" action="${here}/escalate" class="admin-form">
+        ${open && can(staff.role, 'support.chat.escalate') ? `<details class="team-escalate"><summary>Send to admin</summary><form method="POST" action="${here}/escalate" class="admin-form">
             <label>What does the admin need to do?<textarea name="note" rows="3" maxlength="800" required></textarea></label><button class="admin-button" type="submit">Send to admin</button></form></details>` : ''}
         <script src="/js/team-chat.js" defer></script>`;
     res.send(Page({ title: 'Conversation', staff, active: 'inbox', body }));

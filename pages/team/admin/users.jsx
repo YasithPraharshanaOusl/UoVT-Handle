@@ -1,11 +1,12 @@
 import { escapeHtml } from '../../../lib/html.js';
-import { isAdminAuthenticated } from '../../../lib/admin-auth.js';
+import { adminMay, adminUsername } from '../../../lib/admin-auth.js';
 import { adminHead, adminTopbar } from '../../../lib/admin-layout.js';
+import { normalizeUsername } from '../../../lib/student-profile.js';
 
 export default async function(req, res) {
     try {
         const store = req.app.locals.portalStore;
-        if (!await isAdminAuthenticated(req, store)) return res.redirect(302, '/team/admin/login');
+        if (!await adminMay(req, store, 'admin.students.manage')) return res.redirect(302, '/team/admin/login');
         if (!['GET', 'POST'].includes(req.method)) return res.status(405).send('Method not allowed.');
         await store.initialize();
 
@@ -14,6 +15,8 @@ export default async function(req, res) {
         const scope = ['all', 'uovt', 'other', 'disabled', 'pending', 'locked', 'approval-pending'].includes(filters?.scope) ? filters.scope : 'all';
         const universityId = parsePositiveId(filters?.universityId);
         const departmentId = parsePositiveId(filters?.departmentId);
+        const page = parsePage(filters?.page);
+        const pageSize = 25;
         let message = '';
         let messageType = 'success';
 
@@ -25,7 +28,7 @@ export default async function(req, res) {
                 messageType = 'error';
             } else if (action === 'approve-account') {
                 const result = await store.approveUserAccount(
-                    username, process.env.ADMIN_USERNAME || 'admin', { unblockDevice: req.body?.unblockDevice === 'true' }
+                    username, (await adminUsername(req.app.locals.portalStore) || 'admin'), { unblockDevice: req.body?.unblockDevice === 'true' }
                 );
                 if (result.deviceUnblocked) req.app.locals.security.clearBlockCache();
                 if (result.approved) {
@@ -56,13 +59,18 @@ export default async function(req, res) {
             }
         }
 
-        const [users, universities, departments] = await Promise.all([
-            store.getAdminUsers({ query, scope, universityId, departmentId }),
+        const [userData, universities, departments] = await Promise.all([
+            store.getAdminUsers({ query, scope, universityId, departmentId, page, pageSize, paged: true }),
             store.getUniversities(),
             store.getDepartments()
         ]);
+        const users = Array.isArray(userData) ? userData : (userData.users || []);
+        const total = typeof userData.total === 'number' ? userData.total : users.length;
+        const pageCount = typeof userData.pageCount === 'number' ? userData.pageCount : Math.max(1, Math.ceil(total / pageSize));
+        const effectivePage = typeof userData.page === 'number' ? userData.page : page;
+
         return res.send(renderUsersPage(users, universities, departments, {
-            query, scope, universityId, departmentId, message, messageType
+            query, scope, universityId, departmentId, page: effectivePage, pageSize, total, pageCount, message, messageType
         }));
     } catch (error) {
         console.error('Admin user management error:', error);
@@ -71,6 +79,18 @@ export default async function(req, res) {
 }
 
 function renderUsersPage(users, universities, departments, filters) {
+    const pageStart = filters.total ? (filters.page - 1) * filters.pageSize + 1 : 0;
+    const pageEnd = Math.min(filters.page * filters.pageSize, filters.total);
+    const paginationLink = targetPage => {
+        const params = new URLSearchParams();
+        if (filters.query) params.set('q', filters.query);
+        if (filters.scope && filters.scope !== 'all') params.set('scope', filters.scope);
+        if (filters.universityId) params.set('universityId', String(filters.universityId));
+        if (filters.departmentId) params.set('departmentId', String(filters.departmentId));
+        params.set('page', String(targetPage));
+        return `/team/admin/users?${params}`;
+    };
+
     const universityOptions = universities
         .filter(university => university.active)
         .map(university => `<option value="${escapeHtml(String(university.id))}" ${Number(filters.universityId) === Number(university.id) ? 'selected' : ''}>${escapeHtml(university.name)}</option>`)
@@ -135,7 +155,7 @@ ${adminHead('Student management')}
 </head>
 <body>
     ${adminTopbar('users')}
-    <main class="admin-container admin-users-container">
+    <main id="admin-main" tabindex="-1" class="admin-container admin-users-container">
         <h1>User management</h1>
         <p class="admin-page-intro">Search student accounts, review their university and department, or disable access. Disabled students are signed out immediately.</p>
         ${filters.message ? `<div class="admin-alert ${filters.messageType}" role="${filters.messageType === 'success' ? 'status' : 'alert'}">${escapeHtml(filters.message)}</div>` : ''}
@@ -169,6 +189,7 @@ ${adminHead('Student management')}
                     <option value="">All departments</option>${departmentOptions}
                 </select>
             </label>
+            <input type="hidden" name="page" value="1">
             <div class="admin-filter-actions">
                 <button class="admin-button" type="submit">Apply filters</button>
                 <a class="admin-secondary-button" href="/team/admin/users">Clear</a>
@@ -176,40 +197,22 @@ ${adminHead('Student management')}
         </form>
         <div class="admin-users-table-wrap">
             <table class="admin-users-table">
-                <thead><tr><th>Student</th><th>University / department</th><th>University email</th><th>Semester</th><th>Status</th><th>Joined</th><th>Actions</th></tr></thead>
+                <caption class="admin-sr-only">Student accounts matching the filters</caption>
+                <thead><tr><th scope="col">Student</th><th scope="col">University / department</th><th scope="col">University email</th><th scope="col">Semester</th><th scope="col">Status</th><th scope="col">Joined</th><th scope="col">Actions</th></tr></thead>
                 <tbody id="userRows">${rows}</tbody>
             </table>
         </div>
-        <div class="admin-pagination" id="userPagination" aria-label="User table pages"></div>
+        <nav class="admin-pagination" id="userPagination" aria-label="User table pages">
+            <span>Showing ${pageStart.toLocaleString()}–${pageEnd.toLocaleString()} of ${filters.total.toLocaleString()} students</span>
+            ${filters.pageCount > 1 ? `
+                <div class="admin-translation-page-controls">
+                    ${filters.page > 1 ? `<a class="admin-button" href="${escapeHtml(paginationLink(filters.page - 1))}">Previous</a>` : '<span class="admin-button is-disabled" aria-disabled="true">Previous</span>'}
+                    <span class="admin-translation-page-indicator" aria-current="page">Page ${filters.page.toLocaleString()} of ${filters.pageCount.toLocaleString()}</span>
+                    ${filters.page < filters.pageCount ? `<a class="admin-button" href="${escapeHtml(paginationLink(filters.page + 1))}">Next</a>` : '<span class="admin-button is-disabled" aria-disabled="true">Next</span>'}
+                </div>
+            ` : ''}
+        </nav>
     </main>
-    <script>
-        const numberFormat = new Intl.NumberFormat();
-        const tableRows = [...document.querySelectorAll('#userRows > tr')];
-        const pagination = document.getElementById('userPagination');
-        const pageSize = 25;
-        let page = 0;
-        function renderPage() {
-            const pages = Math.max(1, Math.ceil(tableRows.length / pageSize));
-            page = Math.min(page, pages - 1);
-            tableRows.forEach((row, index) => row.hidden = index < page * pageSize || index >= (page + 1) * pageSize);
-            pagination.replaceChildren();
-            if (pages < 2) return;
-            const previous = document.createElement('button');
-            previous.type = 'button';
-            previous.textContent = 'Previous';
-            previous.disabled = page === 0;
-            previous.addEventListener('click', () => { page--; renderPage(); });
-            const label = document.createElement('span');
-            label.textContent = 'Page ' + numberFormat.format(page + 1) + ' of ' + numberFormat.format(pages);
-            const next = document.createElement('button');
-            next.type = 'button';
-            next.textContent = 'Next';
-            next.disabled = page >= pages - 1;
-            next.addEventListener('click', () => { page++; renderPage(); });
-            pagination.append(previous, label, next);
-        }
-        renderPage();
-    </script>
 </body>
 </html>`;
 }
@@ -218,13 +221,13 @@ function filterFields(filters) {
     return `<input type="hidden" name="q" value="${escapeHtml(filters.query)}">
         <input type="hidden" name="scope" value="${escapeHtml(filters.scope)}">
         <input type="hidden" name="universityId" value="${escapeHtml(filters.universityId || '')}">
-        <input type="hidden" name="departmentId" value="${escapeHtml(filters.departmentId || '')}">`;
+        <input type="hidden" name="departmentId" value="${escapeHtml(filters.departmentId || '')}">
+        <input type="hidden" name="page" value="${escapeHtml(String(filters.page || 1))}">`;
 }
 
-function normalizeUsername(value) {
-    if (typeof value !== 'string') return null;
-    const username = value.trim().toLowerCase();
-    return /^[a-z0-9._-]{3,32}$/.test(username) ? username : null;
+function parsePage(value) {
+    const page = Number(value);
+    return Number.isSafeInteger(page) && page > 0 ? Math.min(page, 100000) : 1;
 }
 
 function parsePositiveId(value) {

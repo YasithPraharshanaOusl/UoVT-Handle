@@ -1,5 +1,6 @@
 // /team/support — the inbox: chats that need a person, most urgent first.
 // The list refreshes by itself (pages/js/team-inbox.js).
+import { inboxEmptyState } from '../../../lib/inbox-empty.js';
 import { Page, Eyebrow, Flash, StatusChip, Chip, Time, e, STATUS_LABEL } from '../../../component/team-ui.js';
 
 const FILTERS = [['all', 'Needs attention'], ['mine', 'Mine'], ['unassigned', 'Unassigned'], ['waiting_student', 'Waiting for student'], ['escalated', 'Sent to admin'], ['bot', 'With bot'], ['closed', 'Closed']];
@@ -29,9 +30,9 @@ export default async function (req, res) {
         <nav class="team-filters" aria-label="Filter conversations">${FILTERS.map(([id, label]) => `<a href="/team/support?f=${id}"${id === filter ? ' class="active"' : ''}>${label}</a>`).join('')}</nav>
         <form class="team-search" method="GET" action="/team/support"><input type="hidden" name="f" value="${e(filter)}"><input name="q" value="${e(search)}" placeholder="Search subject or username" maxlength="60"><button class="admin-button" type="submit">Search</button></form>
         <div id="inboxList" data-count="${rows.filter(r => r.status === 'waiting_staff').length}">
-        ${rows.length ? `<div class="admin-table-wrap"><table class="admin-table team-inbox-table"><thead><tr><th>Who</th><th>Topic</th><th>Status</th><th>Priority</th><th>Assigned</th><th>Waiting</th></tr></thead><tbody>
+        ${rows.length ? `<div class="admin-table-wrap"><table class="admin-table team-inbox-table"><caption class="admin-sr-only">Chats in the inbox</caption><thead><tr><th scope="col">Who</th><th scope="col">Topic</th><th scope="col">Status</th><th scope="col">Priority</th><th scope="col">Assigned</th><th scope="col">Waiting</th></tr></thead><tbody>
         ${rows.map(Row).join('')}</tbody></table></div>`
-            : '<p class="team-empty">Nothing here right now.</p>'}
+            : inboxEmptyState({ filter, search })}
         </div>
         <script src="/js/team-inbox.js" defer></script>`;
     res.send(Page({ title: 'Inbox', staff, active: 'inbox', body }));

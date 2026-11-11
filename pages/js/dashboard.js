@@ -1,0 +1,98 @@
+// Student dashboard (/account). The page is a frame; the numbers come from GET /api/student/dashboard. A copy of the last answer is kept
+// in sessionStorage so the page shows at once, and the fresh answer replaces it a moment later. Everything the data holds is
+// written with textContent (never as markup). The menu, Pin Board and notices are drawn by portal-menu.js.
+(function () {
+    const root = document.getElementById('dashboard');
+    if (!root) return;
+    const cacheKey = root.dataset.cacheKey || 'uovt-dashboard-v1';
+    const nodes = ['dashName', 'dashSubtitle', 'dashProfile', 'dashStats', 'dashLibraryTitle', 'dashCategories', 'dashBars']
+        .reduce((all, id) => { all[id] = document.getElementById(id); return all; }, {});
+    if (Object.values(nodes).some(node => !node)) return;
+    let shownText = '';
+
+    function make(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined) node.textContent = text;
+        return node;
+    }
+    const plural = (count, word) => count + ' ' + word + (count === 1 ? '' : 's');
+
+    function statCard(label, value, hint) {
+        const card = make('div', 'dash-stat');
+        card.append(make('span', 'dash-stat-label', label), make('strong', 'dash-stat-value', String(value)));
+        if (hint) card.append(make('small', '', hint));
+        return card;
+    }
+
+    function render(data) {
+        const stats = data.stats || {};
+        const semester = String(data.semester || '1');
+        nodes.dashName.textContent = 'Hi, ' + data.name + '!';
+        nodes.dashSubtitle.textContent = 'Semester ' + semester + ' · ' + data.department + (data.university ? ' · ' + data.university : '');
+
+        const avatar = make('div', 'dash-profile-avatar', String(data.name || '?').slice(0, 1).toUpperCase());
+        const info = make('div');
+        const settingsLink = make('a', '', 'Manage profile and security →');
+        settingsLink.href = '/account/settings';
+        info.append(make('p', 'dash-profile-label', 'Your profile'), make('h2', '', data.name), make('p', '', data.university || 'University not selected'),
+            make('p', '', data.faculty + (data.faculty && data.department ? ' · ' : '') + data.department), settingsLink);
+        nodes.dashProfile.replaceChildren(avatar, info);
+
+        nodes.dashStats.replaceChildren(
+            statCard('Member for', plural(stats.memberDays || 0, 'day'), stats.memberSince ? 'Since ' + stats.memberSince : ''),
+            statCard('Total sign-ins', stats.loginCount || 0, stats.lastLogin ? 'Last time: ' + stats.lastLogin : 'This is your first visit'),
+            statCard('Semester ' + semester + ' subjects', stats.subjectsThisSemester || 0, (stats.linksThisSemester || 0) + ' study links for you'),
+            statCard('Profile complete', (stats.profilePercent || 0) + '%', (stats.profilePercent || 0) < 100 ? 'Add the missing details in settings' : 'All details filled in')
+        );
+
+        nodes.dashLibraryTitle.textContent = 'Your semester ' + semester + ' library';
+        nodes.dashCategories.replaceChildren(...(data.categories || []).map(item => {
+            const link = make('a', 'dash-category');
+            link.href = '/account/learn?class=' + encodeURIComponent(item.slug) + '&semNumber=' + encodeURIComponent(semester);
+            const icon = make('span', 'dash-category-icon', item.icon);
+            icon.setAttribute('aria-hidden', 'true');
+            const text = make('span', 'dash-category-text');
+            text.append(make('strong', '', item.label), make('small', '', plural(item.subjects, 'subject') + ' · ' + plural(item.links, 'link')));
+            link.append(icon, text);
+            return link;
+        }));
+
+        const bySemester = Array.isArray(data.bySemester) ? data.bySemester : [];
+        const most = Math.max(1, ...bySemester.map(item => item.subjects));
+        nodes.dashBars.replaceChildren(...bySemester.map(item => {
+            const row = make('li', String(item.semester) === semester ? 'is-current' : '');
+            const fill = make('span', 'dash-bar-fill');
+            fill.style.width = Math.round((item.subjects / most) * 100) + '%';
+            const track = make('span', 'dash-bar-track');
+            track.append(fill);
+            row.append(make('span', 'dash-bar-label', 'Sem ' + item.semester), track, make('span', 'dash-bar-value', String(item.subjects)));
+            return row;
+        }));
+    }
+
+    try {
+        const kept = sessionStorage.getItem(cacheKey);
+        if (kept) { shownText = kept; render(JSON.parse(kept)); if (window.uovtScroll) window.uovtScroll.restore(); }
+    } catch (error) {
+        console.error('Dashboard cache unavailable:', error);
+    }
+
+    fetch('/api/student/dashboard', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+        .then(response => {
+            if (response.status === 401) { window.location.assign('/account/login'); return null; }
+            if (response.status === 403) { window.location.assign('/account/complete-profile'); return null; }
+            if (!response.ok) throw new Error('The dashboard answered ' + response.status);
+            return response.json();
+        })
+        .then(answer => {
+            if (!answer) return;
+            const text = JSON.stringify(answer);
+            if (text === shownText) return;
+            shownText = text;
+            render(answer);
+            if (window.uovtScroll) window.uovtScroll.restore();
+            try { sessionStorage.setItem(cacheKey, text); } catch (error) { /* storage blocked: the page still works */ }
+        })
+        .catch(error => console.error('The dashboard could not be loaded:', error));
+})();

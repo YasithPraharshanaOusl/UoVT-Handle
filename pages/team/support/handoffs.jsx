@@ -2,13 +2,14 @@
 //   POST /handoffs/5/reply   (support or admin)
 //   POST /handoffs/5/answer  (admins only; also sends the final answer to the student)
 import { Page, Eyebrow, Flash, back, parseRest, e, agoText } from '../../../component/team-ui.js';
+import { can } from '../../../lib/permissions.js';
 
 export default async function (req, res) {
     const { staff, support } = req.team;
     const { id, words } = parseRest(req.team.rest);
 
     if (req.method === 'POST' && words[0] === 'answer') {
-        if (!req.team.allow(res, ['admin'])) return;
+        if (!req.team.allow(res, 'support.handoffs.review')) return;
         const answer = String(req.body?.resolution ?? '').trim();
         if (!answer || answer.length > 1000) return back(res, `/team/support/handoffs/${id}`, 'Write an answer of up to 1,000 characters.', 'error');
         const resolved = await support.resolveHandoff(id, answer, staff.name);
@@ -63,7 +64,7 @@ export default async function (req, res) {
                     </div>`).join('')}
             </div>` : `<p>${e(row.body)}</p><p><a class="admin-button secondary" href="/team/support/handoffs/${row.id}">Open conversation</a></p>`}
             ${row.status === 'open' ? replyForm(row) : ''}
-            ${row.status === 'open' && staff.role === 'admin' && row.conversation_id ? answerForm(row) : ''}
+            ${row.status === 'open' && can(staff.role, 'support.handoffs.review') && row.conversation_id ? answerForm(row) : ''}
             ${row.status === 'answered' && row.resolution ? `<p class="team-answer"><strong>Student answer sent (${e(row.resolved_by || '')}):</strong> ${e(row.resolution)}</p>` : ''}
         </article>`;
     const body = `${Eyebrow('Support ↔ Admin')}<h1>${isDetail ? 'Support and admin conversation' : staff.role === 'admin' ? 'Student and support escalations' : 'Support escalations'}</h1>${Flash(req)}

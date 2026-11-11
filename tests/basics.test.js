@@ -35,6 +35,7 @@ test('ui config supports rebranding the complete workspace', () => {
     }), {
         appName: 'Example System',
         shortName: 'Example',
+        brand: 'UoVT',
         mark: 'EX',
         adminLabel: 'Control panel',
         developerLabel: 'Engineering'
@@ -93,9 +94,22 @@ test('every page compiles, and compiled pages are reused', async () => {
     assert.equal(await renderer.load('index'), first, 'second load must come from the cache');
     assert.equal(await renderer.load('does-not-exist'), null);
     assert.equal(await renderer.load('../server'), null, 'paths outside pages/ are refused');
-    for (const page of ['team/admin/dashboard', 'team/admin/users', 'team/admin/settings', 'team/admin/submit', 'team/admin/translator',
+    for (const page of ['team/index', 'team/admin/dashboard', 'team/admin/users', 'team/admin/settings', 'team/admin/submit', 'team/admin/translator',
         'team/admin/login', 'team/admin/support', 'team/collaboration', 'account', 'team/develop/dashboard', 'team/develop/console']) {
         assert.equal(typeof await renderer.load(page), 'function', page);
+    }
+});
+
+test('team workspace landing page keeps all workspace destinations in the redesigned directory', async () => {
+    const renderer = createPageRenderer({ rootDir: root, watchFiles: false });
+    const handler = await renderer.load('team/index');
+    let html = '';
+    await handler({}, { send: body => { html = body; } });
+
+    assert.match(html, /Welcome to your<br><span>workspace\.<\/span>/);
+    assert.match(html, /Skip to workspaces/);
+    for (const href of ['/team/admin/login', '/team/develop/login', '/team/support/login', '/team/representative']) {
+        assert.ok(html.includes(`href="${href}"`), `missing workspace destination ${href}`);
     }
 });
 

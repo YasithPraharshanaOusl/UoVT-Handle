@@ -9,7 +9,9 @@
 // SAFETY RULE: a function that takes plain text (title, label, text) escapes it for you.
 // Arguments called `body`, `html`, `children` or `cells` are ready-made HTML: escape any user data inside them with e(...).
 import { escapeHtml } from '../lib/html.js';
+import { can } from '../lib/permissions.js';
 import { STATUS_LABEL, EMAIL_PATTERN, toInt } from '../lib/support-constants.js';
+import { pageTitle } from '../lib/ui-config.js';
 
 export const e = escapeHtml;
 export { STATUS_LABEL, EMAIL_PATTERN, toInt };
@@ -59,16 +61,16 @@ export const ActionForm = ({ action, label, confirm = '', variant = 'secondary',
 // Page = <html>, top bar with the menu, and the main area. Pass staff = null for sign-in style pages (no menu).
 export function Page({ title, staff = null, active = '', body, head = '' }) {
     const links = [['/team/support', 'inbox', 'Inbox'], ['/team/support/dashboard', 'dashboard', 'Dashboard'], ['/team/support/bot', 'bot', 'Bot & replies']];
-    if (staff?.role === 'admin') links.push(['/team/support/handoffs', 'handoffs', 'Escalations'], ['/team/support/staff', 'staff', 'Staff']);
+    if (staff && can(staff.role, 'support.handoffs.review')) links.push(['/team/support/handoffs', 'handoffs', 'Escalations'], ['/team/support/staff', 'staff', 'Staff']);
     else links.push(['/team/support/handoffs', 'handoffs', 'Escalations']);
     return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="robots" content="noindex, nofollow"><title>${e(title)} - Support Team</title>
-<link href="/css/global.css" rel="stylesheet"><link href="/css/admin.css" rel="stylesheet"><link href="/css/admin-polish.css" rel="stylesheet"><link href="/css/team.css" rel="stylesheet">${head}<script src="/js/team-ui.js" defer></script></head>
+<meta name="robots" content="noindex, nofollow"><title>${e(pageTitle(title, { space: 'support' }))}</title>
+<link href="/css/global.css" rel="stylesheet"><link href="/css/admin.css" rel="stylesheet"><link href="/css/admin-polish.css" rel="stylesheet"><link href="/css/team.css" rel="stylesheet"><link href="/css/admin-a11y.css" rel="stylesheet">${head}<script src="/js/team-ui.js" defer></script></head>
 <body><a class="team-skip" href="#main">Skip to content</a><header class="admin-topbar"><div class="admin-topbar-inner">
 <a class="admin-brand" href="/team/support"><span class="admin-brand-mark" aria-hidden="true">S</span><span>Student Learning Space <small>Support Team</small></span></a>
 ${staff ? `<nav class="admin-topnav" aria-label="Support pages">${links.map(([href, id, label]) => `<a href="${href}"${id === active ? ' class="active" aria-current="page"' : ''}>${label}</a>`).join('')}</nav>
 <div class="admin-topbar-actions"><span class="team-who">${staff.name === staff.role ? e(staff.role) : e(staff.name) + ' · ' + e(staff.role)}</span>
-${staff.role === 'admin' ? '<a class="admin-view-site" href="/team/admin/dashboard">Admin</a>' : ''}
+${can(staff.role, 'admin.dashboard.use') ? '<a class="admin-view-site" href="/team/admin/dashboard">Admin</a>' : ''}
 <form action="/team/support/logout" method="POST"><button class="admin-logout-button" type="submit">Log out</button></form></div>` : ''}
-</div></header><main id="main" class="admin-container team-container">${body}</main></body></html>`;
+</div></header><main id="main" tabindex="-1" class="admin-container team-container">${body}</main></body></html>`;
 }

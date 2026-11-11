@@ -1,7 +1,8 @@
+import { pageTitle } from '../../../lib/ui-config.js';
 export default async function(req, res) {
     try {
         const { portalStore: store, developerAuth, devUi } = req.app.locals;
-        const username = await developerAuth.require(req, res);
+        const username = await developerAuth.require(req, res, { capability: 'developer.console.use' });
         if (!username) return;
         const { escapeHtml, formatDate, layout, notice, badge, statCard, sectionHead, icon } = devUi;
         let initializationError = null;
@@ -187,8 +188,8 @@ export default async function(req, res) {
 
         <section class="dev-section">
             ${sectionHead('Audit', 'Latest security events', '<a class="dev-btn is-ghost is-small" href="/team/develop/security">Open security centre</a>')}
-            <div class="dev-table-wrap"><table class="dev-table">
-                <thead><tr><th>When</th><th>Event</th><th>Account / actor</th><th>Detail</th></tr></thead>
+            <div class="dev-table-wrap"><table class="dev-table"><caption class="admin-sr-only">Latest security events</caption>
+                <thead><tr><th scope="col">When</th><th scope="col">Event</th><th scope="col">Account / actor</th><th scope="col">Detail</th></tr></thead>
                 <tbody>${eventMarkup}</tbody>
             </table></div>
         </section>`;
@@ -309,7 +310,7 @@ function renderDeveloperError(error) {
         : 'The control center could not load its data service.';
     return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="robots" content="noindex,nofollow"><title>Developer control center unavailable</title>
+<meta name="robots" content="noindex,nofollow"><title>${escapeHtml(pageTitle('Control center unavailable', { space: 'developer' }))}</title>
 <link href="/css/developer.css" rel="stylesheet"></head>
 <body class="dev-body dev-login-body"><main class="dev-login-card">
 <div class="dev-login-brand"><span class="dev-brand-mark">U</span><div><strong>Student Learning Space</strong><small>Developer Workspace</small></div></div>

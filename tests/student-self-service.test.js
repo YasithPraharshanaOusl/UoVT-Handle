@@ -55,26 +55,58 @@ async function run(action, { method = 'GET', body = {}, query = {}, ...rest } = 
     return { ...out, calls };
 }
 
-test('dashboard shows account numbers and this semester\'s library counts', async () => {
+test('dashboard is a frame: no numbers in the page (they come from GET /api/student/dashboard), the welcome-back note stays', async () => {
     const page = await run('dashboard');
     assert.equal(page.status, 200);
-    assert.match(page.html, /Hi, Nimal!/);
-    assert.match(page.html, /10 days/);
-    assert.match(page.html, /Total sign-ins/);
-    assert.match(page.html, /1 subject · 2 links/);
-    assert.match(page.html, /Profile complete/);
+    assert.equal(page.headers['Cache-Control'], 'no-store');
+    for (const id of ['dashName', 'dashProfile', 'dashStats', 'dashCategories', 'dashPins', 'dashBars', 'menuNotices', 'menuCategories']) assert.match(page.html, new RegExp('id="' + id + '"'));
+    assert.match(page.html, /\/js\/portal-menu\.js[\s\S]*\/js\/dashboard\.js/);
+    assert.doesNotMatch(page.html, /Total sign-ins|10 days|Exam notice/);
+    const back = await run('dashboard', { query: { welcome: 'back' } });
+    assert.match(back.html, /Your account has been reactivated/);
 });
 
-test('learning pages include active announcements and disable browser caching', async () => {
+test('learning pages are a frame (the active announcements come from GET /api/student/portal) and disable browser caching', async () => {
     const page = await run('learn', { query: { class: 'lectureVideo', semNumber: '2' } });
     assert.equal(page.status, 200);
-    assert.match(page.html, /Exam notice/);
+    assert.doesNotMatch(page.html, /Exam notice/);
+    assert.match(page.html, /id="menuNotices"/);
     assert.equal(page.headers['Cache-Control'], 'no-store');
 });
 
 test('dashboard sends signed-out visitors to the login page', async () => {
     const page = await run('dashboard', { storeOverrides: { getSession: async () => null } });
     assert.equal(page.redirect, '/account/login');
+});
+
+test('student login and signup render the separate campus-auth theme and keep their form contracts', async () => {
+    const login = await run('login', {
+        storeOverrides: { getSession: async () => null },
+        query: { next: '/team/representative' }
+    });
+    assert.match(login.html, /class="student-auth-page student-auth-login"/);
+    assert.match(login.html, /Your study space is waiting|YOUR STUDY SPACE IS WAITING/);
+    assert.match(login.html, /action="\/account\/login"/);
+    assert.match(login.html, /name="username"/);
+    assert.match(login.html, /name="password"/);
+    assert.match(login.html, /\/css\/account\.css/);
+    assert.doesNotMatch(login.html, /\/css\/representative\.css/);
+
+    const signup = await run('signup', { storeOverrides: { getSession: async () => null } });
+    assert.match(signup.html, /class="student-auth-page student-auth-signup"/);
+    assert.match(signup.html, /Your next chapter starts here/);
+    assert.match(signup.html, /action="\/account\/signup"/);
+    assert.match(signup.html, /data-organization-form/);
+    assert.match(signup.html, /name="universityId"/);
+    assert.match(signup.html, /name="facultyId"/);
+    assert.match(signup.html, /name="departmentId"/);
+    assert.match(signup.html, /name="termsAccepted"/);
+    assert.doesNotMatch(signup.html, /\/css\/representative\.css/);
+
+    const sharedNavigation = html => html.match(/<nav class="navbar">[\s\S]*?<\/nav>/)[0];
+    assert.equal(sharedNavigation(login.html), sharedNavigation(signup.html));
+    const accountCss = fs.readFileSync(path.join(root, 'pages/css/account.css'), 'utf8');
+    assert.doesNotMatch(accountCss, /\.student-auth-page\s+\.(?:navbar|nav-container|logo|nav-links)\b/);
 });
 
 test('settings page offers deactivate and delete', async () => {
@@ -113,7 +145,7 @@ test('a self-deactivated student is reactivated by signing in; an admin-disabled
         checkThrottle: async () => ({ blocked: false }), recordFailure: async () => ({}), recordSuccess: async () => {},
         rateLimit: async () => true, identify: () => ({ deviceHash: 'dev' })
     };
-    async function login(userExtra) {
+    async function login(userExtra, query = {}) {
         const calls = [];
         const store = {
             getSystemSettings: async () => ({ emailVerificationRequired: false }),
@@ -126,7 +158,7 @@ test('a self-deactivated student is reactivated by signing in; an admin-disabled
         const handler = await renderer.load('account');
         const out = { html: '', redirect: null };
         const res = { send(body) { out.html = body; return this; }, status() { return this; }, setHeader() {}, redirect(code, location) { out.redirect = location; return this; } };
-        await handler({ method: 'POST', body: { username: 'nimal', password: PASSWORD }, query: {}, params: { action: 'login' }, headers: {}, secure: true, app: { locals: { portalStore: store, security } } }, res);
+        await handler({ method: 'POST', body: { username: 'nimal', password: PASSWORD }, query, params: { action: 'login' }, headers: {}, secure: true, app: { locals: { portalStore: store, security } } }, res);
         return { ...out, calls };
     }
     const paused = await login({ account_active: false, selfDeactivatedAt: new Date() });
@@ -136,6 +168,9 @@ test('a self-deactivated student is reactivated by signing in; an admin-disabled
     const adminDisabled = await login({ account_active: false, selfDeactivatedAt: null });
     assert.equal(adminDisabled.redirect, null);
     assert.match(adminDisabled.html, /has been disabled/);
+
+    const representative = await login({ account_active: true, selfDeactivatedAt: null }, { next: '/team/representative' });
+    assert.equal(representative.redirect, '/team/representative');
 });
 
 test('rose and lavender themes are offered and styled', () => {
@@ -150,19 +185,21 @@ test('rose and lavender themes are offered and styled', () => {
 test('language preferences populate the language selector, not the support topic selector', () => {
     const script = fs.readFileSync(path.join(root, 'pages/js/site-preferences.js'), 'utf8');
     assert.match(script, /<select class="site-language-select" aria-label="Choose language"><\/select>/);
-    assert.match(script, /controls\.querySelector\('\.site-language-select'\)/);
+    assert.match(script, /panel\.querySelector\('\.site-language-select'\)/);
     assert.doesNotMatch(script, /const language = controls\.querySelector\('select'\)/);
 });
 
 test('site language translation is disabled only on the Admin Translator route', () => {
     const script = fs.readFileSync(path.join(root, 'pages/js/site-preferences.js'), 'utf8');
+    const translator = fs.readFileSync(path.join(root, 'pages/js/site-translator.js'), 'utf8');
     assert.match(script, /window\.location\.pathname === '\/team\/admin\/translator'/);
-    assert.match(script, /if \(translationDisabledOnPage\) \{\s+document\.documentElement\.lang = 'en';\s+activeTranslations = \{\};\s+if \(observer\) observer\.disconnect\(\);\s+return;/);
-    assert.match(script, /language\.addEventListener\('change', \(\) => renderLanguage\(language\.value\)\)/);
+    assert.match(script, /disabledOnPage: translationDisabledOnPage/);
+    assert.match(translator, /if \(options\.disabledOnPage\) \{\s+document\.documentElement\.lang = 'en';\s+activeTranslations = \{\};\s+if \(observer\) observer\.disconnect\(\);\s+return;/);
+    assert.match(script, /language\.addEventListener\('change', \(\) => applyLanguage\(language\.value\)\)/);
 });
 
 test('support panel offers retry when its status endpoint is unavailable', () => {
-    const script = fs.readFileSync(path.join(root, 'pages/js/site-preferences.js'), 'utf8');
+    const script = fs.readFileSync(path.join(root, 'pages/js/support-widget.js'), 'utf8');
     assert.match(script, /data-support-retry hidden>Retry connection/);
     assert.match(script, /supportRetry\.hidden = false/);
     assert.match(script, /supportRetry\.addEventListener\('click', \(\) => \{\s+supportRetry\.disabled = true;\s+setSupportMessage\('Reconnecting to support…'\);\s+checkSupportStatus\(\)\.finally\(\(\) => \{ supportRetry\.disabled = false; \}\);/);

@@ -5,7 +5,7 @@ import { SAMPLE_QUERIES, SQL_KEYWORDS, MAX_ROWS } from '../../../lib/dev-console
 export default async function(req, res) {
     try {
         const { portalStore: store, developerAuth, devUi } = req.app.locals;
-        const username = await developerAuth.require(req, res);
+        const username = await developerAuth.require(req, res, { capability: 'developer.sql.run' });
         if (!username) return;
         if (req.method !== 'GET') return res.status(405).send('Method not allowed.');
         await store.initialize();

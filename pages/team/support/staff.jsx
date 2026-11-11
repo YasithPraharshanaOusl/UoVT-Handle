@@ -2,12 +2,13 @@
 //   POST /staff                  create an account directly        POST /staff/limit      change the account limit
 //   POST /staff/<id>/approve | reject     requests from /team/support/signup
 //   POST /staff/<id>/disable | enable
+import { adminUsername } from '../../../lib/admin-auth.js';
 import { Page, Eyebrow, Flash, Time, ActionForm, back, parseRest, e, agoText, EMAIL_PATTERN } from '../../../component/team-ui.js';
 
 const HERE = '/team/support/staff';
 
 export default async function (req, res) {
-    if (!req.team.allow(res, ['admin'])) return;
+    if (!req.team.allow(res, 'support.staff.manage')) return;
     const { staff, support, store } = req.team;
     const { id, words } = parseRest(req.team.rest);
     const action = words[0] || '';
@@ -52,7 +53,7 @@ export default async function (req, res) {
             const email = String(b.email ?? '').trim();
             if (!/^[A-Za-z0-9._-]{3,40}$/.test(username) || !displayName || password.length < 10) return back(res, HERE, 'Check the username, name and password (10+ characters).', 'error');
             if (email && !EMAIL_PATTERN.test(email)) return back(res, HERE, 'That e-mail looks wrong.', 'error');
-            if (username.toLowerCase() === String(process.env.ADMIN_USERNAME || '').toLowerCase()) return back(res, HERE, 'That username is reserved.', 'error');
+            if (username.toLowerCase() === String((await adminUsername(req.app.locals.portalStore) || '')).toLowerCase()) return back(res, HERE, 'That username is reserved.', 'error');
             if ((await slotInfo()).free <= 0) return back(res, HERE, 'The support team is full. Raise the limit first.', 'error');
             const created = await support.createStaff({ username, displayName: displayName.slice(0, 60), email: email || null, role: 'support', password }, staff.name);
             if (!created) return back(res, HERE, 'That username is already taken.', 'error');
@@ -78,7 +79,7 @@ export default async function (req, res) {
     const waitingRow = r => `<tr><td data-label="Name">${e(r.display_name)}</td><td data-label="Username">${e(r.username)}</td><td data-label="E-mail">${e(r.email || '—')}</td><td data-label="Asked">${Time(r.created_at)}</td>
             <td>${ActionForm({ action: `${HERE}/${r.id}/approve`, label: 'Approve', variant: 'primary', disabled: full ? ' disabled title="Raise the limit first"' : '' })}
             ${ActionForm({ action: `${HERE}/${r.id}/reject`, label: 'Reject', confirm: 'Reject and delete this request?' })}</td></tr>`;
-    const waitingCard = waiting.length ? `<section class="team-card"><h2>Waiting for approval (${waiting.length})</h2><div class="admin-table-wrap"><table class="admin-table team-inbox-table"><thead><tr><th>Name</th><th>Username</th><th>E-mail</th><th>Asked</th><th></th></tr></thead><tbody>
+    const waitingCard = waiting.length ? `<section class="team-card"><h2>Waiting for approval (${waiting.length})</h2><div class="admin-table-wrap"><table class="admin-table team-inbox-table"><caption class="admin-sr-only">Staff waiting for approval</caption><thead><tr><th scope="col">Name</th><th scope="col">Username</th><th scope="col">E-mail</th><th scope="col">Asked</th><th scope="col"><span class="admin-sr-only">Action</span></th></tr></thead><tbody>
         ${waiting.map(waitingRow).join('')}</tbody></table></div>
             ${full ? '<p><small>The team is full. Raise the limit above to approve more people.</small></p>' : ''}</section>` : '';
 
@@ -92,7 +93,7 @@ export default async function (req, res) {
     const memberRow = r => `<tr><td>${e(r.display_name)}</td><td>${e(r.username)}</td><td>${e(r.role)}</td><td>${r.last_login_at ? agoText(r.last_login_at) : 'never'}</td><td>${r.active ? 'active' : 'disabled'}</td>
             <td>${ActionForm({ action: `${HERE}/${r.id}/${r.active ? 'disable' : 'enable'}`, label: r.active ? 'Disable' : 'Enable', confirm: r.active ? 'Disable this account? They will be signed out.' : '' })}</td></tr>`;
     const membersTable = `${members.length ? '' : '<p class="team-empty">No support staff yet. Add the first one above.</p>'}
-        <div class="admin-table-wrap"${members.length ? '' : ' hidden'}><table class="admin-table"><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Last sign-in</th><th>State</th><th></th></tr></thead><tbody>
+        <div class="admin-table-wrap"${members.length ? '' : ' hidden'}><table class="admin-table"><caption class="admin-sr-only">Support staff</caption><thead><tr><th scope="col">Name</th><th scope="col">Username</th><th scope="col">Role</th><th scope="col">Last sign-in</th><th scope="col">State</th><th scope="col"><span class="admin-sr-only">Action</span></th></tr></thead><tbody>
         ${members.map(memberRow).join('')}</tbody></table></div>`;
 
     const body = `${Eyebrow('Admin')}<h1>Support staff</h1>${Flash(req)}${limitCard}${waitingCard}${addCard}${membersTable}`;

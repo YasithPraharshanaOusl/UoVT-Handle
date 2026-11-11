@@ -1,7 +1,7 @@
 export default async function(req, res) {
     try {
         const { portalStore: store, developerAuth, devUi } = req.app.locals;
-        const username = await developerAuth.require(req, res);
+        const username = await developerAuth.require(req, res, { capability: 'developer.accounts.view' });
         if (!username) return;
         await store.initialize();
         const { escapeHtml, formatDate, layout, notice, badge, meter, sectionHead, emptyRow } = devUi;
@@ -80,7 +80,7 @@ export default async function(req, res) {
                 <label class="dev-field">Status<select class="dev-select" name="status">${statuses.map(item => `<option value="${item}"${item === status ? ' selected' : ''}>${statusLabels[item]}</option>`).join('')}</select></label>
                 <button class="dev-btn" type="submit">Filter</button>
             </form>
-            <div class="dev-table-wrap"><table class="dev-table"><thead><tr><th>Student</th><th>Email</th><th>University</th><th>Status</th><th>Failed logins</th><th>Joined</th></tr></thead><tbody>${rows}</tbody></table></div>
+            <div class="dev-table-wrap"><table class="dev-table"><caption class="admin-sr-only">Student accounts</caption><thead><tr><th scope="col">Student</th><th scope="col">Email</th><th scope="col">University</th><th scope="col">Status</th><th scope="col">Failed logins</th><th scope="col">Joined</th></tr></thead><tbody>${rows}</tbody></table></div>
         </section>`;
         return res.send(layout({
             title: 'Accounts & limits',

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createPageRenderer } from '../lib/page-renderer.js';
 import * as devUi from '../lib/developer-ui.js';
+import { createPortalStore } from '../lib/portal-store.js';
 import { registerAdminApi } from '../api/admin.js';
 import { registerDeveloperApi } from '../api/developer.js';
 
@@ -15,6 +16,8 @@ function createHarness({ messages = [], developer = 'developer-user' } = {}) {
     const renderer = createPageRenderer({ rootDir: root, watchFiles: false });
     const records = [];
     const readMarks = [];
+    const clearCalls = [];
+    const securityEvents = [];
     const store = {
         async getSession(token, type) {
             return token === 'admin-token' && type === 'admin' ? 'admin-user' : null;
@@ -28,7 +31,9 @@ function createHarness({ messages = [], developer = 'developer-user' } = {}) {
         async addWorkspaceMessage(message) {
             records.push(message);
             return { id: records.length, ...message, created_at: new Date() };
-        }
+        },
+        async clearWorkspaceMessages() { clearCalls.push(true); return messages.length; },
+        async recordSecurityEvent(event) { securityEvents.push(event); }
     };
     const handlerPromise = renderer.load('team/collaboration');
     const app = {
@@ -51,12 +56,68 @@ function createHarness({ messages = [], developer = 'developer-user' } = {}) {
         json(body) { this.body = body; return this; },
         redirect(code, location) { this.statusCode = code; this.location = location; return this; }
     };
-    return { handlerPromise, app, store, records, readMarks, response };
+    return { handlerPromise, app, store, records, readMarks, clearCalls, securityEvents, response };
 }
 
 test.after(() => {
     if (previousAdminUsername === undefined) delete process.env.ADMIN_USERNAME;
     else process.env.ADMIN_USERNAME = previousAdminUsername;
+});
+
+test('workspace message query selects the admin read timestamp in its inner query', async () => {
+    const previousConnectionString = process.env.SUPABASE_DB_CONNECTION_STRING;
+    process.env.SUPABASE_DB_CONNECTION_STRING = 'postgres://workspace-message-test';
+    let messageQuery = '';
+    class MockPool {
+        async connect() {
+            return {
+                async query() { return { rows: [{ ready: true }] }; },
+                release() {}
+            };
+        }
+        async query(sql) {
+            messageQuery = sql;
+            return { rows: [] };
+        }
+    }
+
+    try {
+        const store = createPortalStore({ PoolClass: MockPool });
+        await store.listWorkspaceMessages();
+        const innerSelect = messageQuery.match(/FROM\s*\(\s*SELECT([\s\S]*?)FROM portal_workspace_messages/)?.[1];
+        assert.ok(innerSelect, 'expected a nested query over workspace messages');
+        assert.match(innerSelect, /\badmin_read_at\b/);
+    } finally {
+        if (previousConnectionString === undefined) delete process.env.SUPABASE_DB_CONNECTION_STRING;
+        else process.env.SUPABASE_DB_CONNECTION_STRING = previousConnectionString;
+    }
+});
+
+test('clearing workspace history deletes rows through the store', async () => {
+    const previousConnectionString = process.env.SUPABASE_DB_CONNECTION_STRING;
+    process.env.SUPABASE_DB_CONNECTION_STRING = 'postgres://workspace-clear-test';
+    const queries = [];
+    class MockPool {
+        async connect() {
+            return {
+                async query() { return { rows: [{ ready: true }] }; },
+                release() {}
+            };
+        }
+        async query(sql) {
+            queries.push(sql);
+            return { rowCount: 4, rows: [] };
+        }
+    }
+
+    try {
+        const store = createPortalStore({ PoolClass: MockPool });
+        assert.equal(await store.clearWorkspaceMessages(), 4);
+        assert.ok(queries.includes('DELETE FROM portal_workspace_messages'));
+    } finally {
+        if (previousConnectionString === undefined) delete process.env.SUPABASE_DB_CONNECTION_STRING;
+        else process.env.SUPABASE_DB_CONNECTION_STRING = previousConnectionString;
+    }
 });
 
 test('admin and developer share a private conversation workspace', async () => {
@@ -68,6 +129,14 @@ test('admin and developer share a private conversation workspace', async () => {
     const handler = await handlerPromise;
     await handler({ method: 'GET', path: '/team/admin/collaboration', query: {}, headers: { cookie: 'adminSessionToken=admin-token' }, app }, response);
     assert.match(response.body, /Team conversation/);
+    assert.match(response.body, /The team room/);
+    assert.match(response.body, /workspace-chat-panel-header/);
+    assert.match(response.body, /workspace-chat-count/);
+    assert.match(response.body, /workspace-chat-avatar/);
+    assert.match(response.body, /Message the team/);
+    assert.match(response.body, /Clear history/);
+    assert.match(response.body, /workspaceClearDialog/);
+    assert.match(response.body, /Type <strong>CLEAR<\/strong> to confirm/);
     assert.match(response.body, /Developer messages/);
     assert.match(response.body, /href="\/team\/admin\/collaboration"/);
     assert.match(response.body, /href="\/team\/support\/handoffs"/);
@@ -84,8 +153,10 @@ test('admin and developer share a private conversation workspace', async () => {
         method: 'GET', path: '/team/develop/collaboration', query: {}, headers: { cookie: 'developerSessionToken=valid' }, app: developerResponse.app
     }, developerResponse.response);
     assert.match(developerResponse.response.body, /Admin messages/);
+    assert.match(developerResponse.response.body, /\/css\/workspace-chat\.css/);
     assert.match(developerResponse.response.body, /data-nav-badge="collaboration"/);
     assert.match(developerResponse.response.body, /Only Admin and Developer workspace accounts can view this thread/);
+    assert.doesNotMatch(developerResponse.response.body, /class="workspace-chat-clear-trigger"|<dialog class="workspace-chat-clear-dialog"/);
     assert.deepEqual(developerResponse.readMarks, [{ role: 'developer', throughId: 8 }]);
 });
 
@@ -119,6 +190,40 @@ test('workspace messages are attributed to the authenticated role and validated'
     }, invalid.response);
     assert.match(invalid.response.body, /Enter a message between 1 and 2,000 characters/);
     assert.equal(invalid.records.length, 0);
+});
+
+test('only Admin can clear the conversation and the action requires typed confirmation', async () => {
+    const invalid = createHarness({ messages: [{ id: 1 }] });
+    const invalidHandler = await invalid.handlerPromise;
+    await invalidHandler({
+        method: 'POST', path: '/team/admin/collaboration', query: {}, headers: { cookie: 'adminSessionToken=admin-token' },
+        body: { action: 'clear', confirmation: 'no' }, app: invalid.app
+    }, invalid.response);
+    assert.equal(invalid.response.statusCode, 400);
+    assert.deepEqual(invalid.clearCalls, []);
+
+    const admin = createHarness({ messages: [{ id: 1 }, { id: 2 }] });
+    await (await admin.handlerPromise)({
+        method: 'POST', path: '/team/admin/collaboration', query: {}, headers: { cookie: 'adminSessionToken=admin-token' },
+        body: { action: 'clear', confirmation: 'CLEAR' }, app: admin.app
+    }, admin.response);
+    assert.deepEqual(admin.clearCalls, [true]);
+    assert.deepEqual(admin.securityEvents, [{
+        eventType: 'workspace_messages_cleared',
+        severity: 'warning',
+        actor: 'admin-user',
+        detail: 'Deleted 2 team conversation messages.'
+    }]);
+    assert.equal(admin.response.statusCode, 303);
+    assert.equal(admin.response.location, '/team/admin/collaboration?cleared=2');
+
+    const developer = createHarness();
+    await (await developer.handlerPromise)({
+        method: 'POST', path: '/team/develop/collaboration', query: {}, headers: { cookie: 'developerSessionToken=valid' },
+        body: { action: 'clear', confirmation: 'CLEAR' }, app: developer.app
+    }, developer.response);
+    assert.equal(developer.response.statusCode, 403);
+    assert.deepEqual(developer.clearCalls, []);
 });
 
 test('message polling requires authentication and validates its cursor', async () => {

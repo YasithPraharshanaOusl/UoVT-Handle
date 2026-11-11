@@ -1,0 +1,16 @@
+/* Special look for a student's birthday (switched on by pages/js/birthday.js with html[data-birthday="1"]). */
+.birthday-ribbon { position: relative; z-index: 40; padding: 8px 16px; background: linear-gradient(90deg, #ff4d8d, #ffb703, #22c1c3, #7c4dff); color: #fff; font-family: inherit; font-weight: 700; font-size: 14px; line-height: 1.4; text-align: center; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+.birthday-confetti { position: fixed; inset: 0; z-index: 3500; pointer-events: none; }
+.birthday-card { position: fixed; left: 50%; bottom: 28px; z-index: 3600; width: min(92vw, 420px); padding: 22px 24px; border-radius: 22px; background: var(--t-surface, #fff); color: var(--t-text, #2b1840); text-align: center; box-shadow: 0 24px 60px -18px rgba(124, 77, 255, .55); border: 3px solid transparent; background-image: linear-gradient(var(--t-surface, #fff), var(--t-surface, #fff)), linear-gradient(120deg, #ff4d8d, #ffb703, #22c1c3, #7c4dff); background-origin: border-box; background-clip: padding-box, border-box; transform: translateX(-50%); animation: birthday-pop .5s cubic-bezier(.2, .9, .3, 1.2) both; }
+.birthday-card h2 { margin: 0 0 8px; font-size: 1.5rem; color: var(--t-accent-dark, #c2185b); }
+.birthday-card p { margin: 0 0 16px; color: var(--t-muted, #4a3a5c); }
+.birthday-card button { padding: 10px 22px; border: 0; border-radius: 999px; background: linear-gradient(120deg, #ff4d8d, #7c4dff); color: #fff; font-family: inherit; font-weight: 800; font-size: 15px; line-height: 1; cursor: pointer; }
+html[data-theme="dark"] .birthday-card { background: var(--t-surface, #1c1530); background-image: linear-gradient(var(--t-surface, #1c1530), var(--t-surface, #1c1530)), linear-gradient(120deg, #ff4d8d, #ffb703, #22c1c3, #7c4dff); color: var(--t-text, #f1e9ff); }
+html[data-theme="dark"] .birthday-card h2 { color: var(--t-accent, #ff8ab8); }
+html[data-theme="dark"] .birthday-card p { color: var(--t-muted, #d6c9ee); }
+/* festive accents across the student site (Representative and staff spaces are not affected, BDAY-05) */
+html[data-birthday="1"] .navbar { border-bottom: 3px solid transparent; border-image: linear-gradient(90deg, #ff4d8d, #ffb703, #22c1c3, #7c4dff) 1; }
+html[data-birthday="1"] body:not(.rep-body)::before { background: linear-gradient(90deg, #ff4d8d, #ffb703, #22c1c3); }
+html[data-birthday="1"] .subject-card:hover, html[data-birthday="1"] .dash-panel:hover { box-shadow: 0 10px 26px -10px rgba(255, 77, 141, .45); }
+@keyframes birthday-pop { from { opacity: 0; transform: translateX(-50%) translateY(30px) scale(.9); } to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .birthday-card { animation: none; } }

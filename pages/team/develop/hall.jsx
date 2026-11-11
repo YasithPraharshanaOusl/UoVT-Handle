@@ -3,7 +3,7 @@
 export default async function (req, res) {
     try {
         const { portalStore: store, developerAuth, devUi } = req.app.locals;
-        const username = await developerAuth.require(req, res);
+        const username = await developerAuth.require(req, res, { capability: 'developer.console.use' });
         if (!username) return;
         if (req.method !== 'GET') return res.status(405).send('Method not allowed.');
         await store.initialize();
@@ -44,11 +44,11 @@ export default async function (req, res) {
         </section>
         <section class="dev-section">
             ${sectionHead('Hacker hall', `Top sources, last ${days} days`, 'Most active first')}
-            <div class="dev-table-wrap"><table class="dev-table"><thead><tr><th>#</th><th>Source</th><th>Hits</th><th>Latest requests</th><th>When</th><th>Device</th></tr></thead><tbody>${sourceRows}</tbody></table></div>
+            <div class="dev-table-wrap"><table class="dev-table"><caption class="admin-sr-only">Request sources</caption><thead><tr><th scope="col">#</th><th scope="col">Source</th><th scope="col">Hits</th><th scope="col">Latest requests</th><th scope="col">When</th><th scope="col">Device</th></tr></thead><tbody>${sourceRows}</tbody></table></div>
         </section>
         <section class="dev-section">
             ${sectionHead('Most probed paths', 'What attackers look for')}
-            <div class="dev-table-wrap"><table class="dev-table"><thead><tr><th>Path</th><th>Hits</th></tr></thead><tbody>${pathRows}</tbody></table></div>
+            <div class="dev-table-wrap"><table class="dev-table"><caption class="admin-sr-only">Most requested paths</caption><thead><tr><th scope="col">Path</th><th scope="col">Hits</th></tr></thead><tbody>${pathRows}</tbody></table></div>
         </section>`;
         return res.send(layout({ title: 'Hacker hall', subtitle: 'Scanners and bots caught by the hacker trap.', active: 'hall', username, unread, body, notice: '' }));
     } catch (error) {

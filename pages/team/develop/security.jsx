@@ -3,7 +3,7 @@ const HASH_PATTERN = /^[a-f0-9]{64}$/;
 export default async function(req, res) {
     try {
         const { portalStore: store, developerAuth, devUi, security } = req.app.locals;
-        const username = await developerAuth.require(req, res);
+        const username = await developerAuth.require(req, res, { capability: 'developer.security.manage' });
         if (!username) return;
         await store.initialize();
         const { escapeHtml, formatDate, layout, notice, badge, statCard, sectionHead, emptyRow, icon } = devUi;
@@ -121,17 +121,17 @@ export default async function(req, res) {
 
         <section class="dev-section">
             ${sectionHead('Locked accounts', 'Waiting for admin approval', 'Admins unlock these from User management.')}
-            <div class="dev-table-wrap"><table class="dev-table"><thead><tr><th>Account</th><th>Locked</th><th>Reason</th><th>Device</th></tr></thead><tbody>${lockedRows}</tbody></table></div>
+            <div class="dev-table-wrap"><table class="dev-table"><caption class="admin-sr-only">Locked accounts</caption><thead><tr><th scope="col">Account</th><th scope="col">Locked</th><th scope="col">Reason</th><th scope="col">Device</th></tr></thead><tbody>${lockedRows}</tbody></table></div>
         </section>
 
         <section class="dev-section">
             ${sectionHead('Blocked devices', `${overview.blockedDevices.length} blocked`, overview.blockedDevices.length ? postForm('unblock-all', {}, 'Unblock every device', 'dev-btn is-danger is-small', 'Remove ALL device blocks?') : '')}
-            <div class="dev-table-wrap"><table class="dev-table"><thead><tr><th>Ref</th><th>Reason</th><th>Blocked by</th><th>Last account</th><th>When</th><th></th></tr></thead><tbody>${blockedRows}</tbody></table></div>
+            <div class="dev-table-wrap"><table class="dev-table"><caption class="admin-sr-only">Blocked devices</caption><thead><tr><th scope="col">Ref</th><th scope="col">Reason</th><th scope="col">Blocked by</th><th scope="col">Last account</th><th scope="col">When</th><th scope="col"><span class="admin-sr-only">Action</span></th></tr></thead><tbody>${blockedRows}</tbody></table></div>
         </section>
 
         <section class="dev-section">
             ${sectionHead('Cool-downs', 'Failed sign-in counters')}
-            <div class="dev-table-wrap"><table class="dev-table"><thead><tr><th>Area</th><th>Source</th><th>Failures</th><th>State</th><th>Last failure</th><th></th></tr></thead><tbody>${throttleRows}</tbody></table></div>
+            <div class="dev-table-wrap"><table class="dev-table"><caption class="admin-sr-only">Sign-in limits in force</caption><thead><tr><th scope="col">Area</th><th scope="col">Source</th><th scope="col">Failures</th><th scope="col">State</th><th scope="col">Last failure</th><th scope="col"><span class="admin-sr-only">Action</span></th></tr></thead><tbody>${throttleRows}</tbody></table></div>
         </section>
 
         <section class="dev-section">
@@ -146,7 +146,7 @@ export default async function(req, res) {
                 <a class="dev-btn is-ghost" href="/team/develop/api/audit/export?${new URLSearchParams(eventFilters).toString()}&format=csv">Export CSV</a>
                 <a class="dev-btn is-ghost" href="/team/develop/api/audit/export?${new URLSearchParams(eventFilters).toString()}&format=json">Export JSON</a>
             </form>
-            <div class="dev-table-wrap"><table class="dev-table"><thead><tr><th>When</th><th>Event</th><th>Account / actor</th><th>Detail</th><th>Device</th></tr></thead><tbody>${eventRows}</tbody></table></div>
+            <div class="dev-table-wrap"><table class="dev-table"><caption class="admin-sr-only">Security events</caption><thead><tr><th scope="col">When</th><th scope="col">Event</th><th scope="col">Account / actor</th><th scope="col">Detail</th><th scope="col">Device</th></tr></thead><tbody>${eventRows}</tbody></table></div>
         </section>`;
 
         const flash = typeof req.query.msg === 'string'

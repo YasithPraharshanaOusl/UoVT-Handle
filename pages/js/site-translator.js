@@ -1,0 +1,158 @@
+// Page translator and language list. Loaded by site-preferences.js only when it is needed: the saved language is not English,
+// or the display panel is opened for the first time (to fill its language list). English visitors never download this file.
+(function () {
+    if (window.uovtTranslator) return;
+    const originalText = new WeakMap();
+    const originalAttributes = new WeakMap();
+    let languages = [{ code: 'en', name: 'English' }];
+    let locales = ['en'];
+    let listLoaded = null; // promise of the language list, fetched once
+    let listUnavailable = false;
+    let activeTranslations = {};
+    let observer;
+    let languageRequest = 0;
+    let ui = null; // { select, message } once the display panel exists
+
+    function currentText(node) {
+        if (!originalText.has(node)) originalText.set(node, node.nodeValue);
+        const source = originalText.get(node);
+        const trimmed = source.trim();
+        if (!trimmed) return;
+        const translated = activeTranslations[trimmed];
+        const value = translated ? source.replace(trimmed, translated) : source;
+        if (node.nodeValue !== value) node.nodeValue = value;
+    }
+
+    function translateAttribute(element, attribute) {
+        if (!originalAttributes.has(element)) originalAttributes.set(element, {});
+        const attributes = originalAttributes.get(element);
+        if (!(attribute in attributes)) attributes[attribute] = element.getAttribute(attribute);
+        const source = attributes[attribute];
+        if (!source) return;
+        const translated = activeTranslations[source.trim()];
+        const value = translated ? source.replace(source.trim(), translated) : source;
+        if (element.getAttribute(attribute) !== value) element.setAttribute(attribute, value);
+    }
+
+    function translateNode(node) {
+        if (node.nodeType === Node.TEXT_NODE) {
+            currentText(node);
+            return;
+        }
+        if (node.nodeType !== Node.ELEMENT_NODE) return;
+        const element = node;
+        if (element.closest('script, style, textarea, [data-no-translate]')) return;
+        ['placeholder', 'title', 'aria-label'].forEach(attribute => {
+            if (element.hasAttribute(attribute)) translateAttribute(element, attribute);
+        });
+        if (element.matches('input[type="submit"], input[type="button"]') && element.hasAttribute('value')) {
+            translateAttribute(element, 'value');
+        }
+        element.childNodes.forEach(translateNode);
+    }
+
+    function showMessage(text) {
+        if (!ui) return;
+        ui.message.textContent = text;
+        ui.message.hidden = false;
+    }
+
+    function fillSelect(value) {
+        if (!ui) return;
+        ui.select.length = 0;
+        languages.forEach(item => ui.select.add(new Option(item.name, item.code)));
+        ui.select.value = locales.includes(value) ? value : 'en';
+        if (listUnavailable) {
+            showMessage('Additional languages are temporarily unavailable. The site remains in English.');
+            ui.select.setAttribute('aria-invalid', 'true');
+        }
+    }
+
+    // The language list is fetched once, even if several callers ask.
+    function loadLanguages() {
+        if (listLoaded) return listLoaded;
+        listLoaded = (async () => {
+            try {
+                const response = await fetch('/api/site-languages', { headers: { Accept: 'application/json' } });
+                if (!response.ok) throw new Error('Enabled site languages could not be loaded.');
+                const payload = await response.json();
+                if (!Array.isArray(payload.languages) || !payload.languages.some(item => item.code === 'en')) {
+                    throw new Error('The site language list is invalid.');
+                }
+                languages = payload.languages;
+                locales = languages.map(item => item.code);
+            } catch (error) {
+                console.error('Site language list error:', error);
+                listUnavailable = true;
+            }
+        })();
+        return listLoaded;
+    }
+
+    // `options`: { save(locale) remembers the choice, disabledOnPage: true on the translator admin page }.
+    async function setLocale(locale, options) {
+        const save = options.save || (() => {});
+        await loadLanguages();
+        if (!locales.includes(locale)) locale = 'en';
+        const requestId = ++languageRequest;
+        if (ui) ui.select.value = locale;
+        save(locale);
+        if (options.disabledOnPage) {
+            document.documentElement.lang = 'en';
+            activeTranslations = {};
+            if (observer) observer.disconnect();
+            return;
+        }
+        document.documentElement.lang = locale;
+        try {
+            const response = await fetch('/api/translations?locale=' + encodeURIComponent(locale), {
+                headers: { Accept: 'application/json' }
+            });
+            if (!response.ok) throw new Error('Language translations could not be loaded.');
+            const payload = await response.json();
+            if (requestId !== languageRequest) return;
+            if (typeof payload.locale === 'string' && locales.includes(payload.locale)) {
+                locale = payload.locale;
+                if (ui) ui.select.value = locale;
+                save(locale);
+                document.documentElement.lang = locale;
+            }
+            activeTranslations = payload.translations || {};
+            if (ui) {
+                ui.select.removeAttribute('aria-invalid');
+                if (!listUnavailable) ui.message.hidden = true;
+            }
+            if (observer) observer.disconnect();
+            translateNode(document.body);
+            observer = new MutationObserver(records => records.forEach(record => {
+                record.addedNodes.forEach(translateNode);
+                if (record.type === 'characterData') currentText(record.target);
+                if (record.type === 'attributes') translateAttribute(record.target, record.attributeName);
+            }));
+            observer.observe(document.body, {
+                childList: true,
+                subtree: true,
+                characterData: true,
+                attributes: true,
+                attributeFilter: ['placeholder', 'title', 'aria-label', 'value']
+            });
+        } catch (error) {
+            if (requestId !== languageRequest) return;
+            console.error('Language preference error:', error);
+            showMessage('Translations for the selected language could not be loaded.');
+            if (ui) ui.select.setAttribute('aria-invalid', 'true');
+            if (locale !== 'en') {
+                await setLocale('en', options);
+                showMessage('The selected language could not be loaded. The site has switched to English.');
+            }
+        }
+    }
+
+    // The display panel was built after this file arrived: give the translator its language select and message line.
+    function attachPanel(select, message, currentLocale) {
+        ui = { select, message };
+        fillSelect(currentLocale);
+    }
+
+    window.uovtTranslator = { loadLanguages, setLocale, attachPanel };
+})();

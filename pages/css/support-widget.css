@@ -1,0 +1,87 @@
+/* Support chat panel (student and guest chat). Loaded on demand by pages/js/site-preferences.js together with pages/js/support-widget.js.
+   The floating button (.support-bot-trigger) stays in theme.css because it is on every page before this file loads. */
+.support-panel {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 12px);
+    width: min(320px, calc(100vw - 32px));
+    padding: 18px;
+    border: 1px solid var(--t-border, #dbe3ee);
+    border-radius: var(--r-lg);
+    background: rgba(255, 255, 255, 0.98);
+    box-shadow: var(--elev-3);
+    color: var(--t-text, #17324d);
+}
+
+.support-panel[hidden] { display: none; }
+.support-panel h2 { margin: 0 0 var(--sp-2); font-size: 17px; }
+.support-panel p { margin: 0; color: var(--t-muted, #526579); font-size: 13px; line-height: 1.6; }
+.support-panel .support-panel-close { margin-top: 14px; }
+
+/* Support chat widget */
+.support-panel { width: min(340px, calc(100vw - 32px)); }
+.support-log { max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: var(--sp-2); margin-bottom: 10px; }
+.support-msg { max-width: 88%; padding: 8px 11px; border-radius: 12px; background: var(--t-surface-muted, #eef3f9); color: var(--t-text, #17324d); font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.support-msg p { margin: 0; color: inherit; }
+.support-msg.from-student, .support-msg.from-guest { align-self: flex-end; background: #16a34a; color: #fff; }
+.support-msg.from-staff { background: var(--t-soft, #dbeafe); }
+.support-msg.from-system { align-self: center; background: transparent; color: var(--t-muted, #526579); font-size: 12px; font-style: italic; }
+.support-rate { margin-top: var(--sp-1); display: flex; gap: var(--sp-2); }
+.support-rate button { border: 1px solid var(--t-border, #cbd5e1); background: var(--t-surface, #fff); border-radius: 8px; cursor: pointer; padding: 1px 8px; }
+.support-team-rating { margin: 0 0 var(--sp-2); padding: 10px; border: 1px solid var(--t-border, #dbe5ef); border-radius: var(--r-md); background: var(--t-surface-muted, #f8fafc); }
+.support-team-rating[hidden] { display: none; }
+.support-team-rating p { margin: 0 0 var(--sp-2); }
+.support-team-rating-options { display: flex; gap: var(--sp-2); }
+.support-team-rating-options button { min-width: 36px; min-height: 34px; border: 1px solid var(--t-border, #cbd5e1); border-radius: 8px; background: #fff; color: #b7791f; font-size: 19px; cursor: pointer; }
+.support-team-rating-options button:hover:not(:disabled) { background: #fef3c7; border-color: #d6a64f; }
+.support-team-rating-options button:disabled { cursor: wait; opacity: .6; }
+.support-team-rating-message:empty { display: none; }
+.support-state { margin-bottom: var(--sp-2) !important; }
+.support-form { display: flex; gap: var(--sp-2); }
+.support-form input, .support-email { flex: 1; width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--t-border, #cbd5e1); border-radius: var(--r-md); font: inherit; font-size: 13px; margin-bottom: var(--sp-2); }
+.support-form input { margin-bottom: 0; }
+.support-email[hidden], .support-form[hidden] { display: none; }
+.support-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: 10px; }
+.support-actions .support-panel-close { margin-top: 0 !important; }
+.support-panel .floating-tool-button { width: auto; height: auto; min-height: 36px; padding: 8px 14px; border-radius: var(--r-pill); font-size: 13px; font-weight: 600; line-height: 1.2; white-space: normal; text-align: center; }
+.support-panel .support-form { align-items: stretch; }
+.support-panel .support-actions .floating-tool-button { flex: 1 1 auto; }
+.support-panel { background: var(--t-surface, #fff); }
+
+/* ---- Support chat widget polish (v2) ---- */
+.support-panel { display: flex; flex-direction: column; max-height: min(78vh, 560px); }
+.support-panel[hidden] { display: none; }
+.support-log { flex: 1 1 auto; min-height: 140px; max-height: 340px; overscroll-behavior: contain; scroll-behavior: smooth; }
+.support-msg a { color: inherit; text-decoration: underline; overflow-wrap: anywhere; }
+.support-msg.from-bot, .support-msg.from-staff { align-self: flex-start; }
+.support-who { display: block; font-size: 11px; opacity: .7; margin-bottom: 2px; }
+.support-rate button { min-width: 36px; min-height: 30px; }
+.support-panel select.support-email { appearance: auto; background: var(--t-surface, #fff); color: var(--t-text, #17324d); }
+.support-panel .support-end { background: transparent; color: #b91c1c; border: 1px solid #fca5a5; box-shadow: none; }
+.support-panel .support-end[hidden], .support-panel .support-email[hidden] { display: none; }
+.support-panel input:focus-visible, .support-panel select:focus-visible { outline: 3px solid #93c5fd; outline-offset: 1px; }
+.support-panel .support-form .floating-tool-button { flex: none; }
+.support-panel .support-form .floating-tool-button:disabled { opacity: .55; cursor: not-allowed; }
+
+/* Dark theme: the panel was white with white headings (unreadable) */
+html[data-theme="dark"] .support-panel { background: #0f1b2d; border-color: #2b3d57; color: #e2e8f0; }
+html[data-theme="dark"] .support-panel h2 { color: #f1f5f9; }
+html[data-theme="dark"] .support-panel p { color: #b6c4d6; }
+html[data-theme="dark"] .support-msg { background: #1e2d45; color: #e2e8f0; }
+html[data-theme="dark"] .support-msg.from-student, html[data-theme="dark"] .support-msg.from-guest { background: #15803d; color: #fff; }
+html[data-theme="dark"] .support-msg.from-staff { background: #1d4ed8; color: #fff; }
+html[data-theme="dark"] .support-msg.from-system { background: transparent; color: #94a3b8; }
+html[data-theme="dark"] .support-form input, html[data-theme="dark"] .support-email, html[data-theme="dark"] .support-panel select.support-email { background: #16253b; color: #f1f5f9; border-color: #35506f; }
+html[data-theme="dark"] .support-rate button { background: #16253b; border-color: #35506f; color: #e2e8f0; }
+html[data-theme="dark"] .support-team-rating { background: #16253b; border-color: #35506f; }
+html[data-theme="dark"] .support-team-rating-options button { background: #0f1b2d; border-color: #35506f; color: #f6c453; }
+html[data-theme="dark"] .support-team-rating-options button:hover:not(:disabled) { background: #273751; }
+html[data-theme="dark"] .support-panel .support-end { color: #fca5a5; border-color: #7f1d1d; }
+
+/* Phones: panel becomes a bottom sheet that never runs off-screen */
+@media (max-width: 520px) {
+    .support-panel { position: fixed; left: 8px; right: 8px; bottom: 84px; width: auto; max-height: calc(100vh - 110px); max-height: calc(100dvh - 110px); }
+    .support-log { max-height: none; }
+    .support-form input, .support-email { font-size: 16px; } /* stops iOS zooming into the field */
+}
+@media (prefers-reduced-motion: reduce) { .support-log { scroll-behavior: auto; } }

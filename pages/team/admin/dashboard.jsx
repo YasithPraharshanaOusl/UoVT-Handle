@@ -1,11 +1,11 @@
 import { escapeHtml } from '../../../lib/html.js';
-import { isAdminAuthenticated } from '../../../lib/admin-auth.js';
+import { adminMay } from '../../../lib/admin-auth.js';
 import { adminHead, adminTopbar } from '../../../lib/admin-layout.js';
 
 export default async function(req, res) {
     try {
         const store = req.app.locals.portalStore;
-        if (!await isAdminAuthenticated(req, store)) return res.redirect(302, '/team/admin/login');
+        if (!await adminMay(req, store, 'admin.dashboard.use')) return res.redirect(302, '/team/admin/login');
         if (req.method !== 'GET') return res.status(405).send('Method not allowed.');
         await store.initialize();
 
@@ -84,7 +84,7 @@ ${adminHead('Overview')}
 </head>
 <body>
     ${adminTopbar('dashboard')}
-    <main class="admin-container admin-dashboard-container">
+    <main id="admin-main" tabindex="-1" class="admin-container admin-dashboard-container">
         <header class="admin-dashboard-heading">
             <div>
                 <h1>Overview</h1>
@@ -103,6 +103,18 @@ ${adminHead('Overview')}
             <article class="admin-stat-card"><span>Joined in 7 days</span><strong id="newUsersWeek">—</strong><small>New student accounts</small></article>
             <article class="admin-stat-card"><span>Joined in 30 days</span><strong id="newUsersMonth">—</strong><small>New student accounts</small></article>
             <a class="admin-stat-card admin-stat-card-link" href="/team/admin/settings#organization-requests"><span>Campus verification</span><strong id="pendingOrganizationUsers">—</strong><small>Student accounts awaiting organization approval · review requests</small></a>
+        </section>
+        <section class="admin-chart-card admin-representative-overview" aria-labelledby="representativeOverviewHeading">
+            <div class="admin-card-heading">
+                <div><h2 id="representativeOverviewHeading">Department representatives</h2><p>Review access requests, lecture videos, and admin conversations.</p></div>
+                <a class="admin-secondary-button" href="/team/admin/representatives">Open representative management</a>
+            </div>
+            <div class="admin-stat-grid" aria-label="Representative workspace totals">
+                <a class="admin-stat-card admin-stat-card-link" href="/team/admin/representatives#representative-requests"><span>Access requests waiting</span><strong id="pendingRepresentativeRequests">—</strong><small>Review representative approvals</small></a>
+                <a class="admin-stat-card admin-stat-card-link" href="/team/admin/representatives#representative-conversations"><span>Approved representatives</span><strong id="approvedRepresentatives">—</strong><small>Open the representative conversations</small></a>
+                <a class="admin-stat-card admin-stat-card-link" href="/team/admin/representatives#representative-submissions"><span>Videos awaiting review</span><strong id="pendingRepresentativeVideos">—</strong><small>Review and publish lecture videos</small></a>
+                <a class="admin-stat-card admin-stat-card-link" href="/team/admin/representatives#representative-conversations"><span>Unread representative messages</span><strong id="unreadRepresentativeMessages">—</strong><small>Reply to representatives</small></a>
+            </div>
         </section>
         <section class="admin-dashboard-grid">
             <article class="admin-chart-card">
@@ -141,6 +153,10 @@ ${adminHead('Overview')}
         const numberFormat = new Intl.NumberFormat();
         const palette = ['#2563eb', '#0f766e', '#7c3aed', '#ea580c', '#0891b2', '#be123c', '#4d7c0f', '#9333ea', '#ca8a04', '#475569', '#0284c7', '#c026d3'];
         const setText = (id, value) => { document.getElementById(id).textContent = numberFormat.format(Number(value) || 0); };
+        const setOptionalCount = (id, value) => {
+            const count = Number(value);
+            document.getElementById(id).textContent = Number.isFinite(count) ? numberFormat.format(count) : '—';
+        };
         const svgElement = (name, attributes = {}) => {
             const element = document.createElementNS('http://www.w3.org/2000/svg', name);
             Object.entries(attributes).forEach(([key, value]) => element.setAttribute(key, value));
@@ -260,6 +276,11 @@ ${adminHead('Overview')}
             setText('activeFaculties', totals.active_faculties);
             setText('activeDepartments', totals.active_departments);
             setText('totalResources', totals.total_resources);
+            const representativeStats = data.representatives || {};
+            setOptionalCount('pendingRepresentativeRequests', representativeStats.pending_requests);
+            setOptionalCount('approvedRepresentatives', representativeStats.approved_representatives);
+            setOptionalCount('pendingRepresentativeVideos', representativeStats.pending_submissions);
+            setOptionalCount('unreadRepresentativeMessages', representativeStats.unread_messages);
             const total = Number(totals.total_users) || 0;
             const universityRows = [...(data.universities || [])];
             const classifiedUsers = universityRows.reduce((sum, university) => sum + (Number(university.user_count) || 0), 0);

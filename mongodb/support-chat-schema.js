@@ -17,6 +17,7 @@
 //   support_misses         questions the bot could not answer: _id (the text), times, last_seen
 //   support_handoffs       student/support escalations: _id, kind, status ('open' | 'answered' | 'closed'), title, body,
 //                          conversation_id | null, student_username/contact_email/category, created_by, resolution, created_at
+//   support_spam           spam-guard state per person (lib/spam-guard.js): {_id, last_at, strikes, muted_until, expires_at}; removed by a TTL index after 24 h
 //   support_counters       {_id: <collection name>, seq}  gives the next number for _id
 //   support_meta           {_id: 'schema', version}       so a cold start costs one read once the schema is ready
 //
@@ -24,8 +25,9 @@
 // To prepare the database by hand, run once:   npm run setup:support-db
 
 import { pathToFileURL } from 'node:url';
+import { getRetentionPolicy } from '../lib/retention.js';
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export const COLLECTIONS = {
     conversations: 'support_conversations',
@@ -35,6 +37,7 @@ export const COLLECTIONS = {
     misses: 'support_misses',
     handoffs: 'support_handoffs',
     counters: 'support_counters',
+    spam: 'support_spam',
     meta: 'support_meta'
 };
 
@@ -59,6 +62,28 @@ export const INDEXES = [
     }]
 ];
 
+// Indexes that make MongoDB delete old documents by itself (free tier = 512 MB, so nothing may pile up).
+// Lengths come from lib/retention.js. If an admin changes a limit, collMod below updates the existing index.
+export function ttlIndexes(policy = getRetentionPolicy()) {
+    const days = value => value * 86400;
+    return [
+        ['messages', { created_at: 1 }, { name: 'ttl_messages', expireAfterSeconds: days(policy.supportHardCapDays) }],
+        ['misses', { last_seen: 1 }, { name: 'ttl_misses', expireAfterSeconds: days(policy.supportMissDays) }],
+        ['spam', { expires_at: 1 }, { name: 'ttl_spam', expireAfterSeconds: 0 }]
+    ];
+}
+
+async function createTtlIndex(db, [key, keys, options]) {
+    const collection = db.collection(COLLECTIONS[key]);
+    try {
+        await collection.createIndex(keys, options);
+    } catch (error) {
+        // 85 / 86: an index with this name already exists with a different lifetime -> change the lifetime in place.
+        if (error.code !== 85 && error.code !== 86) throw error;
+        await db.command({ collMod: COLLECTIONS[key], index: { name: options.name, expireAfterSeconds: options.expireAfterSeconds } });
+    }
+}
+
 // Answers every new database starts with (English and Singlish keywords). Staff can edit all of them.
 export const SEED_KB = [
     ['Forgot password', 'forgot password,reset password,password reset,lost password,mama password,password eka,mathaka naha', 'Use "Forgot your password?" on the log-in page. We will e-mail a reset link to the university e-mail you registered with. The link works for 30 minutes.', '/account/forgot-password'],
@@ -80,6 +105,7 @@ export async function ensureSupportChatSchema(db, { force = false } = {}) {
         if (done && done.version >= SCHEMA_VERSION) return false;
     }
     await Promise.all(INDEXES.map(([key, keys, options]) => db.collection(COLLECTIONS[key]).createIndex(keys, options)));
+    await Promise.all(ttlIndexes().map(index => createTtlIndex(db, index)));
 
     const kb = db.collection(COLLECTIONS.kb);
     if (await kb.estimatedDocumentCount() === 0) {

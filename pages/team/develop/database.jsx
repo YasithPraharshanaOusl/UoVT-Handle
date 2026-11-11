@@ -1,7 +1,7 @@
 export default async function(req, res) {
     try {
         const { portalStore: store, developerAuth, devUi } = req.app.locals;
-        const username = await developerAuth.require(req, res);
+        const username = await developerAuth.require(req, res, { capability: 'developer.database.view' });
         if (!username) return;
         if (req.method !== 'GET') return res.status(405).send('Method not allowed.');
         await store.initialize();
@@ -100,7 +100,7 @@ export default async function(req, res) {
 
         <section class="dev-section">
             ${sectionHead('Breakdown', 'Largest tables', 'Includes indexes · row counts are estimates')}
-            <div class="dev-table-wrap"><table class="dev-table"><thead><tr><th>Table</th><th>Size</th><th>Rows</th><th>Share of database</th></tr></thead><tbody>${tableRows}</tbody></table></div>
+            <div class="dev-table-wrap"><table class="dev-table"><caption class="admin-sr-only">Database tables, their size and rows</caption><thead><tr><th scope="col">Table</th><th scope="col">Size</th><th scope="col">Rows</th><th scope="col">Share of database</th></tr></thead><tbody>${tableRows}</tbody></table></div>
         </section>`;
         return res.send(layout({
             title: 'Database & limits',

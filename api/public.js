@@ -1,8 +1,23 @@
 // Public + student JSON API: lists for the sign-up form, translations, and signed-in student actions.
 // Every route returns JSON only (no HTML). The browser scripts in pages/js call these.
+// Answers: no session -> 401, a request that is not understood -> 400, something missing -> 404, the database down -> 503 (never cached).
 import { PUBLIC_CACHE } from './helpers.js';
+import { parseId, parseFlag } from '../lib/api-validate.js';
+import { renderMain } from '../lib/site-pages.js';
+import { SITE_KEYS } from '../lib/site-content.js';
+import { getSessionUsername } from '../lib/student-signin.js';
 
 export function registerPublicApi(app) {
+    // The 503 of a public list must never be kept by a browser or CDN like the list itself.
+    const unavailable = (res, message) => {
+        res.setHeader('Cache-Control', 'no-store');
+        return res.status(503).json({ error: message });
+    };
+    // The signed-in student's username, or null: the same sign-in rule as the account pages (an account that still has to
+    // verify its e-mail is not let in).
+    const studentOf = req => getSessionUsername(req, app.locals.portalStore);
+    const signInNeeded = res => res.status(401).json({ error: 'Sign in with your student account first.' });
+
     app.get('/api/departments', async (req, res) => {
         try {
             const departments = await app.locals.portalStore.getActiveDepartments();
@@ -17,18 +32,55 @@ export function registerPublicApi(app) {
             })));
         } catch (error) {
             console.error('Department list request failed:', error);
-            return res.status(503).json({ error: 'The department list is temporarily unavailable.' });
+            return unavailable(res, 'The department list is temporarily unavailable.');
         }
     });
 
     app.get('/api/organization-options', async (req, res) => {
         try {
-            const store = app.locals.portalStore;
+            const options = await app.locals.portalStore.getSignupOrganizationOptions();
             res.setHeader('Cache-Control', PUBLIC_CACHE);
-            return res.json(await store.getSignupOrganizationOptions());
+            return res.json(options);
         } catch (error) {
             console.error('Organization option request failed:', error);
-            return res.status(503).json({ error: 'Campus, faculty, and department choices are temporarily unavailable.' });
+            return unavailable(res, 'Campus, faculty, and department choices are temporarily unavailable.');
+        }
+    });
+
+    // The notices the home page shows to everybody (no sign-in). The page itself holds no data: its script asks here.
+    // Answer: at most 3 of { id, severity, title, message }; severity is always one of info, success, warning, critical.
+    const SEVERITIES = new Set(['info', 'success', 'warning', 'critical']);
+    app.get('/api/announcements', async (req, res) => {
+        try {
+            const rows = await app.locals.portalStore.getStudentAnnouncements(null);
+            res.setHeader('Cache-Control', PUBLIC_CACHE);
+            return res.json(rows.slice(0, 3).map(row => ({
+                id: row.id,
+                severity: SEVERITIES.has(row.severity) ? row.severity : 'info',
+                title: String(row.title ?? ''),
+                message: String(row.message ?? '')
+            })));
+        } catch (error) {
+            console.error('Announcement list request failed:', error);
+            return unavailable(res, 'Announcements are temporarily unavailable.');
+        }
+    });
+
+    // The finished <main> block of About, Services or Contact (the text the admin edits in Admin > Site pages).
+    // The text is escaped and the links are checked by lib/site-content.js before it gets here. ?page= must be one of the three, else 400.
+    app.get('/api/site-content', async (req, res) => {
+        const page = typeof req.query?.page === 'string' ? req.query.page : '';
+        if (!SITE_KEYS.includes(page)) {
+            res.setHeader('Cache-Control', 'no-store');
+            return res.status(400).json({ error: 'page must be one of: ' + SITE_KEYS.join(', ') + '.' });
+        }
+        try {
+            const html = await renderMain(req, page);
+            res.setHeader('Cache-Control', PUBLIC_CACHE);
+            return res.json({ page, html });
+        } catch (error) {
+            console.error('Site content request failed:', error);
+            return unavailable(res, 'This page is temporarily unavailable.');
         }
     });
 
@@ -39,7 +91,7 @@ export function registerPublicApi(app) {
             return res.json({ defaultLanguage: 'en', languages: languages.map(({ code, name }) => ({ code, name })) });
         } catch (error) {
             console.error('Site language list request failed:', error);
-            return res.status(503).json({ error: 'Language choices are temporarily unavailable.' });
+            return unavailable(res, 'Language choices are temporarily unavailable.');
         }
     });
 
@@ -54,24 +106,22 @@ export function registerPublicApi(app) {
             return res.json({ locale, translations: map });
         } catch (error) {
             console.error('Translation lookup failed:', error);
-            return res.status(503).json({ error: 'Language choices are temporarily unavailable.' });
+            return unavailable(res, 'Language choices are temporarily unavailable.');
         }
     });
 
     app.post('/api/resource-rating', async (req, res) => {
+        res.setHeader('Cache-Control', 'no-store');
         try {
-            const token = app.locals.security.parseCookies(req).sessionToken;
-            const username = token ? await app.locals.portalStore.getSession(token, 'student') : null;
-            const resourceId = Number(req.body?.resourceId);
-            const helpful = req.body?.helpful;
-            if (!username || !Number.isSafeInteger(resourceId) || resourceId < 1 || ![true, false, 'true', 'false'].includes(helpful)) {
-                return res.status(400).json({ error: 'A valid signed-in resource rating is required.' });
-            }
+            const username = await studentOf(req);
+            if (!username) return signInNeeded(res);
+            const resourceId = parseId(req.body?.resourceId);
+            const helpful = parseFlag(req.body?.helpful);
+            if (!resourceId || helpful === null) return res.status(400).json({ error: 'A resource and a helpful / not helpful choice are required.' });
             await app.locals.portalStore.initialize();
-            const saved = await app.locals.portalStore.rateResource(resourceId, username, helpful === true || helpful === 'true');
+            const saved = await app.locals.portalStore.rateResource(resourceId, username, helpful);
             if (!saved) return res.status(404).json({ error: 'That resource is no longer available.' });
             const rating = await app.locals.portalStore.getResourceRating(resourceId);
-            res.setHeader('Cache-Control', 'no-store');
             return res.json({ helpful: Number(rating.helpful), notHelpful: Number(rating.not_helpful), total: Number(rating.total) });
         } catch (error) {
             console.error('Resource rating request failed:', error);
@@ -80,14 +130,13 @@ export function registerPublicApi(app) {
     });
 
     app.post('/api/student-pins', async (req, res) => {
+        res.setHeader('Cache-Control', 'no-store');
         try {
             const store = app.locals.portalStore;
-            const token = app.locals.security.parseCookies(req).sessionToken;
-            const username = token ? await store.getSession(token, 'student') : null;
-            const resourceId = Number(req.body?.resourceId);
-            if (!username || !Number.isSafeInteger(resourceId) || resourceId < 1) {
-                return res.status(400).json({ error: 'A valid signed-in resource is required.' });
-            }
+            const username = await studentOf(req);
+            if (!username) return signInNeeded(res);
+            const resourceId = parseId(req.body?.resourceId);
+            if (!resourceId) return res.status(400).json({ error: 'A valid resource is required.' });
             await store.initialize();
             const profile = await store.getStudentProfile(username);
             if (!profile?.department_id) return res.status(403).json({ error: 'Complete your profile before pinning resources.' });
@@ -98,7 +147,6 @@ export function registerPublicApi(app) {
                     error: pins.length >= 5 ? 'Your Pin Board is full. Unpin a resource before adding another.' : 'That resource is not available to your account.'
                 });
             }
-            res.setHeader('Cache-Control', 'no-store');
             return res.status(201).json({ resourceId: Number(saved.resource_id) });
         } catch (error) {
             console.error('Student pin request failed:', error);
@@ -107,17 +155,15 @@ export function registerPublicApi(app) {
     });
 
     app.delete('/api/student-pins', async (req, res) => {
+        res.setHeader('Cache-Control', 'no-store');
         try {
             const store = app.locals.portalStore;
-            const token = app.locals.security.parseCookies(req).sessionToken;
-            const username = token ? await store.getSession(token, 'student') : null;
-            const resourceId = Number(req.body?.resourceId);
-            if (!username || !Number.isSafeInteger(resourceId) || resourceId < 1) {
-                return res.status(400).json({ error: 'A valid signed-in resource is required.' });
-            }
+            const username = await studentOf(req);
+            if (!username) return signInNeeded(res);
+            const resourceId = parseId(req.body?.resourceId);
+            if (!resourceId) return res.status(400).json({ error: 'A valid resource is required.' });
             await store.initialize();
             const removed = await store.unpinStudentResource(username, resourceId);
-            res.setHeader('Cache-Control', 'no-store');
             return res.json({ resourceId, removed: Boolean(removed) });
         } catch (error) {
             console.error('Student unpin request failed:', error);
@@ -126,21 +172,19 @@ export function registerPublicApi(app) {
     });
 
     app.post('/api/resource-click', async (req, res) => {
+        res.setHeader('Cache-Control', 'no-store');
         try {
             const store = app.locals.portalStore;
-            const token = app.locals.security.parseCookies(req).sessionToken;
-            const username = token ? await store.getSession(token, 'student') : null;
-            const resourceId = Number(req.body?.resourceId);
-            if (!username || !Number.isSafeInteger(resourceId) || resourceId < 1) {
-                return res.status(400).json({ error: 'A valid signed-in resource is required.' });
-            }
+            const username = await studentOf(req);
+            if (!username) return signInNeeded(res);
+            const resourceId = parseId(req.body?.resourceId);
+            if (!resourceId) return res.status(400).json({ error: 'A valid resource is required.' });
             await store.initialize();
             if ((await store.getSystemSettings()).featureResourceDownloads === false) {
                 return res.status(503).json({ error: 'Resource downloads are temporarily disabled.' });
             }
             const saved = await store.recordResourceClick(resourceId, username);
             if (!saved) return res.status(404).json({ error: 'That resource is no longer available.' });
-            res.setHeader('Cache-Control', 'no-store');
             return res.status(204).end();
         } catch (error) {
             console.error('Resource click tracking failed:', error);
@@ -149,17 +193,15 @@ export function registerPublicApi(app) {
     });
 
     app.post('/api/announcements/:id/dismiss', async (req, res) => {
+        res.setHeader('Cache-Control', 'no-store');
         try {
             const store = app.locals.portalStore;
-            const token = app.locals.security.parseCookies(req).sessionToken;
-            const username = token ? await store.getSession(token, 'student') : null;
-            const id = Number(req.params.id);
-            if (!username || !Number.isSafeInteger(id) || id < 1) {
-                return res.status(400).json({ error: 'A valid signed-in announcement is required.' });
-            }
+            const username = await studentOf(req);
+            if (!username) return signInNeeded(res);
+            const id = parseId(req.params.id);
+            if (!id) return res.status(400).json({ error: 'A valid announcement is required.' });
             await store.initialize();
             await store.dismissAnnouncement(id, username);
-            res.setHeader('Cache-Control', 'no-store');
             return res.status(204).end();
         } catch (error) {
             console.error('Announcement dismissal failed:', error);

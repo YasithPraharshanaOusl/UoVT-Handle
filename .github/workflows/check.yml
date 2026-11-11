@@ -1,0 +1,25 @@
+# Runs on every push and pull request: install exactly what package-lock.json says, run every check
+# (brand spelling, theme contrast, the test suite) and audit the packages the site ships with.
+# It uses no secrets and no database: the tests start the app with an empty environment.
+name: check
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run audit

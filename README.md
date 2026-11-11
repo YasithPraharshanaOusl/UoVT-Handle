@@ -4,6 +4,18 @@ A small, server-rendered student resource portal built with Node.js, Express, pl
 
 > **New here?** Read [`ARCHITECTURE.md`](./ARCHITECTURE.md) first – it explains the folders, how to add a page or a database column, and what keeps the site fast.
 
+## Why this exists
+
+UoVT Student Learning Space Handle began with one UoVT student recording his lectures so he and his friends could watch them again. The recordings moved from Google Drive to unlisted YouTube playlists and a Blogger site, and then to this website, so that any department can share lecture video links, past papers and important links with its own students. The full story, in English and Sinhala, is on the site's About page and can be edited in Admin, Site pages.
+
+**Brand rule:** the university is written **UoVT** (capital U, small o, capital V, capital T) in every title, text and document. Stored keys that start with `uovt-` are code names and stay as they are.
+
+**Faculties and departments:** the list for the database (4 faculties, 18 departments, with the older department names kept as search words) is in section 17 and Appendix A of [`plan.md`](./plan.md).
+
+**Support capacity targets:** 150 chat panels open at the same time, about 40 active human chats, one agent up to 12 conversations at once, and a chat poll answer in 300 ms or less (95th percentile). The load model is `node tests/load/poll-load.js`.
+
+**More documents:** [`ARCHITECTURE.md`](./ARCHITECTURE.md) (how it is built), [`docs/DESIGN-SYSTEM.md`](./docs/DESIGN-SYSTEM.md) (colours and themes), [`docs/RUNBOOK.md`](./docs/RUNBOOK.md) (deploy, roll back, backup, restore).
+
 ## Run it on your computer
 
 1. Install Node.js 20 or newer.
@@ -15,6 +27,7 @@ A small, server-rendered student resource portal built with Node.js, Express, pl
    SUPABASE_DB_CONNECTION_STRING=replace-with-your-supabase-postgresql-connection-string
    ADMIN_USERNAME=choose-an-admin-name
    ADMIN_PASSWORD=choose-a-long-unique-password
+   # These two are only the DEFAULT sign-in: the first admin sign-in asks for your own username and password, which are then kept (hashed) in the database.
    ```
 
    The older `SUPABASE_DB_URL` and `DATABASE_URL` names are also accepted. Keep these values private; do not put them in browser code or commit `.env.local`.
@@ -79,7 +92,11 @@ Resources already in Supabase when the updated schema is run, and resources impo
 - [`pages/team/admin/users.jsx`](./pages/team/admin/users.jsx) — student account search, filters and account controls.
 - [`pages/team/admin/settings.jsx`](./pages/team/admin/settings.jsx) — university, faculty, department and saved-link visibility management.
 - [`pages/team/admin/translator.jsx`](./pages/team/admin/translator.jsx) — admin phrase translation editor.
-- [`pages/js/site-preferences.js`](./pages/js/site-preferences.js) and [`pages/css/theme.css`](./pages/css/theme.css) — saved language and light/dark display preferences.
+- [`pages/js/site-preferences.js`](./pages/js/site-preferences.js) and [`pages/css/theme.css`](./pages/css/theme.css) — the display buttons and saved light/dark display preferences. [`pages/js/site-translator.js`](./pages/js/site-translator.js) — the translator, downloaded only for a non-English saved language or when the display panel is opened.
+- [`pages/css/tokens.css`](./pages/css/tokens.css) — every theme palette as `--t-*` tokens; `node scripts/check-theme-contrast.js` checks that text stays readable in all 10 themes.
+- `tests/load/poll-load.js` — a no-database model of 150 open chat panels (`node tests/load/poll-load.js`).
+- `.nvmrc` (Node 20), `npm run audit` (known-vulnerability check of production packages) and `.github/dependabot.yml` (weekly update pull requests).
+- [`pages/js/support-widget.js`](./pages/js/support-widget.js) and [`pages/css/support-widget.css`](./pages/css/support-widget.css) — the student and guest support chat panel. They are downloaded only when the chat button is first pressed.
 - [`supabase/schema.sql`](./supabase/schema.sql) — database tables, departments and resource access mapping.
 - [`component/nav.comp.jsx`](./component/nav.comp.jsx) — top navigation.
 - [`component/footer.comp.jsx`](./component/footer.comp.jsx) — footer.
@@ -117,7 +134,7 @@ APP_ADMIN_LABEL=Administration
 APP_DEVELOPER_LABEL=Developer Console
 ```
 
-Visitors can choose light, dark, eye-care, sepia, rose, lavender, ocean, forest or sunset themes from **Display settings**. The selected palette also follows admin and developer workspaces, while developer-specific dark-sidebar styling remains isolated.
+Visitors can choose light, dark, night (dark with a warm tone), eye-care, sepia, rose, lavender, ocean, forest or sunset themes, and one of five page styles (templates: classic, modern, professional, bold, blossom), from **Display settings**. The selected palette also follows admin and developer workspaces, while developer-specific dark-sidebar styling remains isolated.
 
 ## Security, lockout and the developer console
 
@@ -132,3 +149,7 @@ Visitors can choose light, dark, eye-care, sepia, rose, lavender, ocean, forest 
 **Database page.** Shows the database size against your plan (set `SUPABASE_PLAN`), connections, the largest tables, and a rough estimate of how many more accounts fit. Free = 500 MB (paused after 1 week idle, 5 GB egress); Pro from $25/month = 8 GB disk, 250 GB egress. Egress is only visible in the Supabase dashboard.
 
 Run the updated `supabase/schema.sql` once (safe to repeat); the app also applies the same additions itself when first needed.
+
+## Lost admin or developer sign-in
+
+Run `npm run reset:staff -- admin` (or `developer`) on the machine that has the `.env`. The stored details are deleted; the next sign-in uses `ADMIN_USERNAME` / `ADMIN_PASSWORD` (or `DEV_USERNAME` / `DEV_PASSWORD`) and must choose new details. A signed-in developer can also reset the admin from "My sign-in".

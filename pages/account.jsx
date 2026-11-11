@@ -1,19 +1,15 @@
-import { randomBytes, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto';
+import { randomBytes, scrypt as scryptCallback } from 'node:crypto';
 import { promisify } from 'node:util';
+import { pageTitle } from '../lib/ui-config.js';
+import { getLibraryDatabase } from '../lib/library-data.js';
+import { formatDashboardDate } from '../lib/dashboard-stats.js';
+import { normalizeUsername, normalizeUniversityEmail, validateStudentProfile, isStudentProfileComplete } from '../lib/student-profile.js';
+import { startSession, makeSessionCookie, getSessionToken, getSessionUsername, effectiveSettings, verifyPassword } from '../lib/student-signin.js';
 
 const scrypt = promisify(scryptCallback);
-const SESSION_TTL_SECONDS = 86400;
 const PASSWORD_RESET_TTL_SECONDS = 1800;
 const EMAIL_VERIFICATION_TTL_SECONDS = 86400;
 const TERMS_VERSION = '2026-10-29';
-const GENDER_OPTIONS = ['female', 'male', 'other', 'prefer_not_to_say'];
-const DEFAULT_RESOURCE_CATEGORIES = [
-    { slug: 'lectureVideo', label: 'Lecture videos', icon: '▶' },
-    { slug: 'pastPaper', label: 'Past papers', icon: '▤' },
-    { slug: 'lecturePresenNote', label: 'Lecture notes', icon: '▧' },
-    { slug: 'shortNote', label: 'Short notes', icon: '▤' }
-];
-
 export default async function(req, res) {
     try {
         const store = req.app.locals.portalStore;
@@ -41,43 +37,35 @@ export default async function(req, res) {
             return res.redirect(302, '/account/complete-profile');
         }
 
-        const categories = typeof store.getResourceCategories === 'function'
-            ? await store.getResourceCategories()
-            : DEFAULT_RESOURCE_CATEGORIES;
-        const categoryBySlug = new Map(categories.map(category => [category.slug, category]));
-        const pageClass = categoryBySlug.has(req.query.class) ? req.query.class : categories[0]?.slug || 'lectureVideo';
+        // The page holds no data: the menu (categories, Pin Board, announcements) comes from GET /api/student/portal and the library from
+        // GET /api/student/library. The category in the address is only checked for its shape here; the scripts check it against the menu.
+        const pageClass = /^[A-Za-z0-9_-]{1,40}$/.test(String(req.query.class || '')) ? String(req.query.class) : '';
         const semNumber = /^[1-8]$/.test(String(req.query.semNumber || '1'))
             ? String(req.query.semNumber || '1')
             : '1';
-        const dbData = await content.getDatabase(store, studentProfile.department_id);
-        const pins = typeof store.getStudentPins === 'function'
-            ? await store.getStudentPins(username, studentProfile.department_id)
-            : [];
-        const announcements = typeof store.getStudentAnnouncements === 'function'
-            ? await store.getStudentAnnouncements(username)
-            : [];
         const appVersion = req.app.locals.appVersion || 'dev';
+        const cacheSuffix = String(appVersion) + '-' + String(studentProfile.username || username);
 
         return res.send(`<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>UOVt Handle - Learning Portal</title>
+    <title>${pageTitle('Learning portal')}</title>
     <link href="/css/global.css" rel="stylesheet">
     <link href="/css/account.css" rel="stylesheet">
 </head>
 <body>
     <nav.comp></nav.comp>
     <div class="main-layout">
-        ${renderStudentSidebar({ active: pageClass, semester: semNumber, categories, pins })}
-        <main class="content portal-content">
+        ${renderStudentSidebar({ active: pageClass, semester: semNumber, shell: cacheSuffix })}
+        <main class="content portal-content" id="library" data-category="${escapeHtml(pageClass)}" data-semester="${semNumber}" data-cache-key="${escapeHtml('uovt-library-v4-' + String(appVersion) + '-' + String(studentProfile.username || username))}">
             <section class="account-hero">
                 <p class="account-eyebrow">UoVT STUDENT LEARNING PORTAL</p>
                 <h1>Learning library</h1>
                 <p>Choose a collection and semester to explore your study resources.</p>
             </section>
-            ${renderAnnouncementBanner(announcements)}
+            <div id="menuNotices"></div>
             <div class="content-heading" aria-live="polite">
                 ${content.getPageHeader(pageClass)}
             </div>
@@ -92,220 +80,8 @@ export default async function(req, res) {
         </main>
     </div>
     <footer.comp></footer.comp>
-    <script>
-        const portalCacheKey = 'uovt-library-v3-' + ${JSON.stringify(String(appVersion))} + '-' + ${JSON.stringify(studentProfile.username || username)};
-        let portalData = ${content.serializeForScript(dbData)};
-        try {
-            const cached = sessionStorage.getItem(portalCacheKey);
-            if (cached) portalData = JSON.parse(cached);
-            else sessionStorage.setItem(portalCacheKey, JSON.stringify(portalData));
-        } catch (error) {
-            console.error('Learning library cache unavailable:', error);
-        }
-        window.addEventListener('storage', event => {
-            if (event.key !== 'uovt-logout') return;
-            try {
-                Object.keys(sessionStorage).filter(key => key.startsWith('uovt-')).forEach(key => sessionStorage.removeItem(key));
-            } catch (error) {
-                console.error('Cross-tab session cache cleanup failed:', error);
-            }
-            window.location.assign('/account/login');
-        });
-        const headingMarkup = ${JSON.stringify(Object.fromEntries(
-            categories.map(category => [category.slug, `<h2>${escapeHtml(category.label)}</h2><p>Browse your ${escapeHtml(category.label.toLowerCase())} in one place.</p>`])
-        ))};
-        const allowedCategories = new Set(Object.keys(headingMarkup));
-        const searchInput = document.getElementById('resourceSearch');
-        const resultCount = document.getElementById('resourceCount');
-        const results = document.getElementById('resourceResults');
-        const state = {
-            category: ${JSON.stringify(pageClass)},
-            semester: ${JSON.stringify(semNumber)}
-        };
-        const pinnedIds = new Set(${JSON.stringify(pins.map(pin => Number(pin.resource_id)))});
-        const categoryLinks = [...document.querySelectorAll('[data-category]')];
-        const semesterLinks = [...document.querySelectorAll('[data-semester]')];
-
-        function resourceButtonStyle(type) {
-            return ({
-                yt: 'btn-yt',
-                telegram: 'btn-telegram',
-                drive: 'btn-drive',
-                whatsapp: 'btn-whatsapp'
-            })[type] || 'btn-default';
-        }
-
-        function isSafeResourceUrl(value) {
-            try {
-                return new URL(value).protocol === 'https:';
-            } catch {
-                return false;
-            }
-        }
-
-        function renderResources() {
-            const query = searchInput.value.trim().toLocaleLowerCase();
-            const subjects = portalData[state.category]?.[state.semester] || [];
-            const matchingSubjects = subjects.filter(subject =>
-                [subject.title, ...(subject.links || []).map(link => link.label)]
-                    .join(' ')
-                    .toLocaleLowerCase()
-                    .includes(query)
-            );
-            const title = document.createElement('h2');
-            title.className = 'subject-list-title';
-            title.textContent = 'Semester ' + state.semester + ' subjects';
-            results.replaceChildren(title);
-
-            if (!subjects.length) {
-                const empty = document.createElement('div');
-                empty.className = 'empty-state library-empty-state';
-                empty.textContent = 'No resources have been added for this semester yet.';
-                results.append(empty);
-            } else if (!matchingSubjects.length) {
-                const empty = document.createElement('div');
-                empty.className = 'empty-state library-empty-state';
-                empty.textContent = 'No subjects match your search. Try another word.';
-                results.append(empty);
-            } else {
-                const grid = document.createElement('section');
-                grid.className = 'subject-grid';
-                grid.setAttribute('aria-label', 'Learning resources');
-                for (const subject of matchingSubjects) {
-                    const card = document.createElement('article');
-                    card.className = 'subject-card';
-                    const heading = document.createElement('h3');
-                    heading.textContent = subject.title || 'Untitled subject';
-                    card.append(heading);
-                    const links = document.createElement('div');
-                    links.className = 'btn-group';
-                    for (const link of subject.links || []) {
-                        if (!isSafeResourceUrl(link.url)) continue;
-                        const anchor = document.createElement('a');
-                        anchor.href = link.url;
-                        anchor.target = '_blank';
-                        anchor.rel = 'noopener noreferrer';
-                        anchor.className = 'btn ' + resourceButtonStyle(link.type);
-                        anchor.textContent = link.label || 'Open resource';
-                        anchor.addEventListener('click', () => {
-                            fetch('/api/resource-click', {
-                                method: 'POST',
-                                credentials: 'same-origin',
-                                keepalive: true,
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ resourceId: link.id })
-                            }).catch(() => {});
-                        });
-                        links.append(anchor);
-                        if (link.id) {
-                            const pinButton = document.createElement('button');
-                            pinButton.type = 'button';
-                            pinButton.className = 'resource-pin' + (pinnedIds.has(Number(link.id)) ? ' is-pinned' : '');
-                            pinButton.textContent = pinnedIds.has(Number(link.id)) ? '★ Pinned' : '☆ Pin';
-                            pinButton.setAttribute('aria-pressed', String(pinnedIds.has(Number(link.id))));
-                            pinButton.addEventListener('click', async () => {
-                                const shouldPin = !pinnedIds.has(Number(link.id));
-                                pinButton.disabled = true;
-                                try {
-                                    const response = await fetch('/api/student-pins', {
-                                        method: shouldPin ? 'POST' : 'DELETE',
-                                        credentials: 'same-origin',
-                                        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-                                        body: JSON.stringify({ resourceId: link.id })
-                                    });
-                                    const result = await response.json();
-                                    if (!response.ok) throw new Error(result.error || 'Pin update failed.');
-                                    if (shouldPin) pinnedIds.add(Number(link.id));
-                                    else pinnedIds.delete(Number(link.id));
-                                    pinButton.classList.toggle('is-pinned', shouldPin);
-                                    pinButton.textContent = shouldPin ? '★ Pinned' : '☆ Pin';
-                                    pinButton.setAttribute('aria-pressed', String(shouldPin));
-                                } catch (error) {
-                                    pinButton.title = error.message;
-                                } finally {
-                                    pinButton.disabled = false;
-                                }
-                            });
-                            links.append(pinButton);
-                            const feedback = document.createElement('span');
-                            feedback.className = 'resource-feedback';
-                            feedback.innerHTML = '<button type="button" data-helpful="true" aria-label="Mark helpful">👍</button><button type="button" data-helpful="false" aria-label="Mark not helpful">👎</button><small>Helpful?</small>';
-                            feedback.querySelectorAll('button').forEach(button => button.addEventListener('click', async () => {
-                                button.disabled = true;
-                                try {
-                                    const response = await fetch('/api/resource-rating', {
-                                        method: 'POST', credentials: 'same-origin',
-                                        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-                                        body: JSON.stringify({ resourceId: link.id, helpful: button.dataset.helpful })
-                                    });
-                                    if (!response.ok) throw new Error('Feedback could not be saved.');
-                                    feedback.classList.add('is-saved');
-                                    feedback.querySelector('small').textContent = 'Thanks for your feedback';
-                                } catch (error) {
-                                    feedback.querySelector('small').textContent = error.message;
-                                } finally {
-                                    feedback.querySelectorAll('button').forEach(item => item.disabled = false);
-                                }
-                            }));
-                            card.append(feedback);
-                        }
-                    }
-                    card.append(links);
-                    grid.append(card);
-                }
-                results.append(grid);
-            }
-
-            resultCount.textContent = matchingSubjects.length
-                + (matchingSubjects.length === 1 ? ' subject' : ' subjects');
-        }
-
-        function renderSelection(updateUrl = true) {
-            document.querySelector('.content-heading').innerHTML = headingMarkup[state.category];
-            categoryLinks.forEach(link => {
-                const selected = link.dataset.category === state.category;
-                link.classList.toggle('active', selected);
-                if (selected) link.setAttribute('aria-current', 'page');
-                else link.removeAttribute('aria-current');
-                link.href = '/account/learn?class=' + encodeURIComponent(link.dataset.category) + '&semNumber=' + state.semester;
-            });
-            semesterLinks.forEach(link => {
-                const selected = link.dataset.semester === state.semester;
-                link.classList.toggle('active', selected);
-                if (selected) link.setAttribute('aria-current', 'page');
-                else link.removeAttribute('aria-current');
-                link.href = '/account/learn?class=' + encodeURIComponent(state.category) + '&semNumber=' + link.dataset.semester;
-            });
-            renderResources();
-            if (updateUrl) {
-                const url = new URL(window.location.href);
-                url.searchParams.set('class', state.category);
-                url.searchParams.set('semNumber', state.semester);
-                window.history.pushState({ ...state }, '', url);
-            }
-        }
-
-        categoryLinks.forEach(link => link.addEventListener('click', event => {
-            event.preventDefault();
-            state.category = link.dataset.category;
-            renderSelection();
-        }));
-        semesterLinks.forEach(link => link.addEventListener('click', event => {
-            event.preventDefault();
-            state.semester = link.dataset.semester;
-            renderSelection();
-        }));
-        searchInput.addEventListener('input', renderResources);
-        window.addEventListener('popstate', () => {
-            const url = new URL(window.location.href);
-            const category = url.searchParams.get('class');
-            const semester = url.searchParams.get('semNumber');
-            if (allowedCategories.has(category)) state.category = category;
-            if (/^[1-8]$/.test(semester || '')) state.semester = semester;
-            renderSelection(false);
-        });
-        renderSelection(false);
-    </script>
+    <script src="/js/portal-menu.js" defer></script>
+    <script src="/js/library.js" defer></script>
 </body>
 </html>`);
     } catch (error) {
@@ -333,7 +109,7 @@ function renderDatabaseSetupMessage(res) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Setup needed - UoVT Student Learning Space Handle</title>
+    <title>${pageTitle('Setup needed')}</title>
     <link href="/css/global.css" rel="stylesheet">
     <link href="/css/account.css" rel="stylesheet">
 </head>
@@ -360,7 +136,7 @@ function renderDatabaseCertificateMessage(res) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Database certificate setup - UoVT Student Learning Space Handle</title>
+    <title>${pageTitle('Database certificate setup')}</title>
     <link href="/css/global.css" rel="stylesheet">
     <link href="/css/account.css" rel="stylesheet">
 </head>
@@ -445,7 +221,8 @@ async function handleLogin(req, res, store) {
             await security.recordSuccess(req, 'student');
             await startSession(username, req, res, store, req.body?.trustDevice === 'yes');
             try { await store.recordStudentLogin(username); } catch (error) { console.error('Could not record sign-in:', error.message); }
-            return res.redirect(303, reactivated ? '/account/dashboard?welcome=back' : '/account');
+            const returnTo = req.query?.next === '/team/representative' ? '/team/representative' : null;
+            return res.redirect(303, returnTo || (reactivated ? '/account/dashboard?welcome=back' : '/account'));
         }
 
         // Wrong password: count it against the account, the device and the network address.
@@ -632,16 +409,12 @@ async function handleSettings(req, res, store) {
     if (!username) return res.redirect(302, '/account/login');
     const profile = await store.getStudentProfile(username);
     if (!isStudentProfileComplete(profile)) return res.redirect(302, '/account/complete-profile');
-    const categories = typeof store.getResourceCategories === 'function'
-        ? await store.getResourceCategories()
-        : DEFAULT_RESOURCE_CATEGORIES;
+    // Only a page view needs the signed-in devices; the menu comes from GET /api/student/portal (portal-menu.js).
+    const sessions = req.method === 'GET' && typeof store.getStudentSessions === 'function' ? await store.getStudentSessions(username, getSessionToken(req)) : [];
     if (req.method === 'GET') {
         const saved = ['profile', 'password', 'devices'].includes(req.query.saved) ? req.query.saved : '';
         const deviceCount = /^\d+$/.test(String(req.query.count || '')) ? Number(req.query.count) : 0;
-        const sessions = typeof store.getStudentSessions === 'function'
-            ? await store.getStudentSessions(username, getSessionToken(req))
-            : [];
-        return renderSettingsPage(res, profile, { saved, deviceCount, sessions, categories });
+        return renderSettingsPage(res, profile, { saved, deviceCount, sessions });
     }
     if (req.method !== 'POST') return res.status(405).send('Method not allowed.');
 
@@ -669,17 +442,17 @@ async function handleSettings(req, res, store) {
         const current = req.body?.currentPassword;
         const next = req.body?.password;
         if (typeof current !== 'string' || typeof next !== 'string' || typeof req.body?.passwordConfirm !== 'string') {
-            return renderSettingsPage(res.status(400), profile, { passwordError: 'Fill in all three password boxes.', categories });
+            return renderSettingsPage(res.status(400), profile, { passwordError: 'Fill in all three password boxes.' });
         }
-        if (next.length < 8 || next.length > 128) return renderSettingsPage(res.status(400), profile, { passwordError: 'The new password must be between 8 and 128 characters.', categories });
-        if (next !== req.body.passwordConfirm) return renderSettingsPage(res.status(400), profile, { passwordError: 'The new passwords do not match.', categories });
-        if (next === current) return renderSettingsPage(res.status(400), profile, { passwordError: 'Choose a password that is different from the current one.', categories });
+        if (next.length < 8 || next.length > 128) return renderSettingsPage(res.status(400), profile, { passwordError: 'The new password must be between 8 and 128 characters.' });
+        if (next !== req.body.passwordConfirm) return renderSettingsPage(res.status(400), profile, { passwordError: 'The new passwords do not match.' });
+        if (next === current) return renderSettingsPage(res.status(400), profile, { passwordError: 'Choose a password that is different from the current one.' });
         const security = req.app.locals.security;
         const user = await store.findUser(username);
         const allowed = await security.rateLimit(req, res, 'password-change', 10, 3600);
         if (!allowed) return;
         if (!user || user.legacy || !await verifyPassword(current, user)) {
-            return renderSettingsPage(res.status(400), profile, { passwordError: 'The current password is not correct.', categories });
+            return renderSettingsPage(res.status(400), profile, { passwordError: 'The current password is not correct.' });
         }
         const salt = randomBytes(16).toString('hex');
         const hash = (await scrypt(next, salt, 64)).toString('hex');
@@ -690,11 +463,11 @@ async function handleSettings(req, res, store) {
     // Profile section. Email and terms stay as they are; everything else can be changed.
     const displayName = normalizeDisplayName(req.body?.displayName);
     if (displayName === false) {
-        return renderSettingsPage(res.status(400), profile, { error: 'Your name must be 2 to 60 characters and cannot contain < or >.', form: req.body, categories });
+        return renderSettingsPage(res.status(400), profile, { error: 'Your name must be 2 to 60 characters and cannot contain < or >.', form: req.body });
     }
     const organizationOptions = await store.getSignupOrganizationOptions();
     const result = validateStudentProfile({ ...req.body, universityEmail: profile.university_email, termsAccepted: 'yes' }, organizationOptions);
-    if (result.error) return renderSettingsPage(res.status(400), profile, { error: result.error, form: req.body, categories });
+    if (result.error) return renderSettingsPage(res.status(400), profile, { error: result.error, form: req.body });
     try {
         const updated = await store.updateStudentProfile(username, {
             ...result.profile,
@@ -746,57 +519,6 @@ async function handleAccountRemoval(req, res, store, profile, username, kind) {
 }
 
 // ---- Student dashboard: a few simple numbers about the account and the library ----
-function formatDashboardDate(value, withTime = false) {
-    if (!value) return null;
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return null;
-    return date.toLocaleString('en-GB', {
-        timeZone: 'Asia/Colombo', day: 'numeric', month: 'short', year: 'numeric',
-        ...(withTime ? { hour: '2-digit', minute: '2-digit' } : {})
-    });
-}
-
-function computeDashboardStats(profile, activity, database, categories) {
-    const semester = String(profile.current_semester || 1);
-    const safeCategories = Array.isArray(categories) ? categories : [];
-    const countLinks = subjects => (Array.isArray(subjects) ? subjects : [])
-        .reduce((total, subject) => total + (Array.isArray(subject?.links) ? subject.links.length : 0), 0);
-    const categoryStats = safeCategories.map(category => {
-        const subjects = database?.[category.slug]?.[semester] || [];
-        return {
-            id: category.slug,
-            label: category.label,
-            icon: category.icon,
-            subjects: Array.isArray(subjects) ? subjects.length : 0,
-            links: countLinks(subjects)
-        };
-    });
-    const bySemester = Array.from({ length: 8 }, (_, index) => {
-        const key = String(index + 1);
-        const subjects = safeCategories.reduce((total, category) => {
-            const rows = database?.[category.slug]?.[key];
-            return total + (Array.isArray(rows) ? rows.length : 0);
-        }, 0);
-        return { semester: index + 1, subjects };
-    });
-    const profileFields = [profile.display_name, profile.telephone, profile.date_of_birth, profile.gender,
-        profile.university_index_no, profile.current_semester, profile.department_id];
-    const filled = profileFields.filter(value => value !== null && value !== undefined && String(value).trim() !== '').length;
-    const created = activity?.created_at ? new Date(activity.created_at) : null;
-    return {
-        semester,
-        categories: categoryStats,
-        bySemester,
-        totalThisSemester: categoryStats.reduce((total, item) => total + item.subjects, 0),
-        linksThisSemester: categoryStats.reduce((total, item) => total + item.links, 0),
-        profilePercent: Math.round((filled / profileFields.length) * 100),
-        memberDays: created ? Math.max(0, Math.floor((Date.now() - created.getTime()) / 86400000)) : 0,
-        memberSince: formatDashboardDate(activity?.created_at),
-        lastLogin: formatDashboardDate(activity?.previous_login_at, true),
-        loginCount: Number(activity?.login_count || 0)
-    };
-}
-
 async function handleDashboard(req, res, store) {
     res.setHeader('Cache-Control', 'no-store');
     if (req.method !== 'GET') return res.status(405).send('Method not allowed.');
@@ -804,135 +526,63 @@ async function handleDashboard(req, res, store) {
     if (!username) return res.redirect(302, '/account/login');
     const profile = await store.getStudentProfile(username);
     if (!isStudentProfileComplete(profile)) return res.redirect(302, '/account/complete-profile');
-    const [activity, database, categories, pins, announcements] = await Promise.all([
-        store.getStudentActivity(username),
-        content.getDatabase(store, profile.department_id),
-    typeof store.getResourceCategories === 'function'
-        ? store.getResourceCategories()
-        : Promise.resolve([
-            ...DEFAULT_RESOURCE_CATEGORIES
-        ]),
-        typeof store.getStudentPins === 'function'
-            ? store.getStudentPins(username, profile.department_id)
-            : Promise.resolve([]),
-        typeof store.getStudentAnnouncements === 'function'
-            ? store.getStudentAnnouncements(username)
-            : Promise.resolve([])
-    ]);
-    const stats = computeDashboardStats(profile, activity, database, categories);
-    const maxSubjects = Math.max(1, ...stats.bySemester.map(item => item.subjects));
-    const name = escapeHtml(profile.display_name || username);
+    // The page holds no data: the numbers come from GET /api/student/dashboard (dashboard.js), the menu, Pin Board and notices from
+    // GET /api/student/portal (portal-menu.js). Only the cache key of the kept copies is built here.
+    const keySuffix = String(req.app.locals.appVersion || 'dev') + '-' + String(profile.username || username);
+    const semester = /^[1-8]$/.test(String(profile.current_semester)) ? String(profile.current_semester) : '1';
     const welcomeBack = req.query.welcome === 'back'
         ? '<p class="auth-success" role="status">Welcome back! Your account has been reactivated.</p>' : '';
-    const statCard = (label, value, hint = '') => {
-        const displayValue = typeof value === 'number'
-            ? (Number.isFinite(value) ? String(value) : '0')
-            : String(value ?? '');
-        return `<div class="dash-stat"><span class="dash-stat-label">${escapeHtml(label)}</span><strong class="dash-stat-value">${escapeHtml(displayValue)}</strong>${hint ? `<small>${escapeHtml(hint)}</small>` : ''}</div>`;
-    };
-    const categoryCards = stats.categories.map(item => `
-        <a class="dash-category" href="/account/learn?class=${item.id}&amp;semNumber=${stats.semester}">
-            <span class="dash-category-icon" aria-hidden="true">${item.icon}</span>
-            <span class="dash-category-text"><strong>${escapeHtml(item.label)}</strong>
-            <small>${item.subjects} subject${item.subjects === 1 ? '' : 's'} · ${item.links} link${item.links === 1 ? '' : 's'}</small></span>
-        </a>`).join('');
-    const semesterBars = stats.bySemester.map(item => `
-        <li${String(item.semester) === stats.semester ? ' class="is-current"' : ''}>
-            <span class="dash-bar-label">Sem ${item.semester}</span>
-            <span class="dash-bar-track"><span class="dash-bar-fill" style="width:${Math.round((item.subjects / maxSubjects) * 100)}%"></span></span>
-            <span class="dash-bar-value">${item.subjects}</span>
-        </li>`).join('');
     return res.send(`<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex">
-    <title>My dashboard - UoVT Student Learning Space Handle</title>
+    <title>${pageTitle('My dashboard')}</title>
     <link href="/css/global.css" rel="stylesheet">
     <link href="/css/account.css" rel="stylesheet">
 </head>
 <body>
     <nav.comp></nav.comp>
     <div class="main-layout">
-        ${renderStudentSidebar({ active: 'overview', semester: stats.semester, categories, pins })}
-        <main class="content portal-content">
+        ${renderStudentSidebar({ active: 'overview', semester, shell: keySuffix })}
+        <main class="content portal-content" id="dashboard" data-cache-key="${escapeHtml('uovt-dashboard-v1-' + keySuffix)}">
             <section class="account-hero">
                 <p class="account-eyebrow">MY DASHBOARD</p>
-                <h1>Hi, ${name}!</h1>
-                <p>Semester ${stats.semester} · ${escapeHtml(profile.department || '')}${profile.university ? ' · ' + escapeHtml(profile.university) : ''}</p>
+                <h1 id="dashName">Hi!</h1>
+                <p id="dashSubtitle"></p>
             </section>
             ${welcomeBack}
-            ${renderAnnouncementBanner(announcements)}
+            <div id="menuNotices"></div>
             <section class="dash-overview-grid">
-                <article class="dash-profile-card">
-                    <div class="dash-profile-avatar">${escapeHtml((profile.display_name || username).slice(0, 1).toUpperCase())}</div>
-                    <div><p class="dash-profile-label">Your profile</p><h2>${name}</h2>
-                    <p>${escapeHtml(profile.university || 'University not selected')}</p>
-                    <p>${escapeHtml(profile.faculty || '')}${profile.faculty && profile.department ? ' · ' : ''}${escapeHtml(profile.department || '')}</p>
-                    <a href="/account/settings">Manage profile and security →</a></div>
-                </article>
-                <div class="dash-grid" aria-label="Account statistics">
-                    ${statCard('Member for', `${stats.memberDays} day${stats.memberDays === 1 ? '' : 's'}`, stats.memberSince ? `Since ${stats.memberSince}` : '')}
-                    ${statCard('Total sign-ins', stats.loginCount, stats.lastLogin ? `Last time: ${stats.lastLogin}` : 'This is your first visit')}
-                    ${statCard(`Semester ${stats.semester} subjects`, stats.totalThisSemester, `${stats.linksThisSemester} study links for you`)}
-                    ${statCard('Profile complete', `${stats.profilePercent}%`, stats.profilePercent < 100 ? 'Add the missing details in settings' : 'All details filled in')}
-                </div>
+                <article class="dash-profile-card" id="dashProfile"></article>
+                <div class="dash-grid" id="dashStats" aria-label="Account statistics"></div>
             </section>
             <section class="dash-panel">
-                <h2>Your semester ${stats.semester} library</h2>
-                <div class="dash-categories">${categoryCards}</div>
+                <h2 id="dashLibraryTitle">Your semester ${semester} library</h2>
+                <div class="dash-categories" id="dashCategories"></div>
             </section>
             <section class="dash-panel">
-                ${renderPinBoard(pins, stats.semester)}
+                <section class="pin-board" id="dashPins" data-pin-board></section>
             </section>
             <section class="dash-panel">
                 <h2>Subjects available per semester</h2>
-                <ul class="dash-bars" aria-label="Subjects per semester">${semesterBars}</ul>
+                <ul class="dash-bars" id="dashBars" aria-label="Subjects per semester"></ul>
             </section>
         </main>
     </div>
     <footer.comp></footer.comp>
+    <script src="/js/portal-menu.js" defer></script>
+    <script src="/js/dashboard.js" defer></script>
 </body>
 </html>`);
 }
 
-function renderAnnouncementBanner(announcements = []) {
-    const items = Array.isArray(announcements) ? announcements.slice(0, 10) : [];
-    if (!items.length) return '';
-    return `<section class="student-announcements" aria-label="Announcements">
-        ${items.map(item => `<article class="student-announcement is-${escapeHtml(item.severity)}" data-announcement-id="${item.id}">
-            <div><p class="account-eyebrow">NOTICE</p><h2>${escapeHtml(item.title)}</h2><p>${escapeHtml(item.message)}</p></div>
-            <button type="button" class="announcement-dismiss" aria-label="Dismiss ${escapeHtml(item.title)}">Dismiss</button>
-        </article>`).join('')}
-        <script>
-            document.currentScript.previousElementSibling.querySelectorAll('.announcement-dismiss').forEach(button => button.addEventListener('click', async () => {
-                const card = button.closest('[data-announcement-id]');
-                button.disabled = true;
-                try {
-                    const response = await fetch('/api/announcements/' + encodeURIComponent(card.dataset.announcementId) + '/dismiss', { method: 'POST', credentials: 'same-origin' });
-                    if (!response.ok) throw new Error('Announcement could not be dismissed.');
-                    card.remove();
-                } catch (error) {
-                    button.disabled = false;
-                    button.textContent = error.message;
-                }
-            }));
-        </script>
-    </section>`;
-}
-
-function renderStudentSidebar({ active = 'overview', semester = '1', categories = DEFAULT_RESOURCE_CATEGORIES, pins = [] } = {}) {
-    const safeCategories = Array.isArray(categories) && categories.length ? categories : DEFAULT_RESOURCE_CATEGORIES;
+// The student menu frame: the categories and the Pin Board are drawn by portal-menu.js from GET /api/student/portal.
+// `shell` is the suffix of the cache key of the kept copy (app version + username).
+function renderStudentSidebar({ active = 'overview', semester = '1', shell = '' } = {}) {
     const safeSemester = /^[1-8]$/.test(String(semester)) ? String(semester) : '1';
     const linkClass = value => active === value ? ' class="active" aria-current="page"' : '';
-    const libraryLinks = safeCategories.map(category => {
-        const slug = String(category.slug || '');
-        const label = escapeHtml(String(category.label || slug));
-        const icon = escapeHtml(String(category.icon || '•'));
-        const href = `/account/learn?class=${encodeURIComponent(slug)}&amp;semNumber=${safeSemester}`;
-        return `<li><a href="${href}" data-category="${escapeHtml(slug)}"${linkClass(slug)}><span aria-hidden="true">${icon}</span> ${label}</a></li>`;
-    }).join('');
     return `<aside class="portal-sidebar">
         <p class="sidebar-eyebrow">STUDENT PORTAL</p>
         <h2 class="sidebar-title">My dashboard</h2>
@@ -941,9 +591,9 @@ function renderStudentSidebar({ active = 'overview', semester = '1', categories 
         </ul>
         <details class="sidebar-library" open>
             <summary><span aria-hidden="true">▤</span> Learning library</summary>
-            <ul>${libraryLinks}</ul>
+            <ul id="menuCategories" data-semester="${safeSemester}" data-cache-key="${escapeHtml('uovt-portal-v1-' + shell)}"></ul>
         </details>
-        ${renderPinBoard(pins, safeSemester, true)}
+        <section class="pin-board pin-board-compact" id="menuPins" data-pin-board></section>
         <p class="sidebar-eyebrow sidebar-eyebrow-spaced">MY ACCOUNT</p>
         <ul>
             <li><a href="/account/settings"${linkClass('settings')}><span aria-hidden="true">⚙</span> Profile &amp; settings</a></li>
@@ -954,39 +604,6 @@ function renderStudentSidebar({ active = 'overview', semester = '1', categories 
     </aside>`;
 }
 
-function renderPinBoard(pins = [], semester = '1', compact = false) {
-    const safePins = Array.isArray(pins) ? pins.slice(0, 5) : [];
-    const categories = [...new Set(safePins.map(pin => String(pin.category_label || pin.category || 'Other')))];
-    const items = safePins.map(pin => {
-        const label = escapeHtml(String(pin.link_label || pin.subject_title || 'Pinned resource'));
-        const subject = escapeHtml(String(pin.subject_title || ''));
-        const href = escapeHtml(String(pin.link_url || '#'));
-        const category = escapeHtml(String(pin.category_label || pin.category || 'Other'));
-        return `<li data-pin-category="${category}"><a href="${href}" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">${escapeHtml(String(pin.category_icon || '★'))}</span><span><strong>${label}</strong><small>${subject} · ${category}</small></span></a></li>`;
-    }).join('');
-    const filters = categories.length > 1
-        ? `<div class="pin-filters" role="group" aria-label="Filter pinned links"><button type="button" class="is-active" data-pin-filter="all">All</button>${categories.map(category => `<button type="button" data-pin-filter="${escapeHtml(category)}">${escapeHtml(category)}</button>`).join('')}</div>`
-        : '';
-    return `<section class="pin-board${compact ? ' pin-board-compact' : ''}" data-pin-board>
-        <div class="pin-board-heading"><div><p class="sidebar-eyebrow">QUICK ACCESS</p><h2>Pin Board</h2></div><span>${safePins.length}/5</span></div>
-        ${filters}
-        ${safePins.length ? `<ul>${items}</ul>` : '<p class="pin-board-empty">Pin up to five resources from the learning library for instant access.</p>'}
-    </section>
-    <script>
-        (() => {
-            const board = document.currentScript.previousElementSibling;
-            if (!board) return;
-            board.querySelectorAll('[data-pin-filter]').forEach(button => button.addEventListener('click', () => {
-                const filter = button.dataset.pinFilter;
-                board.querySelectorAll('[data-pin-filter]').forEach(item => item.classList.toggle('is-active', item === button));
-                board.querySelectorAll('[data-pin-category]').forEach(item => {
-                    item.hidden = filter !== 'all' && item.dataset.pinCategory !== filter;
-                });
-            }));
-        })();
-    </script>`;
-}
-
 // '' = no name; false = invalid; otherwise the cleaned name.
 function normalizeDisplayName(value) {
     if (typeof value !== 'string') return '';
@@ -995,7 +612,7 @@ function normalizeDisplayName(value) {
     return name.length >= 2 && name.length <= 60 && !/[<>\u0000-\u001F]/.test(name) ? name : false;
 }
 
-function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, sessions = [], error = '', passwordError = '', dangerError = '', dangerKind = '', form = null, categories = DEFAULT_RESOURCE_CATEGORIES } = {}) {
+function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, sessions = [], error = '', passwordError = '', dangerError = '', dangerKind = '', form = null } = {}) {
     const value = (field, fallback) => escapeHtml(String(form?.[field] ?? fallback ?? ''));
     const dob = profile.date_of_birth instanceof Date ? profile.date_of_birth.toISOString().slice(0, 10) : String(profile.date_of_birth || '').slice(0, 10);
     const semester = Number(form?.currentSemester ?? profile.current_semester);
@@ -1011,14 +628,14 @@ function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, session
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex">
-    <title>Profile &amp; settings - UoVT Student Learning Space Handle</title>
+    <title>${escapeHtml(pageTitle('Profile & settings'))}</title>
     <link href="/css/global.css" rel="stylesheet">
     <link href="/css/account.css" rel="stylesheet">
 </head>
 <body>
     <nav.comp></nav.comp>
     <div class="main-layout settings-layout">
-        ${renderStudentSidebar({ active: 'settings', semester: profile.current_semester || 1, categories })}
+        ${renderStudentSidebar({ active: 'settings', semester: profile.current_semester || 1, shell: String(res.req?.app?.locals?.appVersion || 'dev') + '-' + String(profile.username || '') })}
         <main class="content portal-content settings-content"><section class="auth-card signup-card completion-card">
         <p class="account-eyebrow">MY ACCOUNT</p>
         <h2>Profile &amp; settings</h2>
@@ -1242,6 +859,7 @@ function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, session
             });
         });
     </script>
+    <script src="/js/portal-menu.js" defer></script>
 </body>
 </html>`);
 }
@@ -1399,7 +1017,7 @@ async function handleLogout(req, res, store) {
     if (req.method === 'GET') {
         if (!await getSessionUsername(req, store)) return res.redirect(302, '/account/login');
         return res.send(`<!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Logout</title></head>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${pageTitle('Log out')}</title></head>
 <body><main><h1>Logout</h1><form action="/account/logout" method="POST"><button type="submit">Logout</button></form><a href="/account">Cancel</a></main></body></html>`);
     }
     if (req.method !== 'POST') return res.status(405).send('Method not allowed.');
@@ -1426,6 +1044,9 @@ function renderAuthPage(res, componentName, errorMessage = '', messageType = 'er
             const form = event.target.closest('.auth-card form[action="/account/login"], .auth-card form[action="/account/resend-verification"]');
             if (!form) return;
             event.preventDefault();
+            if (form.action.endsWith('/account/login') && new URLSearchParams(window.location.search).get('next') === '/team/representative') {
+                form.action = '/account/login?next=%2Fteam%2Frepresentative';
+            }
             const button = form.querySelector('button[type="submit"], button:not([type])');
             const originalLabel = button?.textContent || '';
             if (button) {
@@ -1511,23 +1132,57 @@ function renderAuthPage(res, componentName, errorMessage = '', messageType = 'er
         : componentName === 'signup'
             ? 'Sign up'
             : 'Password recovery';
+    const isStudentAuthPage = ['login', 'signup'].includes(componentName);
+    const authHeading = componentName === 'signup' ? 'Your next chapter starts here.' : 'Good to have you back.';
+    const authDescription = componentName === 'signup'
+        ? 'One account brings your university learning resources together, so you can spend less time searching and more time learning.'
+        : 'Pick up where you left off. Your courses, lecture links and study resources are ready when you are.';
 
     return res.send(`<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>${title} - UoVT Student Learning Space Handle</title>
+    <title>${pageTitle(title)}</title>
+    ${isStudentAuthPage ? '<meta name="theme-color" content="#111a2c"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">' : ''}
     <link href="/css/global.css" rel="stylesheet">
     <link href="/css/account.css" rel="stylesheet">
 </head>
-<body>
+<body class="${isStudentAuthPage ? `student-auth-page student-auth-${componentName}` : ''}">
     <nav.comp></nav.comp>
-    <main class="auth-container"><section class="auth-card${componentName === 'signup' ? ' signup-card' : ''}">
+    ${isStudentAuthPage ? `<main class="student-auth-layout">
+        <aside class="student-auth-story" aria-label="About the student learning hub">
+            <div class="student-auth-story-top"><a href="/" class="student-auth-brand"><span class="student-auth-brand-mark" aria-hidden="true">U</span><span>UoVT <small>LEARNING SPACE</small></span></a><span class="student-auth-pill"><i></i> YOUR CAMPUS, CONNECTED</span></div>
+            <div class="student-auth-story-copy"><span class="student-auth-kicker">${componentName === 'signup' ? 'A FRESH START FOR YOUR STUDIES' : 'YOUR STUDY SPACE IS WAITING'}</span><h1>${authHeading}</h1><p>${authDescription}</p>
+                <ul class="student-auth-benefits">
+                    <li><span aria-hidden="true">↗</span><span><strong>Find it faster</strong><small>Explore resources for your courses and semester.</small></span></li>
+                    <li><span aria-hidden="true">▤</span><span><strong>Keep it together</strong><small>Lecture videos, notes and past papers in one place.</small></span></li>
+                    <li><span aria-hidden="true">◎</span><span><strong>Made for your campus</strong><small>Choose your university, faculty and department.</small></span></li>
+                </ul>
+            </div>
+            <div class="student-auth-graphic" aria-hidden="true">
+                <div class="student-auth-orbit orbit-one"></div><div class="student-auth-orbit orbit-two"></div>
+                <div class="student-auth-book book-back"></div><div class="student-auth-book book-front"><span></span><i></i><i></i><i></i></div>
+                <span class="student-auth-star star-one">✳</span><span class="student-auth-star star-two">✦</span><span class="student-auth-dot dot-one"></span><span class="student-auth-dot dot-two"></span>
+            </div>
+            <p class="student-auth-story-footer">A little more focus. A lot less searching.</p>
+        </aside>
+        <section class="student-auth-form-side" aria-label="${componentName === 'signup' ? 'Create a student account' : 'Student sign in'}">
+            <div class="auth-card student-auth-card${componentName === 'signup' ? ' signup-card' : ''}">
+                <div class="student-auth-card-brand"><span class="student-auth-brand-mark" aria-hidden="true">U</span><span>UoVT <small>LEARNING SPACE</small></span></div>
+                <p class="student-auth-form-kicker">${componentName === 'signup' ? 'JOIN YOUR LEARNING COMMUNITY' : 'STUDENT ACCOUNT'}</p>
+                ${errorMarkup}
+                ${formMarkup}
+                ${resendMarkup}
+                <p class="student-auth-privacy"><span aria-hidden="true">◆</span> Your account details are protected and used to personalise your learning space.</p>
+                <a class="student-auth-home" href="/">← Back to the learning hub</a>
+            </div>
+        </section>
+    </main>` : `<main class="auth-container"><section class="auth-card">
         ${errorMarkup}
         ${formMarkup}
         ${resendMarkup}
-    </section></main>
+    </section></main>`}
     <footer.comp></footer.comp>
     ${loginScript}
 </body>
@@ -1549,7 +1204,7 @@ function renderEmailVerificationPage(res, token = '', message = '', isSuccess = 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Email verification - UoVT Student Learning Space Handle</title>
+    <title>${pageTitle('Email verification')}</title>
     <link href="/css/global.css" rel="stylesheet">
     <link href="/css/account.css" rel="stylesheet">
 </head>
@@ -1590,7 +1245,7 @@ function renderPasswordResetPage(res, token, message = '') {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Reset password - UoVT Student Learning Space Handle</title>
+    <title>${pageTitle('Reset password')}</title>
     <link href="/css/global.css" rel="stylesheet">
     <link href="/css/account.css" rel="stylesheet">
 </head>
@@ -1611,7 +1266,7 @@ function renderProfileCompletionPage(res, message = '', profile = null) {
     if (profile?.organization_request_status === 'pending') {
         return res.send(`<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Organization verification pending - UoVT Student Learning Space Handle</title><link href="/css/global.css" rel="stylesheet"><link href="/css/account.css" rel="stylesheet"></head>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${pageTitle('Organization verification pending')}</title><link href="/css/global.css" rel="stylesheet"><link href="/css/account.css" rel="stylesheet"></head>
 <body>
     <nav.comp></nav.comp>
     <main class="auth-container"><section class="auth-card">
@@ -1644,7 +1299,7 @@ function renderProfileCompletionPage(res, message = '', profile = null) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Complete student profile - UoVT Student Learning Space Handle</title>
+    <title>${pageTitle('Complete student profile')}</title>
     <link href="/css/global.css" rel="stylesheet">
     <link href="/css/account.css" rel="stylesheet">
 </head>
@@ -1730,198 +1385,6 @@ function renderProfileCompletionPage(res, message = '', profile = null) {
 </html>`);
 }
 
-async function startSession(username, req, res, store, trusted = false) {
-    const token = randomBytes(32).toString('base64url');
-    const ttl = trusted ? 30 * 86400 : SESSION_TTL_SECONDS;
-    await store.createSession(token, username, 'student', ttl, {
-        userAgent: req.headers['user-agent'],
-        ipHash: req.app.locals.security.identify(req).ipHash
-    });
-    res.setHeader('Set-Cookie', makeSessionCookie(token, req, false, ttl));
-}
-
-function makeSessionCookie(token, req, clear = false, maxAge = SESSION_TTL_SECONDS) {
-    const secure = req.secure || req.headers['x-forwarded-proto'] === 'https';
-    return `sessionToken=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${clear ? 0 : maxAge}${secure ? '; Secure' : ''}`;
-}
-
-function getSessionToken(req) {
-    const cookieHeader = req.headers?.cookie || '';
-    const sessionCookie = cookieHeader.split(';').map(cookie => cookie.trim()).find(cookie => cookie.startsWith('sessionToken='));
-    return sessionCookie ? sessionCookie.slice('sessionToken='.length) : '';
-}
-
-async function getSessionUsername(req, store) {
-    const token = getSessionToken(req);
-    if (!token) return null;
-    const username = await store.getSession(token, 'student');
-    if (!username) return null;
-    const settings = await effectiveSettings(req, store);
-    if (!settings.emailVerificationRequired) return username;
-    const user = await store.findUser(username);
-    return user && (user.legacy || user.emailVerified === true) ? username : null;
-}
-
-// Mail is OPTIONAL. If an administrator asked for e-mail verification but no SMTP keys are configured
-// (or sending is down), we do not block sign-up: verification is switched off for that request and the
-// account waits for administrator approval instead.
-async function effectiveSettings(req, store) {
-    const settings = await store.getSystemSettings();
-    const mail = req?.app?.locals?.mailService;
-    const mailReady = Boolean(mail && typeof mail.isConfigured === 'function' && mail.isConfigured());
-    if (settings.emailVerificationRequired && !mailReady) {
-        return { ...settings, emailVerificationRequired: false, requireAdminApproval: true, mailFallback: true };
-    }
-    return settings;
-}
-
-function normalizeUsername(value) {
-    if (typeof value !== 'string') return null;
-    const username = value.trim().toLowerCase();
-    return /^[a-z0-9._-]{3,32}$/.test(username) ? username : null;
-}
-
-function validateStudentProfile(body, organizationOptions) {
-    const universityIndexNo = normalizeUniversityIndexNo(body?.universityIndexNo);
-    const universitySelection = typeof body?.universityId === 'string' ? body.universityId : '';
-    const facultySelection = typeof body?.facultyId === 'string' ? body.facultyId : '';
-    const departmentSelection = typeof body?.departmentId === 'string' ? body.departmentId : '';
-    const currentSemester = Number(body?.currentSemester);
-    const gender = body?.gender;
-    const dateOfBirth = body?.dateOfBirth;
-    const telephone = normalizeTelephone(body?.telephone);
-    const universityEmail = normalizeUniversityEmail(body?.universityEmail);
-
-    if (!universityIndexNo) {
-        return { error: 'Enter a valid university index number (letters, numbers, slash, or hyphen).' };
-    }
-    const university = organizationOptions.universities.find(item => String(item.id) === universitySelection);
-    const faculty = organizationOptions.faculties.find(item =>
-        String(item.id) === facultySelection && String(item.university_id) === universitySelection
-    );
-    const department = organizationOptions.departments.find(item =>
-        String(item.id) === departmentSelection && faculty && String(item.faculty_id) === String(faculty.id)
-    );
-    const newUniversity = universitySelection === '__new__';
-    const newFaculty = facultySelection === '__new__';
-    const newDepartment = departmentSelection === '__new__';
-
-    if ((!newUniversity && !university)
-        || (!newFaculty && !faculty)
-        || (!newDepartment && !department)
-        || (newUniversity && (!newFaculty || !newDepartment))
-        || (newFaculty && !newDepartment)) {
-        return { error: 'Choose a campus, faculty, and department from the lists, or choose “Not listed” to request a new option.' };
-    }
-    const universityName = newUniversity
-        ? normalizeOrganizationRequestName(body?.universityName)
-        : university.name;
-    const facultyName = newFaculty
-        ? normalizeOrganizationRequestName(body?.facultyName)
-        : faculty.name;
-    const departmentName = newDepartment
-        ? normalizeOrganizationRequestName(body?.departmentName)
-        : department.name;
-    if (!universityName || !facultyName || !departmentName) {
-        return { error: 'Enter valid campus, faculty, and department names for the new option.' };
-    }
-    if (!Number.isInteger(currentSemester) || currentSemester < 1 || currentSemester > 8) {
-        return { error: 'Choose your current semester.' };
-    }
-    if (!GENDER_OPTIONS.includes(gender)) {
-        return { error: 'Choose a gender option or select “Prefer not to say”.' };
-    }
-    if (!isValidBirthDate(dateOfBirth)) {
-        return { error: 'Enter a valid birthday that is not in the future.' };
-    }
-    if (body?.telephone && !telephone) {
-        return { error: 'Enter a valid telephone number, or leave that optional field blank.' };
-    }
-    if (!universityEmail) {
-        return { error: 'Enter a valid email address. It is required and is used for verification and password recovery.' };
-    }
-    if (body?.termsAccepted !== 'yes') {
-        return { error: 'Please agree to the Terms and Conditions and confirm that you have read the Privacy Notice.' };
-    }
-
-    return {
-        profile: {
-            universityIndexNo,
-            universityId: newUniversity ? null : university.id,
-            universityName,
-            facultyName,
-            departmentName,
-            department: departmentName,
-            faculty: facultyName,
-            departmentId: newDepartment ? null : department.id,
-            currentSemester,
-            gender,
-            dateOfBirth,
-            telephone,
-            universityEmail
-        }
-    };
-}
-
-function normalizeOrganizationRequestName(value) {
-    if (typeof value !== 'string') return null;
-    const name = value.trim().replace(/\s+/g, ' ');
-    return name.length >= 2 && name.length <= 100 && !/[\r\n<>]/.test(name) ? name : null;
-}
-
-function isStudentProfileComplete(profile) {
-    return Boolean(
-        profile?.university_index_no
-        && profile.department
-        && profile.university_id
-        && profile.faculty
-        && profile.department_id
-        && profile.current_semester
-        && profile.gender
-        && profile.date_of_birth
-        && profile.university_email
-        && profile.terms_accepted_at
-    );
-}
-
-function normalizeUniversityIndexNo(value) {
-    if (typeof value !== 'string') return null;
-    const indexNo = value.trim().toUpperCase();
-    return /^[A-Z0-9][A-Z0-9/-]{2,31}$/.test(indexNo) ? indexNo : null;
-}
-
-function normalizeUniversityEmail(value) {
-    if (typeof value !== 'string') return null;
-    const email = value.trim().toLowerCase();
-    return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null;
-}
-
-function normalizeTelephone(value) {
-    if (value === undefined || value === null) return '';
-    if (typeof value !== 'string') return null;
-    const telephone = value.trim();
-    if (!telephone) return '';
-    return /^[+0-9() .-]{7,24}$/.test(telephone)
-        && (telephone.match(/[0-9]/g) || []).length >= 7
-        ? telephone
-        : null;
-}
-
-function isValidBirthDate(value) {
-    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-    const date = new Date(`${value}T00:00:00.000Z`);
-    return !Number.isNaN(date.getTime())
-        && date.toISOString().slice(0, 10) === value
-        && value <= new Date().toISOString().slice(0, 10);
-}
-
-async function verifyPassword(password, user) {
-    const expectedHash = Buffer.from(user.passwordHash, 'hex');
-    if (expectedHash.length !== 64) return false;
-    const actualHash = await scrypt(password, user.salt, 64);
-    return timingSafeEqual(actualHash, expectedHash);
-}
-
 function escapeHtml(value) {
     return value.replace(/[&<>"']/g, character => ({
         '&': '&amp;',
@@ -1931,8 +1394,6 @@ function escapeHtml(value) {
         "'": '&#39;'
     })[character]);
 }
-
-const DATABASE_CACHE = new Map();
 
 class content {
     static getPageHeader(pageClass) {
@@ -1979,13 +1440,8 @@ class content {
         }
     }
 
-    static async getDatabase(store, departmentId) {
-        const key = String(departmentId || 'all');
-        const cached = DATABASE_CACHE.get(key);
-        if (cached && cached.expiresAt > Date.now()) return cached.value;
-        const value = await store.getPortalDatabase(departmentId);
-        DATABASE_CACHE.set(key, { value, expiresAt: Date.now() + 30_000 });
-        return value;
+    static getDatabase(store, departmentId) {
+        return getLibraryDatabase(store, departmentId);
     }
 
     static renderSubjectsContent(db, pageClass, semNumber) {

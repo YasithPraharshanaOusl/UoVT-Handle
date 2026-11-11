@@ -1,0 +1,98 @@
+// Student read routes: the data a signed-in student's pages show. The pages are frames; their scripts fetch from here.
+// Answers: no session (or e-mail not verified when that is required) -> 401, profile not complete -> 403, database down -> 503.
+// Everything here is private: `Cache-Control: no-store`.
+import { getSessionUsername } from '../lib/student-signin.js';
+import { isStudentProfileComplete } from '../lib/student-profile.js';
+import { getLibraryDatabase } from '../lib/library-data.js';
+import { buildDashboard } from '../lib/dashboard-stats.js';
+
+const text = value => (value === null || value === undefined ? '' : String(value));
+const SEVERITIES = new Set(['info', 'success', 'warning', 'critical']);
+
+export function registerStudentApi(app) {
+    // The library of the student's department and the ids of the resources the student pinned.
+    app.get('/api/student/library', async (req, res) => {
+        res.setHeader('Cache-Control', 'no-store');
+        try {
+            const store = app.locals.portalStore;
+            const username = await getSessionUsername(req, store);
+            if (!username) return res.status(401).json({ error: 'Sign in with your student account first.' });
+            await store.initialize();
+            const profile = await store.getStudentProfile(username);
+            if (!isStudentProfileComplete(profile)) {
+                return res.status(403).json({ error: 'Complete your profile first.', redirect: '/account/complete-profile' });
+            }
+            // Two independent reads, asked together.
+            const [database, pins] = await Promise.all([
+                getLibraryDatabase(store, profile.department_id),
+                typeof store.getStudentPins === 'function' ? store.getStudentPins(username, profile.department_id) : []
+            ]);
+            const pinnedIds = pins.map(pin => Number(pin.resource_id)).filter(id => Number.isSafeInteger(id) && id > 0);
+            return res.json({ database, pinnedIds });
+        } catch (error) {
+            console.error('Student library request failed:', error);
+            return res.status(503).json({ error: 'The library is temporarily unavailable.' });
+        }
+    });
+
+    // What the student menu shows on every page: the categories, the Pin Board and the announcements (three reads, asked together).
+    app.get('/api/student/portal', async (req, res) => {
+        res.setHeader('Cache-Control', 'no-store');
+        try {
+            const store = app.locals.portalStore;
+            const username = await getSessionUsername(req, store);
+            if (!username) return res.status(401).json({ error: 'Sign in with your student account first.' });
+            await store.initialize();
+            const profile = await store.getStudentProfile(username);
+            if (!isStudentProfileComplete(profile)) {
+                return res.status(403).json({ error: 'Complete your profile first.', redirect: '/account/complete-profile' });
+            }
+            const [categories, pins, announcements] = await Promise.all([
+                typeof store.getResourceCategories === 'function' ? store.getResourceCategories() : [],
+                typeof store.getStudentPins === 'function' ? store.getStudentPins(username, profile.department_id) : [],
+                typeof store.getStudentAnnouncements === 'function' ? store.getStudentAnnouncements(username) : []
+            ]);
+            return res.json({
+                categories: categories.map(item => ({ slug: text(item.slug), label: text(item.label || item.slug), icon: text(item.icon || '•') })),
+                pins: pins.slice(0, 5).map(pin => ({
+                    resourceId: Number(pin.resource_id),
+                    label: text(pin.link_label || pin.subject_title || 'Pinned resource'),
+                    subject: text(pin.subject_title),
+                    url: text(pin.link_url),
+                    category: text(pin.category_label || pin.category || 'Other'),
+                    icon: text(pin.category_icon || '★')
+                })),
+                announcements: announcements.slice(0, 10).map(item => ({
+                    id: Number(item.id), severity: SEVERITIES.has(item.severity) ? item.severity : 'info', title: text(item.title), message: text(item.message)
+                }))
+            });
+        } catch (error) {
+            console.error('Student portal menu request failed:', error);
+            return res.status(503).json({ error: 'The menu is temporarily unavailable.' });
+        }
+    });
+
+    // The numbers of the student dashboard: the account, this semester's library counts, subjects per semester.
+    app.get('/api/student/dashboard', async (req, res) => {
+        res.setHeader('Cache-Control', 'no-store');
+        try {
+            const store = app.locals.portalStore;
+            const username = await getSessionUsername(req, store);
+            if (!username) return res.status(401).json({ error: 'Sign in with your student account first.' });
+            await store.initialize();
+            const profile = await store.getStudentProfile(username);
+            if (!isStudentProfileComplete(profile)) {
+                return res.status(403).json({ error: 'Complete your profile first.', redirect: '/account/complete-profile' });
+            }
+            const [activity, database, categories] = await Promise.all([
+                store.getStudentActivity(username),
+                getLibraryDatabase(store, profile.department_id),
+                typeof store.getResourceCategories === 'function' ? store.getResourceCategories() : []
+            ]);
+            return res.json(buildDashboard(profile, activity, database, categories));
+        } catch (error) {
+            console.error('Student dashboard request failed:', error);
+            return res.status(503).json({ error: 'The dashboard is temporarily unavailable.' });
+        }
+    });
+}

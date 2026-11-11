@@ -1,0 +1,116 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createResourceStore } from '../lib/resource-store.js';
+import { createPortalStore } from '../lib/portal-store.js';
+
+const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
+const NAMES = ['getPortalDatabase', 'saveResourceInTransaction', 'saveResource', 'bulkSaveResources'];
+
+function setup({ rows = [], activeDepartments = 1, failSave = false } = {}) {
+    const queries = [], clientQueries = [], memoCalls = [];
+    let released = 0, legacy = 0, nextId = 10;
+    const client = {
+        async query(sql, params) {
+            clientQueries.push({ sql: sql.trim().split(/\s+/).slice(0, 2).join(' '), params });
+            if (failSave && /INSERT INTO portal_resources/.test(sql)) throw new Error('boom');
+            if (/SELECT department.id/.test(sql)) return { rows: [], rowCount: activeDepartments };
+            if (/INSERT INTO portal_resources/.test(sql)) return { rows: [{ id: ++nextId }], rowCount: 1 };
+            return { rows: [], rowCount: 0 };
+        },
+        release() { released++; }
+    };
+    const pool = {
+        async query(sql, params) { queries.push({ sql, params }); return { rows, rowCount: rows.length }; },
+        async connect() { return client; }
+    };
+    const store = createResourceStore({
+        getPool: () => pool,
+        memo: async (key, seconds, load) => { memoCalls.push({ key, seconds }); return load(); },
+        memoSeconds: 30,
+        ensureLegacyImport: async () => { legacy++; },
+        getResourceCategories: async () => [{ slug: 'notes' }, { slug: 'papers' }],
+        validateVisibility: v => { if (!v) throw new TypeError('bad'); return v.all ? [] : v.departmentIds; }
+    });
+    return { store, queries, clientQueries, memoCalls, released: () => released, legacy: () => legacy };
+}
+
+const resource = { title: 'Maths', link: { type: 'pdf', label: 'Notes', url: 'https://x.y/a' } };
+
+test('the factory returns exactly the four functions', () => {
+    assert.deepEqual(Object.keys(setup().store).sort(), [...NAMES].sort());
+});
+
+test('the department list is kept in memory per department and grouped by category, semester and subject', async () => {
+    const made = setup({ rows: [
+        { id: 1, category: 'notes', semester: 1, subject_title: 'Maths', link_type: 'pdf', link_label: 'A', link_url: 'u1' },
+        { id: 2, category: 'notes', semester: 1, subject_title: 'maths', link_type: 'pdf', link_label: 'B', link_url: 'u2' },
+        { id: 3, category: 'notes', semester: 2, subject_title: 'Physics', link_type: 'pdf', link_label: 'C', link_url: 'u3' }
+    ] });
+    const database = await made.store.getPortalDatabase(7);
+    assert.deepEqual(made.memoCalls, [{ key: 'resources:7', seconds: 30 }]);
+    assert.deepEqual(Object.keys(database), ['notes', 'papers']);
+    assert.deepEqual(database.papers, {});
+    assert.equal(database.notes['1'].length, 1, 'same subject, any letter case');
+    assert.equal(database.notes['1'][0].links.length, 2);
+    assert.equal(database.notes['2'][0].title, 'Physics');
+    assert.deepEqual(made.queries[0].params, [7]);
+    assert.equal(made.legacy(), 1);
+});
+
+test('one save runs in one transaction and gives the connection back', async () => {
+    const made = setup();
+    assert.equal(await made.store.saveResource('notes', '1', resource, { all: true, departmentIds: [] }), true);
+    assert.equal(made.clientQueries[0].sql, 'BEGIN');
+    assert.equal(made.clientQueries.at(-1).sql, 'COMMIT');
+    assert.equal(made.released(), 1);
+});
+
+test('a save to chosen departments checks they are active and links them', async () => {
+    const made = setup();
+    await made.store.saveResource('notes', '1', resource, { all: false, departmentIds: [4] });
+    assert.equal(made.clientQueries.filter(q => q.sql === 'INSERT INTO').length, 2, 'the resource and one department link');
+    const bad = setup({ activeDepartments: 0 });
+    await assert.rejects(() => bad.store.saveResource('notes', '1', resource, { all: false, departmentIds: [4] }), /not active/);
+    assert.ok(bad.clientQueries.some(q => q.sql === 'ROLLBACK'));
+    assert.equal(bad.released(), 1);
+});
+
+test('a failed save rolls back and gives the connection back', async () => {
+    const made = setup({ failSave: true });
+    await assert.rejects(() => made.store.saveResource('notes', '1', resource, { all: true, departmentIds: [] }), /boom/);
+    assert.equal(made.clientQueries.at(-1).sql, 'ROLLBACK');
+    assert.equal(made.released(), 1);
+});
+
+test('the bulk import accepts 1 to 1,000 rows, reports bad rows by sheet row number and keeps the first 25 errors', async () => {
+    const made = setup();
+    const visibility = { all: true, departmentIds: [] };
+    assert.equal((await made.store.bulkSaveResources([], visibility)).imported, 0);
+    assert.match((await made.store.bulkSaveResources(new Array(1001).fill({}), visibility)).errors[0], /between 1 and 1,000/);
+    const mixed = await made.store.bulkSaveResources([
+        { category: 'notes', semester: 1, title: 'Maths', link: { type: 'pdf', label: 'N', url: 'https://x.y/a' } },
+        { category: 'notes', semester: 9, title: 'Bad semester', link: { label: 'N', url: 'u' } }
+    ], visibility);
+    assert.equal(mixed.imported, 1);
+    assert.equal(mixed.failed, 1);
+    assert.match(mixed.errors[0], /^Row 3: Missing category/);
+    const many = await made.store.bulkSaveResources(new Array(40).fill({}), visibility);
+    assert.equal(many.failed, 40);
+    assert.equal(many.errors.length, 25);
+});
+
+test('the real store still offers the three public ones', () => {
+    const store = createPortalStore({ PoolClass: class { } });
+    for (const name of ['getPortalDatabase', 'saveResource', 'bulkSaveResources']) assert.equal(typeof store[name], 'function', name);
+});
+
+test('the store no longer defines them and stays under its lowered limit', () => {
+    const store = read('lib/portal-store.js');
+    assert.match(store, /from '\.\/resource-store\.js'/);
+    for (const name of [...NAMES, 'loadPortalDatabase']) assert.doesNotMatch(store, new RegExp('function ' + name + '\\b'), name);
+    const baseline = JSON.parse(read('tests/file-size-baseline.json'));
+    const lines = store.split('\n').length - (store.endsWith('\n') ? 1 : 0);
+    assert.ok(lines <= (baseline['lib/portal-store.js'] ?? 800));
+    assert.ok((baseline['lib/portal-store.js'] ?? 800) < 1001);
+});

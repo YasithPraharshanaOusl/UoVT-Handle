@@ -3,6 +3,7 @@
 //   POST /bot/kb                     add or edit a bot answer      POST /bot/kb/<id>/delete
 //   POST /bot/canned                 add a saved reply             POST /bot/canned/<id>/delete
 import { Page, Eyebrow, Flash, ActionForm, back, parseRest, toInt, e } from '../../../component/team-ui.js';
+import { can } from '../../../lib/permissions.js';
 
 const HERE = '/team/support/bot';
 
@@ -14,7 +15,7 @@ export default async function (req, res) {
     if (req.method === 'POST') {
         const b = req.body || {};
         if (section === 'settings') {
-            if (!req.team.allow(res, ['admin'])) return; // global switch: admins only
+            if (!req.team.allow(res, 'support.bot.configure')) return; // global switch: admins only
             await support.saveSettings({ chatEnabled: b.chatEnabled === 'true', botEnabled: b.botEnabled === 'true', greeting: String(b.greeting ?? '') }, staff.name);
             await store.recordSecurityEvent({ eventType: 'support_settings_changed', actor: staff.name, detail: `Chat ${b.chatEnabled === 'true' ? 'on' : 'off'}, bot ${b.botEnabled === 'true' ? 'on' : 'paused'}.` });
             return back(res, HERE, 'Settings saved.');
@@ -40,7 +41,7 @@ export default async function (req, res) {
     const editing = toInt(req.query.edit) ? kb.find(row => Number(row.id) === toInt(req.query.edit)) : null;
     const sel = (v, current) => v === current ? ' selected' : '';
 
-    const settingsCard = staff.role !== 'admin'
+    const settingsCard = !can(staff.role, 'support.bot.configure')
         ? `<section class="team-card"><h2>Chat settings</h2><p>Chat is <strong>${settings.chatEnabled ? 'on' : 'off'}</strong> and the bot is <strong>${settings.botEnabled ? 'on' : 'paused'}</strong>. Only an admin can change these.</p></section>`
         : `<section class="team-card"><h2>Chat settings</h2><form method="POST" action="${HERE}/settings" class="admin-form">
             <label>Support chat<select name="chatEnabled"><option value="true"${sel('true', String(settings.chatEnabled))}>On</option><option value="false"${sel('false', String(settings.chatEnabled))}>Off</option></select></label>
@@ -60,7 +61,7 @@ export default async function (req, res) {
 
     const kbRow = row => `<tr><td>${e(row.title)}<small class="team-preview">${e(row.keywords.slice(0, 90))}</small></td><td>${row.hits}</td><td>${row.helpful}👍 ${row.unhelpful}👎</td><td>${row.enabled ? 'on' : 'off'}</td>
             <td><a href="${HERE}?edit=${row.id}">Edit</a> ${ActionForm({ action: `${HERE}/kb/${row.id}/delete`, label: 'Delete', confirm: 'Delete this bot answer?' })}</td></tr>`;
-    const kbCard = `<section class="team-card"><h2>Bot answers (${kb.length})</h2><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Title</th><th>Used</th><th>Helpful</th><th>State</th><th></th></tr></thead><tbody>
+    const kbCard = `<section class="team-card"><h2>Bot answers (${kb.length})</h2><div class="admin-table-wrap"><table class="admin-table"><caption class="admin-sr-only">Bot answers</caption><thead><tr><th scope="col">Title</th><th scope="col">Used</th><th scope="col">Helpful</th><th scope="col">State</th><th scope="col"><span class="admin-sr-only">Action</span></th></tr></thead><tbody>
         ${kb.map(kbRow).join('')}</tbody></table></div></section>`;
 
     const cannedCard = `<section class="team-card"><h2>Saved replies (${canned.length})</h2>

@@ -1,0 +1,90 @@
+import { escapeHtml } from '../../../lib/html.js';
+import { pageTitle } from '../../../lib/ui-config.js';
+
+const icon = {
+    dashboard: '<svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="4" rx="2"/><rect x="13.5" y="9.5" width="7" height="11" rx="2"/><rect x="3.5" y="12.5" width="7" height="8" rx="2"/></svg>',
+    send: '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14"/></svg>',
+    chat: '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 18.5 3.8 21l4.1-1.3a9 9 0 1 0-2.9-1.2Z"/><path d="M8 10h8m-8 4h5"/></svg>'
+};
+
+const navItems = [
+    { id: 'dashboard', label: 'Dashboard', href: '#dashboard' },
+    { id: 'send', label: 'Send video links', href: '#send' },
+    { id: 'chat', label: 'Admin chat', href: '#chat' }
+];
+
+export default function RepresentativeLayout({
+    children = '',
+    rep = {},
+    dashboard = {},
+    submissions = [],
+    messages = [],
+    active = 'dashboard'
+} = {}) {
+    const name = typeof rep.name === 'string' && rep.name.trim() ? rep.name.trim() : 'Student representative';
+    const department = typeof rep.department === 'string' && rep.department.trim() ? rep.department.trim() : 'Your department';
+    const initials = name.split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
+    const departmentMark = department.split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase();
+    if (rep.status !== 'approved') {
+        return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${escapeHtml(pageTitle('Request access', { space: 'representative' }))}</title><link href="/css/global.css" rel="stylesheet"><link href="/css/representative.css" rel="stylesheet"></head><body class="rep-body"><a class="rep-skip" href="#rep-main">Skip to content</a><main id="rep-main" class="rep-content rep-access-content">${children}</main><script src="/js/representative.js" defer></script></body></html>`;
+    }
+    const item = id => navItems.find(entry => entry.id === id);
+    const navigation = navItems.map(entry => `<a class="${entry.id === active ? 'active' : ''}" href="${entry.href}" data-view="${entry.id}"${entry.id === active ? ' aria-current="page"' : ''}>${icon[entry.id]}${entry.label}${entry.id === 'send' && dashboard.pending_count ? `<b>${dashboard.pending_count}</b>` : ''}${entry.id === 'chat' && dashboard.unread_count ? '<i aria-label="Unread message"></i>' : ''}</a>`).join('');
+    const mobileNavigation = navItems.map(entry => `<a href="${entry.href}" class="${entry.id === active ? 'active' : ''}" data-view="${entry.id}"${entry.id === active ? ' aria-current="page"' : ''}>${icon[entry.id]}<span>${entry.id === 'send' ? 'Send' : entry.id === 'chat' ? 'Chat' : 'Dashboard'}</span></a>`).join('');
+    const activeItem = item(active) || item('dashboard');
+    const latestSubmission = submissions[0];
+    const latestAdminMessage = [...messages].reverse().find(message => message.sender_role === 'admin');
+    const notificationItems = [
+        latestSubmission && latestSubmission.status !== 'pending'
+            ? `<a href="#send" data-view="send"><span class="rep-notice-icon ${latestSubmission.status === 'approved' ? 'mint' : 'peach'}">${icon.dashboard}</span><span><strong>${latestSubmission.status === 'approved' ? 'A video was approved' : 'An update is available for a video'}</strong><small>${escapeHtml(latestSubmission.title)}</small></span></a>`
+            : '',
+        latestAdminMessage
+            ? `<a href="#chat" data-view="chat"><span class="rep-notice-icon peach">${icon.chat}</span><span><strong>Message from the admin team</strong><small>${escapeHtml(latestAdminMessage.body.slice(0, 100))}</small></span></a>`
+            : ''
+    ].filter(Boolean).join('');
+
+    return `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>${escapeHtml(pageTitle(item(active)?.label || 'Dashboard', { space: 'representative' }))}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="/css/global.css" rel="stylesheet"><link href="/css/representative.css" rel="stylesheet">
+</head>
+<body class="rep-body">
+    <a class="rep-skip" href="#rep-main">Skip to content</a>
+    <div class="rep-layout">
+        <aside class="rep-sidebar" aria-label="Representative navigation">
+            <a class="rep-brand" href="/team"><span class="rep-brand-mark">U</span><span>UoVT <small>Learning Space</small></span></a>
+            <div class="rep-profile"><span class="rep-avatar">${escapeHtml(initials)}</span><span><strong>${escapeHtml(name)}</strong><small>Department representative</small></span></div>
+            <p class="rep-nav-label">YOUR WORKSPACE</p>
+            <nav class="rep-nav">${navigation}</nav>
+            <div class="rep-sidebar-bottom">
+                <div class="rep-dept-mini"><span class="rep-dept-icon">${escapeHtml(departmentMark)}</span><span><small>YOUR DEPARTMENT</small><strong>${escapeHtml(department)}</strong></span></div>
+                <a class="rep-account-link" href="/account"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 20a6.5 6.5 0 0 1 13 0m-1-12.5 1.2-1.2m-13.4 0 1.2 1.2M12 2.5v1.7"/></svg>Student account</a>
+                <a class="rep-back-link" href="/team">← &nbsp;Team workspaces</a>
+                <p class="rep-sidebar-note">A little progress adds up <span aria-hidden="true">✦</span></p>
+            </div>
+        </aside>
+        <div class="rep-main-column">
+            <header class="rep-topbar">
+                <div class="rep-breadcrumb"><span>Representative workspace</span><b>/</b><strong>${escapeHtml(department)}</strong></div>
+                <div class="rep-topbar-actions">
+                    <span class="rep-semester">${new Date().getFullYear()} / ${new Date().getFullYear() + 1}</span>
+                    <div class="rep-notification-wrap"><button class="rep-icon-button rep-notification-button" type="button" aria-label="Notifications" aria-expanded="false" aria-controls="rep-notifications"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4"/></svg>${notificationItems ? '<i></i>' : ''}</button>
+                        <div class="rep-notifications" id="rep-notifications" hidden><div class="rep-notifications-head"><strong>Workspace updates</strong><button type="button" class="rep-notifications-close" aria-label="Close notifications">×</button></div>${notificationItems || '<p class="rep-notification-empty">No new workspace updates.</p>'}</div>
+                    </div>
+                    <a class="rep-user-button" href="/account" aria-label="Open student account for ${escapeHtml(name)}"><span class="rep-avatar small">${escapeHtml(initials)}</span><span>${escapeHtml(name)}</span><b aria-hidden="true">↗</b></a>
+                </div>
+            </header>
+            <main id="rep-main" class="rep-content" aria-label="${escapeHtml(activeItem.label)}">${children}</main>
+        </div>
+    </div>
+    <nav class="rep-mobile-tabs" aria-label="Main navigation">${mobileNavigation}</nav>
+    <div class="rep-celebration" data-confetti aria-hidden="true"></div>
+    <script src="/js/representative.js" defer></script>
+</body>
+</html>`;
+}

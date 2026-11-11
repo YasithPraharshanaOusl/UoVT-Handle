@@ -1,26 +1,34 @@
 import { registerTeam } from './lib/team.js';
 import { registerApi } from './api/index.js';
 import { PUBLIC_CACHE } from './api/helpers.js';
+import { isEdgeCacheable } from './lib/public-cache.js';
 import express from 'express';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
+import { renderErrorPage } from './lib/error-pages.js';
+import { requestContext, installRequestLogging } from './lib/request-context.js';
 import crypto from 'crypto';
 import compression from 'compression';
 import multer from 'multer';
 import { readSheet } from 'read-excel-file/node';
 import { createPageRenderer } from './lib/page-renderer.js';
 import { escapeHtml } from './lib/html.js';
-import { isAdminAuthenticated as checkAdminSession } from './lib/admin-auth.js';
+import { adminMay, adminUsername } from './lib/admin-auth.js';
 import { checkConfig, normalizeProcessEnv } from './lib/config.js';
-import { getUiConfig } from './lib/ui-config.js';
+import { getUiConfig, pageTitle } from './lib/ui-config.js';
+import { buildHeadMeta, readTitle } from './lib/head-meta.js';
 import { createPortalStore } from './lib/portal-store.js';
 import { createMailService } from './lib/mail-service.js';
 import { createSecurity } from './lib/security.js';
 import { createHackerTrap } from './lib/hacker-trap.js';
 import { createDeveloperAuth } from './lib/developer-auth.js';
 import * as developerUi from './lib/developer-ui.js';
+import { deepHealth } from './lib/health.js';
+import { SPECULATION_RULES_TAG } from './lib/speculation.js';
+import { createStatusChecker } from './lib/status-page.js';
+import { createMaintenanceGate } from './lib/maintenance-gate.js';
 import * as adminUi from './lib/admin-ui.js';
 import { createSiteContent } from './lib/site-content.js';
 import { createRuntimeMonitor } from './lib/runtime-monitor.js';
@@ -42,6 +50,16 @@ const bulkUpload = multer({
     limits: { fileSize: 5 * 1024 * 1024, files: 1 }
 });
 app.disable('x-powered-by');
+// A short id on every response (header X-Request-Id), so a screenshot or an error message can be matched to one log line.
+app.use((req, res, next) => {
+    const incoming = String(req.headers['x-request-id'] || '');
+    req.id = /^[A-Za-z0-9._-]{8,64}$/.test(incoming) ? incoming : crypto.randomBytes(6).toString('hex');
+    res.setHeader('X-Request-Id', req.id);
+    next();
+});
+// The id is also written in front of every log line of the request and added to every JSON error body (status 500 and above).
+installRequestLogging();
+app.use(requestContext);
 app.use(compression());
 // Vercel and most hosts put one proxy in front; req.ip is then the real visitor. Set TRUST_PROXY (a number of hops) if your host differs.
 app.set('trust proxy', Number.isInteger(Number(process.env.TRUST_PROXY)) && process.env.TRUST_PROXY !== '' ? Number(process.env.TRUST_PROXY) : 1);
@@ -66,31 +84,53 @@ app.use((req, res, next) => {
     res.setHeader('Referrer-Policy', 'same-origin');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
     // Report-only for now: it logs violations in the browser console without breaking any page. Tighten later.
-    res.setHeader('Content-Security-Policy-Report-Only', "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
+    res.setHeader('Content-Security-Policy-Report-Only', "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' 'inline-speculation-rules' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
     if (req.secure || req.headers['x-forwarded-proto'] === 'https') res.setHeader('Strict-Transport-Security', 'max-age=15552000; includeSubDomains');
     if (req.path.startsWith('/team/develop') || req.path.startsWith('/team/admin') || req.path.startsWith('/team')) {
         res.setHeader('Cache-Control', 'no-store');
     }
+    // Private areas and data endpoints never belong in a search engine.
+    if (/^\/(team|account|api|status)(\/|$)|^\/healthz$/.test(req.path)) res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     next();
 });
 app.use(express.urlencoded({ extended: true, limit: '100kb' }));
 app.use(express.json({ limit: '100kb' }));
 app.use(app.locals.security.sameOriginGuard);
+// Runs inside <head> before the first paint: applies the saved theme, text size and style (pages/js/theme-boot.js).
+const THEME_BOOT_SCRIPT = `<script>${fs.readFileSync(path.join(__dirname, 'pages', 'js', 'theme-boot.js'), 'utf8').replace(/<\/script/gi, '<\\/script')}</script>`;
+// Staff pages (admin, developer, support, team hub, team chat) get the theme only. The student chat button,
+// the language list and the display-settings panel (site-preferences.js) are for student and public pages.
+const STAFF_PAGE = /^\/team(?:\/(?:admin|develop|support|collaboration)(?:\/|$)|\/?$)/;
 app.use((req, res, next) => {
     const send = res.send.bind(res);
     res.send = body => {
         if (typeof body !== 'string' || !body.includes('</body>')) return send(body);
         const hasFavicon = /<link\b[^>]*\brel=["'][^"']*\bicon\b/i.test(body);
-        const withFavicon = hasFavicon
+        const headHtml = (/<head[\s\S]*?<\/head>/i.exec(body) || [''])[0];
+        // description, theme-color and (public pages) canonical + Open Graph, from lib/head-meta.js; never doubles a tag the page wrote.
+        const metaTags = buildHeadMeta({ pathname: req.path, title: readTitle(headHtml), head: headHtml });
+        const hasTouchIcon = /<link\b[^>]*\brel=["']apple-touch-icon/i.test(body);
+        const touchIcon = hasTouchIcon ? '' : '<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">';
+        const withFavicon = (hasFavicon
             ? body
-            : body.replace('</head>', '<link rel="icon" type="image/png" href="/fevicon.png"></head>');
+            : body.replace('</head>', '<link rel="icon" type="image/png" href="/fevicon.png"></head>')
+        ).replace('</head>', touchIcon + metaTags + '</head>');
         if (withFavicon.includes('/js/site-preferences.js')) return send(withFavicon);
-        const head = '<link rel="stylesheet" href="/css/theme.css"><link rel="stylesheet" href="/css/loading.css">';
-        const loadingScreen = `<div id="app-loading-screen" class="app-loading-screen" role="status" aria-live="polite"><div class="app-loading-card"><span class="app-loading-mark" aria-hidden="true">${escapeHtml(UI_CONFIG.mark)}</span><strong>${escapeHtml(UI_CONFIG.appName)}</strong><span>Loading your workspace…</span><i aria-hidden="true"></i></div></div>`;
-        const scripts = `<script>document.documentElement.dataset.appVersion=${JSON.stringify(String(app.locals.appVersion || 'dev'))};</script><link rel="manifest" href="/manifest.webmanifest?v=${encodeURIComponent(String(app.locals.appVersion || 'dev'))}"><script src="/js/site-preferences.js" defer></script><script src="/js/app-runtime.js?v=${encodeURIComponent(String(app.locals.appVersion || 'dev'))}" defer></script><script src="/js/loading.js" defer></script>`;
+        const staffPage = STAFF_PAGE.test(req.path);
+        // styles.css = the Classic / Modern / Professional / Bold / Blossom looks. THEME_BOOT_SCRIPT applies the saved theme, size and style before the first paint (no flash).
+        const earlyStyle = THEME_BOOT_SCRIPT;
+        const wantsBirthday = /(?:^|;\s*)sessionToken=/.test(req.headers.cookie || '') && !/^\/team(?:\/|$)/.test(req.path);
+        // A page the CDN may keep is the same for everybody, so it cannot know who is signed in. Instead a tiny script loads the
+        // birthday files only in a browser that has already shown the birthday check (birthday.js leaves the 'uovt-birthday' key).
+        const lazyBirthday = !wantsBirthday && res.locals && res.locals.edgeCached === true;
+        const lazyBirthdayScript = lazyBirthday ? `<script>try{if(localStorage.getItem('uovt-birthday')){var l=document.createElement('link');l.rel='stylesheet';l.href='/css/birthday.css';document.head.appendChild(l);var s=document.createElement('script');s.src='/js/birthday.js';s.defer=true;document.body.appendChild(s);}}catch(e){}</script>` : '';
+        const head = earlyStyle + '<link rel="stylesheet" href="/css/tokens.css"><link rel="stylesheet" href="/css/theme.css"><link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/loading.css"><link rel="stylesheet" href="/css/print.css" media="print">' + (wantsBirthday ? '<link rel="stylesheet" href="/css/birthday.css">' : '');
+        const loadingScreen = `<div id="app-loading-screen" class="app-loading-screen is-hidden" role="status" aria-live="polite"><div class="app-loading-card"><span class="app-loading-mark" aria-hidden="true">${escapeHtml(UI_CONFIG.mark)}</span><strong>${escapeHtml(UI_CONFIG.appName)}</strong><span>Loading your workspace…</span><i aria-hidden="true"></i><p class="app-loading-note" data-loading-note hidden></p><div class="app-loading-actions" data-loading-actions hidden><button type="button" class="app-loading-btn" data-loading-retry>Retry</button><button type="button" class="app-loading-btn is-quiet" data-loading-cancel>Cancel</button></div></div></div>`;
+        const scripts = `<script>document.documentElement.dataset.appVersion=${JSON.stringify(String(app.locals.appVersion || 'dev'))};</script><link rel="manifest" href="/manifest.webmanifest?v=${encodeURIComponent(String(app.locals.appVersion || 'dev'))}"><script src="/js/site-preferences.js" defer></script><script src="/js/app-runtime.js?v=${encodeURIComponent(String(app.locals.appVersion || 'dev'))}" defer></script><script src="/js/loading.js" defer></script><script src="/js/scroll-memory.js" defer></script>${SPECULATION_RULES_TAG}${wantsBirthday ? '<script src="/js/birthday.js" defer></script>' : ''}${lazyBirthdayScript}`;
+        const staffScripts = `<script>document.documentElement.dataset.appVersion=${JSON.stringify(String(app.locals.appVersion || 'dev'))};</script><link rel="manifest" href="/manifest.webmanifest?v=${encodeURIComponent(String(app.locals.appVersion || 'dev'))}"><script src="/js/app-runtime.js?v=${encodeURIComponent(String(app.locals.appVersion || 'dev'))}" defer></script><script src="/js/loading.js" defer></script><script src="/js/staff-shortcuts.js" defer></script>`;
         const html = withFavicon
             .replace('</head>', head + '</head>')
-            .replace('</body>', loadingScreen + scripts + '</body>');
+            .replace('</body>', loadingScreen + (staffPage ? staffScripts : scripts) + '</body>');
         return send(versionAssets(html));
     };
     next();
@@ -133,9 +173,40 @@ app.use(express.static(publicDir, {
     maxAge: IS_PRODUCTION ? '1h' : 0
 }));
 // Uptime monitors call this. It never touches the database, so it is instant and free.
-app.get('/healthz', (req, res) => {
+// The deep check asks Postgres, MongoDB and Redis one tiny question each and shows the time. It needs the developer
+// session, so a stranger cannot make the databases work, and a monitor on plain /healthz keeps costing nothing.
+// The developer cookie is only sent under /team/develop, so a browser uses /team/develop/health; /healthz?deep=1
+// is for tools that send the cookie themselves.
+async function sendDeepHealth(req, res) {
     res.setHeader('Cache-Control', 'no-store');
-    res.json({ ok: true });
+    try {
+        const developer = await app.locals.developerAuth.require(req, res, { api: true, capability: 'developer.console.use' });
+        if (!developer) return;
+        const report = await deepHealth({ pingPostgres: () => app.locals.portalStore.pingDatabase() });
+        return res.status(report.ok ? 200 : 503).json(report);
+    } catch (error) {
+        console.error('Deep health check failed:', error.code || error.message);
+        return res.status(500).json({ ok: false, error: 'The deep check could not run.' });
+    }
+}
+app.get('/healthz', (req, res) => {
+    if ('deep' in req.query) return sendDeepHealth(req, res);
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json({ ok: true });
+});
+app.get('/team/develop/health', sendDeepHealth);
+
+// The public /status page (pages/status.jsx) reads this one shared check. It is built here, not in the page, because a
+// page is bundled without npm packages and lib/health.js needs the MongoDB driver. See lib/status-page.js.
+app.locals.statusChecker = createStatusChecker({
+    run: async () => {
+        const store = app.locals.portalStore;
+        const [report, maintenance] = await Promise.all([
+            deepHealth({ pingPostgres: () => store.pingDatabase() }),
+            Promise.resolve().then(() => store.getSystemSettings()).then(settings => Boolean(settings?.maintenanceMode), () => false)
+        ]);
+        return { report, maintenance };
+    }
 });
 
 app.get('/sitemap.xml', async (req, res) => {
@@ -192,10 +263,10 @@ ${body}
 });
 
 // Bot protection: refuse blocked devices everywhere and cap how fast one address can hit the sign-in forms.
-// About / Services / Contact are the same for everybody. They skip the device cookie so the host's CDN can cache them.
-const CACHEABLE_PAGES = new Set(['/about', '/services', '/contact']);
+// The six public pages are the same for every anonymous visitor. They skip the device cookie so the host's CDN can cache them
+// (lib/public-cache.js). A request that carries a session cookie goes through the normal device check and stays private.
 app.use(app.locals.hackerTrap.jailGate);
-app.use((req, res, next) => (req.method === 'GET' && CACHEABLE_PAGES.has(req.path.replace(/\/+$/, ''))
+app.use((req, res, next) => (isEdgeCacheable(req)
     ? next()
     : app.locals.security.deviceGate(req, res, next)));
 // Hacker trap: scanner probes and attack strings are logged, slowed down and escalated (lib/hacker-trap.js).
@@ -216,36 +287,17 @@ app.use(async (req, res, next) => {
     if (await app.locals.security.rateLimit(req, res, ...rule)) return next();
 });
 app.use(async (req, res, next) => {
-    if (!req.path.startsWith('/api/') && !req.path.startsWith('/team/develop/api/')) return next();
+    if (req.path !== '/api' && !req.path.startsWith('/api/') && !req.path.startsWith('/team/develop/api/')) return next();
     if (await app.locals.security.rateLimit(req, res, 'api', 120, 60)) return next();
 });
 
-const MAINTENANCE_OPEN_API = new Set(['/api/translations', '/api/support/status', '/api/support-status']);
-let maintenanceSettingsCache = null;
-let maintenanceSettingsCacheExpiresAt = 0;
-app.use(async (req, res, next) => {
-    if (req.path.startsWith('/team')) return next();
-    // Harmless read-only endpoints that every page script calls (language list, chat availability). Keeping them
-    // open during maintenance stops red errors in the browser console of the maintenance page and the team workspaces.
-    if (MAINTENANCE_OPEN_API.has(req.path)) return next();
-
-    try {
-        if (!maintenanceSettingsCache || Date.now() >= maintenanceSettingsCacheExpiresAt) {
-            maintenanceSettingsCache = await app.locals.portalStore.getSystemSettings();
-            maintenanceSettingsCacheExpiresAt = Date.now() + 5000;
-        }
-        if (!maintenanceSettingsCache.maintenanceMode) return next();
-
-        res.setHeader('Cache-Control', 'no-store');
-        if (req.path.startsWith('/api/')) return res.status(503).json({ error: 'The site is in maintenance.', maintenance: true });
-        return res.status(503).send(`<!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Maintenance - ${escapeHtml(UI_CONFIG.shortName)}</title><link href="/css/global.css" rel="stylesheet"></head>
-<body><main class="setup-message"><p class="account-eyebrow">PLATFORM MAINTENANCE</p><h1>We will be back soon.</h1><p>${escapeHtml(maintenanceSettingsCache.maintenanceMessage)}</p></main></body></html>`);
-    } catch (error) {
-        console.error('Platform availability check failed:', error);
-        return res.status(503).send('Student Learning Space is temporarily unavailable. Please try again later.');
-    }
+// The maintenance gate (rules in lib/maintenance-gate.js): staff pages, a few harmless read-only calls and the cron
+// routes stay open; every other /api route answers JSON 503 and every page answers the maintenance page.
+const maintenanceGate = createMaintenanceGate({
+    getSettings: () => app.locals.portalStore.getSystemSettings(),
+    renderErrorPage
 });
+app.use(maintenanceGate);
 
 // 3. Page handler. pages/*.jsx are compiled once (see lib/page-renderer.js) and then reused.
 const pageRenderer = createPageRenderer({ rootDir: __dirname });
@@ -255,9 +307,9 @@ const handleJsxPage = async (pageName, req, res, next) => {
         if (!handler) return next();
         return await handler(req, res);
     } catch (error) {
-        console.error('Server Error in .jsx file:', error);
+        console.error(`[${req.id}] Server Error in .jsx file:`, error);
         if (res.headersSent) return;
-        return res.status(500).send(IS_PRODUCTION ? 'Something went wrong. Please try again later.' : 'Server Error in .jsx file: ' + error.message);
+        return res.status(500).send(IS_PRODUCTION ? renderErrorPage(500, req.id) : 'Server Error in .jsx file: ' + error.message);
     }
 };
 
@@ -266,14 +318,14 @@ app.all('/account/:action?', async (req, res, next) => {
 });
 
 // JSON API (api/). Registered before the pages so /api/... and /team/.../api/... never reach the page router.
-registerApi(app);
+registerApi(app, { renderPage: handleJsxPage });
 // Support team workspace pages: /team (lib/team.js)
 registerTeam(app, { renderPage: handleJsxPage });
 
 app.post('/team/admin/announcements', async (req, res) => {
     try {
         const store = app.locals.portalStore;
-        if (!await isAdminAuthenticated(req, store)) return res.redirect(302, '/team/admin/login');
+        if (!await adminMay(req, store, 'admin.dashboard.use')) return res.redirect(302, '/team/admin/login');
         await store.initialize();
         const action = req.body?.action;
         if (action === 'toggle') {
@@ -290,7 +342,7 @@ app.post('/team/admin/announcements', async (req, res) => {
             if (!title || !message) return res.redirect(303, '/team/admin/dashboard?announcement=invalid');
             await store.createAnnouncement({
                 severity, title, message, expiresAt,
-                createdBy: process.env.ADMIN_USERNAME || 'admin'
+                createdBy: (await adminUsername(req.app.locals.portalStore) || 'admin')
             });
         }
         return res.redirect(303, '/team/admin/dashboard?announcement=saved');
@@ -303,7 +355,7 @@ app.post('/team/admin/announcements', async (req, res) => {
 app.post('/team/develop/settings', async (req, res) => {
     try {
         const store = app.locals.portalStore;
-        const developer = await app.locals.developerAuth.require(req, res);
+        const developer = await app.locals.developerAuth.require(req, res, { capability: 'developer.settings.manage' });
         if (!developer) return;
         const flag = value => ['true', 'false'].includes(value);
         if (!flag(req.body?.emailVerificationRequired) || !flag(req.body?.maintenanceMode)
@@ -326,12 +378,11 @@ app.post('/team/develop/settings', async (req, res) => {
             maintenanceMessage
         }, developer);
         await store.recordSecurityEvent({ eventType: 'settings_changed', actor: developer, detail: 'Developer updated the platform controls.' });
-        maintenanceSettingsCache = null;
-        maintenanceSettingsCacheExpiresAt = 0;
+        maintenanceGate.clearCache();
         return res.redirect(303, '/team/develop/dashboard?saved=1');
     } catch (error) {
         console.error('Developer settings update failed:', error);
-        return res.status(503).send('Developer settings could not be saved. Please try again later.');
+        return res.status(503).send(renderErrorPage(503, req.id, { message: 'Developer settings could not be saved. Please try again in a moment.' }));
     }
 });
 
@@ -342,6 +393,7 @@ app.all('/team/develop/:action?', async (req, res, next) => {
         security: 'team/develop/security',
         hall: 'team/develop/hall',
         accounts: 'team/develop/accounts',
+        account: 'team/develop/account',
         database: 'team/develop/database',
         console: 'team/develop/console',
         system: 'team/develop/system',
@@ -358,9 +410,9 @@ app.all('/team/develop/:action?', async (req, res, next) => {
 app.post('/team/admin/account-limit', async (req, res) => {
     try {
         const store = app.locals.portalStore;
-        if (!await isAdminAuthenticated(req, store)) return res.redirect(302, '/team/admin/login');
+        if (!await adminMay(req, store, 'admin.dashboard.use')) return res.redirect(302, '/team/admin/login');
         try {
-            await store.updateAdminUserLimit(req.body?.limit, process.env.ADMIN_USERNAME);
+            await store.updateAdminUserLimit(req.body?.limit, await adminUsername(req.app.locals.portalStore));
             return res.redirect(303, '/team/admin/dashboard?limit=saved');
         } catch (error) {
             if (error.code === 'PORTAL_DEVELOPER_LIMIT_LOCKED') return res.redirect(303, '/team/admin/dashboard?limit=locked');
@@ -369,26 +421,26 @@ app.post('/team/admin/account-limit', async (req, res) => {
         }
     } catch (error) {
         console.error('Admin account limit update failed:', error);
-        return res.status(503).send('The account limit could not be saved. Please try again later.');
+        return res.status(503).send(renderErrorPage(503, req.id, { message: 'The account limit could not be saved. Please try again in a moment.' }));
     }
 });
 
 app.post('/team/admin/notifications', async (req, res) => {
     try {
         const store = app.locals.portalStore;
-        if (!await isAdminAuthenticated(req, store)) return res.redirect(302, '/team/admin/login');
+        if (!await adminMay(req, store, 'admin.dashboard.use')) return res.redirect(302, '/team/admin/login');
         await store.markNotificationsRead('admin');
         return res.redirect(303, '/team/admin/dashboard');
     } catch (error) {
         console.error('Admin notification update failed:', error);
-        return res.status(503).send('Notifications could not be updated. Please try again later.');
+        return res.status(503).send(renderErrorPage(503, req.id, { message: 'Notifications could not be updated. Please try again in a moment.' }));
     }
 });
 
 // Sign-in is checked BEFORE the upload is read, so strangers cannot make the server parse spreadsheets.
 app.post('/team/admin/submit', async (req, res, next) => {
     try {
-        if (!await isAdminAuthenticated(req, app.locals.portalStore)) return res.redirect(302, '/team/admin/login');
+        if (!await adminMay(req, app.locals.portalStore, 'admin.resources.add')) return res.redirect(302, '/team/admin/login');
         return next();
     } catch (error) { return next(error); }
 }, bulkUpload.single('file'), async (req, res, next) => {
@@ -401,7 +453,10 @@ app.all('/team/admin/:action?', async (req, res, next) => {
     const pages = {
         dashboard: 'team/admin/dashboard',
         users: 'team/admin/users',
+        representatives: 'team/admin/representatives',
+        storage: 'team/admin/storage',
         sessions: 'team/admin/sessions',
+        account: 'team/admin/account',
         translator: 'team/admin/translator',
         submit: 'team/admin/submit',
         settings: 'team/admin/settings',
@@ -427,8 +482,6 @@ app.all('/submit', async (req, res, next) => {
 app.all('/login', async (req, res, next) => {
     await handleJsxPage('login', req, res, next);
 });
-
-const isAdminAuthenticated = checkAdminSession;
 
 // Adds ?v=<hash of the file> to /css/*.css and /js/*.js links (see the static middleware above).
 const assetVersions = new Map();
@@ -537,27 +590,13 @@ app.get('/:page?', async (req, res, next) => {
 
 // 4. Render a custom 404 page for missing routes.
 app.use((req, res) => {
-    res.status(404).send(`
-        <!DOCTYPE html>
-        <html lang="en">
-        <head>
-            <meta charset="UTF-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <title>404 - Not Found</title>
-            <link href="/css/global.css" rel="stylesheet">
-        </head>
-        <body class="error-page">
-            <h1>404</h1>
-            <p>Oops! This page was not found.</p>
-            <a href="/">Back to home</a>
-        </body>
-        </html>
-    `);
+    res.status(404).send(renderErrorPage(404, req.id));
 });
 
 const startServer = (port = DEFAULT_PORT, attempts = 0) => {
     const server = app.listen(port, () => {
         console.log('Server running on http://localhost:' + port);
+        pageRenderer.warmUp(); // compile every page once in the background (about 0.3 s in total) so the first visitor does not wait
     });
 
     server.on('error', (error) => {
@@ -573,6 +612,8 @@ const startServer = (port = DEFAULT_PORT, attempts = 0) => {
 
 if (!process.env.VERCEL) {
     startServer();
+} else {
+    pageRenderer.warmUp(); // same on a cold start of a serverless instance; a request for a page still being compiled waits for that one compile
 }
 
 export default app;

@@ -1,7 +1,7 @@
 // Admin > Site pages: edit the text of the public About, Services and Contact pages.
 // Saved content goes through cleanContent() in lib/site-content.js before it reaches the database.
 import { escapeHtml as e } from '../../../lib/html.js';
-import { isAdminAuthenticated } from '../../../lib/admin-auth.js';
+import { adminMay, adminUsername } from '../../../lib/admin-auth.js';
 import { adminHead, adminTopbar } from '../../../lib/admin-layout.js';
 import { SITE_KEYS, DEFAULTS, ICONS, CATEGORIES, cleanContent, withDefaults } from '../../../lib/site-content.js';
 
@@ -12,6 +12,7 @@ const SCHEMA = {
     about: [
         { title: 'Top of the page', fields: [['eyebrow', 'Small heading'], ['heroTitle', 'Main title'], ['heroText', 'Intro text', 'area'], ['heroButton', 'Button text']] },
         { title: 'Why it exists', fields: [['whyEyebrow', 'Small heading'], ['whyTitle', 'Title'], ['whyText', 'Text', 'area']] },
+        { title: 'Our story (English and Sinhala)', fields: [['storyEyebrow', 'Small heading'], ['storyTitleEn', 'English title'], ['storyEn', 'English text', 'area'], ['storyTitleSi', 'Sinhala title'], ['storySi', 'Sinhala text', 'area']] },
         { title: 'Notice box', fields: [['noticeTitle', 'Title'], ['noticeText', 'Text', 'area'], ['noticeLinkLabel', 'Link words inside the text (must appear in the text exactly)'], ['noticeLinkUrl', 'Link address (https://...)', 'url']] },
         { title: 'How to use it', fields: [['stepsEyebrow', 'Small heading'], ['stepsTitle', 'Title']], rows: 'steps' },
         { title: 'Bottom box', fields: [['ctaTitle', 'Title'], ['ctaText', 'Text', 'area'], ['ctaButton', 'Button text'], ['ctaLink', 'Contact link text']] }
@@ -96,11 +97,11 @@ function editor(key, content) {
 export default async function(req, res) {
     try {
         const store = req.app.locals.portalStore;
-        if (!await isAdminAuthenticated(req, store)) return res.redirect(302, '/team/admin/login');
+        if (!await adminMay(req, store, 'admin.site.edit')) return res.redirect(302, '/team/admin/login');
         if (req.method !== 'GET' && req.method !== 'POST') return res.status(405).send('Method not allowed.');
         await store.initialize();
         const siteContent = req.app.locals.siteContent;
-        const admin = process.env.ADMIN_USERNAME || 'admin';
+        const admin = (await adminUsername(req.app.locals.portalStore) || 'admin');
 
         if (req.method === 'POST') {
             const key = req.body?.page;
@@ -129,7 +130,7 @@ ${adminHead('Site pages')}
 </head>
 <body>
     ${adminTopbar('site')}
-    <main class="admin-container">
+    <main id="admin-main" tabindex="-1" class="admin-container">
         <h1>Site pages</h1>
         <p class="admin-page-intro">Edit what visitors read on the About, Services and Contact pages. Add, remove or reorder cards, steps and links. The Services cards (and the library links inside them) are built automatically from this list.</p>
         <nav class="admin-subnav" aria-label="Site pages">${tabs}</nav>

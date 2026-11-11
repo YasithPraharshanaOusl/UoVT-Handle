@@ -1,0 +1,410 @@
+    (() => {
+        const screens = [...document.querySelectorAll('[data-screen]')];
+        const show = name => {
+            const target = screens.find(screen => screen.dataset.screen === name);
+            if (!target) return;
+            screens.forEach(screen => screen.classList.toggle('is-active', screen === target));
+            document.querySelectorAll('[data-view]').forEach(link => {
+                if (link.matches('.rep-nav a, .rep-mobile-tabs a')) {
+                    const selected = link.dataset.view === name;
+                    link.classList.toggle('active', selected);
+                    if (selected) link.setAttribute('aria-current', 'page');
+                    else link.removeAttribute('aria-current');
+                }
+            });
+        };
+        document.addEventListener('click', event => {
+            const view = event.target.closest('[data-view]');
+            if (view) { event.preventDefault(); show(view.dataset.view); }
+            const requestAccess = event.target.closest('[data-request-access]');
+            if (requestAccess) submitRepresentativeRequest(requestAccess);
+            const mode = event.target.closest('[data-send-mode]');
+            if (mode) {
+                document.querySelectorAll('[data-send-mode]').forEach(tab => {
+                    const selected = tab === mode;
+                    tab.classList.toggle('active', selected);
+                    tab.setAttribute('aria-selected', String(selected));
+                });
+                document.querySelectorAll('[data-form="single"], [data-form="bulk"]').forEach(form => form.classList.toggle('is-hidden', form.dataset.form !== mode.dataset.sendMode));
+            }
+        });
+        document.querySelectorAll('.rep-form').forEach(form => form.addEventListener('submit', async event => {
+            event.preventDefault();
+            const notice = form.querySelector('[data-form-notice]');
+            const submit = form.querySelector('[type="submit"]');
+            const data = Object.fromEntries(new FormData(form).entries());
+            const body = form.dataset.form === 'bulk' ? { ...data, mode: 'bulk' } : data;
+            submit.disabled = true;
+            notice.textContent = 'Sending your links for review…';
+            notice.classList.add('visible');
+            try {
+                await apiRequest('/api/representative/submissions', { method: 'POST', body: JSON.stringify(body) });
+                form.querySelector('[data-success-state]').hidden = false;
+                notice.textContent = '';
+                localStorage.removeItem(draftKey(form));
+                launchCelebration();
+                window.setTimeout(() => window.location.reload(), 1800);
+            } catch (error) {
+                notice.textContent = error.message;
+            } finally {
+                submit.disabled = false;
+            }
+        }));
+        const bulkInput = document.querySelector('[data-bulk-input]');
+        bulkInput?.addEventListener('input', () => {
+            const links = bulkInput.value.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+            document.querySelector('[data-bulk-count]').textContent = String(links.length);
+        });
+        document.querySelector('[data-chat-form]')?.addEventListener('submit', async event => {
+            event.preventDefault();
+            const input = event.currentTarget.elements.message, text = input.value.trim();
+            if (!text) return;
+            const submit = event.currentTarget.querySelector('[type="submit"]');
+            const typing = document.querySelector('[data-typing]');
+            submit.disabled = true;
+            if (typing) typing.hidden = false;
+            try {
+                const data = await apiRequest('/api/representative/messages', {
+                    method: 'POST',
+                    body: JSON.stringify({ message: text })
+                });
+                appendMessage(data.message);
+                input.value = '';
+            } catch (error) {
+                const notice = document.querySelector('[data-chat-notice]');
+                notice.textContent = error.message;
+                notice.classList.add('visible');
+            } finally {
+                submit.disabled = false;
+                if (typing) typing.hidden = true;
+            }
+        });
+        document.querySelectorAll('[data-chat-form] textarea').forEach(input => input.addEventListener('keydown', event => {
+            if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); input.form.requestSubmit(); }
+        }));
+
+        async function apiRequest(url, options = {}) {
+            const response = await fetch(url, {
+                credentials: 'same-origin',
+                cache: 'no-store',
+                headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+                ...options
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.error || 'The request could not be completed.');
+            return data;
+        }
+
+        async function submitRepresentativeRequest(button) {
+            const notice = document.querySelector('[data-form-notice]');
+            button.disabled = true;
+            notice.textContent = 'Sending your request to the admin team…';
+            notice.classList.add('visible');
+            try {
+                await apiRequest('/api/representative/request', { method: 'POST', body: '{}' });
+                notice.textContent = 'Your request was sent. This page will refresh with its status.';
+                window.setTimeout(() => window.location.reload(), 900);
+            } catch (error) {
+                notice.textContent = error.message;
+                button.disabled = false;
+            }
+        }
+
+        const quotes = [
+            'Small steps every day lead to lovely things.',
+            'Your kindness makes learning feel more connected.',
+            'A little knowledge shared can go a long way.',
+            'You are helping someone feel a little less alone in learning.'
+        ];
+        let quoteIndex = Math.floor(Date.now() / 86400000) % quotes.length;
+        const quoteElement = document.querySelector('[data-quote]');
+        const updateQuote = () => { quoteElement.textContent = quotes[quoteIndex++ % quotes.length]; };
+        if (quoteElement) {
+            quoteElement.textContent = quotes[quoteIndex];
+            if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(updateQuote, 12000);
+        }
+        const now = new Date();
+        const hour = now.getHours();
+        const greeting = document.querySelector('[data-greeting]');
+        const today = document.querySelector('[data-today]');
+        if (greeting) greeting.textContent = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+        if (today) today.textContent = new Intl.DateTimeFormat('en', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }).format(now).toUpperCase();
+
+        const counters = document.querySelectorAll('[data-count]');
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
+            counters.forEach(counter => { counter.textContent = Number(counter.dataset.count).toLocaleString(); });
+        } else {
+            const observer = new IntersectionObserver(entries => entries.forEach(entry => {
+                if (!entry.isIntersecting) return;
+                const element = entry.target, target = Number(element.dataset.count), start = performance.now(), duration = 950;
+                const tick = time => {
+                    const progress = Math.min(1, (time - start) / duration);
+                    element.textContent = Math.round(target * (1 - Math.pow(1 - progress, 3))).toLocaleString();
+                    if (progress < 1) requestAnimationFrame(tick);
+                };
+                requestAnimationFrame(tick);
+                observer.unobserve(element);
+            }), { threshold: .35 });
+            counters.forEach(counter => observer.observe(counter));
+        }
+
+        const notificationButton = document.querySelector('.rep-notification-button');
+        const notifications = document.querySelector('.rep-notifications');
+        notificationButton?.addEventListener('click', () => {
+            const open = notificationButton.getAttribute('aria-expanded') !== 'true';
+            notificationButton.setAttribute('aria-expanded', String(open));
+            notifications.hidden = !open;
+        });
+        document.querySelector('.rep-notifications-close')?.addEventListener('click', () => {
+            notificationButton.setAttribute('aria-expanded', 'false');
+            notifications.hidden = true;
+            notificationButton.focus();
+        });
+        document.addEventListener('click', event => {
+            if (notificationButton && !event.target.closest('.rep-notification-wrap')) {
+                notificationButton.setAttribute('aria-expanded', 'false');
+                notifications.hidden = true;
+            }
+        });
+
+        const isSupportedUrl = value => {
+            try {
+                const parsed = new URL(value);
+                if (parsed.protocol !== 'https:') return false;
+                const host = parsed.hostname.toLowerCase();
+                return host === 'youtu.be' || host.endsWith('.youtube.com') || host === 'youtube.com'
+                    || host === 'drive.google.com' || host === 'docs.google.com';
+            } catch { return false; }
+        };
+        const singleForm = document.querySelector('[data-form="single"]');
+        if (singleForm) {
+        const videoUrl = singleForm.elements.url;
+        const videoTitle = singleForm.elements.title;
+        const preview = document.querySelector('[data-video-preview]');
+        const feedback = document.querySelector('[data-url-feedback]');
+        const youtubeId = value => {
+            try {
+                const parsed = new URL(value), host = parsed.hostname.toLowerCase();
+                if (host === 'youtu.be') return parsed.pathname.slice(1).split('/')[0];
+                if (host.endsWith('youtube.com') || host === 'youtube.com') {
+                    if (parsed.pathname === '/watch') return parsed.searchParams.get('v');
+                    const parts = parsed.pathname.split('/').filter(Boolean);
+                    return ['embed', 'shorts', 'live'].includes(parts[0]) ? parts[1] : null;
+                }
+            } catch { return null; }
+            return null;
+        };
+        const updateVideoPreview = () => {
+            const value = videoUrl.value.trim();
+            videoUrl.setCustomValidity(value && !isSupportedUrl(value) ? 'Add a valid YouTube or Google Drive link.' : '');
+            if (!value) {
+                feedback.textContent = '';
+                feedback.className = 'rep-url-feedback';
+                preview.hidden = true;
+                return;
+            }
+            if (!isSupportedUrl(value)) {
+                feedback.textContent = 'Please use a YouTube or Google Drive link.';
+                feedback.className = 'rep-url-feedback invalid';
+                preview.hidden = true;
+                return;
+            }
+            feedback.textContent = 'That link looks good.';
+            feedback.className = 'rep-url-feedback valid';
+            preview.hidden = false;
+            const id = youtubeId(value);
+            const image = preview.querySelector('[data-video-thumbnail]');
+            const thumb = preview.querySelector('.rep-video-thumb');
+            if (id) {
+                thumb.classList.add('is-loading');
+                image.onload = () => thumb.classList.remove('is-loading');
+                image.onerror = () => {
+                    thumb.classList.remove('is-loading');
+                    image.hidden = true;
+                };
+                image.src = 'https://img.youtube.com/vi/' + encodeURIComponent(id) + '/hqdefault.jpg';
+                if (image.complete) thumb.classList.remove('is-loading');
+                image.alt = 'Thumbnail for ' + (videoTitle.value.trim() || 'your YouTube video');
+                image.hidden = false;
+                thumb.classList.remove('is-drive');
+                preview.querySelector('[data-video-host]').textContent = 'YouTube video';
+            } else {
+                image.removeAttribute('src');
+                image.alt = '';
+                image.hidden = true;
+                thumb.classList.add('is-drive');
+                preview.querySelector('[data-video-host]').textContent = 'Google Drive video';
+            }
+            preview.querySelector('[data-video-title]').textContent = videoTitle.value.trim() || 'Your lecture video';
+        };
+        videoUrl.addEventListener('input', updateVideoPreview);
+        videoTitle.addEventListener('input', updateVideoPreview);
+
+        const draftKey = form => 'rep-draft-' + form.dataset.form;
+        document.querySelectorAll('[data-form="single"], [data-form="bulk"]').forEach(form => {
+            const saved = localStorage.getItem(draftKey(form));
+            if (saved) {
+                try {
+                    const values = JSON.parse(saved);
+                    if (values && typeof values === 'object' && !Array.isArray(values)) {
+                        for (const field of form.elements) if (field.name && Object.hasOwn(values, field.name)) field.value = values[field.name];
+                    }
+                } catch (error) {
+                    console.error('Could not restore the saved representative draft:', error);
+                    localStorage.removeItem(draftKey(form));
+                }
+            }
+            form.addEventListener('input', () => {
+                const draft = {};
+                for (const field of form.elements) if (field.name) draft[field.name] = field.value;
+                localStorage.setItem(draftKey(form), JSON.stringify(draft));
+            });
+            form.addEventListener('reset', () => {
+                localStorage.removeItem(draftKey(form));
+                setTimeout(() => {
+                    form.querySelectorAll('[data-success-state]').forEach(item => { item.hidden = true; });
+                    form.querySelectorAll('[data-form-notice]').forEach(item => { item.textContent = ''; item.classList.remove('visible'); });
+                    if (form === singleForm) updateVideoPreview();
+                }, 0);
+            });
+        });
+        updateVideoPreview();
+        }
+
+        const bulkResults = document.querySelector('[data-bulk-results]');
+        const updateBulkValidation = () => {
+            const lines = bulkInput.value.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+            const results = lines.map(line => ({ line, valid: isSupportedUrl(line) }));
+            document.querySelector('[data-bulk-count]').textContent = String(lines.length);
+            document.querySelector('[data-bulk-valid]').textContent = String(results.filter(item => item.valid).length);
+            document.querySelector('[data-bulk-invalid]').textContent = String(results.filter(item => !item.valid).length);
+            bulkResults.replaceChildren();
+            results.slice(0, 50).forEach(item => {
+                const row = document.createElement('div'), label = document.createElement('span'), status = document.createElement('strong');
+                row.className = 'rep-bulk-result ' + (item.valid ? 'is-valid' : 'is-invalid');
+                label.textContent = item.line;
+                status.textContent = item.valid ? 'Looks good' : 'Check link';
+                row.append(label, status);
+                bulkResults.append(row);
+            });
+        };
+        if (bulkInput) {
+            bulkInput.addEventListener('input', updateBulkValidation);
+            updateBulkValidation();
+        }
+
+        function launchCelebration() {
+            const layer = document.querySelector('[data-confetti]');
+            layer.replaceChildren();
+            const colors = ['#C084FC', '#F472B6', '#FFB88C', '#8FE3C6', '#A5D8FF'];
+            for (let index = 0; index < 28; index++) {
+                const piece = document.createElement('i');
+                piece.style.setProperty('--piece-x', Math.round(Math.random() * 100) + 'vw');
+                piece.style.setProperty('--piece-delay', Math.round(Math.random() * 450) + 'ms');
+                piece.style.setProperty('--piece-color', colors[index % colors.length]);
+                piece.className = index % 4 === 0 ? 'is-heart' : '';
+                layer.append(piece);
+            }
+            layer.classList.remove('is-celebrating');
+            void layer.offsetWidth;
+            layer.classList.add('is-celebrating');
+            setTimeout(() => layer.classList.remove('is-celebrating'), 2200);
+        }
+
+        function appendMessage(messageData) {
+            const messages = document.querySelector('[data-messages]');
+            messages.querySelector('.rep-empty-state')?.remove();
+            const row = document.createElement('div'), bubble = document.createElement('div');
+            const mine = messageData.sender_role === 'representative';
+            row.className = 'rep-message-row' + (mine ? ' mine' : '');
+            if (messageData.id) row.dataset.messageId = String(messageData.id);
+            if (!mine) {
+                const avatar = document.createElement('span');
+                avatar.className = 'rep-chat-avatar tiny';
+                avatar.textContent = 'U';
+                row.append(avatar);
+            }
+            bubble.className = 'rep-message ' + (mine ? 'sent' : 'received');
+            const meta = document.createElement('small'), message = document.createElement('p');
+            meta.textContent = (mine ? 'You' : messageData.sender_name) + ' ';
+            const time = document.createElement('time');
+            time.textContent = new Intl.DateTimeFormat('en', { hour: 'numeric', minute: '2-digit' }).format(new Date(messageData.created_at));
+            meta.append(time);
+            message.textContent = messageData.body;
+            bubble.append(meta, message);
+            if (!mine) {
+                const reactions = document.createElement('div');
+                reactions.className = 'rep-reactions';
+                for (const [label, emoji] of [['React with a heart', '♡'], ['React with a smile', '☺']]) {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.setAttribute('aria-label', label);
+                    button.setAttribute('aria-pressed', 'false');
+                    button.append(document.createTextNode(emoji + ' '));
+                    const count = document.createElement('span');
+                    count.textContent = '0';
+                    button.append(count);
+                    reactions.append(button);
+                }
+                bubble.append(reactions);
+            }
+            row.append(bubble);
+            if (mine) {
+                const seen = document.createElement('span');
+                seen.className = 'rep-message-seen';
+                const checks = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                checks.setAttribute('viewBox', '0 0 24 24');
+                checks.setAttribute('aria-hidden', 'true');
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                path.setAttribute('d', 'm3 12 4 4L17 6m-7 4 4 4 7-8');
+                checks.append(path);
+                seen.append(checks, document.createTextNode(messageData.admin_read_at ? 'Seen by admin' : 'Sent'));
+                row.append(seen);
+            }
+            messages.append(row);
+            messages.scrollTop = messages.scrollHeight;
+        }
+        document.querySelectorAll('[data-quick-reply]').forEach(button => button.addEventListener('click', () => {
+            const form = document.querySelector('[data-chat-form]');
+            form.elements.message.value = button.dataset.quickReply;
+            form.requestSubmit();
+        }));
+        document.addEventListener('click', event => {
+            const button = event.target.closest('.rep-reactions button');
+            if (!button) return;
+            const pressed = button.getAttribute('aria-pressed') === 'true';
+            button.setAttribute('aria-pressed', String(!pressed));
+            const count = button.querySelector('span');
+            count.textContent = String(Math.max(0, Number(count.textContent) + (pressed ? -1 : 1)));
+        });
+
+        const submissionTable = document.querySelector('.rep-table');
+        const emptySubmissions = document.querySelector('.rep-empty-state');
+        if (submissionTable && emptySubmissions) {
+            const hasSubmissions = submissionTable.querySelectorAll('tbody tr').length > 0;
+            submissionTable.hidden = !hasSubmissions;
+            emptySubmissions.hidden = hasSubmissions;
+            document.querySelector('.rep-mobile-viewall').hidden = !hasSubmissions;
+        }
+        const chatMessages = document.querySelector('[data-messages]');
+        if (chatMessages) {
+            const pollMessages = async () => {
+                if (document.hidden) return;
+                try {
+                    const data = await apiRequest('/api/representative/messages?after=0');
+                    data.messages.forEach(message => {
+                        const existing = chatMessages.querySelector(`[data-message-id="${Number(message.id)}"]`);
+                        if (!existing) return appendMessage(message);
+                        const seen = existing.querySelector('.rep-message-seen');
+                        if (seen) seen.lastChild.textContent = message.admin_read_at ? 'Seen by admin' : 'Sent';
+                    });
+                } catch (error) {
+                    console.error('Could not refresh representative chat:', error);
+                    const notice = document.querySelector('[data-chat-notice]');
+                    notice.textContent = error.message;
+                    notice.classList.add('visible');
+                }
+            };
+            window.setInterval(pollMessages, 15000);
+        }
+    })();

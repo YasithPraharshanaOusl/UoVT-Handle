@@ -1,12 +1,12 @@
 import { escapeHtml } from '../../../lib/html.js';
-import { isAdminAuthenticated } from '../../../lib/admin-auth.js';
+import { adminMay, adminUsername } from '../../../lib/admin-auth.js';
 import { adminHead, adminTopbar } from '../../../lib/admin-layout.js';
 
 export default async function (req, res) {
     const store = req.app.locals.portalStore;
-    if (!await isAdminAuthenticated(req, store)) return res.redirect(302, '/team/admin/login');
+    if (!await adminMay(req, store, 'admin.sessions.manage')) return res.redirect(302, '/team/admin/login');
     await store.initialize();
-    const username = process.env.ADMIN_USERNAME || 'admin';
+    const username = (await adminUsername(req.app.locals.portalStore) || 'admin');
     const token = getToken(req);
     let message = '';
     if (req.method === 'POST') {
@@ -33,7 +33,7 @@ export default async function (req, res) {
         ${session.is_current ? '<span class="admin-status is-active">Current</span>' : `<form method="POST"><input type="hidden" name="action" value="logout-one"><input type="hidden" name="tokenHash" value="${escapeHtml(session.token_hash)}"><button class="admin-secondary-button" type="submit">Terminate</button></form>`}
     </li>`).join('') : '<li class="admin-empty-state">No active sessions found.</li>';
     return res.send(`<!doctype html><html lang="en"><head>${adminHead('Active sessions')}</head><body>${adminTopbar('sessions')}
-    <main class="admin-container"><h1>Active sessions</h1><p class="admin-page-intro">Review admin logins and terminate devices you no longer trust.</p>
+    <main id="admin-main" tabindex="-1" class="admin-container"><h1>Active sessions</h1><p class="admin-page-intro">Review admin logins and terminate devices you no longer trust.</p>
     ${message ? `<div class="admin-alert success" role="status">${escapeHtml(message)}</div>` : ''}
     <section class="admin-management-card"><ul class="admin-session-list">${rows}</ul>
     <form method="POST"><input type="hidden" name="action" value="logout-all"><button class="admin-danger-button" type="submit">Terminate all other sessions</button></form></section></main>

@@ -57,23 +57,6 @@
 .scroll-top-trigger { background: linear-gradient(145deg, #475569, #1e293b); }
 .scroll-top-trigger[hidden] { display: none; }
 
-.support-panel {
-    position: absolute;
-    right: 0;
-    bottom: calc(100% + 12px);
-    width: min(320px, calc(100vw - 32px));
-    padding: 18px;
-    border: 1px solid #dbe3ee;
-    border-radius: 16px;
-    background: rgba(255, 255, 255, 0.98);
-    box-shadow: 0 18px 55px rgba(15, 23, 42, 0.22);
-    color: #17324d;
-}
-
-.support-panel[hidden] { display: none; }
-.support-panel h2 { margin: 0 0 8px; font-size: 17px; }
-.support-panel p { margin: 0; color: #526579; font-size: 13px; line-height: 1.6; }
-.support-panel .support-panel-close { margin-top: 14px; }
 
 html[data-theme="dark"] .admin-resource-edit label {
     color: #dbeafe;
@@ -551,10 +534,6 @@ html[data-theme="dark"] .info-hero .info-button {
     color: #173f70;
 }
 
-html[data-theme="dark"] .services-cta .services-button {
-    color: #fff;
-}
-
 html[data-theme="dark"] .site-footer a {
     color: inherit;
 }
@@ -889,8 +868,8 @@ html[data-theme="dark"] .admin-users-summary a {
 
 
 /* ---------- Eye-care themes + text size (Student Learning Space) ---------- */
-/* Warm tone: a soft amber layer that removes blue light. It sits on top of the page, never blocks clicks. */
-html[data-tone="warm"] body::after,
+/* Warmth (Eye care and Night): a soft amber layer that removes blue light. It sits on top of the page, never blocks clicks. */
+html[data-warmth="warm"] body::after,
 html[data-tone="sepia"] body::after {
     content: "";
     position: fixed;
@@ -899,9 +878,9 @@ html[data-tone="sepia"] body::after {
     pointer-events: none;
     mix-blend-mode: multiply;
 }
-html[data-tone="warm"] body::after { background: rgba(255, 178, 90, 0.16); }
+html[data-warmth="warm"] body::after { background: rgba(255, 178, 90, 0.16); }
 html[data-tone="sepia"] body::after { background: rgba(214, 170, 110, 0.30); }
-html[data-tone="warm"][data-theme="dark"] body::after { background: rgba(255, 190, 110, 0.55); }
+html[data-warmth="warm"][data-theme="dark"] body::after { background: rgba(255, 190, 110, 0.55); }
 html[data-tone="sepia"] body { background-color: #f4ecd8; }
 html[data-tone="sepia"] body,
 html[data-tone="sepia"] p,
@@ -933,53 +912,8 @@ html[data-theme="dark"] :focus-visible { outline-color: #93c5fd; }
 }
 
 
-/* ---------- Colour themes: Rose (soft pink) and Lavender (soft purple) ---------- */
-html[data-tone="rose"] {
-    --t-accent: #d6336c; --t-accent-dark: #a61e4d; --t-soft: #fff0f6; --t-border: #fcc2d7;
-    --t-bg: #fff6f9; --t-text: #4a1f33; --t-muted: #8a5a70;
-    --t-surface: #fff; --t-surface-muted: #fff8fb; --t-on-accent: #fff;
-    --t-grad: linear-gradient(120deg, #f06595, #d6336c 55%, #b02a5b);
-    --t-glow: rgba(240, 101, 149, 0.22);
-}
-html[data-tone="lavender"] {
-    --t-accent: #7950f2; --t-accent-dark: #5f3dc4; --t-soft: #f3f0ff; --t-border: #d0bfff;
-    --t-bg: #f9f6ff; --t-text: #2f2250; --t-muted: #6b5a96;
-    --t-surface: #fff; --t-surface-muted: #fbfaff; --t-on-accent: #fff;
-    --t-grad: linear-gradient(120deg, #9775fa, #7950f2 55%, #5f3dc4);
-    --t-glow: rgba(151, 117, 250, 0.22);
-}
-html[data-tone="eyecare"] {
-    --t-accent: #9a5b13; --t-accent-dark: #713f12; --t-soft: #fff7e6; --t-border: #f0c987;
-    --t-bg: #fffaf0; --t-text: #3f2d1f; --t-muted: #755f4a;
-    --t-surface: #fffdf7; --t-surface-muted: #fff8eb; --t-on-accent: #fff;
-    --t-grad: linear-gradient(120deg, #d99a3d, #b87318 55%, #8e4f0e);
-    --t-glow: rgba(217, 154, 61, 0.2);
-}
-html[data-tone="sepia"] {
-    --t-accent: #8b5e34; --t-accent-dark: #62401f; --t-soft: #f6ecd9; --t-border: #d7bd93;
-    --t-bg: #f4ecd8; --t-text: #3b2f20; --t-muted: #725d43;
-    --t-surface: #fffaf0; --t-surface-muted: #f8f0df; --t-on-accent: #fff;
-    --t-grad: linear-gradient(120deg, #b98a5b, #8b5e34 55%, #62401f);
-    --t-glow: rgba(139, 94, 52, 0.18);
-}
-
-/* Product-ready palettes. These tokens intentionally cover the public, student
-   and admin shells; the developer workspace maps them to its scoped --dev-* tokens. */
-html[data-tone="ocean"] {
-    --t-accent: #0e7490; --t-accent-dark: #155e75; --t-soft: #ecfeff; --t-border: #a5f3fc;
-    --t-bg: #f0f9ff; --t-text: #123047; --t-muted: #527187; --t-surface: #fff; --t-surface-muted: #f0fdfa;
-    --t-on-accent: #fff; --t-grad: linear-gradient(120deg, #22d3ee, #0e7490 58%, #155e75); --t-glow: rgba(14, 116, 144, .2);
-}
-html[data-tone="forest"] {
-    --t-accent: #15803d; --t-accent-dark: #166534; --t-soft: #f0fdf4; --t-border: #bbf7d0;
-    --t-bg: #f4fbf6; --t-text: #173b27; --t-muted: #587563; --t-surface: #fff; --t-surface-muted: #f0fdf4;
-    --t-on-accent: #fff; --t-grad: linear-gradient(120deg, #4ade80, #15803d 58%, #166534); --t-glow: rgba(21, 128, 61, .18);
-}
-html[data-tone="sunset"] {
-    --t-accent: #c2410c; --t-accent-dark: #9a3412; --t-soft: #fff7ed; --t-border: #fed7aa;
-    --t-bg: #fffaf5; --t-text: #432818; --t-muted: #86644e; --t-surface: #fff; --t-surface-muted: #fff7ed;
-    --t-on-accent: #fff; --t-grad: linear-gradient(120deg, #fb923c, #c2410c 58%, #9a3412); --t-glow: rgba(194, 65, 12, .18);
-}
+/* Colour palettes (Rose, Lavender, Eye care, Sepia, Ocean, Forest, Sunset, Light, Dark, Night) live in tokens.css.
+   This file only uses them. */
 
 html[data-tone="ocean"] body,
 html[data-tone="forest"] body,
@@ -1393,70 +1327,60 @@ html[data-tone="sepia"] .form-group select:focus {
     outline-color: var(--t-glow);
 }
 
-/* Support chat widget */
-.support-panel { width: min(340px, calc(100vw - 32px)); }
-.support-log { max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
-.support-msg { max-width: 88%; padding: 8px 11px; border-radius: 12px; background: #eef3f9; color: #17324d; font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
-.support-msg p { margin: 0; color: inherit; }
-.support-msg.from-student, .support-msg.from-guest { align-self: flex-end; background: #16a34a; color: #fff; }
-.support-msg.from-staff { background: #dbeafe; }
-.support-msg.from-system { align-self: center; background: transparent; color: #526579; font-size: 12px; font-style: italic; }
-.support-rate { margin-top: 4px; display: flex; gap: 6px; }
-.support-rate button { border: 1px solid #cbd5e1; background: #fff; border-radius: 8px; cursor: pointer; padding: 1px 8px; }
-.support-team-rating { margin: 0 0 8px; padding: 10px; border: 1px solid #dbe5ef; border-radius: 10px; background: #f8fafc; }
-.support-team-rating[hidden] { display: none; }
-.support-team-rating p { margin: 0 0 6px; }
-.support-team-rating-options { display: flex; gap: 6px; }
-.support-team-rating-options button { min-width: 36px; min-height: 34px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #b7791f; font-size: 19px; cursor: pointer; }
-.support-team-rating-options button:hover:not(:disabled) { background: #fef3c7; border-color: #d6a64f; }
-.support-team-rating-options button:disabled { cursor: wait; opacity: .6; }
-.support-team-rating-message:empty { display: none; }
-.support-state { margin-bottom: 8px !important; }
-.support-form { display: flex; gap: 6px; }
-.support-form input, .support-email { flex: 1; width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font: inherit; font-size: 13px; margin-bottom: 6px; }
-.support-form input { margin-bottom: 0; }
-.support-email[hidden], .support-form[hidden] { display: none; }
-.support-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.support-actions .support-panel-close { margin-top: 0 !important; }
-.support-panel .floating-tool-button { width: auto; height: auto; min-height: 36px; padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; line-height: 1.2; white-space: normal; text-align: center; }
-.support-panel .support-form { align-items: stretch; }
-.support-panel .support-actions .floating-tool-button { flex: 1 1 auto; }
-.support-panel { background: #fff; }
 
-/* ---- Support chat widget polish (v2) ---- */
-.support-panel { display: flex; flex-direction: column; max-height: min(78vh, 560px); }
-.support-panel[hidden] { display: none; }
-.support-log { flex: 1 1 auto; min-height: 140px; max-height: 340px; overscroll-behavior: contain; scroll-behavior: smooth; }
-.support-msg a { color: inherit; text-decoration: underline; overflow-wrap: anywhere; }
-.support-msg.from-bot, .support-msg.from-staff { align-self: flex-start; }
-.support-who { display: block; font-size: 11px; opacity: .7; margin-bottom: 2px; }
-.support-rate button { min-width: 36px; min-height: 30px; }
-.support-panel select.support-email { appearance: auto; background: #fff; color: #17324d; }
-.support-panel .support-end { background: transparent; color: #b91c1c; border: 1px solid #fca5a5; box-shadow: none; }
-.support-panel .support-end[hidden], .support-panel .support-email[hidden] { display: none; }
-.support-panel input:focus-visible, .support-panel select:focus-visible { outline: 3px solid #93c5fd; outline-offset: 1px; }
-.support-panel .support-form .floating-tool-button { flex: none; }
-.support-panel .support-form .floating-tool-button:disabled { opacity: .55; cursor: not-allowed; }
 
-/* Dark theme: the panel was white with white headings (unreadable) */
-html[data-theme="dark"] .support-panel { background: #0f1b2d; border-color: #2b3d57; color: #e2e8f0; }
-html[data-theme="dark"] .support-panel h2 { color: #f1f5f9; }
-html[data-theme="dark"] .support-panel p { color: #b6c4d6; }
-html[data-theme="dark"] .support-msg { background: #1e2d45; color: #e2e8f0; }
-html[data-theme="dark"] .support-msg.from-student, html[data-theme="dark"] .support-msg.from-guest { background: #15803d; color: #fff; }
-html[data-theme="dark"] .support-msg.from-staff { background: #1d4ed8; color: #fff; }
-html[data-theme="dark"] .support-msg.from-system { background: transparent; color: #94a3b8; }
-html[data-theme="dark"] .support-form input, html[data-theme="dark"] .support-email, html[data-theme="dark"] .support-panel select.support-email { background: #16253b; color: #f1f5f9; border-color: #35506f; }
-html[data-theme="dark"] .support-rate button { background: #16253b; border-color: #35506f; color: #e2e8f0; }
-html[data-theme="dark"] .support-team-rating { background: #16253b; border-color: #35506f; }
-html[data-theme="dark"] .support-team-rating-options button { background: #0f1b2d; border-color: #35506f; color: #f6c453; }
-html[data-theme="dark"] .support-team-rating-options button:hover:not(:disabled) { background: #273751; }
-html[data-theme="dark"] .support-panel .support-end { color: #fca5a5; border-color: #7f1d1d; }
+/* ==== Readability fixes (found by checking every page in every theme in a real browser) ====
+   1. Dark / Night: the pin board, announcements and settings sections kept a WHITE background while their text turned light
+      (contrast 1.1:1: "Pin Board", "Exam notice", "Learning library" and the Log out button were invisible).
+   2. Muted grey text (labels, hints, footers) was below 4.5:1 in several themes.
+   Colours below are the same slate palette the rest of the dark theme already uses. */
+.optional-label { color: #64748b; }
+.field-help, .settings-section-help { color: #52627a; }
+.dash-stat-label, .dash-stat small, .dash-category-text small, .feature-card p, .auth-intro { color: #52627a; }
+.student-auth-privacy { color: #52627a; }
 
-/* Phones: panel becomes a bottom sheet that never runs off-screen */
-@media (max-width: 520px) {
-    .support-panel { position: fixed; left: 8px; right: 8px; bottom: 84px; width: auto; max-height: calc(100vh - 110px); max-height: calc(100dvh - 110px); }
-    .support-log { max-height: none; }
-    .support-form input, .support-email { font-size: 16px; } /* stops iOS zooming into the field */
+html[data-theme="dark"] .pin-board,
+html[data-theme="dark"] .student-announcement,
+html[data-theme="dark"] .public-announcement,
+html[data-theme="dark"] .settings-fieldset { background: #172033; border-color: #334155; color: #e2e8f0; }
+html[data-theme="dark"] .pin-board h2, html[data-theme="dark"] .pin-board-heading h2,
+html[data-theme="dark"] .student-announcement h2, html[data-theme="dark"] .public-announcement strong { color: #f1f5f9; }
+html[data-theme="dark"] .pin-board p, html[data-theme="dark"] .student-announcement p, html[data-theme="dark"] .public-announcement p { color: #cbd5e1; }
+html[data-theme="dark"] .announcement-dismiss { border-color: #475569; background: transparent; color: #e2e8f0; }
+html[data-theme="dark"] .sidebar-library summary { color: #e2e8f0; }
+html[data-theme="dark"] .sidebar-library summary:hover { background: #1e293b; border-color: #334155; color: #bfdbfe; }
+html[data-theme="dark"] .account-logout button { border: 1px solid #475569; background: #1e293b; color: #f1f5f9; }
+html[data-theme="dark"] .account-logout button:hover { background: #334155; }
+html[data-theme="dark"] .sidebar-eyebrow, html[data-theme="dark"] .account-eyebrow, html[data-theme="dark"] .dash-profile-label, html[data-theme="dark"] .control-eyebrow { color: #9fc5ff; }
+html[data-theme="dark"] .student-auth-form-kicker { color: #cfe98a; }
+html[data-theme="dark"] .dash-profile-card p { color: #cbd5e1; }
+html[data-theme="dark"] .form-group label, html[data-theme="dark"] .settings-fieldset legend { color: #e2e8f0; }
+html[data-theme="dark"] .optional-label, html[data-theme="dark"] .field-help, html[data-theme="dark"] .settings-section-help,
+html[data-theme="dark"] .auth-intro, html[data-theme="dark"] .student-auth-privacy, html[data-theme="dark"] .trust-device-option span,
+html[data-theme="dark"] .organization-selectors small, html[data-theme="dark"] .site-footer small, html[data-theme="dark"] .footer-links a { color: #b6c2d4; }
+html[data-theme="dark"] .forgot-password-link a, html[data-theme="dark"] .auth-switch a, html[data-theme="dark"] .terms-consent a { color: #8ebcff; }
+html[data-theme="dark"] .dash-stat-label, html[data-theme="dark"] .dash-stat small, html[data-theme="dark"] .dash-category-text small { color: #b6c2d4; }
+html[data-tone="sepia"] .auth-switch, html[data-tone="sepia"] .student-auth-privacy, html[data-tone="sepia"] .auth-intro { color: #4a4130; }
+html[data-theme="dark"] .dash-profile-card .dash-profile-label { color: #9fc5ff !important; } /* account.css sets this label with !important */
+html[data-theme="dark"] .pin-board-heading span { color: #b6c2d4; }
+html[data-theme="dark"] .auth-card .auth-intro { color: #b6c2d4; }
+html[data-tone="sepia"] .auth-card .auth-intro, html[data-tone="sepia"] .optional-label, html[data-tone="sepia"] .field-help { color: #4a4130; }
+html[data-tone="sepia"] .home-features .home-eyebrow { color: #7a5a1e; }
+.site-preference-panel { max-height: calc(100vh - 24px); overflow-y: auto; } /* the panel now has a Style row: keep it reachable on short phone screens */
+
+/* Smooth theme switching: while html has the short-lived class `theme-changing` (theme-boot.js, about 260 ms) only colour
+   properties fade, with one shared duration. Nothing else is animated, so the layout never moves. */
+:root { --t-fade: 220ms; }
+html.theme-changing,
+html.theme-changing *,
+html.theme-changing *::before,
+html.theme-changing *::after {
+    transition: background-color var(--t-fade) ease, color var(--t-fade) ease, border-color var(--t-fade) ease,
+        fill var(--t-fade) ease, stroke var(--t-fade) ease, box-shadow var(--t-fade) ease !important;
 }
-@media (prefers-reduced-motion: reduce) { .support-log { scroll-behavior: auto; } }
+@media (prefers-reduced-motion: reduce) {
+    html.theme-changing,
+    html.theme-changing *,
+    html.theme-changing *::before,
+    html.theme-changing *::after { transition: none !important; }
+}

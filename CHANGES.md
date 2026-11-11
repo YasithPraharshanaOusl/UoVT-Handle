@@ -1,3 +1,587 @@
+## The API as one strict contract, and an index page at /api
+
+- **`/api` now works.** `pages/api/index.jsx` shows every API route (method, address, who may call it, what it answers) as a page; `Accept: application/json` or `?format=json` returns the same list as JSON. It needs no database and stays open in maintenance mode. The list lives in `api/registry.js`.
+- **Unknown API addresses answer JSON.** Before, `/api/anything` returned the HTML 404 page, a wrong method (POST on a GET route) returned HTML 404 too, a broken JSON body returned Express's HTML error page, and with the database down every API call returned an HTML "database" page. Now: 404 `API_ROUTE_NOT_FOUND`, 405 `API_METHOD_NOT_ALLOWED` with `Allow`, 400 `API_BAD_JSON`, 413 `API_BODY_TOO_LARGE`, 500 `API_ERROR` and 503 `API_DATABASE_DOWN`, all with the request id and never a stack. A cross-site call to an API address gets a JSON 403.
+- **Strict input.** New `lib/api-validate.js`. The student routes (rating, pins, click, dismiss) used `Number(value)`, so `true`, `[5]`, `" 7 "` and `"1e1"` were accepted as resource ids; they are refused now. A rating needs a real true or false. A chat message must be a string (an object used to be saved as the text "[object Object]"). A representative semester and the developer console row limit are read the same way (limit 1 to 500). `toInt` in `lib/support-constants.js` is the same strict reader.
+- **Right status codes.** A student route called without a session answered 400; it answers **401** now (nothing in the site's scripts depended on the 400).
+- **A 503 of a public list was cached for a minute** (`/api/organization-options` set its cache header before the database call, so the error kept it). Every public list now sets the cache header only on success and sends `no-store` with a 503.
+- **Downloads:** the developer export, audit export and backup set `Content-Disposition: attachment` before writing the audit row, so a failing audit write sent a JSON error that the browser saved as a file. The audit row is written first now; the download headers come last.
+- **Developer console:** the sign-in check ran outside the `try`, so an error in it left the request hanging (Express 4 does not catch async errors); it is inside now. The dashboard and schema answers are `no-store`.
+- **Scheduled jobs:** the `CRON_SECRET` is compared in constant time.
+- **Tests:** new `tests/api-contract.test.js` (26 tests): the registry equals the real routes, every address a script or page calls is a registered route, strict readers, 404 / 405 / 400 / 413 / 500 as JSON, the `/api` page and JSON, the maintenance gate, 401 vs 400, ids, uncached 503, chat input, downloads, the console, cron, the cross-site guard.
+
+---
+
+# Release log (newest first)
+
+## Admin and developer sign-in details in the database (second part)
+
+- **Audit labels:** the admin name written into audit rows, notifications and team chat now comes from the stored admin username (`adminUsername(store)`), not from `.env`, in `server.js`, `api/representative.js` and the admin, support and collaboration pages. The support sign-up and staff pages also refuse the stored admin name.
+- **Reset:** `npm run reset:staff -- admin|developer` deletes the stored row after a typed confirmation (`--yes` skips it) and writes a security event; the role then signs in with the `.env` default and must choose new details. On the developer's "My sign-in" page, a second form resets the **admin** (never the other way round) and asks for the developer's password and verification token again; it ends every admin session, writes an event and raises an alert.
+- **Alerts:** changing admin or developer details, or resetting the admin, raises a developer notification and, when `DEV_EMAIL` and SMTP are set, an e-mail.
+- **Warning:** the developer system page has two checks ("Admin / Developer sign-in details chosen") that stay red while a role still uses the `.env` default.
+- **Passwords:** a short list of common passwords, passwords with three or fewer different characters, number runs and passwords that contain the username are refused.
+- **Tests:** `tests/staff-credentials.test.js` now has 11. Whole suite: 744 tests, 740 pass, 3 fail (the same 3 as before), 1 skipped.
+
+## Admin and developer sign-in details in the database (first part)
+
+- **Where the details live:** new table `portal_staff_credentials` (one row per role: `admin`, `developer`) with the username, a salted scrypt hash and a `must_change` flag. The plain password is never stored. The table is created with the other platform tables and is also in `supabase/schema.sql`.
+- **`.env` is the default, not the login:** `ADMIN_USERNAME` / `ADMIN_PASSWORD` and `DEV_USERNAME` / `DEV_PASSWORD` are used only while a role has no row (first start, or after a reset). The first sign-in with them stores a row that must be changed. Once a row exists, the `.env` password no longer opens the door, so a leaked `.env` is not a way in after the first change.
+- **Forced first change:** an admin or developer who signed in with the default details can open only the account page (`/team/admin/account`, `/team/develop/account`). Every other admin page, admin route, support lookup, developer page and developer API refuses until new details are saved.
+- **Changing details:** the current password is always asked; the developer also types the verification token again. Wrong attempts count toward the sign-in throttle and the device block. After a change every session of that role ends and the person signs in again. A security event is written.
+- **Rules for new details:** username 4-40 characters; password 12-128 characters with a letter and a digit; the `.env` defaults cannot be kept; the username must differ from the other role's, and the password from the other role's default and from the verification token.
+- **Sessions follow the database name:** `lib/admin-auth.js` and `lib/developer-auth.js` compare the session with the stored username, so a renamed admin or developer stays signed in under the new name only.
+- **Still open:** audit labels that still read `ADMIN_USERNAME` from `.env`, a reset command, e-mail alerts on a change, health-page warning while defaults are in use.
+- **Tests:** `tests/staff-credentials.test.js` (9); four older tests updated (eleven admin shell pages, the permission table, the direct session check list, the admin sign-in fake store). Whole suite: 742 tests, 738 pass, 3 fail (the same 3 as before), 1 skipped.
+
+## Developer and support shells: skip link, main target, table captions
+
+- **Developer shell** (`lib/developer-ui.js`): a "Skip to main content" link at the top of every developer page, and `<main id="dev-main" tabindex="-1">` as its target. The side navigation already had a label.
+- **Support shell** (`component/team-ui.js`): it already had a skip link; its `<main id="main">` now takes focus (`tabindex="-1"`), so the link really moves the keyboard to the page.
+- **Tables:** the nine developer tables (accounts, overview audit, database, hacker hall x2, security x4) and the four support tables (inbox, bot answers, staff x2) have a screen-reader-only caption and `scope="col"` headings; an empty heading cell now holds the hidden word "Action".
+- **Styles:** both shells load the small `pages/css/admin-a11y.css` (made for the admin shell). Its skip-link rule is written as `body a.admin-skip-link` so the developer shell's `.dev-body a` colour cannot make the link unreadable.
+- **Tests:** `tests/staff-shell-accessibility.test.js` (3). Whole suite: 733 tests, 729 pass, 3 fail (the same 3 as before), 1 skipped.
+
+## Developer pages and APIs ask the permission table
+
+- **`developerAuth.require(req, res, { api, capability })`** now asks `lib/permissions.js` after the session check. Without a `capability` it asks `developer.console.use`. A capability the developer does not hold, or one that is not in the table at all, answers **403** (JSON for an API, "Not allowed." for a page) and returns nothing; not signed in is still a redirect (page) or 401 (API).
+- **Six new developer-only capabilities:** `developer.accounts.view`, `developer.database.view`, `developer.security.manage`, `developer.sql.run`, `developer.data.export` (JSON export, audit export, backup) and `developer.settings.manage`. The developer pages, `api/developer.js`, the deep health route, the settings route in `server.js` and the developer side of the team conversation each name theirs. The downloads and the SQL query no longer share the console capability, so a later change (such as a fresh password check, DEV-12) has one place to start.
+- **Same answers as before** for a signed-in developer and for a visitor who is not signed in.
+- **Tests:** `tests/developer-capability-guards.test.js` (4) and an updated `tests/permissions.test.js`. Whole suite: 730 tests, 726 pass, 3 fail (the same 3 as before), 1 skipped.
+
+## Admin pages, routes and APIs ask the permission table
+
+- **`adminMay(req, store, capability)`** (in `lib/admin-auth.js`) is true only for a valid admin session **and** a capability that `lib/permissions.js` lists for the admin role. All ten admin pages, the admin routes in `server.js` (announcements, account limit, notifications, add resource), `api/admin.js` and the admin routes of `api/representative.js` use it instead of `isAdminAuthenticated`. Same answers as before (sign-in redirect for pages, 401 for APIs); the difference is that a rule now changes in one table.
+- **Eight new capabilities** in the table, all admin-only: `admin.students.manage`, `admin.representatives.manage`, `admin.storage.view`, `admin.sessions.manage`, `admin.resources.add`, `admin.settings.manage`, `admin.site.edit`, `admin.translator.manage`.
+- **Not changed:** the developer pages and APIs and the support staff lookup in `lib/team.js` (an admin who signed in is accepted as support staff there, then every support page asks `can(...)` as before).
+- **Tests:** `tests/admin-capability-guards.test.js` (4) and an updated `tests/permissions.test.js`. Whole suite: 726 tests, 722 pass, 3 fail (the same 3 as before), 1 skipped.
+
+## Admin accessibility: skip link, landmarks, table captions
+
+- **Skip link.** Every admin page (and the developer-messages page that uses the admin shell) starts with a "Skip to main content" link. It stays off-screen until it gets keyboard focus, then moves focus to `<main id="admin-main">`. The skip link and the screen-reader-only class live in the new `pages/css/admin-a11y.css` (theme tokens only), linked from `adminHead`.
+- **Landmarks.** The side menu `<nav>` now has its own label ("Admin sections"). The two paging bars (student list and link list) were a `<div>` with an `aria-label`, which a screen reader ignores; they are `<nav>` elements now.
+- **Tables.** The four admin tables (students, languages, data retention, database tables) have a caption that only a screen reader shows, and every column heading has `scope="col"`.
+- **Sorting.** No admin table sorts by clicking a column heading (the translator page sorts with a drop-down), so there is nothing that needs `aria-sort`.
+- **Tests:** `tests/admin-accessibility.test.js` (6). Whole suite: 722 tests, 718 pass, 3 fail (the same 3 as before: no `.github/` folder, old report file still in the zip), 1 skipped.
+
+## Developer session warning five minutes before the end
+
+- `lib/developer-auth.js` sets a second cookie `devSessionEnds` (the end time in milliseconds, path `/team/develop`, not HttpOnly, nothing secret) at sign-in and clears it at sign-out. `pages/js/developer-session.js` (loaded by the developer shell) shows a banner with a countdown from five minutes before the end, with a "Sign in again" link that opens the sign-in page in a new tab; a new sign-in changes the cookie and the banner goes away; at the end it says the session has ended. Styles in the new `pages/css/developer-session.css` (tokens only; `developer.css` is at its size limit).
+- **Tests:** `tests/developer-session-warning.test.js` (4). Whole suite: 716 tests, 712 pass, 3 fail (the same 3 as before), 1 skipped.
+
+## Shortcut list under "?", bars stay still in the cross-fade, menus ask the permission table
+
+- **Keyboard shortcuts on staff pages (`pages/js/staff-shortcuts.js`).** `?` shows or hides a list, `/` jumps to the search box (only where the page has one; the list shows it only then), `Esc` closes. Nothing happens while typing in a field or with Ctrl, Alt or Meta held. The list is a dialog (focus goes in and returns to where it was). Loaded on staff pages only.
+- **Cross-fade:** the student nav bar, the staff top bars and the floating controls get a `view-transition-name`, so they stay still while the page fades.
+- **Permissions:** the Escalations and Staff links, the Admin link, the bot settings card, "Send to admin", the Backup card and the escalation answer form now ask `can(role, capability)`; same results as before.
+- **Tests:** `tests/staff-shortcuts-and-role-checks.test.js` (6). Whole suite: 712 tests, 708 pass, 3 fail (the same 3 as before: no `.github/` folder, old report file still in the zip), 1 skipped.
+
+## Page cross-fade, prefetch on hover, Back keeps the scroll place, friendly empty inbox, one permission table
+
+- **Cross-fade between pages (`pages/css/loading.css`).** `@view-transition { navigation: auto; }` with a 0.18 s fade, only inside `prefers-reduced-motion: no-preference`. Browsers without cross-document view transitions load the next page as before. Checked in Chromium: a transition runs on the next page with normal motion and none with reduced motion.
+- **Prefetch on hover (`lib/speculation.js`, `server.js`).** Student and public pages carry one `speculationrules` script: `prefetch`, eagerness `moderate` (only when the pointer rests on or presses a link). Skipped: `/api/*`, anything with `logout`, `signout`, `export`, `download` or `backup` in the path, every `/team/*` address, and links marked `download`, `nofollow` or `target="_blank"`. Staff pages never get the tag (opening a conversation page marks messages as seen). The report-only CSP allows `'inline-speculation-rules'`. Checked in Chromium: of seven links only the normal one (with its query) was fetched.
+- **Back / Forward keep the scroll place (`pages/js/scroll-memory.js`).** The student library and dashboard draw from the API after the page loads, so the browser restored the scroll position before the content existed and Back landed at the top. The position is kept in `sessionStorage` (`uovt-scroll-v1:<address>`, so sign-out clears it with the other `uovt-` keys) and put back after each drawing, only on Back / Forward. Checked in Chromium on a page that draws 400 ms late: 1800 px before, 1800 px after Back, 0 on a fresh visit.
+- **Support inbox empty states (`lib/inbox-empty.js`).** Instead of "Nothing here right now." each filter has its own line in English and Sinhala ("Inbox zero — nice work."), and a search that finds nothing shows the words (escaped) it looked for. The Sinhala lines are a first draft for a Sinhala speaker to read.
+- **One permission table (`lib/permissions.js`).** Five roles, 13 capabilities; `can`, `isAllowed`, `rolesFor`. `req.team.allow(res, ...)` now takes a capability name (an array of roles still works). The bot switch, staff management, escalation review, chat export and the admin / developer chat clear now ask the table; the answers are the same as before (all admin-only).
+- **Tests:** four new files, 25 tests: `permissions.test.js` (every role × capability), `inbox-empty-state.test.js`, `scroll-memory.test.js`, `prefetch-and-page-transition.test.js` (rules as data, the real server's student and staff pages). Whole suite: 706 tests, 702 pass, 3 fail, 1 skipped; the 3 failures are the same as before this change (the zip has no `.github/` folder and still holds `UoVT-UPDATE-REPORT.md`).
+
+## Signing out clears the kept copies: one place, tested
+
+- The copies the student pages keep in `sessionStorage` (library, menu, dashboard) are removed on sign-out by `pages/js/app-runtime.js`, which every page loads: it removes every key that starts with `uovt-`, on the logout form of this tab and on the logout event from another tab, then goes to sign-in. All three kept keys start with `uovt-`.
+- Removed the second, duplicate logout listener from `pages/js/library.js`.
+- **Tests:** `tests/student-logout-clears-kept-copies.test.js` (3): every kept key has the prefix and nothing goes to `localStorage`; `app-runtime.js` clears them on both logout paths and leaves other keys; `library.js` has no listener of its own.
+
+## The dashboard is a frame too: every student page now draws from the API
+
+- **New route `GET /api/student/dashboard`** (`api/student.js`, in `api/registry.js`): `{ name, semester, department, faculty, university, stats, categories, bySemester }`; text and numbers only (no index number, no e-mail). 401 / 403 (profile not complete, with the page to go to) / 503, always `no-store`; the three reads (activity, library, categories) are asked together.
+- **`/account` sends only a frame** (hero, empty boxes with ids, the menu frame) and the scripts `portal-menu.js` then new `pages/js/dashboard.js`, which keeps the last answer in `sessionStorage`, draws the profile card, the four number cards, the category cards and the semester bars with `textContent`, and moves to sign-in / complete-profile on 401 / 403. The welcome-back note stays on the server (it holds no data). `portal-menu.js` also fills the dashboard's own Pin Board box.
+- **`lib/dashboard-stats.js`**: the number functions moved out of `pages/account.jsx` unchanged (plus `buildDashboard`).
+- **Removed dead code from `pages/account.jsx`:** the server-drawn menu (`renderPinBoard`, `renderAnnouncementBanner`, the category links, the default category list); `renderStudentSidebar` is the frame only.
+- **Tests:** `tests/student-dashboard-api.test.js` (4), one more in `tests/student-menu-script.test.js`; the dashboard test in `tests/student-self-service.test.js` and the learn test in `tests/student-library-api.test.js` follow the frame.
+
+## The settings page is a frame too
+
+- **`/account/settings` no longer reads the categories** (one database read less on every view and every form post). Its sidebar is the same menu shell as the learning page, filled by `pages/js/portal-menu.js` from `GET /api/student/portal`; the script is added at the end of the page. The form, tabs and checks are unchanged.
+- `portal-menu.js` works without a notice box (settings has none) and takes the semester for the category links from the address, else from the student's own semester (`data-semester` on the menu list), else 1.
+- The dashboard still draws its own menu on the server: its category cards, Pin Board panel and notices need the same data in the page.
+- **Tests:** two more in `tests/student-menu-script.test.js` (8 in all).
+
+## The learning page is a frame: the menu comes from the API
+
+- **`/account/learn` no longer reads the database for the menu.** The three reads (categories, Pin Board, announcements) are gone from the page; it sends the frame (sidebar shell, notice box, semester tabs, search box) and two scripts. New `pages/js/portal-menu.js` asks `GET /api/student/portal`, shows a kept copy from `sessionStorage` at once and replaces it with the fresh answer, and draws everything with `textContent`; a pin link that is not `https` goes nowhere; dismissing a notice drops the kept copy.
+- **`pages/js/library.js`** reads the category links again whenever they are needed, takes menu clicks from the menu list, listens for the `uovt-menu-ready` event, and falls back to the first category when the one in the address is not in the menu. The address category is only checked for its shape on the server.
+- The dashboard and the settings page still draw their own menu on the server (same function, `shell` off).
+- **Tests:** `tests/student-menu-script.test.js` (6).
+
+## One sign-in rule for every student route, and the menu data route
+
+- **The older student routes now use the same sign-in check as the account pages** (`getSessionUsername`): rating, pins (add and remove), click, announcement dismiss (`api/public.js`) and `GET /api/birthday` (`api/birthday.js`). Before, they only looked at the session, so an account that still had to verify its e-mail could rate, pin and click; it now gets **401** (the birthday route answers `signedIn: false`) when e-mail verification is required and mail works. A site with no mail service behaves as before.
+- **New route `GET /api/student/portal`** (`api/student.js`, listed in `api/registry.js`): what the student menu shows, as `{ categories, pins, announcements }` (pins at most 5, announcements at most 10, only the fields the menu needs, an unknown severity becomes `info`). No session (or e-mail not verified) is **401**, a profile that is not complete is **403** with the page to go to, the database down is **503**; always `no-store`. The three reads are asked together. No page uses it yet.
+- **Tests:** `tests/student-routes-one-signin.test.js` (12) and `tests/student-portal-api.test.js` (3).
+
+## The learning library gets its data from the API
+
+- **New route `GET /api/student/library`** (`api/student.js`, new; listed in `api/registry.js`): the library of the student's department and the ids the student pinned, as `{ database, pinnedIds }`. It uses the same sign-in check as the account pages (an account that still has to verify its e-mail is not let in), so no session is **401**, a profile that is not complete is **403** with the page to go to, the database down is **503**; always `no-store`. The two reads are asked together and the department's library is kept in memory for 30 seconds (`lib/library-data.js`, moved unchanged out of the account page; the dashboard uses the same copy).
+- **`pages/account.jsx`** (learning page) no longer reads the library or embeds it in the page: it asks for the menu data only (categories, pins, announcements) and sends a frame. The 150-line inline script moved to **`pages/js/library.js`** (a static file): it shows the last answer from `sessionStorage` at once, replaces it with the fresh answer, goes to sign-in on 401 and to the profile page on 403, and shows "The library could not be loaded" when nothing could be shown. Headings are built from each menu link's `data-label` with `textContent` (no markup from data). `pages/account.jsx` is 1,649 lines (was 1,869).
+- **Tests:** new `tests/student-library-api.test.js` (10 tests); `tests/student-pages-parallel.test.js` now expects three reads and no library read.
+
+## About, Services and Contact get their text from the API
+
+- **New route `GET /api/site-content?page=about|services|contact`** (public, `api/public.js`, `api/registry.js`): answers `{ page, html }`, the finished `<main>` block built by `lib/site-content.js` from what the admin saved (text escaped, links checked). A missing or other `page` is a 400 JSON (`no-store`); a failing build is a 503 JSON (`no-store`); a good answer is cached for a minute. The admin's Save and Reset still clear the memory copy, so an edit shows at once in the API.
+- **`pages/about.jsx`, `services.jsx`, `contact.jsx`** are frames now: they no longer call the site-content store; they keep the `<title>`, description, menu and footer, and send an empty `<main id="siteMain">` with a "Loading…" line and a `<noscript>` line. **`pages/js/site-main.js`** (new) asks the API and puts the block in; on failure it shows "This page could not be loaded. Please reload."
+- **`pages/js/story-switch.js`** waits for the text: it starts at once if the story is on the page, otherwise when `site-main-ready` fires.
+- **Trade-off to know:** the text of these three pages is no longer in the first HTML, so a search engine that does not run scripts sees only the title and description; the first paint shows "Loading…" for about one request.
+- **Tests:** new `tests/site-content-api.test.js` (9 tests).
+
+## Home page notices come from the API (first page moved to "pages hold no data")
+
+- **New route `GET /api/announcements`** (public, in `api/public.js` and `api/registry.js`): up to 3 notices as `{ id, severity, title, message }`; `severity` is always one of `info`, `success`, `warning`, `critical`; a missing text is an empty string. Cached for a minute on success, `no-store` with a 503.
+- **`pages/index.jsx`** no longer reads the database or escapes text: it sends an empty hidden banner and one script. The page is the same for everybody and does not depend on the database, so the edge cache can keep it. **`pages/js/public-announcements.js`** (new) asks the API and writes each notice with `textContent` (never as HTML); if the API fails or answers nothing, the banner stays hidden.
+- **`pages/css/global.css`:** `.public-announcement-banner[hidden]` is `display: none` (the banner is a grid, which would otherwise ignore `hidden`).
+- **Tests:** new `tests/home-announcements-api.test.js` (7 tests); `tests/public-edge-cache.test.js` now checks that the home page holds no data.
+
+## Small clean-ups: one username rule, a pinned escape helper, an honest header comment
+
+- **`pages/team/admin/users.jsx`** no longer keeps its own copy of `normalizeUsername`; it imports the one in `lib/student-profile.js` (a test compares the old private rule with the shared one on 18 values: same answers).
+- **`pages/account.jsx` `escapeHtml`** was left as it is. A new test pins what it does (it escapes the five characters in a string and **throws** on a number, `undefined`, `null` or an object) and shows that `lib/html.js` `escapeHtml` answers differently for those values, so the two must not be swapped without checking each call.
+- **`lib/support-store.js`** header comment fixed (it said `portal-store.js` is about 3,000 lines; it is now a small base file) and now points to `lib/support-schema.js`.
+- **Tests:** new `tests/small-cleanups-and-escape.test.js` (6 tests).
+
+## Student sign-in helpers moved out of the account page
+
+- **`lib/student-signin.js`:** `SESSION_TTL_SECONDS`, `startSession`, `makeSessionCookie`, `getSessionToken`, `getSessionUsername`, `effectiveSettings` and `verifyPassword` moved out of `pages/account.jsx` **unchanged** (the moved text was compared with the old file; the functions only got `export`). They write no markup; they use the request, response and store they are given. The password hashing that sign-up, reset and settings do inline stayed in the page (it was not part of this block); `timingSafeEqual` is no longer imported by the page.
+- **`pages/account.jsx`** is 52 lines shorter (1,921 to 1,869); its limit in `tests/file-size-baseline.json` was lowered.
+- **`tests/session-table.test.js`** and the first row of the session table in `ARCHITECTURE.md` now point to the new file for the cookie text and the lifetime.
+- **Tests:** new `tests/student-signin-split.test.js` (8): cookie flags and lifetime (Secure behind HTTPS); the token read only from `sessionToken`; not signed in for no cookie, an unknown token or an unverified e-mail (and the legacy account exception); the mail fallback; a started session (43-character token, 24 hours or 30 days, user agent and address hash handed to the store, matching cookie); the password check with a right, wrong and broken hash; the page imports them, bundles with esbuild and loads; the lowered limit.
+
+## Student sign-up and profile rules moved out of the account page
+
+- **`lib/student-profile.js`:** `normalizeUsername`, `validateStudentProfile`, `normalizeOrganizationRequestName`, `isStudentProfileComplete`, `normalizeUniversityIndexNo`, `normalizeUniversityEmail`, `normalizeTelephone`, `isValidBirthDate` and the `GENDER_OPTIONS` list moved out of `pages/account.jsx` **unchanged** (the moved text was compared with the old file; the functions only got `export`). They read nothing but their arguments and write no markup, so the page looks and behaves the same. The page imports the four it uses; pages are bundled, so the import resolves like the other `lib/` imports.
+- **`pages/account.jsx`** is 140 lines shorter (2,061 to 1,921); its limit in `tests/file-size-baseline.json` was lowered.
+- **Tests:** new `tests/student-profile-split.test.js` (10): the gender list and username rule; index number, email and organization-name cleaning (including that a line break becomes a space, as before); telephone and birthday rules; a good profile accepted and cleaned; each refusal message in its order; "Not listed" choices; the completeness test field by field; the page imports them, **bundles with esbuild like the page renderer and loads**, and defines none of them; the lowered limit.
+
+## Support accounts table setup moved to its own file
+
+- **`lib/support-schema.js`:** the Supabase side of the support store (`SCHEMA_SQL`, the two schema markers `support-schema-v1` and `support-schema-v2`, `SUPPORT_TABLES`, `applyV2` and `ensure`) moved out of `lib/support-store.js` **unchanged** (the moved text was compared with the old file; the only edited line is `store.ensurePlatformSchema()` becoming the handed-in `ensurePlatformSchema()`), built by `createSupportSchema({ getPool, ensurePlatformSchema })`. The support store hands both in as small functions that look the real ones up when they run, so a store that is replaced later is still used. `SUPPORT_TABLES` is still exported from `lib/support-store.js`.
+- **`support-store.js`** is 73 lines shorter (836 to 763). It is under the 800-line general limit now, so it left `tests/file-size-baseline.json`.
+- **Tests:** new `tests/support-schema-split.test.js` (9): the exact function list and the table list; a prepared database costs the platform check plus two cheap reads, no transaction, and is remembered; a new database is prepared in one transaction in the same order and then gets the approval column; only the second step missing needs no transaction; a failed step rolls back, returns the connection and is tried again; a failing platform check is not remembered and calls made together share one run; the markers are in `supabase/schema.sql`; the real support store looks the platform check up when it runs; the store file holds no schema text and left the baseline.
+
+## Database schema preparation moved to its own file
+
+- **`lib/platform-schema.js`:** `ensurePlatformSchema` (with `applyHardening`, the schema version number `PLATFORM_SCHEMA_VERSION` and the `PROTECTED_TABLES` list) moved out of `lib/portal-store.js` **unchanged** (the moved text was compared with the old file: identical), built by `createPlatformSchema({ getPool, insertSitePhrases })`. The phrase insert belongs to the site content piece, which is built after the schema piece (that piece needs the schema check), so the store hands it in as `(...args) => insertSitePhrases(...args)`; it is looked up only when the schema runs, which is after the store is built. The old Redis import stays in the store. **To add a column or table, edit `lib/platform-schema.js` now** (the recipes in `ARCHITECTURE.md` and the comment in `supabase/schema.sql` say so).
+- **`portal-store.js`** is 454 lines shorter (876 to 422). It is under the 800-line general limit now, so it left `tests/file-size-baseline.json`; the older split tests accept that (`baseline[...] ?? 800`).
+- **Tests:** new `tests/platform-schema-split.test.js` (9): the exact function list; a prepared database costs one query, no transaction, and is remembered; a new database is prepared in one transaction in the same order (lock, tables, phrases, indexes, security, version row, commit); all 22 index statements and Row Level Security for every listed table; a failed step rolls back, returns the connection and is tried again next time; calls made together share one preparation; the version equals the one in `supabase/schema.sql`; the real store reaches the real phrase insert; the store file holds no schema text and is under the limit. Two older tests that read `portal-store.js` as text now read the new file.
+
+## Resource reading and saving moved to their own file
+
+- **`lib/resource-store.js`:** `getPortalDatabase` (with its loader), `saveResourceInTransaction`, `saveResource` and `bulkSaveResources` moved out of `lib/portal-store.js`, built by `createResourceStore({ getPool, memo, memoSeconds, ensureLegacyImport, getResourceCategories, validateVisibility })`. The code is unchanged except that the 30-second memory time is handed in as `memoSeconds` instead of read from the store's constant. The piece is built after the resource meta piece (it reads the categories); the representative piece still receives `saveResourceInTransaction`. The result is unpacked into the same names.
+- **`portal-store.js`** is 125 lines shorter (1,001 to 876); its limit in `tests/file-size-baseline.json` was lowered.
+- **Tests:** new `tests/resource-store-split.test.js` (8): the exact function list, the department list kept in memory per department and grouped by category, semester and subject (same subject in any letter case), one save in one transaction, a save to chosen departments checking they are active, a failed save rolled back, the bulk import limits and row numbering with only the first 25 errors kept, the real store offers the three public ones, and the lowered limit.
+
+## Organization lists and request review moved to their own file
+
+- **`lib/organization-review-store.js`:** `getActiveDepartments`, `getSignupOrganizationOptions` (with their two loaders), `getPendingOrganizationRequests` and `reviewOrganizationRequest` moved out of `lib/portal-store.js`, built by `createOrganizationReviewStore({ getPool, memo, memoSeconds })`. The code is unchanged except that the 60-second memory time is handed in as `memoSeconds` instead of read from the store's constant. The import of `getOrCreateOrganizationId` moved with them. `deleteOtherStudentSessions` sat between them but needs the session memory, so it stays in the store. The result is unpacked into the same names.
+- **`portal-store.js`** is 131 lines shorter (1,132 to 1,001); its limit in `tests/file-size-baseline.json` was lowered.
+- **Tests:** new `tests/organization-review-store-split.test.js` (8): the exact function list, both lists kept in memory for the handed-in time, pending requests with the student count, an unknown request rolled back, rejecting without moving anything, approving moving the waiting students in one transaction, the real store offers all four, and the lowered limit.
+
+## Developer console queries moved to their own file
+
+- **`lib/developer-console-store.js`:** `exportTable`, `runReadOnlyQuery` and `getConsoleSchema` moved out of `lib/portal-store.js` **unchanged**, built by `createDeveloperConsoleStore({ getPool, ensurePlatformSchema })`. The import of the console checks (`lib/dev-console.js`) moved with them, so the store no longer imports that file. The result is unpacked into the same names, so the developer console, export and backup code did not change.
+- **`portal-store.js`** is 64 lines shorter (1,196 to 1,132); its limit in `tests/file-size-baseline.json` was lowered.
+- **Tests:** new `tests/developer-console-store-split.test.js` (7): the exact function list, the export refusing an unlisted table and capping at 10,000, a non-read refused before a connection is taken, a read running READ ONLY with the timeout cut to its range, capped, rolled back and the connection returned, the schema grouped by table, the real store offers all three, and the lowered limit.
+
+## Admin resource queries moved to their own file
+
+- **`lib/resource-admin-store.js`:** `getAdminResources` (plain and paged), `updateResourceDetails`, `setResourceActive`, `deleteResource` and `updateResourceVisibility` moved out of `lib/portal-store.js` **unchanged**, built by `createResourceAdminStore({ getPool, ensurePlatformSchema, validateVisibility })`. The visibility checker stays in the store (the resource save uses it too) and is handed in. The result is unpacked into the same names, so the admin pages, the cache clearing around these functions and the API list did not change.
+- **`portal-store.js`** is 202 lines shorter (1,398 to 1,196); its limit in `tests/file-size-baseline.json` was lowered.
+- **Tests:** new `tests/resource-admin-store-split.test.js` (8): the exact function list, the plain list, edit / switch / delete reporting one changed row, visibility change checking the chosen departments and committing, an inactive department or unknown resource rolling back, invalid visibility refused before a connection is taken, the real store offers all five, and the lowered limit. The existing `tests/admin-list-paging.test.js` still covers the paged list.
+
+## Admin user list and account actions moved to their own file
+
+- **`lib/user-admin-store.js`:** `getAdminUsers`, `setUserAccountActive`, `selfDeactivateAccount`, `reactivateSelfDeactivated`, `recordStudentLogin`, `getStudentActivity` and `deleteUser` moved out of `lib/portal-store.js` **unchanged**, built by `createUserAdminStore({ getPool, ensurePlatformSchema })`. One contiguous block that needs only those two shared things. The result is unpacked into the same names, so the admin pages, sign-in and the student settings page did not change.
+- **`portal-store.js`** is 213 lines shorter (1,611 to 1,398); its limit in `tests/file-size-baseline.json` was lowered.
+- **Tests:** new `tests/user-admin-store-split.test.js` (8): the exact function list, the plain list's scope fallback, search cut and `LIMIT 1000`, disabling ends sessions and enabling does not, pause and return rules, sign-in history, delete order in one transaction, the real store offers all seven, and the lowered limit. The existing `tests/admin-list-paging.test.js` still covers the paged list.
+
+## Device blocks and the student login lock-out moved to their own file
+
+- **`lib/login-lock-store.js`:** `setDeviceBlocked`, `isDeviceBlocked`, `clearAllDeviceBlocks`, `releaseExpiredAutoLock`, `recordLoginFailure`, `clearLoginFailures` and `approveUserAccount`, with the two timing settings `AUTO_LOCK_MINUTES` and `AUTO_BLOCK_HOURS` (same environment variables, same defaults 15 and 2), moved out of `lib/portal-store.js` **unchanged**, built by `createLoginLockStore({ getPool, ensurePlatformSchema, recordSecurityEvent })`. The student account piece needs `releaseExpiredAutoLock`, so this one is built first. Names the rest of the app uses did not change.
+- **`portal-store.js`** is 142 lines shorter (1,753 to 1,611); its limit in `tests/file-size-baseline.json` was lowered.
+- **Tests:** new `tests/login-lock-store-split.test.js` (11): the exact function list, device block reason cut to 300 characters / unblock / clear count, the block-hours and lock-minutes defaults, a failed login releasing an old lock first and reporting counts, a new lock ending student sessions, failures cleared only for unlocked accounts, approval with and without unblocking the device and its audit event, an unknown account rolled back with the connection returned, the real store offers the six public ones, and the lowered limit.
+
+## Student account queries moved to their own file
+
+- **`lib/student-account-store.js`:** `findUser`, `findUserByUniversityEmail`, `getStudentProfile`, `createUser`, `updateStudentProfile` and `changeStudentPassword` moved out of `lib/portal-store.js` **unchanged**, built by `createStudentAccountStore({ getPool, ensurePlatformSchema, releaseExpiredAutoLock, resolveOrganization, isRedisConfigured, redisCommand, legacyUserKey, createNotification, hashSessionToken })`. They were one contiguous block. The result is unpacked into the same names, so sign-in, sign-up and the settings pages did not change.
+- **`portal-store.js`** is 199 lines shorter (1,952 to 1,753); its limit in `tests/file-size-baseline.json` was lowered.
+- **Tests:** new `tests/student-account-store-split.test.js` (9): the exact function list, sign-in lookup releases an expired auto lock and uses the old Redis record only when configured (and rejects a bad record), email and profile lookups, account creation in one transaction, refusal at the limit with a rollback and notices to both roles, old-store accounts never refused and a warning near the limit, a duplicate not created, profile save and password change with the hashed session token, the real store offers all six, and the lowered limit.
+
+## Admin dashboard counters moved to their own file
+
+- **`lib/admin-dashboard-store.js`:** `getAdminDashboardStats` moved out of `lib/portal-store.js` **unchanged**, built by `createAdminDashboardStore({ getPool, ensurePlatformSchema, getResourceAnalytics })`. It reads resource analytics, so the store builds this piece after the resource pieces. The admin and developer overview pages did not change.
+- **`portal-store.js`** is 99 lines shorter (2,051 to 1,952); its limit in `tests/file-size-baseline.json` was lowered.
+- **Tests:** new `tests/admin-dashboard-store-split.test.js` (4): the exact function list, the six reads and the analytics (10 items, 30 days) joined under their names with the schema checked once, the real store still offers it, and the lowered limit.
+
+## Developer overview queries moved to their own file
+
+- **`lib/developer-overview-store.js`:** `getDatabaseMetrics`, `getSecurityOverview`, `getTrapHall`, `getSystemOverview` and `getDeveloperUsers` moved out of `lib/portal-store.js` **unchanged**, built by `createDeveloperOverviewStore({ getPool, ensurePlatformSchema })`. They only read and sat in four places in the store; none of them calls another store function. The result is unpacked into the same names, so the developer pages and the API list did not change.
+- **`portal-store.js`** is 130 lines shorter (2,181 to 2,051); its limit in `tests/file-size-baseline.json` was lowered.
+- **Tests:** new `tests/developer-overview-store-split.test.js` (9): the exact function list, database metrics join the summary with the 15 biggest tables, the security overview returns throttles, blocked devices and locked accounts under their names, the hacker hall keeps its period between 1 and 90 days (default 30), the system overview is one query, the account list trims and cuts the search to 100 characters and passes the status, every function checks the schema first, the real store still offers all five, and the lowered limit.
+
+## Platform settings and account limits moved to their own file
+
+- **`lib/settings-store.js`:** `getSystemSettings`, `updateSystemSettings`, `updateAdminUserLimit`, `updateDeveloperUserLimit` and `getUserCapacity` (with the private helpers `normalizeLimit` and `saveSystemSetting`) moved out of `lib/portal-store.js` **unchanged**, built by `createSettingsStore({ getPool, ensurePlatformSchema, recordSecurityEvent, createNotification })`. A limit change records an audit event and notifies the other role, so the store builds this piece after the audit-trail and notification pieces. The result is unpacked into the same names, so callers and the API list did not change.
+- **`portal-store.js`** is 168 lines shorter (2,349 to 2,181); its limit in `tests/file-size-baseline.json` was lowered.
+- **Tests:** new `tests/settings-store-split.test.js` (10): the exact function list (helpers stay private), safe defaults and each saved row changing only its own field with the rate limits cut to their range, saving writes only the given fields in one transaction, a failed save rolls back and gives the connection back, the admin limit rules (whole number 0 to 10,000,000) with an audit event and a developer notice, an admin cannot change the limit while the developer has set one, the developer limit warns the admin and says so when removed, capacity uses the smaller limit and never a negative remainder, the real store still offers all five, and the lowered limit.
+
+## Retention clean-up, storage report and database ping moved to their own file
+
+- **`lib/maintenance-store.js`:** `purgeExpiredData` (with its private batch helper), `getStorageReport`, `clearRepresentativeMessages` and `pingDatabase` moved out of `lib/portal-store.js` **unchanged**, built by `createMaintenanceStore({ getPool, ensurePlatformSchema, clearMemo })`. The store unpacks the result into the same names, so the cron job, the admin storage page and the health checks did not change.
+- **`portal-store.js`** is 77 lines shorter (2,426 to 2,349); its limit in `tests/file-size-baseline.json` was lowered.
+- **Tests:** new `tests/maintenance-store-split.test.js` (9): the exact function list (the batch helper stays private), a clean-up with every limit off still removes useless tokens and counters in batches of 5,000 and clears the cache, a limit in days adds its job with the days as a parameter, a full batch asks again up to 20 times and a short one stops, a missing table is skipped while any other error stops the clean-up, the storage report (numbers, 500 MB default, `DB_STORAGE_LIMIT_MB`, bad value), representative chat clean-up for one person or all, the ping is one tiny query, the real store still offers all four, and the lowered limit.
+
+## Session queries moved to their own file
+
+- **`lib/session-store.js`:** the eleven sign-in session queries (create, look up, the remembered lookup used only by read-only polling, remove all / one / by hash, list student and panel sessions, remove other panel sessions) moved out of `lib/portal-store.js` **unchanged**, built by `createSessionStore({ getPool, ensurePlatformSchema, hashSessionToken, sessionCache })`. The store still makes the one session memory (`createSessionCache()`), because `deleteOtherStudentSessions` and `clearSessionCache` clear it too, and passes it in. The result is unpacked into the same names, so callers and the API list did not change.
+- **`portal-store.js`** is 118 lines shorter (2,544 to 2,426); its limit in `tests/file-size-baseline.json` was lowered.
+- **Tests:** new `tests/session-store-split.test.js` (10): the exact function list, only the hash of a token is stored and browser text is cut (500 and 128), the clean-up of expired sessions one time in twenty, a student session counts only while the account is active, approved and not locked, the cached lookup asks once and never remembers a miss, every remove clears the memory, panel helpers refuse other session types without asking the database, the other-devices helpers keep the current token, the real store still offers all of them, and the lowered limit. One older test now reads the session code from its new file.
+
+## University, faculty and department admin queries moved to their own file
+
+- **`lib/organization-admin-store.js`:** the twelve admin queries for universities, faculties and departments (three lists, add, switch on/off, delete) moved out of `lib/portal-store.js` **unchanged**, built by `createOrganizationAdminStore({ getPool })`. The request review (`reviewOrganizationRequest`) was left in the store on purpose: it uses a database transaction and the organization helpers. The store unpacks the result into the same names, so the code that clears the cache after a change, and the API list, did not change.
+- **`portal-store.js`** is 166 lines shorter (2,710 to 2,544); its limit in `tests/file-size-baseline.json` was lowered.
+- **Tests:** new `tests/organization-admin-store-split.test.js` (7): the exact function list, the three lists return rows with UoVT first, an add is true only when a row was added and the parent must be active, UoVT can never be switched off or deleted, a university / faculty / department still in use is not deleted, the last active faculty or department cannot be switched off (switching on is always allowed), the real store still offers all twelve, and the lowered limit.
+
+## Translator and site-language queries moved to their own file
+
+- **`lib/translation-store.js`:** the nine translator and site-language queries (list phrases, count them, read the language map, save and delete phrases, list / add / switch languages) plus the private map loader moved out of `lib/portal-store.js` **unchanged**, built by `createTranslationStore(...)`, which receives the pool, the schema check, the short read cache, its 60-second setting and its clear. The store unpacks the result into the same names, so the code that clears the cache after a save or delete, and the API list, did not change.
+- **`portal-store.js`** is 180 lines shorter (2,890 to 2,710); its limit in `tests/file-size-baseline.json` was lowered.
+- **Tests:** new `tests/translation-store-split.test.js` (9): the exact function list (the map loader stays private), the map is cached 60 seconds per language, counts (pending never negative, rounded percentage, empty is zero), the language list and English first, a language added clears the cache only when a row was added, English can never be switched off (no query), a saved phrase always carries English and flags Sinhala only when given, bulk delete keeps unique positive whole numbers up to 100 and sends nothing when none are valid, the real store still offers all nine, and the lowered limit.
+
+## Resource votes, click analytics and categories moved to their own file
+
+- **`lib/resource-meta-store.js`:** the eight queries for resource votes (rate, read the rating), click analytics (record a click, top resources) and resource categories (list, add, rename, switch on/off) moved out of `lib/portal-store.js` **unchanged**, built by `createResourceMetaStore(...)`, which receives the database pool, the schema check and the cache clear. The store unpacks the result into the same names, so callers (the category list is also read while the portal data loads) and the API list did not change.
+- **`portal-store.js`** is 106 lines shorter (2,996 to 2,890); its limit in `tests/file-size-baseline.json` was lowered.
+- **Tests:** new `tests/resource-meta-store-split.test.js` (10): the exact function list, a vote only for an active resource, an empty rating is zero, a click only for an active resource, analytics limit 1 to 100 and days 1 to 365, inactive categories hidden unless asked, a new category gets a clean slug, label and short icon and clears the cache, a bad category name is refused before the database, a built-in category cannot be switched off, the real store still offers all eight, and the lowered limit.
+
+## Announcement and pin queries moved to their own file
+
+- **`lib/announcement-store.js`:** the five announcement queries (student banner list, admin list, create, switch on/off, dismiss) and the three pin queries (list, pin with a limit of five, unpin) moved out of `lib/portal-store.js` **unchanged**, built by `createAnnouncementStore(...)`, which receives the database pool and the schema check. The store unpacks the result into the same names, so callers and the API list did not change.
+- **`portal-store.js`** is 115 lines shorter (3,111 to 2,996); its limit in `tests/file-size-baseline.json` was lowered.
+- **Tests:** new `tests/announcement-store-split.test.js` (8): the exact function list, what a student is allowed to see (active, started, not expired, not dismissed, newest first, at most 10), the admin list and its 100 limit, the text cut on a new announcement (160 and 2,000 characters), switching and dismissing return the row or nothing, the five-pin limit, the real store still offers all eight, and the lowered limit.
+
+## Site content, security events and sign-in throttles moved to their own files
+
+- **`lib/site-content-store.js`** (editable About / Services / Contact rows, their translator phrases, public counts), **`lib/security-event-store.js`** (the audit trail; it receives the notification function so a serious event still warns Developer) and **`lib/throttle-store.js`** (request limits and sign-in back-off) moved out of `lib/portal-store.js` **unchanged**. The store unpacks their results into the same names, so callers, the API list and the schema step (which still seeds the translator phrases) did not change.
+- **`portal-store.js`** is 173 lines shorter (3,284 to 3,111); its limit in `tests/file-size-baseline.json` was lowered.
+- **Tests:** new `tests/site-security-throttle-store-split.test.js` (8): exact function lists, a saved page gives a version stamp and offers each phrase once, rows / meta / counts shaped for the pages, an empty phrase list sends nothing, a failing audit write never breaks the caller, the event list limit stays 1 to 500 and filters travel as parameters (never inside the SQL text), the request limit answer with seconds left, the throttle threshold is at least 1 and clearing nothing asks nothing, the real store still offers everything, and the lowered limit.
+
+## Developer sign-in challenges and one-time account tokens moved to their own files
+
+- **`lib/developer-login-store.js`:** the six queries of the developer second sign-in step (create, check the code, count a failed try, check open, use up, delete).
+- **`lib/account-token-store.js`:** the eight queries for password reset and email verification (create, read, use up, delete; the reset also sets the new password and ends student sessions). Tokens are stored only as a hash; the hash function is handed in by the store.
+- Both moved out of `lib/portal-store.js` **unchanged**; the store unpacks their results into the same names, so callers and the API list did not change. `portal-store.js` is 173 lines shorter (3,457 to 3,284); its limit in `tests/file-size-baseline.json` was lowered.
+- **Tests:** new `tests/login-and-token-store-split.test.js` (9): the exact function lists, expired challenges removed first, a right code used up once and a wrong one counted (limit 5), hashed tokens only (the plain token never reaches the database), the one-minute rule for a new verification mail, the password reset (new password, student sessions ended, works once), the real store still offers all fourteen, and the lowered limit.
+
+## Notification and team-chat queries moved to their own file
+
+- **`lib/inbox-store.js`:** the nine queries for notifications and for the admin/developer team chat (create, list, count unread, mark read, add and clear messages) moved out of `lib/portal-store.js` **unchanged**, built by `createInboxStore(...)`, which receives the database pool and the schema check. The store unpacks the result, so the code in the store that raises notifications (security events, user limits) and the API list are untouched.
+- **`portal-store.js`** is 118 lines shorter (3,575 to 3,457); its limit in `tests/file-size-baseline.json` was lowered.
+- **Tests:** new `tests/inbox-store-split.test.js` (8): the nine functions, the notification text limits and the "was it new" answer, the list limit between 1 and 200, the unread count, the message rules checked before the database, clearing returns the row count, the real store still offers everything, and the lowered limit.
+
+## Representative queries moved to their own file
+
+- **`lib/representative-store.js`:** the fourteen representative-workspace queries (access request, dashboard, courses, video submissions, messages, admin review of requests and submissions) moved out of `lib/portal-store.js` **unchanged**. They are built by `createRepresentativeStore(...)`, which receives the four things they share with the store (the database pool, the schema check, the resource-save helper and the cache clear). The store spreads the result into its API, so no caller changed.
+- **`portal-store.js`** is 408 lines shorter (3,983 to 3,575); its limit in `tests/file-size-baseline.json` was lowered.
+- **Tests:** new `tests/representative-store-split.test.js` (5): exactly the fourteen functions are returned, a read checks the schema first and asks for that user only, a bad submission count is refused before any database work, the real store still offers every one of them, and the store no longer defines them.
+
+## Legacy Redis helpers moved to their own file
+
+- **`lib/legacy-redis.js`:** the settings check, the one-command request to Upstash, the parser for the old database text, the link check used by the import and the old account key moved out of `lib/portal-store.js` **unchanged**. The import itself still lives in the store (it uses the open database connection), now importing these helpers. When the old data is confirmed to be in Postgres, this file can be deleted together with the import.
+- **`portal-store.js`** is 56 lines shorter (4,039 to 3,983); its limit in `tests/file-size-baseline.json` was lowered.
+- **Tests:** new `tests/legacy-redis-split.test.js` (7): both settings needed, a command without settings refused before any request, the request (POST, trimmed address, bearer token, body), HTTP and Redis errors raised, the old text parsed (also stored twice) and bad shapes refused, only https links of known types accepted, the account key format.
+
+## First piece split out of the big database file
+
+- **`lib/portal-organization.js`:** the three functions that find, request or create a campus, faculty and department (`resolveOrganization`, `getOrCreateOrganizationId`, `normalizeOrganizationName`) moved out of `lib/portal-store.js` **unchanged**. The store imports them; nothing else calls them. `portal-store.js` is 125 lines shorter (4,164 to 4,039) and its limit in `tests/file-size-baseline.json` was lowered to match.
+- **Tests:** new `tests/portal-organization-split.test.js` (8) runs the moved functions against a fake database client: name clean-up, a chosen department, a department that is no longer active, an existing typed name, one pending request for an unknown name, creating and re-activating on approval, and the right parent column for faculty and department.
+
+## Print stylesheet, back/forward cache guard, file-size limit, staff pages checked for student scripts
+
+- **Printing:** every page now has a print stylesheet (`print.css`, loaded for print only, so screens are unaffected). Paper is always light whatever theme is chosen; menus, the display and chat buttons, the loader and the birthday card are left out; table rows and list items are not cut across pages; a link to another site is followed by its address. A block can opt out with `data-no-print`.
+- **Back/forward cache:** a test now fails if any script adds an `unload` listener. The one `beforeunload` (unsaved translations) is checked to do nothing when nothing is unsaved.
+- **File size:** a new file over 800 lines fails the tests, and the nine long files may not grow (`tests/file-size-baseline.json`).
+- **Staff pages:** a test starts the real server and checks that `/team`, admin, support and developer pages load no student preferences script, chat button or language list, and still have the loader and the runtime.
+- **Tests:** new `tests/print-bfcache-size-staff-bundle.test.js` (14).
+
+## Translated loading and status texts, clearer admin "keep me signed in", support chat panel on shared tokens
+
+- **Translator list:** the texts the loading screen (slow, wait and offline sentences, Retry, Cancel, "Loading your workspace…"), the page-arrival line ("Loaded:") and the public status page add are now in the phrase list, so the site translator can translate them. The arrival line is written as two parts, the fixed word and the page title.
+- **Admin sign-in:** "Trust this device for 30 days" is now "Keep me signed in on this device (30 days)" with one explanatory line (own device only, otherwise signed out after 8 hours, can be ended under Active sessions). The form field and the server rule are unchanged.
+- **Support chat panel stylesheet** reads the spacing, radius and shadow tokens where the value is on the scale (a few 6 px gaps became 8 px; the panel shadow is the shared large shadow). Values that are off the scale were left as written.
+- **Tests:** new `tests/translator-phrases-and-widget-tokens.test.js` (7); the arrival test follows the two-part line.
+
+## Sign out in one click, chat tab count, page-arrival announcement, loading screen on shared tokens
+
+- **Admin sign out:** the button in the admin top bar signs out in one step and the sign-in page says "You have been signed out." (a status line, not an alert). The `?signedout=1` flag only chooses that sentence; it grants nothing (a signed-in admin who opens it still goes to the dashboard). The old confirm page stays as the no-JavaScript fallback.
+- **Support chat tab title:** on the staff conversation page, messages from a student or guest that arrive while the tab is hidden show as `(2) Chat … · Support · UoVT`. Staff replies and internal notes are not counted; the number clears when the tab is visible again. (The student chat panel does not poll while hidden, to save database reads, so it has no count.)
+- **Page arrival:** after a click or a form, the next page announces "Loaded: <page title>" in a polite status line and the focus moves to the main area (without scrolling). A first visit, a reload, back/forward, a page that already placed the focus and an address with a `#hash` are left alone. If storage is blocked nothing is announced and nothing breaks.
+- **Loading screen on the shared tokens:** spacing, radii, shadow and fade time in `loading.css` now read `--sp-*`, `--r-*`, `--elev-3`, `--dur-base` and `--ease`. Looks the same (a few gaps moved onto the 4 px scale). The z-index (5000) and the two looping animations stay as written on purpose.
+- **Tests:** new `tests/signout-chat-title-arrival-tokens.test.js` (14).
+
+## Public status page
+
+- **`/status`:** a public page that says in plain words whether the website, the accounts and learning resources, and the support chat are working (Working, Slow, Not working, Not available) with one sentence on top. It also says when the site is in maintenance. It shows no service names, times, error codes or settings text, and is `noindex`. A link "Status" is in the footer of every public page.
+- **Cheap for the databases:** one shared check is kept for 30 seconds and a check that is already running is joined, so many visitors cause at most one small question per half minute per server instance. A check that fails is shown as "Not working", never as working.
+- **Open in maintenance and when the database is down:** the maintenance gate lets `/status` through, because that is exactly when it is needed. Plain `/healthz` is unchanged.
+- **Rule written down:** a page file must not import a library that needs an npm package (pages are bundled without `node_modules`); the shared check is built in `server.js` (see `ARCHITECTURE.md`).
+- **Tests:** `tests/status-page.test.js` (8) and one more route smoke test (the real server answers `/status` with 200 and "Not working" when there is no database).
+
+## Loading screen: slow-load message with Retry and Cancel, buttons that keep their width
+
+- **Slow loads:** a navigation still running after 8 s no longer hides the loader silently. It says "This is taking longer than usual", offers **Cancel** (stops the load) and, for link clicks only, **Retry** (a form is never retried automatically, so nothing is sent twice). An offline browser gets its own sentence. Keyboard focus moves to the first button and returns afterwards.
+- **No loader for downloads:** links to `/api/...` and `.../export` and links marked `data-no-loading` never show the loader (the page does not change, so it would only spin). A click that another script cancels also clears the loader.
+- **Submit buttons:** the text is no longer replaced by "Loading…". The button keeps its text and width and a small ring turns over it (still, without motion, when the system asks for reduced motion).
+- **Accessibility:** `<body>` carries `aria-busy` while a navigation is running.
+- **Tests:** new `tests/loader-slow-and-buttons.test.js` runs the real `loading.js` against a fake page and a fake clock (8 tests).
+
+## App icons and a complete web app manifest
+
+- **Icons:** `public/icons/` holds a 192 and a 512 px icon (transparent), a 512 px maskable icon (solid background, logo inside the safe circle) and a 180 px iPhone touch icon, all made from the existing logo (`public/fevicon.png`, unchanged).
+- **`pages/manifest.webmanifest`:** now lists the icons and has `id`, `scope`, `lang` and `categories`, so browsers can offer a proper install prompt. Name, start page and colours are unchanged.
+- **`server.js`:** every page gets `<link rel="apple-touch-icon">` (never doubled if a page writes its own).
+- **Tests:** `tests/app-icons.test.js` (manifest fields, true PNG sizes, no transparency in the iPhone icon) and one more check in `tests/route-smoke.test.js` (icons served as PNG, one touch-icon link and one manifest link per page).
+
+## Shared spacing, radius, motion and layer tokens; status document checked against the code
+
+- **`pages/css/tokens.css`:** new tokens that are not colours: a 4 px spacing scale (`--sp-1` to `--sp-8`), three radii and a pill, three shadows, three durations (120 / 200 / 320 ms) with one easing, and the layer numbers (`--z-*`). The durations become about 0 when the system asks for reduced motion. No component was changed; new CSS should use them.
+- **`docs/DESIGN-SYSTEM.md`:** section 2.1 describes every one of them; a test fails when a token is missing there.
+- **`ROADMAP_STATUS.md`:** an audit section read from the code (what is DONE, PARTIAL or TODO, each line naming its file); two stale lines fixed.
+- **`tests/no-version-labels.test.js`:** fails when any file except `plan.md` carries a build number (the old leaks in `ROADMAP_STATUS.md` and `CHANGES.md` were removed).
+
+## CI file, maintenance gate in its own file, package fix
+
+- **`.github/workflows/check.yml`:** every push and pull request runs `npm ci`, `npm run check` and `npm run audit` (no secrets, no database).
+- **`lib/maintenance-gate.js`:** the maintenance middleware moved out of `server.js` and is tested. `/api/cron/*` now stays open during maintenance (the nightly backup still runs); look-alike paths such as `/teammates` are no longer treated as staff pages.
+- **Packages:** `npm audit fix` updated `compression` and `on-headers` (a high-severity denial-of-service finding). `npm run audit` reports 0 vulnerabilities.
+
+## `npm run check`
+
+- **`npm run check`:** brand lint, theme contrast checker and the whole test suite in one command, one `PASS` / `FAIL` line per step; a failing step prints the end of its output. `--fast` skips the tests.
+
+## Route smoke test with no database
+
+- **`tests/route-smoke.test.js`:** starts the real server with an empty environment and checks the public, sign-in and private pages: no bare 500, one branded `<title>`, a request id, `noindex` on private areas, a redirect to sign-in for private pages, and 401 (with no service details) for the deep health routes.
+- Measured: with no database the public pages answer a themed 503 page with a request id. A made-up URL also answers 503 while the database is down (the maintenance check runs first). Nothing was changed for this; it waits for a decision (see `plan.md`).
+
+## Brand spelling lint, theme lists in the documents
+
+- **`node scripts/check-brand.js`:** fails on a wrong spelling of the brand name (it must be written exactly as in the brand rule in the README) in code, pages and documents. Lowercase `uovt` in addresses and code names is allowed. `npm test` runs it.
+- **`README.md`:** the theme sentence now names Night and the five page styles. Tests keep `README.md`, `ARCHITECTURE.md` and `docs/DESIGN-SYSTEM.md` in line with `tokens.css` and `theme-boot.js`.
+
+## Live check card, session table, no-dead-files guard
+
+- **Developer System page:** a "Live check" card with a button that calls `/team/develop/health` and shows Postgres, MongoDB and Redis (answering, slow, not answering, not set up) with the time in ms.
+- **`ARCHITECTURE.md`:** one table of sign-in sessions (cookie name, path, lifetime for student, admin, support staff, developer). `tests/session-table.test.js` fails if the table and the code disagree.
+- **`tests/no-unused-files.test.js`:** fails when a file in `lib/`, `component/`, `pages/js/` or `pages/css/` is used by nothing. Nothing was unused today.
+
+This is the one release log. The older `UoVT-UPDATE-REPORT.md` was merged into the end of this file (section "Earlier updates"); nothing was dropped.
+
+## Deep health check, one release log, `.env.example` check
+
+- **`/team/develop/health`** (browser) and **`/healthz?deep=1`** (tools that send the developer cookie; the cookie is only sent under `/team/develop`): asks Postgres, MongoDB and Redis one small question each, at the same time, and shows how long each took (`ok`, `slow` from 1.5 s, `down` with a short code, or `off` when the service is not set up). It needs the developer session, so a stranger cannot make the databases work. Plain `/healthz` is unchanged: free, no database, `{"ok":true}`. Only Postgres being down makes the whole answer `503`; MongoDB and Redis are optional. The answer never contains a connection string, token or raw error text. Each question is cut off after 4 s. Code: `lib/health.js`, `server.js`.
+- **One release log (DOC-05):** `UoVT-UPDATE-REPORT.md` is merged into this file and removed; `ROADMAP_STATUS.md` points here and has a Session 4 section.
+- **`.env.example` (IMP-06):** now lists every name in `lib/config.js` (it was missing the e-mail settings, `DEV_EMAIL`, `MONGODB_DB_NAME`, `APP_BASE_URL`, `CONTACT_EMAIL`, `SECURITY_HASH_SECRET`, `SENTRY_DSN` and `SUPABASE_DB_CA_CERT_FILE`). A test fails when a setting is added to `config.js` and not to the file, or when a real value is put into it.
+- **Tests:** `tests/health-and-env-example.test.js`.
+
+---
+
+## Runbook, README story, sample settings file
+
+- **`docs/RUNBOOK.md`:** where each part runs, the settings, deploy, the 5-minute check after a deploy, roll back, cold-start check, the two cron jobs, what the backups do not cover, the monthly restore drill and a first-look table for failures. It says plainly that `/healthz` does not test any database.
+- **`README.md`:** short story of why the site exists, the UoVT brand rule, where the faculty and department list is, the support capacity targets, links to the other documents.
+- **`.env.example`:** the setting names with empty values (the README already linked to it, but the file was missing).
+- **`tests/runbook-and-readme.test.js`:** the runbook names every cron path in `vercel.json` and every backed-up table; README links point to files that exist.
+
+---
+
+## Design system document
+
+- **`docs/DESIGN-SYSTEM.md`:** the switches on `<html>`, every theme token and the colour it pairs with, the ten themes, the rules (token with fallback, text and background move together), the checks, how to add a theme and how to migrate a stylesheet.
+- **`tests/design-system-doc.test.js`:** fails when a token or a theme block of `tokens.css` is missing from the document, or the brand spelling or a version label slips in.
+
+---
+
+## Chat widget follows the theme tokens
+
+- **`pages/css/support-widget.css`:** the light base rules (panel, text, bubbles, rating, inputs) read the `--t-*` tokens (51 → 35 raw hex left, old colours kept as fallback). The dark rules and the green student bubble stay as they were.
+- `styles.css` was read and left alone: almost all its colours are the five template palettes (Classic, Modern, Professional, Bold, Blossom), which are palette definitions, not component colours.
+
+---
+
+## Student pages follow the theme tokens
+
+- **`pages/css/account.css` (student pages)** now reads the `--t-*` tokens for text, muted text, links, cards, soft chips and borders (111 colours moved, 266 → 155 raw hex left). Every token keeps the old colour as fallback.
+- **Left on purpose:** the sign-in page palette (paper and lime), buttons on the accent colour, gradients, status colours and the three rules where a light fixed background sits under text (they would clash in Dark).
+- Colour ratchet baseline lowered (`tests/css-colour-baseline.json`), one more test in `tests/css-colour-ratchet.test.js`.
+
+---
+
+## Public pages (About, Services, Contact) follow the theme
+
+- **`pages/css/content.css`** now reads the theme tokens for text, muted text, links, cards, borders, soft chips and accent buttons (72 colours moved, 123 → 51 raw hex left; the hero gradients, their white text and the coloured service icons keep their own colours on purpose). Each token keeps the old colour as fallback.
+- **Result in Dark and Night:** the accent button ("Browse resources" in the call-to-action) used a blue that no longer matched its forced white text, so an old rule in `theme.css` that forced `color: #fff` in Dark was removed; the button now uses the theme accent with the matching dark text. Muted grey text on white (4.28:1) now uses the theme's muted colour (at least 4.5:1), so 19 low-contrast text elements on About, Services and Contact are fixed in Light, Rose, Lavender, Eye care, Ocean, Forest and Sunset, and 5 in Sepia.
+- Colour ratchet baseline lowered (`tests/css-colour-baseline.json`), one more test in `tests/css-colour-ratchet.test.js`.
+
+---
+
+## Shell stylesheet uses theme tokens; colour ratchet
+
+- **`pages/css/global.css` (page, navigation, sidebar, content card, subject card, announcements, error page)** now reads the `--t-*` theme tokens instead of fixed colours. Every token has the old colour as its fallback (`var(--t-surface, #fff)`), so the admin, developer and support pages, which do not load `tokens.css`, look exactly as before. On student and public pages the shell follows the chosen theme: the sidebar and its links, the content card, the subject cards and the announcement colours (success, warning, danger now use the status tokens). Side effect that is a fix: the active sidebar link was white on `#007bff` (3.98:1) in every theme; it now uses the theme accent (at least 4.6:1 in all ten themes).
+- **`tests/css-colour-ratchet.test.js` + `tests/css-colour-baseline.json`:** the number of raw hex colours per stylesheet may only go down. A hex inside a token fallback is not counted. `global.css` went from 32 to 14. A new stylesheet must start in the baseline.
+
+---
+
+## Smooth theme switching
+
+- Choosing a theme in the display panel now fades the colours (220 ms) instead of jumping. `theme-boot.js` has `uovtTheme.switchTheme()`: it puts the class `theme-changing` on `<html>` for 260 ms and `theme.css` transitions only colour properties (background, text, border, fill, stroke, shadow) while the class is there, so nothing moves. A new choice restarts the timer and the class always ends. Page load, Auto and "reduce motion" never use it (no fade-in flash).
+- Tests: `tests/smooth-theme-switch.test.js` (6 tests).
+
+---
+
+## Theme token foundation and contrast check
+
+- **`pages/css/tokens.css` (new):** the one place where theme colours are defined. It holds Light (the base), Dark, Night and the seven tone palettes (Rose, Lavender, Eye care, Sepia, Ocean, Forest, Sunset) as `--t-*` tokens, plus new status tokens (`--t-success/-soft/-text`, the same for warning and danger), `--t-overlay` and `--t-focus`. The seven tone palettes were **moved** out of `pages/css/theme.css` unchanged; Light, Dark and Night are written down for the first time and equal the colours the loading screen, error pages and birthday card already used as fallbacks (the only change you may see: the birthday card in Dark/Night now uses the Dark/Night surface colour, and the plain-light loading bar uses `#1d4ed8` as its dark blue). It loads before `theme.css`, and the service worker pre-caches it.
+- **Contrast contract (`scripts/check-theme-contrast.js`):** reads `tokens.css` and checks 20 colour pairs per theme (text and muted text on page, card, muted card and soft backgrounds; text on the accent colour; accent as large text; focus ring; status text on its soft background). Body text must reach 4.5:1 and large text 3:1; 7:1 is only reported. Run it with `node scripts/check-theme-contrast.js`; `npm test` runs it too. All 10 themes pass today, so no colour had to change.
+- Tests: `tests/theme-tokens.test.js` (8 tests). Three older tests now read the palettes from `tokens.css`, and the two CSS-size tests count `tokens.css`.
+- `.github/dependabot.yml` was missing from the project folder and was written again (weekly, npm and GitHub Actions, minor and patch grouped).
+
+---
+
+## Server-side list paging and CSS budget audit
+
+- **Admin resource management (`/team/admin/settings#link-access`):** `store.getAdminResources` now supports server-side pagination (default 25 per page, clamped between 1 and 100) and SQL-level filtering (`query` matching subject/label/url/category/departments, `visibility` matching public/selected, and `status` matching active/inactive). Filter toolbar now queries the database with `LIMIT` and `OFFSET` and renders Previous and Next links under `#resourcePagination`. Resource detail edits, visibility updates and toggle forms carry hidden inputs for active filters and page to preserve the user's view upon submitting.
+- **Admin student accounts (`/team/admin/users`):** `store.getAdminUsers` now supports `page` and `pageSize` (default 25) with `COUNT(*)` in SQL. Server-side pagination controls render "Showing X–Y of Z students", Previous, Next, and Page indicator. Action forms (approve account, toggle account, delete account) retain the active page number and search criteria. Backward compatibility is retained for un-paged calls (such as the admin dashboard).
+- **CSS budget audit (SPD-07):** Evaluated loaded CSS across all system spaces against the 40 KB gzip budget:
+  - Public pages: 17.76 KB gzip (pass)
+  - Student account: 22.38 KB gzip (pass)
+  - Developer workspace: 18.58 KB gzip (pass)
+  - Admin workspace: 29.79 KB gzip (pass)
+  - Support workspace: 35.35 KB gzip (pass)
+  - Representative workspace: 35.29–41.91 KB gzip (flagged for CSS split in token migration).
+- Tests: `tests/admin-list-paging.test.js` (8 tests).
+
+---
+
+## Public pages can be kept by the host's CDN (anonymous visitors only)
+
+- Home, About, Services, Contact, Privacy and Terms now send `Cache-Control: public, max-age=0, s-maxage=60, stale-while-revalidate=300` to a visitor with **no session cookie**, and skip the device cookie so the CDN is allowed to keep the page. Any request that carries `sessionToken`, `staffSessionToken`, `adminSessionToken`, `devSessionToken` or `devChallenge` gets `private, no-cache` and goes through the normal device check. One rule in `lib/public-cache.js` serves the six page files and `server.js`.
+- The pages hold no per-visitor text (checked: the home page only reads announcements for everybody). The birthday greeting still works on a cached page: a 300-byte script loads the birthday files when this browser has already run the birthday check.
+- **Back/forward cache (read, not changed):** `/team/*` and `/account` pages keep `no-store` on purpose, so Back after sign-out on a shared university computer never shows the old page. A change needs a session re-check on `pageshow` for each role; see the open decision in `ARCHITECTURE.md`.
+- **Lists (read, not changed):** the admin student list is already paged (25 per page); the admin settings page (`getAdminResources`) and the student learning page load every row. Paging for the admin one is the next list work.
+- Tests: `tests/public-edge-cache.test.js` (10 tests).
+
+---
+
+## Database queries give up after 15 seconds
+
+- A slow database query no longer makes the page hang: the connection pool now stops waiting after `DB_QUERY_TIMEOUT_MS` (default 15000 ms, allowed 1000 to 120000) and the visitor gets the themed error page with a request id. It is a client-side limit on purpose, so it works with the Supabase transaction pooler (port 6543).
+- `ARCHITECTURE.md` has a new **Quota guide** table (what each feature costs on Vercel, Supabase, MongoDB and Upstash).
+- Tests: `tests/db-timeouts.test.js` (4 tests).
+
+---
+
+## Admin "add resource" page asks its reads together
+
+- The admin add-resource page asked the system settings first and then the departments and categories. The three reads now start together (about one wait instead of two). A page switched off by the developer still answers 503.
+- Read and left alone because they were already parallel or must wait: admin dashboard, users, representatives, storage, settings and all developer pages (`Promise.all` already); the translator page reads the language list first because it decides which language is shown.
+- Tests: `tests/admin-submit-parallel.test.js` (3 tests).
+
+---
+
+## Student pages ask their reads together
+
+- The learning page and the settings page ask their independent database reads in one go instead of one after another (about one wait instead of four on the learning page, the most visited student page).
+- Tests: `tests/student-pages-parallel.test.js` (4 tests). `npm test`: 202 pass, 1 skipped (MongoDB).
+
+---
+
+## Parallel conversation queries and page warm-up
+
+- The support conversation page and the staff chat poll ask their independent queries together instead of one after another.
+- Pages are now really compiled at start-up: `warmUp()` existed in `lib/page-renderer.js` but nothing called it. It is called after the server starts and on a serverless cold start (about 0.3 s for all 44 pages).
+- Tests: `tests/parallel-queries.test.js` (5 tests). `npm test`: 198 pass, 1 skipped (MongoDB).
+
+---
+
+## Staff session memory and a poll load model
+
+- Support-staff pages remember the session lookup for 45 seconds like the chat poll does (the staff row, `active` flag and role are still read fresh; disabling a member, changing a staff password and sign-out clear it). Admin and developer sessions are never remembered.
+- `node tests/load/poll-load.js` models 150 open chat panels: about 12.5 requests per second on average (the 15 req/s line) and under 3 Postgres session lookups per second.
+- Tests: `tests/staff-session-and-poll-load.test.js` (4 tests). `npm test`: 193 pass, 1 skipped (MongoDB).
+
+---
+
+## Chat polling, lazy translator, development files
+
+- **Fewer database calls from the chat poll.** The student chat poll remembers "which student is this session" for 45 seconds in memory (`lib/session-cache.js`), so a poll makes no Postgres query. Sending a message always asks the database fresh. Sign-out and "sign out other devices" clear it at once.
+- **Calmer polling.** 3 s while someone is in the chat, 10 s while waiting, 30 s when quiet, each with a random ±20 % spread; no timer at all while the tab is hidden or the panel is closed.
+- **Lighter first load for English visitors.** The display panel is built on the first press of the gear, and the translator (`pages/js/site-translator.js`) is downloaded only when the saved language is not English or the panel is opened. English visitors make no language-list or translation request.
+- **Development files.** `.nvmrc` (Node 20), `npm run audit`, `.github/dependabot.yml`.
+- **Tests**: new `tests/session-cache-adaptive-poll-and-lazy-translator.test.js` (9 tests); four older tests were updated to read the new file layout. `npm test`: 189 pass, 1 skipped (MongoDB).
+
+---
+
+## Bug, UI, theme and template fixes (found by checking every page in a real browser)
+
+I rendered the real pages (login, sign-up, dashboard, settings, home, representative sign-in and workspace, admin Data & storage and Representatives) in headless Chromium, in all 6 styles x light / dark / Eye care / Sepia / Rose themes, at 1280, 768, 390 and 360 px wide, and measured text contrast, horizontal overflow and JavaScript errors. Result after the fixes: 0 measurable contrast failures, 0 overflow, 0 script errors.
+
+**Theme bugs (they were in the Standard look too)**
+- Dark and Night (also the "Auto" theme in the evening): the Pin Board, announcement banners and settings sections stayed WHITE while their text turned light, so "Pin Board", "Exam notice", "Learning library" and the Log out button were invisible (contrast about 1.1:1). Fixed in `theme.css`.
+- Muted text (hints, "Optional", dashboard stat labels, login hints, footers) was below 4.5:1 in most themes; the "Your profile" label ignored dark mode because `account.css` forces it with `!important`. Fixed, plus the Sepia login hints.
+
+**Template (style) bugs in my previous update**
+- Blossom, Modern and Professional button/link colours failed 4.5:1 (white on pink 4.1:1, pink links on Sepia 3.5:1). Every style now has a button colour (`--st-primary`) and a separate, darker text-link colour (`--st-link`); a test checks all of them against white and Sepia.
+- Links and eyebrow labels were being recoloured in dark mode on cards that stay light; text recolouring is now light-theme only.
+- The dark-navbar styles (Classic, Professional, Bold) made the active "Home" link and the representative "Send a video link" button unreadable (dark text on a dark gradient). Fixed.
+- The sidebar's active item stayed blue in every style, and the login page's dark panel ignored the style. Both now follow the chosen style.
+- Blossom's dashboard banner used white text on pastel pink; it now uses a deeper rose-to-violet gradient.
+- The profile card kept its own gradient but my style replaced it with a flat colour; it is left alone now.
+- `birthday.css`: two `font:` declarations were invalid, so the ribbon and the "Thank you" button lost their weight and size. Fixed.
+
+**Phone layout**
+- Student dashboard: the stat cards forced a sideways scroll below about 450 px wide (`minmax(210px, ...)`). Fixed with `min(210px, 100%)`.
+- Admin top bar overflowed on phones on every admin page (only the Representatives page had a fix). Now global.
+- The display-preferences panel (now taller with the Style row) scrolls on very short screens.
+
+**Tests**: 4 new tests (style colour contrast, dark-theme cards, birthday CSS validity, phone layout). `npm test`: 114 pass, 1 skipped (MongoDB).
+
+---
+
+## Free-tier operations, UI styles, birthday look (this update)
+
+**Data stays small (Supabase 500 MB, MongoDB 512 MB, Redis 256 MB)**
+- `lib/retention.js`: one policy for how long each kind of data is kept (team chat 30 d, representative chat 60 d, closed support chats 30 d, bot-only chats 3 d, stale open chats 60 d, security log 60 d, read notifications 30 d, click history 365 d ...). Change any limit with an env variable, for example `RETENTION_SUPPORT_CLOSED_DAYS=14` (all names are listed in `RETENTION_RULES`).
+- Nightly clean-up: `GET /api/cron/maintenance` (new Vercel cron, 03:30 UTC, needs `CRON_SECRET` like the backup cron). Deletes in small batches so it never hogs the connection pool.
+- MongoDB removes support messages (120 d), bot misses (60 d) and spam state (24 h) by itself with TTL indexes (schema version 3, created on first use). The old random 2% purge is replaced by a once-per-6-hours safety net plus the cron.
+- **Admin > Data & storage** (`/team/admin/storage`): how full Supabase / MongoDB / the Redis backup are, the retention table, "Run clean-up now", and clear-chat buttons (admin only, type CLEAR): developer-admin chat, all representative chats, closed or all support chats, answered or all support-admin escalations. One representative's chat can be cleared from Representatives > Messages > "Clear chat". Every clear is written to the security log.
+- Bug fix: the nightly Redis backup could exceed Upstash's 1 MB request limit and fail every night; it is now skipped with a warning in the security log when too large.
+
+**Built for 3,000+ students, 100-200 online at once**
+- Bug fix / big saving: every `/api` request used to cost a Supabase write (rate-limit counter). The busy scopes (`api`, `workspace-message-poll`) are now counted in memory; sign-in, sign-up and chat scopes still use the database. This is what keeps the free connection pool free.
+- Reminder for Vercel: use the Supabase **pooler** connection string (port 6543) and keep `DB_POOL_MAX` at 1-3.
+
+**Support chat spam protection** (`lib/spam-guard.js`, wired into `POST /api/support/message`)
+- Minimum gap between messages, hourly cap, a third copy of the same text is blocked, link limit (guest 1, student 2), spam phrases, character floods, shouting. Three strikes mute the person for 15 minutes (doubling up to about 4 h). Guests are also capped per network address (15 new chats a day). State is one tiny Mongo document per person that expires after 24 h.
+
+**UI styles**: gear panel > Style: Standard, Classic, Modern, Professional, Bold (deep blue, sharp) and Blossom (soft pink and lilac). Works with every theme (dark, eye care, sepia ...), also colours the representative workspace, and downloads a web font only for the style that is chosen. `pages/css/styles.css`.
+
+**Birthday look**: on a student's or representative's birthday (Sri Lanka time, 29 Feb handled) the site shows a ribbon, a greeting card once and confetti once, with festive accents (`pages/js/birthday.js`, `pages/css/birthday.css`, `GET /api/birthday`, which only answers about the signed-in student and is asked about once every 6 hours per browser).
+
+**Tests**: `tests/free-tier-operations.test.js` (12 tests). The old representative API test was never running (a test nested inside a finished test); it now runs. `npm test`: 110 pass, 1 skipped (MongoDB, needs `MONGODB_TEST_URI`).
+
+Not run against real services (no network from the build sandbox): the new SQL in `purgeExpiredData` / `getStorageReport`, the MongoDB TTL index creation and `dbStats`. They are written defensively (missing table is skipped, each side of the clean-up is isolated), but press "Run clean-up now" once after deploying and read the result.
+
+---
+
 ## Support chat moved to MongoDB
 
 - `lib/support-store.js` now keeps conversations, messages, the bot knowledge base, canned replies, bot misses and handoffs in MongoDB. Support-team accounts (`portal_staff`) stay in Supabase.
@@ -116,3 +700,350 @@ Tests for the loading and backup policies are included. `npm test` requires the 
 - Support: bot on/off + greeting are admin-only (server-side); staff escalation page renamed "Support escalations".
 - UI: bulk-import visibility controls scoped per form; preferences work with blocked storage; `<html lang>` follows the language; support handoff/close/rating show errors and can be retried; "Connection interrupted" status after repeated poll failures.
 - Not done: synchronizer CSRF tokens, enforced CSP (needs nonces), distributed trap jail, live staging penetration test.
+
+## Representative workspace – gear theme + UI fixes
+- The representative workspace now follows the site-wide gear (Display preferences → Theme): Light, Rose, Lavender, Ocean, Forest, Sunset, Eye care, Sepia, Dark and Night each have their own palette in `pages/css/representative.css`. The old gender-based (girl/boy) theme, the separate moon/sun toggle and the `rep-mode`/`rep-gender` cookies were removed.
+- `site-preferences.js`: Ocean, Forest and Sunset were never applied (`data-tone` was set to `none`); fixed.
+- Fixed: required `*` dropping onto its own line in forms; chat panel overflowing into the footer; "No submissions" empty state showing beside real rows; low-contrast text in dark mode; shared `aside`/heading dark rules leaking into the workspace; floating gear/chat buttons covering the mobile tab bar.
+- Fixed JS: bulk-link validation threw a ReferenceError on load (`isSupportedUrl` out of scope); chat "typing" indicator never hid; video form referenced an undefined `typing`.
+
+---
+
+## Earlier updates (formerly `UoVT-UPDATE-REPORT.md`)
+
+### UoVT Student Learning Space Handle — Update Report
+
+Base (latest): your `UoVT-Handle-api-split.zip` (API split, MongoDB chat, staff sign-up with approval and account limit). Result: 58 tests pass (1 needs MongoDB and is skipped), plus a page-by-page comparison and a PostgreSQL run described in Update 4.
+
+#### 1. Done in this update
+
+**One team area: `/team` (new structure)**
+- `/team` is a hub with three workspaces: **`/team/admin`**, **`/team/develop`**, **`/team/support`**. Old `/admin/...` and `/develop/...` addresses redirect automatically (bookmarks keep working). Page code is unchanged; only the URLs moved.
+
+**Support workspace `/team/support`**
+- Staff sign-in (separate session type `staff`, scrypt passwords, throttling, device blocking, forced password change on first login).
+- Admins can open `/team/support` with their normal admin sign-in; admins also create/disable support staff (`/team/support/staff`).
+- Inbox with filters (needs attention / mine / unassigned / waiting for student / sent to admin / with bot / closed) and search, ordered by priority then waiting time.
+- Conversation view: live polling (5 s visible, 30 s hidden), reply, internal notes, saved replies, take chat, close/reopen.
+- Support → Admin escalation: staff sends a note; admin gets a notification, answers on `/team/support/handoffs`; the answer goes back into the student's chat.
+- Dashboard: queue sizes, oldest wait, average first response, bot helpfulness, guests waiting, questions the bot could not answer.
+- Bot controls moved out of the admin page: chat on/off, bot on/off, greeting, answers editor (English / Sinhala / Singlish keywords), saved replies. `/team/admin/support` redirects to `/team/support/bot`. Admin sidebar link is now "Support team".
+
+**Chat for students and guests (new)**
+- Signed-in students: bot answers first from an editable knowledge base (9 starter answers); thumbs up/down feedback; after 2 unanswered questions, or on "Talk to the support team", it goes to staff.
+- Guests: contact-only chat (valid e-mail required), no bot; ranked lower than students, but account problems rank higher.
+- Limits: 20 messages/min per address, 3 guest / 10 student chats per day, 1,000 characters per message, 500 messages per chat.
+- Free-tier friendly: widget makes no requests while closed or in a hidden tab, backs off to ~20 s when quiet; bot-only chats purged after 7 days, closed chats after 60 days.
+
+**Fixes after your feedback**
+- When the developer switches the site to maintenance, admin / developer / support pages and the maintenance page no longer show browser errors: harmless script calls (language list, chat status) stay open, other `/api` calls answer JSON instead of an HTML error page.
+- Team pages now load their own CSS/JS correctly (wrong file paths fixed). Checked every admin, developer, support and public page in a real browser (Chromium): no console errors, no failed requests.
+- Chat widget buttons fixed on phone width.
+
+**Hardening**
+- Permissions-Policy, HSTS (HTTPS only), Content-Security-Policy in **report-only** mode (no risk of breaking pages).
+- New tables have row-level security; session type constraint updated; schema mirrored in `supabase/schema.sql`.
+- New tests: bot matching (3 languages), priority, message cleaning, password hashing.
+
+#### 1b. Update 2 — Support team UI and student chat box fixes
+
+**Support team pages (`/team/support`)**
+- **Phone layout:** the inbox table turns into one card per chat on small screens; filter chips scroll sideways instead of wrapping; buttons and inputs are at least 44 px tall.
+- **Inbox refreshes in place:** the old page reloaded every 45 s (lost scroll position and the search box). Now a quiet background refresh swaps only the list (20 s visible, 60 s hidden). The tab title shows `(n)` for chats waiting for staff, and urgent rows have a red edge.
+- **Conversation page:**
+  - Auto-scroll only when you are already at the bottom, so reading older messages is no longer interrupted.
+  - The status chip and a "closed" note update live (before, a chat the student closed still looked open).
+  - Ctrl+Enter sends, with a 0 / 1000 character counter.
+  - A saved reply is inserted at the cursor and no longer overwrites what you typed.
+  - Message times keep updating ("2 min" → "3 min") and show the exact time on hover.
+  - The poll route returns 404 for an unknown chat id.
+- **Safety:** confirm dialogs for close chat, delete bot answer, delete saved reply and disable staff; every form button locks after the first click (no double sends); success messages fade after 5 s.
+- **Accessibility:** "Skip to content" link, `main` landmark, visible focus rings, better contrast for student/staff/bot/note bubbles, reduced-motion respected.
+
+**Student / guest chat box**
+- **Dark theme bug:** the panel stayed white while headings turned white, so text was unreadable. The panel, bubbles, inputs and rating buttons now have proper dark colours.
+- **Phone:** the panel is a bottom sheet that fits the screen (dvh), and input text is 16 px so iPhones do not zoom in.
+- **Ended chats:** when staff or the student closes a chat, the box says "This chat has ended. Write a message to start a new one" instead of keeping an old "Status: …".
+- **End chat button** (the `/api/support/close` endpoint existed but had no button).
+- **Topic picker** (account / not working / resources / other) is sent with the first message, so account problems get the higher priority the server already supports.
+- **Clearer status text** for students ("Waiting for the support team…") instead of raw status names.
+- **Names and times** on staff and bot bubbles; links in bot answers are clickable (only `/path` and `https://` are made links; never HTML).
+- **E-mail** field is kept for the tab session and hidden once a chat has started.
+- **Keyboard:** Escape closes the panel, focus goes to the message box on open, Send is disabled while sending.
+- **Server fix:** if a message could not be stored (a chat is limited to 500 messages) the student now gets a clear error. Before, the API answered "ok" and the message was silently lost.
+- The service-worker cache name was bumped to `v2` so phones pick up the new `theme.css`.
+
+**Files touched:** `lib/team.js`, `pages/js/team-chat.js`, `pages/js/site-preferences.js`, `pages/css/team.css`, `pages/css/theme.css`, `pages/sw.js`. New: `pages/js/team-ui.js`, `pages/js/team-inbox.js`.
+
+**Update 2b — fixes after the screenshots from the live site (uovt.ypcs.com.lk)**
+- **Root cause of the broken support pages:** the pages used CSS classes that had no styles anywhere (`.admin-topnav`, `.admin-table`, `.admin-table-wrap`, `.admin-button.secondary`, and labels/inputs inside `.admin-form`). That is why the top menu ran together ("InboxDashboardBot…"), the search box collapsed beside a full-width button, form fields sat in one line, tables lost their layout and Edit/Delete buttons stacked. All of these now have proper styles in `team.css` (pill-style menu with an active state, stacked labels with full-width fields, real tables, outlined secondary buttons, red outline for delete/close actions).
+- **Empty left gap:** `admin.css` pushes every page after the top bar 280 px to the right for the admin sidebar. Support pages have no sidebar, so the content was off-centre. Fixed (centred, max 1100 px).
+- **Service worker error** (`Failed to convert value to 'Response'` on `/team/support/bot`): when a request failed and nothing was cached, the worker answered with nothing. Now `/team/*` and `/api/*` are never intercepted (always straight to the network), and any other failed request gets a proper offline response. Cache name bumped to `v3`.
+- **CSP console message** about `static.cloudflareinsights.com`: the host injects that script. It was only a report-only warning, but the address is now allowed in the report-only policy so the console stays clean.
+- Staff page shows "No support staff yet" instead of a header with no rows; the top bar shows `admin` once instead of `admin · admin`.
+- **Still to verify by you:** after deploying, hard-refresh once (Ctrl+Shift+R) or close and reopen the tab so the new service worker and CSS load.
+
+**How this was checked (honest):** JS syntax of every changed file, and a smoke test that loads `lib/team.js`, registers all 34 routes and renders the sign-in page. In this sandbox `npm install` is not possible, so 4 test entries could not load (`esbuild` / `nodemailer` missing). That is the environment, not the code. The live server, PostgreSQL and a real browser were **not** run here. Please run `npm install && npm test`, then open `/team/support` and the chat box once on a phone and once in dark theme.
+
+#### 1c. Update 3 — Support account sign-up with admin approval, and an account limit
+
+- **Sign-up page `/team/support/signup`** (linked from the support sign-in page): name, username, e-mail, password twice. It creates the account as **waiting for approval**: it cannot sign in and cannot open any page until an admin approves it.
+- **Admin approval** on `/team/support/staff`: a "Waiting for approval" list with **Approve** and **Reject**. Reject deletes the request (the username becomes free again). The admin also gets a notification when a request arrives.
+- **Sign-in while waiting:** after a correct password the person sees "Your account is waiting for admin approval". A wrong password still gives the normal error, so nobody can probe which usernames exist.
+- **Account limit, default 5.** Admins change it on the same page (1 to 50). Only active support accounts count; admins are not counted.
+  - It is enforced when an admin creates an account, approves a request or re-enables a disabled account.
+  - Sign-up is closed while active accounts plus waiting requests reach the limit ("The support team is full right now"). That also stops the request list from filling with spam.
+  - Lowering the limit never removes anyone; it only blocks new approvals and sign-ups.
+- **Protection on the public form:** 5 requests per hour per address, a hidden bot-trap field, username/e-mail/password checks, the admin username is reserved, passwords are stored with the same scrypt hashing as other staff.
+- **Database:** one new column `portal_staff.approval` (`pending` / `approved`, existing rows stay `approved`). It is added automatically on first start (marker `support-schema-v2`) and is also in `supabase/schema.sql`. The limit is stored as the setting `support_staff_limit`.
+- **Files:** `lib/team.js`, `lib/support-store.js`, `supabase/schema.sql`, `pages/css/team.css`, `tests/support.test.js` (new test for the limit rules).
+- **Not tested live:** the sign-up, approve and limit flow needs PostgreSQL and was not run here (only syntax, route registration and the limit unit test). Please try it once: request an account from a private window, approve it as admin, sign in, then set the limit to 1 and check that a second approval is refused.
+
+#### 1d. Update 4 — Support workspace rebuilt as small page files and components (Next.js style)
+
+Goal: a beginner can open **one small file per screen** and change it, instead of one 500-line `lib/team.js`.
+
+**New structure**
+- `pages/team/support/*.jsx` — **one file per page**: `index` (inbox), `dashboard`, `conversation`, `bot`, `handoffs`, `staff`, `login`, `signup`, `password`, `logout`. The file name is the address, like Next.js: `/team/support/bot` = `bot.jsx`. A new file works at once, with no router change.
+- `pages/team/index.jsx` — the `/team` front door.
+- `component/team-ui.js` — reusable pieces (`Page`, `Flash`, `Notice`, `Card`, `Stat`, `Bubble`, `ActionForm`, `Time`, `back`, `parseRest`). Text you pass in is escaped for you; the file explains the one safety rule at the top.
+- `lib/team.js` — shrank from 494 lines to about 120: only the router and sign-in plumbing, with a comment block explaining how URLs map to files and what `req.team` contains.
+- `lib/support-constants.js` — the few values shared by the API, router and pages (`api/support.js` still exports them, so nothing else changed).
+- Your empty placeholders `pages/team/page.jsx` and `pages/team/support/dashbord.jsx` were replaced by real files (`index.jsx`, `dashboard.jsx`).
+- `ARCHITECTURE.md` has the new table rows and a "Add a support page" example (copy-paste, 6 lines).
+
+**Nothing changes for users.** Same addresses, same HTML, same CSS/JS, same features (sign-up, approval, limit, live inbox, chat, bot, hand-offs).
+
+**How I checked it (honest)**
+- I ran the **old** `lib/team.js` and the **new** pages against the same fake data (55 requests: every page as admin, as support staff and signed out, plus 30 form actions). Result: the same status codes and redirects, and the **same database calls in the same order**. The page HTML is identical apart from indentation spaces, and one cosmetic fix: "just now ago" now reads "just now".
+- I signed in as admin in a real browser (Chromium) and opened `/team`, the sign-in pages and the staff page: no console errors. Created a staff account, sent a sign-up request, saw it under "Waiting for approval", signed in as the new staff member and was sent to the forced password change.
+- New tests: `tests/team-ui.test.js` (escaping, menu by role, forms, helpers).
+- **Not run here:** anything that reads or writes the chat (inbox, conversation, bot page, dashboard) because there is no MongoDB in this sandbox; those pages answer "unavailable" until `MONGODB_CONNECTION_STRING` is set. They were checked with the fake data above only. Please open the inbox and one chat once after deploying.
+- Small server fix: `/team` was redirecting to `/team/` (a folder with the same name exists under `pages`). Static serving no longer redirects folders.
+
+#### 1e. Update 5 — Two items from your idea list (#8 and #14)
+
+- **#8 Bot misses become answers (done).** On `/team/support/dashboard`, every "question the bot could not answer" has an **Add answer** link. It opens `/team/support/bot` at the "Add an answer" form with the question already in the Title field (escaped, cut at 120 characters). Files: `dashboard.jsx`, `bot.jsx`.
+- **#14 Download all support chats as JSON (done, admin only).** A **Download all chats (JSON)** button appears on the dashboard for admins. It posts to `/team/support/export` (new `pages/team/support/export.jsx`) and returns one file with chats, messages, bot answers, saved replies and hand-offs. Support staff get "Not allowed". Each download is written to the security log. New store function `exportAll()` in `lib/support-store.js`. This closes the gap that the Supabase backup does not include MongoDB.
+  - The file contains student e-mails and chat text: store it privately.
+  - It reads the whole chat in one request, which is fine at free-tier size; if the chat grows very large, split by date before it hits the Vercel time limit.
+- **How I checked it (honest):** syntax of every changed file, and a run of the three pages against fake data (admin sees the button, support staff do not, prefilled title is escaped, support staff are refused, admin gets a JSON attachment, a GET redirects). **Not run:** the real MongoDB export and a real browser. Please log in as admin, open the dashboard and press the download button once.
+
+#### 1f. Update 6 — Security fixes, hacker trap, hacker hall, dark staff pages
+
+**Vulnerabilities found by reading the code, and fixed**
+1. **Source code could be downloaded.** `/team/support/bot.js%78` (the last letter written as `%78`) slipped past the ".jsx is private" check, and the static server then decoded it and sent the page source. The check now looks at the decoded address, in any letter case.
+2. **Strangers could make the server parse spreadsheets.** `/team/admin/submit` read and parsed an uploaded file *before* checking the admin sign-in. Sign-in is now checked first.
+3. **Admin pages reachable through an encoded slash.** `/team%2Fadmin%2Fusers` reached `pages/team/admin/users.jsx` through the catch-all route, skipping the `/team` router (support pages even crashed with a 500). The catch-all now accepts one plain page name only (letters, digits, hyphen).
+4. **Weak cross-site (CSRF) check.** A POST with no `Origin` header always passed. The guard now also uses the browser's `Sec-Fetch-Site` header, falls back to `Referer`, and refuses `Origin: null`. (CSRF tokens are still not added; see section 7.)
+5. **No limit on support staff sign-in.** `/team/support/login` now has the same attempt limit as admin and developer sign-in (30 per 10 minutes per address, on top of the existing device lock).
+
+**Hacker trap (`lib/hacker-trap.js`)**
+- **Bait:** requests for things this site never had (`/.env`, `/wp-login.php`, `/phpmyadmin`, `/.git`, any `.php/.asp/.sql/.zip...` file, and four bait folders listed in `robots.txt` that only bots ignoring robots.txt will open) are logged as `trap_hit`, delayed, and answered 404.
+- **Attack strings** in the address (`../`, `/etc/passwd`, script tags, SQL `union select`, `${jndi:`) get a 400 and are logged.
+- **Escalation:** every hit is slower (up to 2 s). 3 hits from one device block that device (shows in Security, can be unblocked) and send the developer an alert. 4 hits from one network address "jail" it for 5 minutes or more, **only for visitors without the device cookie** (bots, curl). Students who already use the site keep working even if they share a campus address; a brand-new visitor on that address may wait a few minutes.
+- Real pages cannot be caught: the bait list is checked by a test against every real address of the site, and files that exist (CSS, JS, images) are served before the trap runs. The trap never throws; if the database is down it still answers 404.
+
+**Hacker hall (`/team/develop/hall`, developer menu "Hacker hall")**
+- Counts: hits in 24 hours and in 7 / 30 / 90 days, different sources, devices blocked by the trap.
+- Ranked table of sources (shown only as a short code, never the real address) with their latest requests, first and last time, and **Block / Unblock device** buttons.
+- "Most probed paths" table. Data comes from the existing security log, so there is **no new database table** (events are kept 90 days). Jails also appear under "Cool-downs" in Security (area `trap`) and can be cleared there.
+
+**UI**
+- Support (team) pages now have a **dark theme** (menu, cards, inputs, tables, chat bubbles) that follows the site theme switch. It uses the same `html[data-theme="dark"]` hook as the rest of the site.
+- The 404 page is now bilingual and no longer Sinhala-only.
+
+**Files:** new `lib/hacker-trap.js`, `pages/team/develop/hall.jsx`, `tests/hacker-trap.test.js`; changed `server.js`, `lib/security.js`, `lib/portal-store.js` (`getTrapHall`), `lib/developer-ui.js`, `public/robots.txt`, `pages/css/team.css`.
+
+**How I checked it (honest):** syntax of all changed files; 4 new tests pass (bait list vs all real addresses, escalation, jail rules, CSRF rules); the hall page was run against fake data (escaping, buttons, denied sign-in). The other tests cannot start in this sandbox because `esbuild`, `mongodb` and `nodemailer` are not installed, so run `npm install && npm test` yourself. **Not checked:** a live server, the real database query of the hall, and the dark theme in a browser (I could not look at it; colours may need a small tweak). Please: open `/team/develop/hall`, request `/wp-login.php` twice from a private window and refresh the hall, then check a support page in dark theme.
+- **Do before relying on the trap:** deploy, then test from a private window, not from your normal browser, so you do not block yourself (Security page lets a developer unblock any device).
+
+#### 1g. Update 7 — Fixes from the full audit report (6 Nov 2026) and the footer button overlap
+
+Source: `UoVT-Handle-Full-Audit-Report.md`. Each finding was checked in the code first; all the items below were confirmed and fixed. Result: **58 tests pass**, plus a run against a real PostgreSQL 16 and a Chromium check.
+
+**Security**
+1. **Student lock-out abuse (High).** Five wrong passwords now *pause* the account for `AUTO_LOCK_MINUTES` (default 15) and it unlocks by itself. Locks set by an admin never expire. Automatic device blocks expire after `AUTO_BLOCK_HOURS` (default 2); manual blocks stay.
+2. **Password reset CPU (High).** The reset token is checked *before* the expensive hashing, and `/account/reset-password` is rate limited (20 per hour per address; the 21st request gets 429).
+3. **Reset did not clear the lock (Medium-High).** A valid reset now clears only the automatic lock and failed-login counter. An admin lock stays.
+4. **Username enumeration (Medium).** Unknown username and wrong password show the same message; the "attempts left" hint is gone.
+5. **`xlsx@0.18.5` (High).** Removed. Bulk import uses `read-excel-file` (.xlsx) and a built-in CSV reader, with limits (2,000 rows, 12 columns, 2,000 characters per cell, 5 MB). Old binary `.xls` is no longer accepted. (The official SheetJS download was not reachable from my build environment, so I switched parser instead of waiting.)
+6. **SQL console alias bypass (Medium-High).** Secret columns cannot be named in a query, JSON row functions are refused, and results are masked by column name, by JSON key *and* by value shape (long hex strings such as hashes). `SELECT *` still works with secrets hidden.
+7. **Fail-open checks (High / Medium-High).** If the database rate-limit check fails, sign-in, sign-up, reset, admin, staff and developer routes switch to a stricter in-memory limit instead of switching protection off. If the device-block check cannot run, POST requests to `/account` and `/team` get a 503. Ordinary page views and API traffic still fail open so the site stays usable.
+8. **Hacker trap load (Medium-High).** At most 20 trap events per address per minute are stored; extra hits are answered cheaply without database work or long delays. Attack-looking text in a query string (for example a search box) no longer counts toward blocking a device; only real probe paths do.
+9. **Support bot settings roles (Medium).** Chat on/off, bot on/off and greeting are admin-only on the server; support staff still manage answers and saved replies and see a read-only status card.
+10. **CSRF (Medium).** A POST that carries cookies but has no `Origin`, `Sec-Fetch-Site` or `Referer` is now refused (cookie-less clients such as cron are unaffected). Real CSRF tokens are still not added.
+11. **Admin "trust this device" (Medium).** The browser cookie now lasts 30 days, matching the server session.
+12. **`trust proxy`.** Now read from `TRUST_PROXY` (number of proxy hops, default 1). Still check it against your real host.
+
+**UI and workflow**
+- Bulk-import visibility controls (public / selected departments) now work separately for the single-link form and the bulk form.
+- Display preferences (theme, text size, language) work even when browser storage is blocked.
+- `<html lang>` now follows the chosen language (Sinhala = `si`, otherwise `en`).
+- Support chat: "Talk to the support team", "End chat" and thumbs up/down now show an error and can be retried; after three failed polls the chat shows "Connection interrupted. Retrying automatically…".
+- Support staff page heading renamed "Support escalations" (it is a shared queue).
+- **Footer overlap:** the footer's "Contact" link was hidden behind the floating chat / settings / scroll-to-top buttons. The footer now keeps that corner clear on desktop and phones (checked in a browser: every footer link is clickable).
+
+**Tests added or changed:** SQL alias / row-function / value-masking test, CSRF cookie rule test; the old console test now uses `SELECT *`. **Real database check:** auto-unlock after 15 min, admin lock stays, reset clears only the automatic lock, device-block expiry, DB-down fallback limit, API still open.
+
+**Files:** `lib/portal-store.js`, `lib/security.js`, `lib/dev-console.js`, `lib/hacker-trap.js`, `pages/account.jsx`, `server.js`, `pages/team/admin/login.jsx`, `pages/team/admin/submit.jsx`, `pages/team/support/bot.jsx`, `pages/team/support/handoffs.jsx`, `pages/js/site-preferences.js`, `pages/css/global.css`, `package.json` (`xlsx` removed, `read-excel-file` added), tests, `CHANGES.md`.
+
+**Still open from the audit:** real CSRF tokens, enforced CSP (needs nonces), shared (cross-server) trap jail, a staging penetration test, and a full `npm audit` on your side. The audit findings about "no tests could load dependencies" no longer apply: all tests ran after `npm install`.
+
+**New settings (all optional):** `AUTO_LOCK_MINUTES` (1-1440, default 15), `AUTO_BLOCK_HOURS` (1-168, default 2), `TRUST_PROXY` (default 1).
+
+#### 2. Not done (honest list)
+- A single shared sign-in for admin/developer/support (each workspace still has its own login and session, by design for security).
+- Redis/Upstash caching layer (B-04) and shared (cross-server) rate limits; in-memory settings cache only.
+- Realtime push (WebSocket/SSE); chat uses short polling.
+- E-mail notification when staff reply to a guest (mail stays optional; nothing sent today).
+- TV / big-screen mode, audit-log viewer, bulk approve, favourites/search, developer UI rework, service-worker/manifest rework (B-06), and the remaining items in `UoVT-Handle-IMPROVEMENT-PLAN.md` not listed in section 1.
+- Browser visual check of the support pages and chat box (still not done in a real browser; see section 1b); please look at them on mobile and in dark theme.
+- CSP is report-only: not enforced yet.
+
+#### 3. Improvements worth doing next
+- Replace `unsafe-inline` scripts, then enforce CSP.
+- Add attachments (screenshots) to chat, with size limits and storage choice.
+- Per-staff working hours and "away" auto-reply.
+- ~~Surface "bot could not answer" questions with a one-click "turn into answer" button.~~ Done (Update 5).
+- Dark theme for the staff pages (the chat box has it now; the team pages are light only).
+- Sound or browser notification when a new chat is waiting for staff.
+- Unread badge on the chat button (not added on purpose: it needs polling while the panel is closed, which the free tier avoids).
+- Export conversations (CSV) for reports.
+
+#### 3b. Feature ideas you sent (#8 and #14 built, rest not yet)
+You pasted a list of 17 ideas for admin, support and developer screens. Update 5 built #8 and #14; the others are still open. Suggested order, from your own list:
+1. **#8 Turn bot misses into answers (Small). DONE in Update 5.** The bot already records unanswered questions on `/team/support/dashboard`. Add a button that opens the "Add an answer" form on `bot.jsx` with the question filled in. With the new page files this is one link in `dashboard.jsx` plus reading `?title=` in `bot.jsx`.
+2. **#13 One health page for Supabase, MongoDB and Redis (Medium).** Put it in the developer area; warn at about 80% of the free storage.
+3. **#14 Download support chat as JSON (Small to Medium). DONE in Update 5.** The Supabase backup does not include the MongoDB chat, so this closes a real gap.
+4. **#1 Broken-link checker (Medium, daily cron).** Also #9 waiting-time alerts and #10 rating when a chat closes (both small).
+Everything else (#2-#7, #11, #12, #15-#17) is medium or large; keep polling low on free tiers, and keep cron jobs to once a day on Vercel free.
+
+#### 4. Future improvements
+- Realtime chat (Supabase Realtime) when traffic justifies it.
+- Role-based admin sub-roles (support lead, content editor).
+- Satisfaction survey on close; SLA targets and alerts.
+- Multi-campus routing (send chats to the campus's own team).
+
+#### 5. Before you deploy
+1. **Rotate every secret that was shared in chat** (DB password, admin, developer, SMTP).
+2. Set `MONGODB_CONNECTION_STRING` (the support chat needs it) and run `npm install`.
+3. Use different `ADMIN_PASSWORD` and `DEV_PASSWORD` (12+ chars) and a `DEV_VERIFY_TOKEN` of 16+ chars; the app warns/refuses otherwise.
+4. First start creates the staff tables automatically (markers `support-schema-v1` and `support-schema-v2`) and the MongoDB collections on first use; or run `supabase/schema.sql` and `npm run setup:support-db`.
+5. Create support staff at `/team/support/staff` (sign in via `/team/admin/login` first).
+
+#### 6. More improvements to ask for later (14 ideas)
+Each line says what to improve and why. Sizes: S = small, M = medium, L = large.
+1. **Enforce the CSP (M).** Remove `unsafe-inline` scripts page by page, watch the report-only log for a week, then switch the header to enforcing. Biggest security gain left.
+2. **Shared rate limits in Upstash Redis (M).** Today limits live in server memory, so each Vercel instance counts separately. One Redis counter makes sign-in and chat limits real.
+3. **Redis cache for the public pages (M).** About / Services / Contact use a memory cache plus Redis already; add the same for the resource list and announcements so cold starts stay fast.
+4. **Inbox paging and a proper search (S).** The inbox shows the newest chats only; add "older" paging and search by student, e-mail or word.
+5. **Saved reply variables (S).** `{student_name}`, `{staff_name}` filled in automatically when a saved reply is inserted.
+6. **Auto-disable bad bot answers (S).** If an answer gets many thumbs-down, hide it and show it on the dashboard for review.
+7. **E-mail a transcript when a chat closes (S).** Optional, only when SMTP works and the student ticked "send me a copy".
+8. **Import / restore the JSON chat backup (M).** The counterpart of the new export, so a backup can really be restored.
+9. **Sinhala and Singlish for the team pages (M).** Student pages already translate; staff pages are English only.
+10. **Error log page for developers (S).** Show the last 50 server errors (without secrets) instead of reading Vercel logs.
+11. **GitHub Actions: run `npm test` on every push (S).** Catches a broken change before it is deployed.
+12. **Image and font diet (S).** Lazy-load images, compress them once, drop unused CSS. Faster on mobile data.
+13. **Accessibility pass on student pages (M).** Keyboard order, labels, contrast in all eight themes, screen-reader names for icon buttons.
+14. **Environment check page (S).** Developer page that says which variables are set, missing or weak (names only, never values).
+
+#### 7. Not done yet — full list (32 items)
+Status after Update 5. P = priority (1 do soon, 2 later, 3 when needed). "You" means a step only you can do.
+
+**Security and safety**
+1. Rotate every secret that was ever pasted in chat (DB password, admin, developer, SMTP, Mongo). **You.** P1
+2. CSP still report-only (see 6.1). P1
+3. CSRF tokens on all forms. Update 6 made the browser source check stricter (Sec-Fetch-Site, Referer, `Origin: null`); real tokens are still missing (Update 7 also refuses cookie-carrying POSTs with no origin information). P1
+4. Bind sessions to the device or network and show "active sessions" to the user. P2
+5. One shared sign-in for admin, developer and support (each has its own login by design). P3
+6. Remove the legacy Redis import (roadmap S22). P2
+7. Test that maintenance mode blocks the APIs (roadmap S21). P2
+
+**Testing and checking**
+8. Open the support pages and chat box in a real browser on a phone and in dark theme. **You.** P1
+9. Test the export, inbox, conversation and bot pages against a real MongoDB (the one Mongo test is skipped here). **You.** P1
+10. Staging test of: mail optional, e-mail required, student profile page, deactivate / delete own account. **You.** P1
+11. Real SMTP test with `DEV_EMAIL` (roadmap S28). **You.** P2
+12. Check the developer SQL console against the real Supabase database. **You.** P2
+13. Browser-level automated tests (Playwright) for sign-in, chat and admin approval. P3
+
+**Support and chat**
+14. Realtime chat (SSE or Supabase Realtime); short polling is used now. P3
+15. E-mail to a guest when staff reply (nothing is sent today). P2
+16. Attachments (screenshots) in chat with size limits and a storage choice. P3
+17. Staff working hours and an "away" auto-reply. P3
+18. Sound or browser notification for a new waiting chat. P3
+19. Unread badge on the chat button (needs polling while closed; skipped on purpose for the free tier). P3
+20. ~~Dark theme for the team (staff) pages.~~ Done in Update 6 (needs a look in a real browser). P2
+21. CSV export of conversations for reports. P3
+22. Satisfaction rating when a chat closes, plus SLA targets and alerts (#9, #10 of your list). P2
+23. Sub-roles: support lead, content editor. P3
+24. Multi-campus routing of chats. P3
+
+**Admin and developer**
+25. Audit-log viewer and bulk approve for students. P2
+26. One health page for Supabase, MongoDB and Redis with an 80% storage warning (#13). P2
+27. Developer UI rework: command palette, health cards, feature flags, backups screen. P3
+28. Broken-link checker with a once-a-day cron (#1). P3
+29. Your remaining list items #2-#7, #11, #12, #15-#17 (medium or large; send them one at a time). P3
+
+**Student side and platform**
+30. Richer student UI: favourites, search, better dashboard. P2
+31. Service-worker and manifest rework (roadmap B-06), including offline page polish. P3
+32. Split `lib/portal-store.js` (about 3,000 lines) into small files, with tests first (roadmap P2). P2
+
+#### 8. Guide: how to ask the AI so credits last (free tier)
+**Principle:** credits go on (a) reading the zip, (b) writing code, (c) long explanations. You control all three.
+
+1. **One topic per message.** "Do #8 only" is cheaper and safer than ten ideas at once. Group items that touch the same file (for example 6.4 and 6.6 are both inbox/bot work).
+2. **Name the files.** Say "change `pages/team/support/bot.jsx` and `lib/support-store.js` only". The AI then skips scanning the rest.
+3. **Ask for changed files only.** Write: "Return only the changed files and a 5-line change list, not the full zip." Then copy those files into your own project. Ask for a full zip only when you want a release.
+4. **Do not ask for a new long report every time.** Use: "Add 3 lines to the report." The report should stay one file; do not paste it back unless needed.
+5. **No explanations unless you ask.** Add "no long explanation, just the result and what to test".
+6. **Set the size first.** "Small change, no redesign" or "keep the current style". Redesigns burn the most credits.
+7. **Test yourself, cheaply.** Run `npm install && npm test` on your computer, then send only the error text (not screenshots of everything). Errors are the cheapest way to fix bugs.
+8. **Screenshots: one at a time**, cropped to the problem, with the page address.
+9. **Start a new chat for a new topic**, and upload only what is needed (the report + the files that change). Long chats re-read everything on every message.
+10. **Order of work that wastes least:** secrets rotation and real-browser checks first (free, you do them), then CSP, shared rate limits, tests, then new features.
+11. **Keep AI away from things you can do in a dashboard:** Vercel env vars, Supabase SQL, Mongo Atlas users and IP list.
+12. **Ready prompt you can copy:**
+   > Project: UoVT-Handle (zip attached). Task: do item 6.5 (saved reply variables) only. Touch only the support files that must change. Keep the .jsx-without-React style and my beginner-friendly comments. Return only changed files + a 5-line change list + what I should test. No full report, no extra features.
+
+#### 9. System guide (what this project is, in one page)
+**What it is.** A student learning portal for UoVT: students sign up, browse resources, use a pin board and a chat; admins manage students and site pages; developers watch the system; support staff answer chats.
+
+**Parts and where data lives**
+- **Supabase (Postgres):** students, resources, sessions, settings, support staff accounts, security events.
+- **MongoDB:** the support chat (conversations, messages, bot answers, saved replies, hand-offs).
+- **Upstash Redis:** cache and small shared state.
+- **Vercel:** hosts `server.js` (Express). Cron runs once a day (backup).
+
+**How a page is built.** `.jsx` files are plain JavaScript functions that return HTML text (no React). `lib/page-renderer.js` compiles each once and caches it. The file name is the web address, as in Next.js: `pages/team/support/bot.jsx` is `/team/support/bot`. Data calls go through `lib/portal-store.js` (Supabase) or `lib/support-store.js` (chat).
+
+**Three workspaces under `/team`:** `/team/admin`, `/team/develop`, `/team/support`, each with its own sign-in.
+
+**Where to change what**
+| I want to… | Open |
+|---|---|
+| change wording or a public page | `pages/*.jsx` |
+| change colours or spacing | `pages/css/*.css` (admin look: `admin-polish.css`, support: `team.css`) |
+| change a support screen | `pages/team/support/<name>.jsx` |
+| add a support screen | new file in that folder (works with no router change) |
+| change the shared look of support pages | `component/team-ui.js` |
+| change a database query | `lib/portal-store.js` or `lib/support-store.js` |
+| change a JSON endpoint | `api/*.js` |
+| add a check for a bad setting | `lib/config.js` |
+
+**Environment variables (names only).** Supabase: `SUPABASE_DB_CONNECTION_STRING`, `SUPABASE_DB_CA_CERT`, `SUPABASE_URL`, `SUPABASE_HOST`, `SUPABASE_ANON_KEY`. Redis: `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`. Chat: `MONGODB_CONNECTION_STRING`, optional `MONGODB_DB_NAME`. Admin and developer: `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `DEV_PASSWORD`, `DEV_VERIFY_TOKEN`. Optional: SMTP and `DEV_EMAIL`, `APP_NAME`, `APP_SHORT_NAME`, `APP_MARK`.
+
+**Daily routine for you (5 minutes)**
+1. Change code locally, run `npm test`.
+2. Push to GitHub, let Vercel deploy.
+3. Open `/healthz`, then one student page, one admin page, one support page.
+4. Hard-refresh (Ctrl+Shift+R) after CSS or service-worker changes.
+5. Once a week: download the chat JSON (support dashboard) and the Supabase backup, and keep both.
+
+**Safe habits.** Never paste real passwords or connection strings into chat; use fake values and put real ones only in Vercel. Keep `.env` out of the zip. Rotate a secret the moment it leaks.
+

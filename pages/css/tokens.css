@@ -1,0 +1,115 @@
+/* Theme tokens: the ONE place where theme colours are defined (loaded before theme.css).
+   Components read the --t-* tokens; a theme only sets them. Pairs that must stay readable together:
+     --t-text, --t-muted        on  --t-bg, --t-surface, --t-surface-muted, --t-soft
+     --t-on-accent              on  --t-accent
+     --t-accent-dark            as text on --t-bg, --t-surface, --t-soft
+     --t-accent                 as large text, icons and borders (3:1)
+   scripts/check-theme-contrast.js reads this file and `npm test` fails when a pair drops below its limit.
+   A new theme is a new block here plus its name in the checker; no component needs to change. */
+
+/* Light (also the base for every tone theme: a tone block only overrides what it changes). */
+:root {
+    --t-accent: #2563eb; --t-accent-dark: #1d4ed8; --t-soft: #dbeafe; --t-border: #cbd5e1;
+    --t-bg: #f8fafc; --t-text: #18324d; --t-muted: #4b5d73;
+    --t-surface: #fff; --t-surface-muted: #f1f5f9; --t-on-accent: #fff;
+    --t-grad: linear-gradient(120deg, #60a5fa, #2563eb 55%, #1d4ed8);
+    --t-glow: rgba(37, 99, 235, 0.18);
+    --t-success: #15803d; --t-success-soft: #dcfce7; --t-success-text: #14532d;
+    --t-warning: #b45309; --t-warning-soft: #fef3c7; --t-warning-text: #78350f;
+    --t-danger: #b91c1c; --t-danger-soft: #fee2e2; --t-danger-text: #7f1d1d;
+    --t-overlay: rgba(15, 23, 42, 0.55);
+    --t-focus: var(--t-accent-dark);
+}
+
+/* Dark: elevated surfaces are lighter than the page, not darker. */
+html[data-theme="dark"] {
+    --t-accent: #6aa0ff; --t-accent-dark: #8bb4ff; --t-soft: #243048; --t-border: #2f3b55;
+    --t-bg: #0f1420; --t-text: #e8edf7; --t-muted: #a5b0c6;
+    --t-surface: #171e2e; --t-surface-muted: #1d2639; --t-on-accent: #0b1220;
+    --t-grad: linear-gradient(120deg, #3b6fd0, #6aa0ff 55%, #8bb4ff);
+    --t-glow: rgba(106, 160, 255, 0.2);
+    --t-success: #4ade80; --t-success-soft: #123524; --t-success-text: #bbf7d0;
+    --t-warning: #fbbf24; --t-warning-soft: #3a2a0a; --t-warning-text: #fde68a;
+    --t-danger: #f87171; --t-danger-soft: #3b1414; --t-danger-text: #fecaca;
+    --t-overlay: rgba(0, 0, 0, 0.65);
+    --t-focus: #93c5fd;
+}
+
+/* Night: dark and warm (not pure black, no pure white text). The amber layer itself is data-warmth, not a palette. */
+html[data-theme="dark"][data-tone="warm"] {
+    --t-accent: #f0a24a; --t-accent-dark: #f5b768; --t-soft: #3a2c1a; --t-border: #4a3a26;
+    --t-bg: #15110d; --t-text: #f3e8d6; --t-muted: #b9a98f;
+    --t-surface: #1f1912; --t-surface-muted: #261e15; --t-on-accent: #1a1208;
+    --t-grad: linear-gradient(120deg, #c07a2a, #f0a24a 55%, #f5b768);
+    --t-glow: rgba(240, 162, 74, 0.2);
+    --t-focus: #f5b768;
+}
+
+/* Tone themes (light palettes). Each block overrides the Light base above. */
+html[data-tone="rose"] {
+    --t-accent: #d6336c; --t-accent-dark: #a61e4d; --t-soft: #fff0f6; --t-border: #fcc2d7;
+    --t-bg: #fff6f9; --t-text: #4a1f33; --t-muted: #8a5a70;
+    --t-surface: #fff; --t-surface-muted: #fff8fb; --t-on-accent: #fff;
+    --t-grad: linear-gradient(120deg, #f06595, #d6336c 55%, #b02a5b);
+    --t-glow: rgba(240, 101, 149, 0.22);
+}
+
+html[data-tone="lavender"] {
+    --t-accent: #7950f2; --t-accent-dark: #5f3dc4; --t-soft: #f3f0ff; --t-border: #d0bfff;
+    --t-bg: #f9f6ff; --t-text: #2f2250; --t-muted: #6b5a96;
+    --t-surface: #fff; --t-surface-muted: #fbfaff; --t-on-accent: #fff;
+    --t-grad: linear-gradient(120deg, #9775fa, #7950f2 55%, #5f3dc4);
+    --t-glow: rgba(151, 117, 250, 0.22);
+}
+
+html[data-tone="eyecare"] {
+    --t-accent: #9a5b13; --t-accent-dark: #713f12; --t-soft: #fff7e6; --t-border: #f0c987;
+    --t-bg: #fffaf0; --t-text: #3f2d1f; --t-muted: #755f4a;
+    --t-surface: #fffdf7; --t-surface-muted: #fff8eb; --t-on-accent: #fff;
+    --t-grad: linear-gradient(120deg, #d99a3d, #b87318 55%, #8e4f0e);
+    --t-glow: rgba(217, 154, 61, 0.2);
+}
+
+html[data-tone="sepia"] {
+    --t-accent: #8b5e34; --t-accent-dark: #62401f; --t-soft: #f6ecd9; --t-border: #d7bd93;
+    --t-bg: #f4ecd8; --t-text: #3b2f20; --t-muted: #725d43;
+    --t-surface: #fffaf0; --t-surface-muted: #f8f0df; --t-on-accent: #fff;
+    --t-grad: linear-gradient(120deg, #b98a5b, #8b5e34 55%, #62401f);
+    --t-glow: rgba(139, 94, 52, 0.18);
+}
+
+html[data-tone="ocean"] {
+    --t-accent: #0e7490; --t-accent-dark: #155e75; --t-soft: #ecfeff; --t-border: #a5f3fc;
+    --t-bg: #f0f9ff; --t-text: #123047; --t-muted: #527187; --t-surface: #fff; --t-surface-muted: #f0fdfa;
+    --t-on-accent: #fff; --t-grad: linear-gradient(120deg, #22d3ee, #0e7490 58%, #155e75); --t-glow: rgba(14, 116, 144, .2);
+}
+
+html[data-tone="forest"] {
+    --t-accent: #15803d; --t-accent-dark: #166534; --t-soft: #f0fdf4; --t-border: #bbf7d0;
+    --t-bg: #f4fbf6; --t-text: #173b27; --t-muted: #587563; --t-surface: #fff; --t-surface-muted: #f0fdf4;
+    --t-on-accent: #fff; --t-grad: linear-gradient(120deg, #4ade80, #15803d 58%, #166534); --t-glow: rgba(21, 128, 61, .18);
+}
+
+html[data-tone="sunset"] {
+    --t-accent: #c2410c; --t-accent-dark: #9a3412; --t-soft: #fff7ed; --t-border: #fed7aa;
+    --t-bg: #fffaf5; --t-text: #432818; --t-muted: #86644e; --t-surface: #fff; --t-surface-muted: #fff7ed;
+    --t-on-accent: #fff; --t-grad: linear-gradient(120deg, #fb923c, #c2410c 58%, #9a3412); --t-glow: rgba(194, 65, 12, .18);
+}
+
+
+/* Shape, space, motion and layers (never colours). Components should read these instead of writing numbers.
+   Spacing is a 4 px scale; radii are 6 / 10 / 16 px; motion is 120 / 200 / 320 ms with one easing. */
+:root {
+    --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px; --sp-7: 48px; --sp-8: 64px;
+    --r-sm: 6px; --r-md: 10px; --r-lg: 16px; --r-pill: 999px;
+    --elev-1: 0 1px 2px rgba(15, 23, 42, 0.08);
+    --elev-2: 0 4px 12px rgba(15, 23, 42, 0.12);
+    --elev-3: 0 12px 32px rgba(15, 23, 42, 0.18);
+    --dur-fast: 120ms; --dur-base: 200ms; --dur-slow: 320ms;
+    --ease: cubic-bezier(0.2, 0, 0, 1);
+    --z-sticky: 100; --z-drawer: 300; --z-modal: 400; --z-toast: 500; --z-loader: 900;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root { --dur-fast: 0.01ms; --dur-base: 0.01ms; --dur-slow: 0.01ms; }
+}

@@ -1,0 +1,30 @@
+/* Print (THM-15). Linked with media="print" on every page (server.js), so it costs a screen visitor nothing.
+   Rules: always light on paper whatever theme is chosen, no controls or navigation, nothing cut across pages,
+   and the address after an outside link so a printed resource list is still usable. Keywords, not hex colours. */
+@page { margin: 16mm; }
+
+html, body { background: white !important; color: black !important; }
+body, body * {
+    background-image: none !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    animation: none !important;
+    transition: none !important;
+}
+body :not(a):not(svg):not(svg *):not(img):not(video) { color: black !important; }
+body :not(table):not(tr):not(td):not(th):not(thead):not(tbody):not(button):not(input):not(select):not(textarea) { background-color: transparent !important; }
+
+/* Things that only make sense on a screen. `data-no-print` lets a page opt any block out. */
+.app-loading-screen, .site-preference-controls, .site-preference-panel, .support-panel, .scroll-top-trigger,
+.birthday-card, .birthday-confetti, .admin-topbar, .admin-sidebar, .admin-sidebar-backdrop, .admin-logout-button,
+.team-skip, .rep-skip, button, [data-no-print] { display: none !important; }
+
+main, .admin-main { width: auto !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
+
+h1, h2, h3, h4 { break-after: avoid; }
+tr, li, figure, blockquote, pre, .card { break-inside: avoid; }
+thead { display: table-header-group; }
+img, svg { max-width: 100% !important; }
+
+a { color: black !important; text-decoration: underline; }
+a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 0.85em; overflow-wrap: anywhere; }

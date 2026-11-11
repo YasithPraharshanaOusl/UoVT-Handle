@@ -1,7 +1,7 @@
 export default async function(req, res) {
     try {
         const { portalStore: store, developerAuth, devUi } = req.app.locals;
-        const username = await developerAuth.require(req, res);
+        const username = await developerAuth.require(req, res, { capability: 'developer.console.use' });
         if (!username) return;
         if (req.method !== 'GET') return res.status(405).send('Method not allowed.');
         await store.initialize();
@@ -17,10 +17,13 @@ export default async function(req, res) {
         const has = name => Boolean(env[name]);
         const smtpReady = Boolean(req.app.locals.mailService?.isConfigured?.());
         const devProblems = developerAuth.configurationProblems();
+        const [adminDefaults, developerDefaults] = await Promise.all([store.staffCredentials.usingDefaults('admin'), store.staffCredentials.usingDefaults('developer')]);
         const checks = [
             ['Database connection', has('SUPABASE_DB_CONNECTION_STRING') || has('SUPABASE_DB_URL') || has('DATABASE_URL'), 'Set SUPABASE_DB_CONNECTION_STRING.', true],
             ['Database CA certificate', has('SUPABASE_DB_CA_CERT'), 'Optional: SUPABASE_DB_CA_CERT from Supabase → Database → SSL configuration.', false],
             ['E-mail delivery (SMTP)', smtpReady, 'OPTIONAL. Without it, sign-ups wait for admin approval and developer sign-in uses the verification token only. Keys: SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM, APP_BASE_URL.', false],
+            ['Admin sign-in details chosen', !adminDefaults, 'The admin still signs in with the default from the server settings. They must choose their own at the next sign-in.', true],
+            ['Developer sign-in details chosen', !developerDefaults, 'You still sign in with the default from the server settings. Open "My sign-in" and choose your own.', true],
             ['Developer credentials', devProblems.length === 0, devProblems.join(' ') || '', true],
             ['Developer e-mailed code', has('DEV_EMAIL'), 'Set DEV_EMAIL to require a one-time code on every developer sign-in.', false],
             ['Admin credentials', has('ADMIN_USERNAME') && has('ADMIN_PASSWORD'), 'Set ADMIN_USERNAME and ADMIN_PASSWORD.', true],
@@ -73,6 +76,18 @@ export default async function(req, res) {
         </section>
 
         <section class="dev-section">
+            ${sectionHead('Live check', 'Are the databases answering right now?')}
+            <div class="dev-card" id="dev-health">
+                <ul class="dev-checklist">
+                    <li><div class="dev-check-text"><strong>Postgres (Supabase)</strong><small data-health-time="postgres">Not checked yet</small></div><span class="dev-badge is-neutral" data-health="postgres">not checked</span></li>
+                    <li><div class="dev-check-text"><strong>MongoDB (support chat)</strong><small data-health-time="mongo">Not checked yet</small></div><span class="dev-badge is-neutral" data-health="mongo">not checked</span></li>
+                    <li><div class="dev-check-text"><strong>Redis (cache and backup copy)</strong><small data-health-time="redis">Not checked yet</small></div><span class="dev-badge is-neutral" data-health="redis">not checked</span></li>
+                </ul>
+                <p><button type="button" class="dev-btn" id="dev-health-run">Run live check</button> <small id="dev-health-note">Each service gets one small question. Nothing is changed.</small></p>
+            </div>
+        </section>
+
+        <section class="dev-section">
             ${sectionHead('Runtime', 'Server')}
             <div class="dev-stats">
                 ${stat('Node.js', process.version, process.platform, 'server', 'green')}
@@ -83,10 +98,38 @@ export default async function(req, res) {
                 ${stat('Email verification', settings.emailVerificationRequired ? 'Required' : 'Optional', 'Change it on the Overview page', 'mail', 'blue')}
             </div>
         </section>`;
+        const script = `<script>
+(function () {
+    var button = document.getElementById('dev-health-run');
+    if (!button) return;
+    var tone = { ok: 'ok', slow: 'warn', down: 'danger', off: 'neutral' };
+    var label = { ok: 'answering', slow: 'slow', down: 'not answering', off: 'not set up' };
+    function show(name, info) {
+        var badge = document.querySelector('[data-health="' + name + '"]');
+        var time = document.querySelector('[data-health-time="' + name + '"]');
+        var status = info && label[info.status] ? info.status : 'down';
+        if (badge) { badge.className = 'dev-badge is-' + tone[status]; badge.textContent = label[status]; }
+        if (time) time.textContent = status === 'off' ? 'Not configured' : (info && typeof info.ms === 'number' ? info.ms + ' ms' : '') + (info && info.code ? ' (' + info.code + ')' : '');
+    }
+    button.addEventListener('click', function () {
+        button.disabled = true;
+        document.getElementById('dev-health-note').textContent = 'Checking...';
+        fetch('/team/develop/health', { credentials: 'same-origin', cache: 'no-store' })
+            .then(function (response) { return response.json(); })
+            .then(function (report) {
+                if (!report || !report.services) throw new Error('no report');
+                ['postgres', 'mongo', 'redis'].forEach(function (name) { show(name, report.services[name]); });
+                document.getElementById('dev-health-note').textContent = 'Checked at ' + new Date(report.checkedAt).toLocaleTimeString() + '.';
+            })
+            .catch(function () { document.getElementById('dev-health-note').textContent = 'The check could not run. Sign in again and retry.'; })
+            .then(function () { button.disabled = false; });
+    });
+})();
+</script>`;
         return res.send(layout({
             title: 'System',
             subtitle: 'Environment checks, live sessions and server runtime.',
-            active: 'system', username, unread, body
+            active: 'system', username, unread, body, script
         }));
     } catch (error) {
         console.error('Developer system page error:', error);

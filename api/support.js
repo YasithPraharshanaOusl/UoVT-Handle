@@ -2,6 +2,7 @@
 // registerSupportApi(app) creates the support store once and shares it as app.locals.supportStore.
 import { createSupportStore, matchKnowledgeBase, CATEGORIES } from '../lib/support-store.js';
 import { EMAIL_PATTERN, STATUS_LABEL, toInt } from '../lib/support-constants.js';
+import { cleanString, parseFlag } from '../lib/api-validate.js';
 export { EMAIL_PATTERN, STATUS_LABEL, toInt };
 
 export const MAX_GUEST_CONVERSATIONS_PER_DAY = 3;
@@ -17,10 +18,12 @@ export function registerSupportApi(app) {
     app.locals.supportStore = support;
 
     // ---------- who is asking? ----------
-    async function getStudent(req) {
+    // `cached` is only for the read-only poll: the answer may be up to ~45 s old (lib/session-cache.js), so every write still asks fresh.
+    async function getStudent(req, { cached = false } = {}) {
         const token = security.parseCookies(req).sessionToken;
         if (!token) return null;
-        try { return await store.getSession(token, 'student'); } catch { return null; }
+        const lookup = cached && typeof store.getSessionCached === 'function' ? store.getSessionCached : store.getSession;
+        try { return await lookup(token, 'student'); } catch { return null; }
     }
 
     // ---------- student / guest chat API ----------
@@ -34,8 +37,8 @@ export function registerSupportApi(app) {
         }
     });
 
-    async function whoAmI(req, res) {
-        const studentUsername = await getStudent(req);
+    async function whoAmI(req, res, options) {
+        const studentUsername = await getStudent(req, options);
         const guestKey = studentUsername ? null : security.identify(req, res).deviceHash;
         return { studentUsername, guestKey };
     }
@@ -67,13 +70,45 @@ export function registerSupportApi(app) {
         });
     });
 
+    // Light poll (SUP-30, first part): the widget says what it already has (conversation id, status, newest message id, rated);
+    // the server answers { unchanged: true } with one database query when nothing is new. /thread stays for older cached widgets.
+    api('/poll', 'get', async (req, res) => {
+        const who = await whoAmI(req, res, { cached: true });
+        const result = await support.pollChanges(who, {
+            conversationId: toInt(req.query.cid) || 0, after: toInt(req.query.after) || 0,
+            status: cleanString(req.query.st, 20), rated: req.query.rated === '1'
+        });
+        if (result.unchanged) return res.json({ unchanged: true });
+        const { conversation, messages } = result;
+        if (!conversation) return res.json({ conversation: null, messages: [] });
+        const canRateSupport = conversation.status === 'closed' && !conversation.support_rating &&
+            await support.hasPublicStaffReply(Number(conversation.id));
+        res.json({
+            conversation: {
+                id: Number(conversation.id), status: conversation.status, label: STATUS_LABEL[conversation.status],
+                supportRating: conversation.support_rating?.score ?? null, canRateSupport
+            },
+            messages: messages.map(publicMessage)
+        });
+    });
+
     api('/message', 'post', async (req, res) => {
         if (!await security.rateLimit(req, res, 'support-message', 20, 60)) return;
         const settings = await support.getSettings();
         if (!settings.chatEnabled) return res.status(503).json({ error: 'Support chat is switched off right now.' });
         const who = await whoAmI(req, res);
-        const text = String(req.body?.text ?? '').trim();
+        // Only a real string is a message: an object or a list would otherwise become the text "[object Object]".
+        const text = cleanString(req.body?.text, 1000);
         if (!text) return res.status(400).json({ error: 'Write a message first.' });
+
+        // Spam guard (lib/spam-guard.js): too fast, repeated text, link floods, spam phrases, hourly caps, temporary mute.
+        const verdict = await support.checkSpam(
+            who.studentUsername ? `s:${who.studentUsername}` : `g:${who.guestKey}`, text, { isStudent: Boolean(who.studentUsername) }
+        );
+        if (!verdict.allowed) {
+            res.set('Retry-After', String(verdict.retryAfter));
+            return res.status(429).json({ error: verdict.message, retryAfter: verdict.retryAfter, reason: verdict.reason });
+        }
 
         let conversation = await support.findOpenConversation(who);
         if (!conversation) {
@@ -81,9 +116,11 @@ export function registerSupportApi(app) {
             if (await support.countRecentConversations(who) >= limit) {
                 return res.status(429).json({ error: 'You have reached today\'s chat limit. Please try again tomorrow.' });
             }
+            // Guests have no account to hold responsible, so new chats are also capped per network address.
+            if (!who.studentUsername && !await security.rateLimit(req, res, 'support-guest-chat', 15, 86400)) return;
             let contactEmail = null;
             if (!who.studentUsername) {
-                contactEmail = String(req.body?.email ?? '').trim().slice(0, 254);
+                contactEmail = cleanString(req.body?.email, 254);
                 if (!EMAIL_PATTERN.test(contactEmail)) return res.status(400).json({ error: 'Add a valid contact e-mail so the team can reach you.', needEmail: true });
             }
             const category = CATEGORIES.includes(req.body?.category) ? req.body.category : 'other';
@@ -141,8 +178,9 @@ export function registerSupportApi(app) {
         const who = await whoAmI(req, res);
         const conversation = await support.findOpenConversation(who);
         const messageId = toInt(req.body?.messageId);
-        if (!conversation || !messageId) return res.status(400).json({ error: 'Nothing to rate.' });
-        await support.rateMessage(Number(conversation.id), messageId, req.body?.helpful === true || req.body?.helpful === 'true' ? 1 : -1);
+        const helpful = parseFlag(req.body?.helpful);
+        if (!conversation || !messageId || helpful === null) return res.status(400).json({ error: 'Nothing to rate.' });
+        await support.rateMessage(Number(conversation.id), messageId, helpful ? 1 : -1);
         res.json({ ok: true });
     });
 
@@ -151,7 +189,7 @@ export function registerSupportApi(app) {
         const who = await whoAmI(req, res);
         const conversationId = toInt(req.body?.conversationId);
         const score = toInt(req.body?.score);
-        if (!conversationId || !score || score > 5) {
+        if (!conversationId || !score || score > 5) { // toInt already refuses 0, negatives, fractions, booleans and lists
             return res.status(400).json({ error: 'Choose a rating from 1 to 5.' });
         }
         const saved = await support.rateSupportConversation(conversationId, who, score);

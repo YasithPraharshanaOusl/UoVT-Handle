@@ -1,5 +1,5 @@
 import { escapeHtml } from '../../../lib/html.js';
-import { isAdminAuthenticated } from '../../../lib/admin-auth.js';
+import { adminMay } from '../../../lib/admin-auth.js';
 import { adminHead, adminTopbar } from '../../../lib/admin-layout.js';
 
 const LINK_TYPES = ['yt', 'telegram', 'drive', 'whatsapp', 'default'];
@@ -7,19 +7,21 @@ const LINK_TYPES = ['yt', 'telegram', 'drive', 'whatsapp', 'default'];
 export default async function(req, res) {
     try {
         const store = req.app.locals.portalStore;
-        if (!await isAdminAuthenticated(req, store)) return res.redirect(302, '/team/admin/login');
+        if (!await adminMay(req, store, 'admin.resources.add')) return res.redirect(302, '/team/admin/login');
         if (req.method !== 'GET' && req.method !== 'POST') {
             return res.status(405).send('Method not allowed.');
         }
         await store.initialize();
-        const featureSettings = await store.getSystemSettings();
-        if (featureSettings.featureSubmissions === false) {
-            return res.status(503).send('Resource submissions are temporarily disabled by the developer.');
-        }
-        const [departments, categories] = await Promise.all([
+        // The three reads do not depend on each other, so they start together (about one wait instead of two).
+        // When submissions are switched off the two list reads are simply not used.
+        const [featureSettings, departments, categories] = await Promise.all([
+            store.getSystemSettings(),
             store.getActiveDepartments(),
             store.getResourceCategories()
         ]);
+        if (featureSettings.featureSubmissions === false) {
+            return res.status(503).send('Resource submissions are temporarily disabled by the developer.');
+        }
 
         let message = '';
         let messageType = '';
@@ -96,7 +98,7 @@ ${adminHead('Add learning resource')}
 </head>
 <body>
     ${adminTopbar('submit')}
-    <main class="admin-container admin-form-container">
+    <main id="admin-main" tabindex="-1" class="admin-container admin-form-container">
         <h1>Add a learning resource</h1>
         <p class="admin-page-intro">Choose who may see the link, then paste the full https:// address. Students see it in their library straight away.</p>
         ${message ? `<div class="admin-alert ${messageType}">${escapeHtml(message)}</div>` : ''}

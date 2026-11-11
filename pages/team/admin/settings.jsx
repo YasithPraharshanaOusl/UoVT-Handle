@@ -1,5 +1,5 @@
 import { escapeHtml } from '../../../lib/html.js';
-import { isAdminAuthenticated } from '../../../lib/admin-auth.js';
+import { adminMay, adminUsername } from '../../../lib/admin-auth.js';
 import { adminHead, adminTopbar } from '../../../lib/admin-layout.js';
 
 const RESOURCE_CATEGORY_LABELS = {
@@ -11,10 +11,10 @@ const RESOURCE_CATEGORY_LABELS = {
     otherDocuments: 'Other documents'
 };
 
-export default async function(req, res) {
+export default async function (req, res) {
     try {
         const store = req.app.locals.portalStore;
-        if (!await isAdminAuthenticated(req, store)) return res.redirect(302, '/team/admin/login');
+        if (!await adminMay(req, store, 'admin.settings.manage')) return res.redirect(302, '/team/admin/login');
         if (req.method !== 'GET' && req.method !== 'POST') {
             return res.status(405).send('Method not allowed.');
         }
@@ -31,7 +31,7 @@ export default async function(req, res) {
                     [message, messageType] = ['Organization request details are invalid.', 'error'];
                 } else {
                     try {
-                        if (await store.reviewOrganizationRequest(id, approved, process.env.ADMIN_USERNAME || 'admin')) {
+                        if (await store.reviewOrganizationRequest(id, approved, (await adminUsername(req.app.locals.portalStore) || 'admin'))) {
                             [message, messageType] = [approved
                                 ? 'Campus, faculty, and department verified. Matching pending student accounts have been linked to the approved options.'
                                 : 'Organization request rejected. The student can correct and resubmit the details.', 'success'];
@@ -217,22 +217,75 @@ export default async function(req, res) {
             }
         }
 
-        const [universities, faculties, departments, resources, pendingRequests, categories] = await Promise.all([
+        const filters = req.method === 'POST' ? req.body : req.query;
+        const resourceSearch = typeof filters?.resourceSearch === 'string' ? filters.resourceSearch.trim().slice(0, 100) : '';
+        const resourceVisibility = ['all', 'public', 'selected'].includes(filters?.resourceVisibility) ? filters.resourceVisibility : 'all';
+        const resourceStatus = ['all', 'active', 'inactive'].includes(filters?.resourceStatus) ? filters.resourceStatus : 'all';
+        const resourcePage = Math.max(Number(filters?.resourcePage) || 1, 1);
+        const resourcePageSize = 25;
+
+        const [universities, faculties, departments, resourceData, pendingRequests, categories] = await Promise.all([
             store.getUniversities(),
             store.getFaculties(),
             store.getDepartments(),
-            store.getAdminResources(),
+            store.getAdminResources({
+                query: resourceSearch,
+                visibility: resourceVisibility,
+                status: resourceStatus,
+                page: resourcePage,
+                pageSize: resourcePageSize,
+                paged: true
+            }),
             store.getPendingOrganizationRequests(),
             store.getResourceCategories({ includeInactive: true })
         ]);
-        return res.send(renderSettingsPage(universities, faculties, departments, resources, pendingRequests, categories, message, messageType));
+        const resources = Array.isArray(resourceData) ? resourceData : (resourceData.items || []);
+        const totalResources = typeof resourceData.total === 'number' ? resourceData.total : resources.length;
+        const resourcePageCount = typeof resourceData.pageCount === 'number' ? resourceData.pageCount : Math.max(1, Math.ceil(totalResources / resourcePageSize));
+        const effectiveResourcePage = typeof resourceData.page === 'number' ? resourceData.page : resourcePage;
+
+        return res.send(renderSettingsPage(universities, faculties, departments, resources, pendingRequests, categories, message, messageType, {
+            resourceSearch,
+            resourceVisibility,
+            resourceStatus,
+            resourcePage: effectiveResourcePage,
+            resourcePageSize,
+            totalResources,
+            resourcePageCount
+        }));
     } catch (error) {
         console.error('Admin settings error:', error);
         if (!res.headersSent) return res.status(500).send('Admin settings are unavailable. Please try again later.');
     }
 }
 
-function renderSettingsPage(universities, faculties, departments, resources, pendingRequests, categories, message, messageType) {
+function renderSettingsPage(universities, faculties, departments, resources, pendingRequests, categories, message, messageType, resourceFilters = {}) {
+    const {
+        resourceSearch = '',
+        resourceVisibility = 'all',
+        resourceStatus = 'all',
+        resourcePage = 1,
+        resourcePageSize = 25,
+        totalResources = resources.length,
+        resourcePageCount = Math.max(1, Math.ceil((resourceFilters.totalResources || resources.length) / (resourceFilters.resourcePageSize || 25)))
+    } = resourceFilters;
+
+    const resourceFilterFields = `<input type="hidden" name="resourceSearch" value="${escapeHtml(resourceSearch)}">
+        <input type="hidden" name="resourceVisibility" value="${escapeHtml(resourceVisibility)}">
+        <input type="hidden" name="resourceStatus" value="${escapeHtml(resourceStatus)}">
+        <input type="hidden" name="resourcePage" value="${resourcePage}">`;
+
+    const resourceStart = totalResources ? (resourcePage - 1) * resourcePageSize + 1 : 0;
+    const resourceEnd = Math.min(resourcePage * resourcePageSize, totalResources);
+    const resourcePaginationLink = targetPage => {
+        const params = new URLSearchParams();
+        if (resourceSearch) params.set('resourceSearch', resourceSearch);
+        if (resourceVisibility !== 'all') params.set('resourceVisibility', resourceVisibility);
+        if (resourceStatus !== 'all') params.set('resourceStatus', resourceStatus);
+        params.set('resourcePage', String(targetPage));
+        return `/team/admin/settings?${params}#link-access`;
+    };
+
     const activeUniversities = universities.filter(university => university.active);
     const activeFaculties = faculties.filter(faculty => faculty.active && faculty.university_active);
     const universityOptions = activeUniversities.map(university =>
@@ -378,6 +431,7 @@ function renderSettingsPage(universities, faculties, departments, resources, pen
                         <form method="POST" action="/team/admin/settings" class="admin-resource-edit">
                             <input type="hidden" name="action" value="update-resource-details">
                             <input type="hidden" name="resourceId" value="${escapeHtml(String(resource.id))}">
+                            ${resourceFilterFields}
                             <label>Subject name
                                 <input name="subjectTitle" maxlength="120" value="${escapeHtml(resource.subject_title)}" required>
                             </label>
@@ -397,6 +451,7 @@ function renderSettingsPage(universities, faculties, departments, resources, pen
                         <form method="POST" action="/team/admin/settings" class="admin-resource-access">
                             <input type="hidden" name="action" value="update-visibility">
                             <input type="hidden" name="resourceId" value="${escapeHtml(String(resource.id))}">
+                            ${resourceFilterFields}
                             <fieldset class="admin-visibility">
                                 <legend>Who can see this link?</legend>
                                 <label class="admin-choice">
@@ -418,11 +473,13 @@ function renderSettingsPage(universities, faculties, departments, resources, pen
                                 <input type="hidden" name="action" value="toggle-resource">
                                 <input type="hidden" name="resourceId" value="${escapeHtml(String(resource.id))}">
                                 <input type="hidden" name="active" value="${resource.active ? 'false' : 'true'}">
+                                ${resourceFilterFields}
                                 <button class="admin-secondary-button" type="submit">${resource.active ? 'Deactivate link' : 'Reactivate link'}</button>
                             </form>
                             <form method="POST" action="/team/admin/settings" onsubmit="return confirm('Permanently delete this link and its department access settings? This cannot be undone.')">
                                 <input type="hidden" name="action" value="delete-resource">
                                 <input type="hidden" name="resourceId" value="${escapeHtml(String(resource.id))}">
+                                ${resourceFilterFields}
                                 <button class="admin-danger-button" type="submit">Delete link</button>
                             </form>
                         </div>
@@ -430,7 +487,7 @@ function renderSettingsPage(universities, faculties, departments, resources, pen
                 </details>
             </article>`;
         }).join('')
-        : '<p class="admin-empty-state">No resource links have been saved yet.</p>';
+        : `<p class="admin-empty-state">${resourceSearch || resourceVisibility !== 'all' || resourceStatus !== 'all' ? 'No resource links match your search or filter.' : 'No resource links have been saved yet.'}</p>`;
 
     const categoryRows = categories.map(category => `<li class="admin-department-row">
         <div class="admin-row-main"><strong>${escapeHtml(category.icon)} ${escapeHtml(category.label)}</strong>
@@ -459,7 +516,7 @@ ${adminHead('Universities & links')}
 </head>
 <body>
     ${adminTopbar('settings')}
-    <main class="admin-container admin-settings-container">
+    <main id="admin-main" tabindex="-1" class="admin-container admin-settings-container">
         <h1>Universities &amp; settings</h1>
         <nav class="admin-subnav" aria-label="On this page"><a href="#organization-requests">Campus requests</a><a href="#manage-organization">Faculties &amp; departments</a><a href="#document-categories">Document categories</a><a href="#link-access">Manage links</a></nav>
         ${message ? `<div class="admin-alert ${messageType}" role="${messageType === 'success' ? 'status' : 'alert'}">${escapeHtml(message)}</div>` : ''}
@@ -560,26 +617,39 @@ ${adminHead('Universities & links')}
         <section class="admin-settings-section" id="link-access">
             <h2>Manage resource links</h2>
             <p>Rename links, change their type or address, manage department visibility, pause and restore links, or permanently delete them. Changes are saved only when you choose an action.</p>
-            <div class="admin-list-toolbar admin-resource-toolbar">
-                <label>Search links<input id="resourceSearch" type="search" placeholder="Subject, category or link label"></label>
+            <form method="GET" action="/team/admin/settings#link-access" class="admin-list-toolbar admin-resource-toolbar" id="resourceFilterForm">
+                <label>Search links<input id="resourceSearch" name="resourceSearch" type="search" placeholder="Subject, category or link label" value="${escapeHtml(resourceSearch)}"></label>
                 <label>Visibility
-                    <select id="resourceVisibilityFilter">
-                        <option value="all">All links</option>
-                        <option value="public">Public</option>
-                        <option value="selected">Selected departments</option>
+                    <select id="resourceVisibilityFilter" name="resourceVisibility">
+                        <option value="all"${resourceVisibility === 'all' ? ' selected' : ''}>All links</option>
+                        <option value="public"${resourceVisibility === 'public' ? ' selected' : ''}>Public</option>
+                        <option value="selected"${resourceVisibility === 'selected' ? ' selected' : ''}>Selected departments</option>
                     </select>
                 </label>
                 <label>Link status
-                    <select id="resourceStatusFilter">
-                        <option value="active">Active links</option>
-                        <option value="inactive">Deactivated links</option>
-                        <option value="all">All links</option>
+                    <select id="resourceStatusFilter" name="resourceStatus">
+                        <option value="all"${resourceStatus === 'all' ? ' selected' : ''}>All links</option>
+                        <option value="active"${resourceStatus === 'active' ? ' selected' : ''}>Active links</option>
+                        <option value="inactive"${resourceStatus === 'inactive' ? ' selected' : ''}>Deactivated links</option>
                     </select>
                 </label>
-                <p id="resourceCount" aria-live="polite"></p>
-            </div>
+                <input type="hidden" name="resourcePage" value="1">
+                <div class="admin-filter-actions">
+                    <button class="admin-button" type="submit">Filter</button>
+                    ${resourceSearch || resourceVisibility !== 'all' || resourceStatus !== 'all' ? '<a class="admin-secondary-button" href="/team/admin/settings#link-access">Clear</a>' : ''}
+                </div>
+                <p id="resourceCount" aria-live="polite">Showing ${resourceStart.toLocaleString()}–${resourceEnd.toLocaleString()} of ${totalResources.toLocaleString()} links</p>
+            </form>
             <div class="admin-resource-list" id="resourceList">${resourceRows}</div>
-            <div class="admin-pagination" id="resourcePagination"></div>
+            <nav class="admin-pagination" id="resourcePagination" aria-label="Resource pages">
+                ${resourcePageCount > 1 ? `
+                    <div class="admin-translation-page-controls">
+                        ${resourcePage > 1 ? `<a class="admin-button" href="${escapeHtml(resourcePaginationLink(resourcePage - 1))}">Previous</a>` : '<span class="admin-button is-disabled" aria-disabled="true">Previous</span>'}
+                        <span class="admin-translation-page-indicator" aria-current="page">Page ${resourcePage.toLocaleString()} of ${resourcePageCount.toLocaleString()}</span>
+                        ${resourcePage < resourcePageCount ? `<a class="admin-button" href="${escapeHtml(resourcePaginationLink(resourcePage + 1))}">Next</a>` : '<span class="admin-button is-disabled" aria-disabled="true">Next</span>'}
+                    </div>
+                ` : ''}
+            </nav>
         </section>
     </main>
     <script>
@@ -624,49 +694,10 @@ ${adminHead('Universities & links')}
         setupPagedList('faculties', 'li', 10);
         setupPagedList('departments', 'li', 15);
 
-        const resourceList = document.getElementById('resourceList');
-        const resourceCards = [...resourceList.querySelectorAll('.admin-resource-card')];
-        const resourceSearch = document.getElementById('resourceSearch');
         const visibilityFilter = document.getElementById('resourceVisibilityFilter');
         const statusFilter = document.getElementById('resourceStatusFilter');
-        const resourceCount = document.getElementById('resourceCount');
-        const resourcePagination = document.getElementById('resourcePagination');
-        let resourcePage = 0;
-        function renderResources() {
-            const query = resourceSearch.value.trim().toLocaleLowerCase();
-            const visibility = visibilityFilter.value;
-            const status = statusFilter.value;
-            const filtered = resourceCards.filter(card =>
-                card.dataset.search.includes(query)
-                && (visibility === 'all' || card.dataset.visibility === visibility)
-                && (status === 'all' || card.dataset.active === status)
-            );
-            const pageSize = 12;
-            const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
-            resourcePage = Math.min(resourcePage, pages - 1);
-            resourceCards.forEach(card => card.hidden = true);
-            filtered.slice(resourcePage * pageSize, (resourcePage + 1) * pageSize).forEach(card => card.hidden = false);
-            resourceCount.textContent = filtered.length + (filtered.length === 1 ? ' link' : ' links');
-            resourcePagination.innerHTML = '';
-            if (pages < 2) return;
-            const previous = document.createElement('button');
-            previous.type = 'button';
-            previous.textContent = 'Previous';
-            previous.disabled = resourcePage === 0;
-            previous.addEventListener('click', () => { resourcePage--; renderResources(); });
-            const label = document.createElement('span');
-            label.textContent = 'Page ' + (resourcePage + 1) + ' of ' + pages;
-            const next = document.createElement('button');
-            next.type = 'button';
-            next.textContent = 'Next';
-            next.disabled = resourcePage >= pages - 1;
-            next.addEventListener('click', () => { resourcePage++; renderResources(); });
-            resourcePagination.append(previous, label, next);
-        }
-        resourceSearch.addEventListener('input', () => { resourcePage = 0; renderResources(); });
-        visibilityFilter.addEventListener('change', () => { resourcePage = 0; renderResources(); });
-        statusFilter.addEventListener('change', () => { resourcePage = 0; renderResources(); });
-        renderResources();
+        if (visibilityFilter) visibilityFilter.addEventListener('change', () => visibilityFilter.form?.submit());
+        if (statusFilter) statusFilter.addEventListener('change', () => statusFilter.form?.submit());
 
         document.querySelectorAll('.admin-resource-access').forEach(form => {
             const radios = form.querySelectorAll('input[name="visibilityMode"]');

@@ -1,5 +1,5 @@
 import { escapeHtml } from '../../../lib/html.js';
-import { isAdminAuthenticated } from '../../../lib/admin-auth.js';
+import { adminMay, adminUsername } from '../../../lib/admin-auth.js';
 import { adminHead, adminTopbar } from '../../../lib/admin-layout.js';
 
 const MAX_TRANSLATION_LENGTH = 4000;
@@ -8,7 +8,7 @@ const PAGE_SIZES = [10, 25, 50, 100];
 export default async function(req, res) {
     try {
         const store = req.app.locals.portalStore;
-        if (!await isAdminAuthenticated(req, store)) return res.redirect(302, '/team/admin/login');
+        if (!await adminMay(req, store, 'admin.translator.manage')) return res.redirect(302, '/team/admin/login');
         if (!['GET', 'POST'].includes(req.method)) return res.status(405).send('Method not allowed.');
         await store.initialize();
 
@@ -28,7 +28,7 @@ export default async function(req, res) {
                     [message, messageType] = [`The source phrase and translation must be no more than ${MAX_TRANSLATION_LENGTH} characters.`, 'error'];
                 } else if (!targetLanguage || targetLanguage === 'en' || !languages.some(language => language.code === targetLanguage)) {
                     [message, messageType] = ['Choose an available translation language.', 'error'];
-                } else if (await store.saveTranslation({ sourceText, translations: { [targetLanguage]: translation } }, process.env.ADMIN_USERNAME)) {
+                } else if (await store.saveTranslation({ sourceText, translations: { [targetLanguage]: translation } }, await adminUsername(req.app.locals.portalStore))) {
                     message = translation ? 'Translation saved.' : 'Translation cleared; this phrase will display in English for that language.';
                 } else {
                     [message, messageType] = ['The translation could not be saved.', 'error'];
@@ -39,7 +39,7 @@ export default async function(req, res) {
                 preferredLanguage = code || preferredLanguage;
                 if (!code || !name) {
                     [message, messageType] = ['Enter a valid language code (for example, fr or zh-Hant) and a name of up to 40 characters.', 'error'];
-                } else if (await store.saveSiteLanguage({ code, name }, process.env.ADMIN_USERNAME)) {
+                } else if (await store.saveSiteLanguage({ code, name }, await adminUsername(req.app.locals.portalStore))) {
                     message = 'Language added and enabled. Add phrase translations below to make it available to visitors.';
                 } else {
                     [message, messageType] = ['That language code already exists. Enable it from the language list if needed.', 'error'];
@@ -50,7 +50,7 @@ export default async function(req, res) {
                 const enabled = req.body?.enabled === 'true';
                 if (!code) {
                     [message, messageType] = ['Language code is invalid.', 'error'];
-                } else if (await store.setSiteLanguageEnabled(code, enabled, process.env.ADMIN_USERNAME)) {
+                } else if (await store.setSiteLanguageEnabled(code, enabled, await adminUsername(req.app.locals.portalStore))) {
                     message = enabled ? 'Language enabled for visitors.' : 'Language disabled for visitors. Its translations have been kept.';
                 } else {
                     [message, messageType] = ['English must remain enabled, or the language could not be found.', 'error'];
@@ -237,7 +237,7 @@ function renderTranslatorPage({
 <head>${adminHead('Languages and translations')}</head>
 <body>
     ${adminTopbar('translator')}
-    <main class="admin-container admin-translator-container" data-language-name="${escapeHtml(activeLanguage?.name || 'the selected language')}">
+    <main id="admin-main" tabindex="-1" class="admin-container admin-translator-container" data-language-name="${escapeHtml(activeLanguage?.name || 'the selected language')}">
         <header class="admin-translator-heading">
             <div><p class="admin-eyebrow">LOCALIZATION</p><h1>Translation management</h1>
                 <p>Review and translate phrases one language at a time. Untranslated content remains in English.</p></div>
@@ -250,7 +250,8 @@ function renderTranslatorPage({
                     <button class="admin-button" type="submit">Add language</button>
                 </form>
                 <div class="admin-users-table-wrap"><table class="admin-users-table">
-                    <thead><tr><th>Language</th><th>Status</th><th>Action</th></tr></thead>
+                    <caption class="admin-sr-only">Languages on this site</caption>
+                    <thead><tr><th scope="col">Language</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
                     <tbody>${languageRows}</tbody>
                 </table></div>
             </details>

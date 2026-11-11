@@ -1,4 +1,5 @@
 // /team/support/signup — anyone can ask for a support account; an admin must approve it before it works.
+import { adminUsername } from '../../../lib/admin-auth.js';
 import { Page, Notice, e, EMAIL_PATTERN } from '../../../component/team-ui.js';
 
 const signupForm = (message = '', values = {}) => Page({ title: 'Request an account', body: `<section class="admin-auth-card team-login"><h1>Request a support account</h1>
@@ -34,7 +35,7 @@ export default async function (req, res) {
         if (!EMAIL_PATTERN.test(email)) return res.status(400).send(signupForm('Enter a valid e-mail address.', values));
         if (password.length < 10 || password.length > 200) return res.status(400).send(signupForm('Use a password of at least 10 characters.', values));
         if (password !== password2) return res.status(400).send(signupForm('The two passwords do not match.', values));
-        if (username.toLowerCase() === String(process.env.ADMIN_USERNAME || '').toLowerCase()) return res.status(400).send(signupForm('That username is not available.', values));
+        if (username.toLowerCase() === String((await adminUsername(req.app.locals.portalStore) || '')).toLowerCase()) return res.status(400).send(signupForm('That username is not available.', values));
         const [settings, counts] = await Promise.all([support.getSettings(), support.countStaff()]);
         // Active accounts plus waiting requests count toward the limit, so the queue cannot grow without bound.
         if (counts.active + counts.pending >= settings.staffLimit) return res.status(409).send(signupForm('The support team is full right now. Please ask an admin.', values));
