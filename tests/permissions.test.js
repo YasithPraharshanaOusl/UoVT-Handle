@@ -36,6 +36,7 @@ const EXPECTED = {
     'admin.resources.add': ['admin'],
     'admin.settings.manage': ['admin'],
     'admin.handbooks.manage': ['admin'],
+    'admin.supportchat.control': ['admin'],
     'admin.site.edit': ['admin'],
     'admin.translator.manage': ['admin'],
     'developer.console.use': ['developer'],

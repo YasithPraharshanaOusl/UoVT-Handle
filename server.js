@@ -466,6 +466,7 @@ app.all('/team/admin/:action?', async (req, res, next) => {
         settings: 'team/admin/settings',
         site: 'team/admin/site',
         support: 'team/admin/support',
+        'chat-control': 'team/admin/chat-control',
         collaboration: 'team/collaboration',
         login: 'team/admin/login',
         logout: 'team/admin/login'

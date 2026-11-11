@@ -165,10 +165,20 @@
         support.timer = setTimeout(pollSupport, pollDelay(Boolean(support.cid) && support.status !== 'closed', support.idle, Math.random()));
     }
 
+    // A pause set by the admin ends by itself: say when (in the person's own clock) instead of a vague "unavailable".
+    function showSupportPaused(untilIso) {
+        const at = new Date(untilIso);
+        const time = Number.isNaN(at.getTime()) ? '' : at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+        supportForm.hidden = true;
+        supportRetry.hidden = false;
+        setSupportMessage(time ? `Support chat is paused until about ${time}. Please come back then.` : 'Support chat is paused for a while. Please come back soon.');
+    }
+
     async function checkSupportStatus() {
         try {
             const response = await fetch('/api/support/status', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
             const payload = await response.json().catch(() => ({}));
+            if (response.ok && payload.enabled !== true && payload.pausedUntil) { showSupportPaused(payload.pausedUntil); return; }
             if (!response.ok || payload.enabled !== true) throw new Error('unavailable');
             supportRetry.hidden = true;
             support.signedIn = payload.signedIn === true;

@@ -1,6 +1,6 @@
 # UoVT Student Learning Space Handle — Improvement Plan (Revision 2)
 
-> Status: **Plan + build log.** The plan itself changes no code; the code is built in versions, easiest items first — see *Build progress* below for what is already done (marked ✅ / ◐ in the tables). Versions 1 to 93 are done; Version 94 is next.
+> Status: **Plan + build log.** The plan itself changes no code; the code is built in versions, easiest items first — see *Build progress* below for what is already done (marked ✅ / ◐ in the tables). Versions 1 to 94 are done; Version 95 is next.
 > Written: 2026-11-09 · Based on a read-through of the code in this zip (v2.0.0), the existing `ARCHITECTURE.md`, `README.md`, `ROADMAP_STATUS.md`, `CHANGES.md`, `UoVT-UPDATE-REPORT.md`, a clean `npm test` run (114 pass, 1 skipped) and a real Chromium scan (Playwright) of the pages that render without a database.
 > Brand spelling used everywhere in this plan: **UoVT** (capital U, lowercase o, capital V, capital T).
 
@@ -9,6 +9,8 @@
 > **One correction to Revision 1:** §14 said the `.md` files in the zip had already been updated to the planned state. I checked: they had not (no "Planned" markers, no Session-4 entry). That work is now an explicit task (DOC-01…DOC-05).
 
 > **Added 2026-11-11 (Revision 3 note):** a new request is planned in **§25 Degree courses, handbooks, timetables and who sees what (DEG-xx)**: the content upload takes a degree course handbook and semester or year timetables; any material can be set by semester, by year or for the whole degree programme, and shown inside a department, a faculty, the whole university or common; a department can have one degree course (UoVT today) or several. Built so far: DEG-01 to DEG-04 (Versions 92 and 93); DEG-05 onward is next (*Version 94 — NEXT*).
+
+> **Added 2026-11-11 (Revision 4 note):** a second new request is planned in **§26 Admin controls: people, support chat and the system (CTL-xx)**: the admin can block, unblock, remove, permanently remove and reset any student, representative or support member; pause or block the whole system and the support chat for a time; block and unblock the support chat for one student; every list gets create / read / update / delete / delete all with a data export; and the admin never has to go into the support workspace, because everything meant for the admin sits in the admin panel. Built so far: CTL-01 (Version 94); CTL-02 onward is next (*Version 95 — NEXT*).
 
 ---
 
@@ -19,6 +21,7 @@
 - **The version label lives only in this file.** It is not written into any file of the system (code, `package.json`, `README.md`, `CHANGES.md`, `ARCHITECTURE.md`, the zip name). It is only for Claude development.
 - Model: Sonnet 5.5 (high), free-tier budget, so each version is kept small enough to finish and test.
 - **Tick an item only after it was run and tested** (from Version 92 on: the whole test suite three times, and any SQL on a real Postgres twice, a fresh database and an upgrade of an old one). A test that could not run here is written under "Not verified yet".
+- **Control rule (2026-11-11, later message):** wherever the admin or the developer manages data, the screen offers **write, read, update, delete and delete all**, and a **download of the data** when data is given or taken (import, export, backup). Anything destructive asks first, says what will be lost, and writes an audit row. The admin is **never sent into the support workspace** for a task that belongs to the admin: it is built inside the admin panel.
 - **Design brief for every screen (2026-11-11):** the admin and the developer spaces are the **most attractive** ones, and easy to use; the support space is lovely too. The feeling is **eye-catching, calm, strong**. Screens use `admin-calm.css` and the theme tokens (no new colour, one choice at a time, kind empty states, readable on a phone). It starts to matter with the first screen of §25 (DEG-04).
 
 **Legend:** ✅ done (code written and covered by automated tests) · ◐ partly done (what is left is written below) · no mark = not started. The real-browser check from §13 is **still pending for every ✅**, because this sandbox has no database and could not start the site (see *Not verified yet*).
@@ -1908,13 +1911,42 @@ Your request: do the easiest work first, make the Add a learning resource page l
 4. The `portal_degree_courses` statements are the ones tested on Postgres in Version 92; this version added only one `SELECT`, which was not run on a database (it was read against the table text).
 5. The browser run from Version 83 (item 5 there) is still waiting.
 
-### Version 94 — NEXT
+### Version 94 — DONE (CTL-01: the admin pauses or switches off the student support chat, from the admin panel)
 
-1. **DEG-05 (faculty, university and degree-course scope)** is the next slice of §25: table `portal_resource_scopes` and the read query with one more `OR EXISTS` for university, faculty and degree course (taken from the student's department), memory key `resources:<department>:<course or 0>`. SQL run twice on a real Postgres engine (an empty database and an upgraded old one) before it is ticked; the admin CSS budget (37.0 of 40 KB) and the library payload size checked first. No screen yet.
-2. **Run the browser file** (Version 83, item 5) and fix what axe reports; and **tell me what you see** on the degree-courses block and the new Add resource page, the calm admin pages, sign-in page, Today block, empty lists and the error page: needs your machine and your result.
-3. **Still waiting for your decisions:** (a) index About / Services / Contact? (b) offline student API answers (needs a logout cache rule)? (c) DEV-12 rest (fresh password check before export, backup, SQL). (d) which staff roles to add (Lecturer, Content reviewer, Department coordinator, Student affairs, IT helper, Viewer) and whether lecturers already add content today. (e) **§16 Q15:** is a handbook one per degree course or one per **intake**? (Until you say, the intake goes in the title and the newest item of a kind is shown first.) (f) **MAPT spelling:** "Media Art Production Technology" (yours) or "Media Arts Production Technology" (the official 2026 page, Appendix A)? Both are listed as aliases in the Appendix A seed. (g) **New:** when a department with no course gets its first course, should the department itself stay as one course next to it (then the first added course already makes two), or is it right that the first added course replaces it (today's rule)?
-4. **No-decision candidates** (easiest first): the flaky throttle test, the forbidden state for the admin pages (ADM-11: "this needs the X role"), a first loading skeleton for the Overview cards (ADM-06 / ADM-11), the shared staff sign-in layout with its own small stylesheet for the developer and support sign-in pages (check the 40 KB budget first), next stylesheets onto the tokens (`content.css`, `global.css`), DEG-13 text line in the *Today* strip (needs DEG-05 and DEG-06 first, so later).
-5. The "still waiting" list from earlier versions is unchanged (including the zip having no `.github/` folder and still holding `UoVT-UPDATE-REPORT.md`).
+Your new request (summarised, now written in §26) asked for many controls. The two rules I followed: **easiest first**, and **no step that needs a database change I cannot run**. This sandbox has no Postgres, so the SQL slices (DEG-05, DEG-06 and the block / remove columns of §26) stay open; this version needs **no table and no column**.
+
+| Item | What changed | Where |
+|---|---|---|
+| ✅ CTL-01 | **New admin page `Support chat`** (Admin → Communication). The admin can **pause the chat for 15 minutes, 1 hour, 4 hours or 24 hours** (it opens again by itself), **open it now**, **switch it off until switched on**, and switch it on. It says the state in plain words (Open · Paused · Switched off) and how long a pause still lasts. Open chats stay open for the team. **The admin does not enter the support workspace for this.** Every action writes a security event (`support_chat_control`) with the admin's name; a bad number or an unknown action changes nothing and gives one sentence. | `pages/team/admin/chat-control.jsx` (new), `lib/admin-ui.js`, `server.js` (route table) |
+| ✅ CTL-01 | **The pause is one setting**, `support_chat_paused_until` (an ISO time) in `portal_system_settings`: no schema change. `getSettings` decides again on every read, so a pause ends by itself even while the 15-second copy is remembered. `chatEnabled` is false while switched off or paused. The status route sends `pausedUntil`; a message sent during a pause gets a short 503 JSON with the end time. | `lib/support-chat-pause.js` (new), `lib/support-store.js`, `api/support.js` |
+| ✅ CTL-01 | **Students see a kind sentence in their own clock**: "Support chat is paused until about 3:30 PM. Please come back then." | `pages/js/support-widget.js` |
+| ✅ ROLE | New permission line `admin.supportchat.control` (admin only), asked before anything runs. | `lib/permissions.js` |
+| ✅ (found while building) | **The old chat switch on the support Bot page would have undone a pause** (it posted "off" while the chat was only paused, and "On" ended a pause by accident). It now shows the real switch and changes the chat only when the choice differs from the stored switch. | `pages/team/support/bot.jsx` |
+| ✅ UXD | State badge, pause choices and actions in the calm admin look, tokens only (no raw colour); **looked at in real Chromium** at 1280 and 390 px, Light and Dark: no sideways scroll, readable, the paused / open states and the green notice drawn correctly. | `pages/css/admin-calm.css` |
+| ✅ DOC | `CHANGES.md` entry; one row in `ARCHITECTURE.md`. | docs |
+
+**Tests:** `tests/support-chat-control.test.js` (**9 pass**: strict minutes, the end time read back only while it is ahead, time-zone free wording, switched off wins over a pause, only the admin holds the capability, the page has no link into the support workspace and writes an audit event, the store ends a pause by itself, the Bot page no longer undoes a pause, tokens only and the 40 KB admin CSS budget) and `tests/support-chat-control-page.test.js` (**2 pass**: the real page run with fake stores through every action: no cookie goes to sign-in, a bad number saves nothing, pause → paused page → resume → switch off → switch on, an unknown action is refused, hostile query values change nothing, a missing support store gives the calm error page). Updated for the new page: `tests/permissions.test.js` (one more line), `tests/admin-accessibility.test.js` (twelve admin shell pages). In this sandbox the whole suite cannot start (no `express`, `pg` there); the related files ran and match the original zip: permissions 8/8, admin-capability-guards 4/4, admin-nav-groups 6/6, admin-accessibility 6/6, admin-calm-workspace 10/10, admin-today-strip 6/6, staff-shell-accessibility 3/3, css-colour-ratchet 6/6, design-system-doc 5/5, no-unused-files 1/1, no-version-labels 2/2, brand spelling 6/6, session-table 5/5, runbook 4/4. `signin-behaviour-and-staff-isolation` fails the same way in the original zip here (needs `esbuild` inside the project). `node --check` passes on every changed file; the changed pages bundle with esbuild.
+
+**Not verified yet (your machine, with the database):**
+1. `npm ci && npm run check`.
+2. Sign in as admin → **Support chat**: pause for 15 minutes; on a student page open the chat panel: it says "paused until about …" in your clock and the box is hidden; press **Open the chat now**: the panel works again within about 15 seconds (the remembered copy). Switch off, then on.
+3. Support Bot page (as admin): save the greeting while a pause is on: the pause must stay.
+4. Admin → Overview → the security events list shows `support_chat_control` rows with your name.
+
+**Found but not done in Version 94:**
+- The admin menu still has **Support requests**, which opens the support workspace (`/team/support/handoffs`). That is what you asked me to stop: it moves into the admin panel in Version 95 (CTL-07).
+- The pause is per site, not per student. The per-student block comes with CTL-02.
+
+### Version 95 — NEXT
+
+1. **CTL-03 (admin pauses the whole system for a time)** and **CTL-07 (support requests inside the admin panel)** are the next two, because neither needs a table (settings keys and existing store functions). CTL-03: a timed block with a message; admin and developer sign-in and `/status` stay open; it reuses the maintenance gate and its tests (fake requests). CTL-07: the admin menu link opens an admin page that lists and answers escalations; the page uses the same store calls as `pages/team/support/handoffs.jsx`, so nothing is lost.
+2. **CTL-02, CTL-04, CTL-05, CTL-06 (block, unblock, remove, permanent remove, reset for students, representatives and support members; per-student chat block)** need columns and one table: they wait for a Postgres engine to run the SQL twice (empty database and an upgraded old one). If you can give me a session with one, say so; otherwise I do the screens first and run the SQL on your machine with a short test list.
+3. **DEG-05 (faculty, university and degree-course scope)** is the next slice of §25 and also needs that Postgres run.
+4. **Run the browser file** (Version 83, item 5) and **tell me what you see** on the new Support chat page, the degree-courses block, the Add resource page, the calm admin pages, the sign-in page, the Today block, the empty lists and the error page.
+5. **Decisions I need** (see §26): (h) **"Permanent remove" and "reset"**: I read it as: *remove* hides the person and keeps their data (the admin can restore), *permanent remove* blocks them for good and keeps a record, **reset** brings them back, and a separate, typed-confirmation **erase all data** is the only step that cannot be undone. Is that what you want? (i) **System block**: should it be one block for students only (staff can still sign in), or for everyone except the admin and the developer? (j) The per-student chat block: temporary (with an end time) or until unblocked, or both?
+6. **Still waiting for your decisions from before:** (a) index About / Services / Contact? (b) offline student API answers? (c) DEV-12 rest (fresh password check before export, backup, SQL). (d) which staff roles to add. (e) **§16 Q15** handbook per course or per intake. (f) **MAPT spelling**. (g) when a department with no course gets its first course, does the department stay as one course next to it?
+7. **No-decision candidates** (easiest first): the flaky throttle test, the forbidden state for the admin pages (ADM-11), a first loading skeleton for the Overview cards (ADM-06 / ADM-11), the shared staff sign-in layout, next stylesheets onto the tokens (`content.css`, `global.css`).
+8. The "still waiting" list from earlier versions is unchanged (including the zip having no `.github/` folder and still holding `UoVT-UPDATE-REPORT.md`).
 
 ---
 
@@ -2947,6 +2979,57 @@ CREATE TABLE IF NOT EXISTS public.portal_resource_scopes (
 7. DEG-10, DEG-11, DEG-12, DEG-13, with DEG-14 and DEG-15 checked each time.
 
 **Not verified yet:** `portal_degree_courses` and the two categories (DEG-02, DEG-03) were run on a real Postgres 16 in Version 92 (empty database twice, an old database upgraded, every store statement), but not on Supabase. The rest of the SQL above (`portal_resource_scopes` and the `portal_resources` period columns, DEG-05 and DEG-06) is still a sketch and has not been run.
+
+---
+
+## 26. Admin controls: people, support chat and the system (CTL-xx)
+
+**What you asked (2026-11-11, written in your words and kept in meaning):**
+1. Do the work in plan.md **version by version, easiest first**, tick what is built, and build the next version from the ticks. The version label lives **only in this file** (no system file carries it); Sonnet 5.5 (high) on the free tier.
+2. The **admin** and the **developer** spaces are the **most attractive**, easy to use, and the **support** space is lovely too: **eye-catching, calm, strong**.
+3. **Every list** can **write, read, update, delete and delete all**, especially **where data is given or taken** (import, export, backup).
+4. The admin can **block** any representative, support member or student, **remove** them, **permanently block and remove**, **unblock**, and **reset** a permanent removal.
+5. The admin can **block the system for a time**, and **block the support chat for a time**. The admin can **block a student's support chat and unblock it**.
+6. The admin is **not sent to the support UI to chat**: what belongs to the admin sits in the admin panel.
+
+**What the code does today (read from the zip):**
+- Students: Admin → Students can approve, switch an account off or on, and delete (`lib/user-admin-store.js`; no permanent mark, no restore). Accounts lock by themselves after wrong passwords and devices can be blocked (`lib/login-lock-store.js`).
+- Representatives: Admin → Representatives (`api/representative.js`, admin routes) review requests and submissions; no block or remove screen.
+- Support members: created, switched off and reset in the **support** workspace (`/team/support/staff`, permission `support.staff.manage`), not in the admin panel.
+- Support chat: one global switch (on / off) on the support **Bot** page; the admin menu link **Support requests** opens the support workspace. No per-student block.
+- System: a maintenance switch exists for the **developer** (`lib/maintenance-gate.js`); the admin cannot pause the site.
+- Lists: each admin page has some of create / read / update / delete; a delete-all and a download exist only in a few places (storage, backup, export).
+
+**Design (the least change):**
+- **One "people state" for students, representatives and support members:** `active` · `blocked until <time>` · `blocked for good` · `removed` (hidden, data kept, restorable) · `erased` (data gone). The admin moves a person between states; every move writes an audit row (who, whom, why, when). **Only `erased` cannot be undone**, and it asks for a typed confirmation. The admin cannot block, remove or erase **themselves**, and cannot touch the last active admin.
+- **Chat blocks:** the whole chat (done, CTL-01), and **one student** (a small table `portal_support_chat_blocks`: student, until or for good, reason, by whom).
+- **System block:** a timed setting like the chat pause; the maintenance gate honours it; `/status`, the admin and developer sign-in and the cron routes stay open.
+- **Admin panel keeps the admin inside:** the escalation list and answers, the support staff list and the people controls are admin pages. The support workspace stays for support members.
+- **Every list gets the same five buttons in the same place** (add, edit, delete one, delete all with typed confirmation, download), written once as a small shared helper so the rule is checked by one test.
+
+| ID | Pri | Status | What | Why |
+|---|---|---|---|---|
+| CTL-01 | P1 | ✅ | Admin page **Support chat**: pause for 15 min / 1 h / 4 h / 24 h (ends by itself), open now, switch off, switch on; setting `support_chat_paused_until`; students see the end time; audit row; permission `admin.supportchat.control` (Version 94) | The admin controls the chat without leaving the admin panel |
+| CTL-02 | P1 | | **Per-student chat block / unblock:** table `portal_support_chat_blocks`, a block button on the Students page and a list on the Support chat page, the chat routes refuse a blocked student with a kind sentence | One student can be stopped without stopping everyone |
+| CTL-03 | P1 | | **Admin pauses the whole system for a time** (message, end time, ends by itself); the maintenance gate honours it; `/status`, admin and developer sign-in, cron stay open | The admin can take a break for the site |
+| CTL-04 | P1 | | **Students:** block (for a time / for good), unblock, remove, permanent block, reset, erase (typed confirmation); audit rows; not yourself | One clear set of controls |
+| CTL-05 | P1 | | **Representatives:** the same controls as CTL-04 | The same rules for everybody |
+| CTL-06 | P1 | | **Support members** managed **inside the admin panel** (list, approve, block, unblock, remove, reset, erase); the support workspace keeps only what a support member does | The admin never has to enter the support UI |
+| CTL-07 | P1 | | **Support requests (escalations) answered inside the admin panel**; the admin menu link no longer opens the support workspace | Your rule: the admin is not sent to the support UI to chat |
+| CTL-08 | P2 | | **The five buttons on every list** (add, edit, delete, delete all, download) through one shared helper; an audit of each admin and developer list first, written into this table | Write / read / update / delete / delete all everywhere |
+| CTL-09 | P2 | | **Data given and taken:** every import has a downloadable template and a preview of what will change; every list has a download; a delete-all offers the download first | Data is never lost by mistake |
+| CTL-10 | P2 | | The developer space gets the same pause / block / audit controls for its own side (database, accounts, security) | Developer is the engineer who keeps the system safe |
+| UXD-10 | P1 | | **The most attractive admin and developer spaces:** continue the calm layer (`admin-calm.css`) into the developer space and the shared staff sign-in; the support space stays lovely inside its 40 KB budget | Your design brief |
+
+**Safety rules for the destructive steps (apply to CTL-04…CTL-09):** ask first and say what will be lost; a typed word for "erase" and "delete all"; one audit row per action; no self-removal; the last active admin cannot be blocked or removed; a person who is blocked or removed is signed out at once (their sessions end) and their chat can no longer be opened.
+
+**Slices, easiest first (each one version, ticked in the table when done):**
+1. ✅ CTL-01 (Version 94).
+2. CTL-03 and CTL-07 (no table needed).
+3. CTL-02, then CTL-04 to CTL-06 (they need the SQL to be run on a real Postgres engine twice, an empty database and an upgraded old one).
+4. CTL-08, CTL-09, CTL-10, UXD-10, with the browser run each time.
+
+**Not verified yet:** CTL-01 was run with fake stores and looked at in Chromium, not with your database.
 
 ---
 

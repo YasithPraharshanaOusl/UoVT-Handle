@@ -1,3 +1,14 @@
+## Support chat control in the admin panel, with a timed pause
+
+- **New admin page `Support chat`** (Admin → Communication, `/team/admin/chat-control`). The admin can **pause the student support chat for 15 minutes, 1 hour, 4 hours or 24 hours** (it opens again by itself), **open it now**, **switch it off until the admin switches it on**, and switch it on again. It shows the state in plain words (Open, Paused, Switched off) and how long a pause still lasts. Chats that are already open stay open for the team to answer. The admin does not have to go into the support workspace for this.
+- **Students see a kind sentence.** While the chat is paused the chat panel says "Support chat is paused until about <time in their own clock>. Please come back then." and a message sent in that time is refused with a short JSON answer that carries the end time. When the end time passes the chat is open again with no action from anyone (every read decides again; the remembered 15-second copy keeps only the stored end time).
+- **No table or column was added.** The end time is one setting, `support_chat_paused_until`, in `portal_system_settings`. Every change writes a security event (`support_chat_control`) with the admin's name.
+- **The old chat switch on the support Bot page no longer undoes a pause by accident.** It shows the real switch (not the paused state) and changes the chat only when the choice differs from the stored switch.
+- **New permission line** `admin.supportchat.control` (admin only), asked by the page before anything runs.
+- **Tests:** `tests/support-chat-control.test.js` (9) and `tests/support-chat-control-page.test.js` (2, runs the real page with fake stores; skips itself when `esbuild` is not installed).
+
+---
+
 ## The API as one strict contract, and an index page at /api
 
 - **`/api` now works.** `pages/api/index.jsx` shows every API route (method, address, who may call it, what it answers) as a page; `Accept: application/json` or `?format=json` returns the same list as JSON. It needs no database and stays open in maintenance mode. The list lives in `api/registry.js`.

@@ -170,3 +170,12 @@ body:has(.admin-auth-container) { background: var(--t-bg, #f8fafc) radial-gradie
 .admin-relations { padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); background: var(--t-soft); color: var(--t-text); font-size: 14px; }
 
 @keyframes admin-calm-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* Support chat control (admin): state badge, pause choices, actions in one quiet column. */
+.admin-status.is-warning { background: var(--t-warning-soft); color: var(--t-warning-text); }
+.admin-chat-card { display: grid; gap: var(--sp-4); max-width: 640px; }
+.admin-chat-card h2, .admin-chat-card p { margin: 0; }
+.admin-chat-card form { display: grid; gap: var(--sp-3); }
+.admin-fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.admin-fieldset legend { margin-bottom: var(--sp-2); font-weight: 600; color: var(--t-text); }
+.admin-choice-row { display: flex; flex-wrap: wrap; gap: var(--sp-3); }

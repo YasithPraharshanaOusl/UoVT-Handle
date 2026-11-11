@@ -50,7 +50,7 @@ export function registerSupportApi(app) {
     api('/status', 'get', async (req, res) => {
         const settings = await support.getSettings();
         const studentUsername = await getStudent(req);
-        res.json({ enabled: settings.chatEnabled, bot: settings.botEnabled && Boolean(studentUsername), signedIn: Boolean(studentUsername), greeting: settings.greeting });
+        res.json({ enabled: settings.chatEnabled, pausedUntil: settings.chatPausedUntil || null, bot: settings.botEnabled && Boolean(studentUsername), signedIn: Boolean(studentUsername), greeting: settings.greeting });
     });
 
     api('/thread', 'get', async (req, res) => {
@@ -95,7 +95,11 @@ export function registerSupportApi(app) {
     api('/message', 'post', async (req, res) => {
         if (!await security.rateLimit(req, res, 'support-message', 20, 60)) return;
         const settings = await support.getSettings();
-        if (!settings.chatEnabled) return res.status(503).json({ error: 'Support chat is switched off right now.' });
+        if (!settings.chatEnabled) {
+            return res.status(503).json(settings.chatPausedUntil
+                ? { error: 'Support chat is paused for a while. Please come back soon.', pausedUntil: settings.chatPausedUntil }
+                : { error: 'Support chat is switched off right now.' });
+        }
         const who = await whoAmI(req, res);
         // Only a real string is a message: an object or a list would otherwise become the text "[object Object]".
         const text = cleanString(req.body?.text, 1000);
