@@ -97,6 +97,7 @@ function renderLogin(res, errorMessage = '', basePath = '/team/admin', username 
     <link href="/css/global.css" rel="stylesheet">
     <link href="/css/admin.css" rel="stylesheet">
     <link href="/css/admin-polish.css" rel="stylesheet">
+    <link href="/css/admin-a11y.css" rel="stylesheet">
 </head>
 <body>
     <main class="admin-auth-container">
@@ -138,6 +139,19 @@ function renderLogin(res, errorMessage = '', basePath = '/team/admin', username 
         input.addEventListener('keydown', caps);
         input.addEventListener('keyup', caps);
         input.addEventListener('blur', function () { hint.hidden = true; });
+    })();
+    (function () {
+        // Busy state: a small spinner inside the button while the sign-in is sent. The text stays, so the button keeps its width.
+        var form = document.querySelector('form[action$="/login"]'), button = document.getElementById('loginButton');
+        if (!form || !button) return;
+        form.addEventListener('submit', function (event) {
+            if (button.getAttribute('aria-busy') === 'true') { event.preventDefault(); return; }
+            button.setAttribute('aria-busy', 'true');
+            button.classList.add('is-busy');
+        });
+        window.addEventListener('pageshow', function (event) {
+            if (event.persisted) { button.removeAttribute('aria-busy'); button.classList.remove('is-busy'); }
+        });
     })();
     (function () {
         var timer = document.getElementById('lockTimer'), button = document.getElementById('loginButton'), text = document.getElementById('lockText');

@@ -38,3 +38,68 @@ body a.admin-skip-link:focus-visible {
 
 /* The skip link moves focus to <main>; no ring around the whole page. */
 #admin-main:focus { outline: none; }
+
+/* Show / hide button and live hints on the "choose your own sign-in details" form (admin and developer). Tokens only. */
+.staff-password-row {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+}
+.staff-password-row input {
+    flex: 1;
+    min-width: 0;
+}
+.staff-show-password {
+    padding: 0 14px;
+    border: 1px solid var(--t-border, var(--dev-border, currentColor));
+    border-radius: 9px;
+    background: var(--t-surface, var(--dev-input-bg, transparent));
+    color: var(--t-text, var(--dev-text, inherit));
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+.staff-show-password:focus-visible {
+    outline: 3px solid var(--t-focus, var(--dev-primary, currentColor));
+    outline-offset: 2px;
+}
+.staff-hint {
+    margin: 6px 0 0;
+    min-height: 1.4em;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--t-muted, var(--dev-muted, inherit));
+}
+.staff-hint[data-level="0"]:not(:empty),
+.staff-hint[data-same="false"]:not(:empty) {
+    color: var(--t-warning, inherit);
+}
+.staff-hint[data-level="2"],
+.staff-hint[data-level="3"],
+.staff-hint[data-same="true"] {
+    color: var(--t-success, inherit);
+}
+
+/* Sign-in button while the request is sent: a spinner drawn inside the button, so the width does not change. */
+.admin-button.is-busy {
+    position: relative;
+    cursor: progress;
+}
+.admin-button.is-busy::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: var(--sp-4, 16px);
+    width: 16px;
+    height: 16px;
+    margin-top: -8px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: var(--r-pill, 999px);
+}
+@media (prefers-reduced-motion: no-preference) {
+    .admin-button.is-busy::after { animation: admin-spin 0.8s linear infinite; }
+}
+@keyframes admin-spin {
+    to { transform: rotate(360deg); }
+}

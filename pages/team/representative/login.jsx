@@ -40,7 +40,7 @@ export default async function representativeLoginPage(req, res) {
 </head>
 <body class="rep-body rep-auth-page">
     <a class="rep-skip" href="#auth-main">Skip to sign in</a>
-    <main class="rep-auth-shell" id="auth-main">
+    <main class="rep-auth-shell" id="auth-main" tabindex="-1">
         <aside class="rep-auth-story">
             <a class="rep-auth-logo" href="/team"><span class="rep-brand-mark">U</span><span>UoVT <small>Learning Space</small></span></a>
             <div class="rep-auth-story-copy">

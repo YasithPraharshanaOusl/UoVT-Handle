@@ -150,6 +150,10 @@ Visitors can choose light, dark, night (dark with a warm tone), eye-care, sepia,
 
 Run the updated `supabase/schema.sql` once (safe to repeat); the app also applies the same additions itself when first needed.
 
+## Browser accessibility check (optional)
+
+`npm test` needs no browser and no database. For a real-browser check with axe-core, on a machine that has the database: `npm ci`, then `npm install --no-save @playwright/test axe-core` and `npx playwright install chromium`, start the site with `npm start`, and run `E2E_BASE_URL=http://localhost:3000 npm run test:e2e`. It opens the public pages and the sign-in pages at desktop and phone size, light and dark, and fails on serious or critical findings. Without `E2E_BASE_URL` or the two packages it skips itself.
+
 ## Lost admin or developer sign-in
 
 Run `npm run reset:staff -- admin` (or `developer`) on the machine that has the `.env`. The stored details are deleted; the next sign-in uses `ADMIN_USERNAME` / `ADMIN_PASSWORD` (or `DEV_USERNAME` / `DEV_PASSWORD`) and must choose new details. A signed-in developer can also reset the admin from "My sign-in".

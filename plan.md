@@ -1,6 +1,6 @@
 # UoVT Student Learning Space Handle — Improvement Plan (Revision 2)
 
-> Status: **Plan + build log.** The plan itself changes no code; the code is built in versions, easiest items first — see *Build progress* below for what is already done (marked ✅ / ◐ in the tables). Versions 1 to 82 are done; Version 83 is next.
+> Status: **Plan + build log.** The plan itself changes no code; the code is built in versions, easiest items first — see *Build progress* below for what is already done (marked ✅ / ◐ in the tables). Versions 1 to 84 are done; Version 85 is next.
 > Written: 2026-11-09 · Based on a read-through of the code in this zip (v2.0.0), the existing `ARCHITECTURE.md`, `README.md`, `ROADMAP_STATUS.md`, `CHANGES.md`, `UoVT-UPDATE-REPORT.md`, a clean `npm test` run (114 pass, 1 skipped) and a real Chromium scan (Playwright) of the pages that render without a database.
 > Brand spelling used everywhere in this plan: **UoVT** (capital U, lowercase o, capital V, capital T).
 
@@ -1673,12 +1673,53 @@ New request (your words, summarised): the admin's username and password are kept
 3. As developer, "Reset the admin's details" on `/team/develop/account`: wrong token is refused; the right one signs the admin out and the admin's next sign-in needs the `.env` values and a change. A notification appears (and an e-mail if SMTP is set).
 4. Developer system page: both new rows green only after both roles chose their own details.
 
-### Version 83 — NEXT
+### Version 83 — DONE (rest of ACC-12, representative workspace accessibility, browser test file prepared)
 
-1. **Rest of ACC-12:** show/hide password and a strength hint on the two account forms; the default-details warning in `/healthz?deep=1` and `lib/config.js` (needs a database read in the deep check).
+Four items, none needing a decision, a database or a browser.
+
+| Item | What changed | Where |
+|---|---|---|
+| ✅ ACC-12 (forms) | **Show / Hide** button on the current, new and confirm password fields of both account forms (not on the verification token) and a **live hint**: strength line under the new password (too short · add a letter and a digit · too easy to guess · contains your username · acceptable / good / strong) and a "the two passwords are the same / not the same yet" line under the confirm field. Advice only; the server rules stay the judge. The tested function is the same code the page runs (`.toString()`), and nothing is sent anywhere. Label and field now sit side by side in both spaces (a button must not live inside a `<label>`). | `lib/staff-account-form.js`, `pages/css/admin-a11y.css` (tokens only) |
+| ✅ ACC-12 (health) | `/healthz?deep=1` and `/team/develop/health` (developer session) now add `staff` (`own` / `default` / `unknown` per role) and `warnings` (one sentence per role still on the `.env` default). A warning only: `ok` and the status code do not change; a slow or failing read says `unknown` and shows no error text; skipped when Postgres is not set up; the public `/status` page does not get it. **`lib/config.js` was dropped on purpose**: it runs before any database exists, so it cannot know; the system page and the deep check cover it. | `lib/health.js`, `server.js` |
+| ✅ Representative workspace accessibility | Skip link lands on `<main tabindex="-1">` (workspace, request-access page, sign-in page; no ring around the page); side navigation named "Workspace sections"; the submissions table has a screen-reader caption and `scope="col"`; three `<aside>` blocks inside `<main>` became a labelled section (chat list), a section (quick actions) and a plain block (send page side column) so no loose complementary landmark is left; the theme rule that named `aside.rep-panel` now names the classes. | `pages/team/representative/{layout,login}.jsx`, `component/rep-ui.js`, `pages/css/representative.css` (same 850 lines) |
+| ✅ TST-09 (preparation) | `tests/e2e/accessibility.e2e.js`: Playwright + axe-core over 14 public and sign-in routes, desktop and phone, light and dark; fails on serious or critical findings, prints the rest; one-Tab skip-link check on three sign-in pages. `npm run test:e2e`. It skips itself (with the reason) without `E2E_BASE_URL` or the two packages; nothing was added to `package.json` dependencies or the lock file. **Not run against a live site yet.** | `tests/e2e/`, `package.json` (script only), `README.md`, `ARCHITECTURE.md` |
+| ✅ DOC | `CHANGES.md` entry, README section "Browser accessibility check", ARCHITECTURE rows. | docs |
+
+**Tests:** new `tests/staff-form-and-health-warning.test.js` (**14 pass**), `tests/representative-accessibility.test.js` (**7 pass**), `tests/e2e-prepared.test.js` (**6 pass**). Whole suite: **773 tests, 767 pass, 3 fail, 3 skipped** (the 3 fails are the same as before: no `.github/` folder, `UoVT-UPDATE-REPORT.md` still present; 2 of the 3 skips are the browser tests, skipped by design; 1 was skipped before). `npm run check`: only the Tests step fails, for those same 3.
+
+**Not verified yet (your machine, with the database):**
+1. `npm ci && npm run check`.
+2. Open `/team/admin/account` and `/team/develop/account` (default sign-in first): Show / Hide works on three fields, the strength line changes while typing, the match line changes on the confirm field, in light and dark and on a phone.
+3. As developer, open `/team/develop/health` while a role still uses the default: `warnings` has one sentence; after both chose their own details it is an empty list.
+4. Representative workspace: press Tab once → "Skip to content" shows; Enter → the next Tab goes into the page, not back through the menu; check the dashboard, send and chat views look the same as before (three tags changed).
+5. `npm install --no-save @playwright/test axe-core && npx playwright install chromium`, start the site, then `E2E_BASE_URL=http://localhost:3000 npm run test:e2e`, and send me what fails.
+
+### Version 84 — DONE (sign-in busy state, sign-in and staff-page tests, two more stylesheets on the tokens)
+
+The "browser run" item of this version needs your machine, so it moved to Version 85. The four items below needed no decision, database or browser.
+
+| Item | What changed | Where |
+|---|---|---|
+| ✅ ADM-02 (spinner) | The admin sign-in button shows a **spinner inside itself while the sign-in is sent**: `aria-busy="true"`, same text, same width, not disabled (it would drop out of the tab order mid-request), a second send is stopped, the Back button clears the busy state, no turning when the person asked for less motion. The page now links `admin-a11y.css`. | `pages/team/admin/login.jsx`, `pages/css/admin-a11y.css` (tokens only) |
+| ✅ TST-15 | **Sign-in behaviour is tested on the real page**: password-manager attributes, first field focused, wrong password keeps the username and moves the cursor to the password and never writes the password back, the lock message counts down from the real wait with the button disabled, the Caps Lock hint, Show / Hide, the busy state; the page's inline script runs against a small fake page exactly as shipped; the support sign-in has the same attributes. Left in TST-15: the developer two-step with an expired challenge (waits for the DEV-01 redesign), a real password-manager and keyboard-only run. | `tests/signin-behaviour-and-staff-isolation.test.js` (new) |
+| ✅ TST-14 | **Staff pages carry no student scripts, for the whole list of files**: every page of admin, developer, support, the `/team` hub and collaboration matches the staff-page pattern; representative, public and student addresses do not; no staff file or shell asks for `site-preferences.js`, the chat panel or the language list; server and boot script hold the same pattern. The real-browser request check stays in the browser test set. | same test file |
+| ✅ UXD-01 (use the tokens) | **Third and fourth stylesheets on the tokens: `admin-storage.css` and `site-editor.css`** (spacing and radii only). Values off the scale were left as written, so nothing looks different. A test fails if an on-scale pixel value comes back. Left: `global.css`, `content.css`, `team.css`, `workspace-chat.css`, `developer.css`, `admin.css`, `representative.css`, the type scale. | two stylesheets, `docs/DESIGN-SYSTEM.md` |
+| ✅ DOC | `CHANGES.md` entry; design-system list of stylesheets on the tokens. | docs |
+
+**Tests:** new `tests/signin-behaviour-and-staff-isolation.test.js` (**13 pass**). Whole suite: **786 tests, 780 pass, 3 fail, 3 skipped** (the same 3 fails as before: no `.github/` folder, `UoVT-UPDATE-REPORT.md` still present; 2 of the skips are the browser tests).
+
+**Not verified yet (your machine):**
+1. `npm ci && npm run check`.
+2. `/team/admin/login`: press Login with a wrong password and watch the spinner inside the button (the width must not jump), light and dark; with "reduce motion" on the spinner stays still.
+3. Open `/team/admin/site` and `/team/admin/storage` once: spacing should look the same as before.
+4. The browser run from Version 83 (item 5 there) is still waiting: `npm install --no-save @playwright/test axe-core && npx playwright install chromium`, start the site, `E2E_BASE_URL=http://localhost:3000 npm run test:e2e`.
+
+### Version 85 — NEXT
+
+1. **Run the browser file** (Version 83, item 5) and fix what axe reports: needs your machine and your result.
 2. **Still waiting for your two decisions** (a) index About / Services / Contact? (b) offline student API answers (needs a logout cache rule)?
-3. **No-decision items:** a **representative workspace accessibility pass** (skip link check, caption and `scope` on its table, landmarks) · **TST-09 preparation** (a Playwright + axe-core test file under `tests/e2e/` that runs on a machine with the database).
-4. **Needs a yes from you:** DEV-12 rest, a fresh password check before export, backup and SQL.
+3. **Needs a yes from you:** DEV-12 rest (fresh password check before export, backup, SQL).
+4. **No-decision candidates** (four at the start of the version, easiest first): next stylesheets onto the tokens (`team.css`, `workspace-chat.css`), the `◐ ADM-01/04` leftovers of the admin sign-in page, a support-agent inbox item from §20 that needs no database, a representative-workspace item from §7.
 5. The "still waiting" list from earlier versions is unchanged (including the zip having no `.github/` folder and still holding `UoVT-UPDATE-REPORT.md`).
 ---
 
@@ -2183,7 +2224,7 @@ Chromium (Chrome/Edge), Firefox, WebKit (Safari) via Playwright; plus one manual
 | TST-06 | **Loading failure**: block network mid-navigation → clear failure state + retry works; bfcache back/forward leaves no stuck overlay | LOAD-07, LOAD-14 |
 | TST-07 | **Birthday**: fake date = student's birthday; assert overlay appears over every theme, once per day, disabled by setting; representative/admin/developer/support pages unchanged | BDAY-01…05 |
 | TST-08 | **Support chat E2E**: student ↔ bot ↔ human ↔ admin escalation, queue position, reconnect, attachments, rating, on all three engines and on mobile viewport with keyboard | SUP-01…SUP-09 |
-| TST-09 | **Accessibility**: axe-core on every page in light, dark and one colour theme; keyboard-only walkthrough of login, library, chat, settings | NFR-03 |
+| ◐ TST-09 | **Accessibility**: axe-core on every page in light, dark and one colour theme; keyboard-only walkthrough of login, library, chat, settings. *File prepared (`tests/e2e/accessibility.e2e.js`, public and sign-in pages); not run yet; signed-in pages still to add.* | NFR-03 |
 | TST-10 | **Responsive**: screenshot matrix, assert no horizontal scroll, tap targets ≥ 44 px | NFR-05 |
 | TST-11 | **Roles/permissions**: for every role × every protected route, assert allowed/denied exactly per the permission matrix | ROLE-01 |
 | TST-12 | **Lighthouse CI** on 6 key pages: performance, a11y, best practices, SEO budgets | NFR-01, TTL-04 |
@@ -2587,7 +2628,7 @@ Your first brief asked for the story behind the system to be on the site in both
 | ACC-09 | ✅ | Replace `process.env.ADMIN_USERNAME` in the ~20 audit labels with `adminUsername(store)` (`server.js` ×2, `api/representative.js` ×4, `pages/team/admin/*.jsx` ×9) | The audit trail shows the real name after a rename |
 | ACC-10 | ✅ | **Reset**: `npm run reset:staff -- admin|developer` (script with a typed confirmation, deletes the row, writes a security event) and a developer-only action for the admin row (fresh password + token, event, mail alert) | "On reset the defaults from `.env` are used" |
 | ACC-11 | ✅ | Alert (e-mail when `DEV_EMAIL` and SMTP are set, always a developer notification) when either set of details changes or is reset | A stolen session cannot quietly take over |
-| ACC-12 | ◐ | Warning on the developer system page, `/healthz?deep=1` and `lib/config.js` while a role still uses the default details; common-password list; show/hide password; runbook lines | Defaults never stay by accident |
+| ACC-12 | ✅ | Warning on the developer system page and in `/healthz?deep=1` while a role still uses the default details (`lib/config.js` dropped: it runs before any database exists); common-password list; show/hide password and strength hint; runbook lines | Defaults never stay by accident |
 
 ---
 

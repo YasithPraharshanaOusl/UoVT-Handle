@@ -182,7 +182,11 @@ async function sendDeepHealth(req, res) {
     try {
         const developer = await app.locals.developerAuth.require(req, res, { api: true, capability: 'developer.console.use' });
         if (!developer) return;
-        const report = await deepHealth({ pingPostgres: () => app.locals.portalStore.pingDatabase() });
+        const store = app.locals.portalStore;
+        const report = await deepHealth({
+            pingPostgres: () => store.pingDatabase(),
+            staffDefaults: async () => ({ admin: await store.staffCredentials.usingDefaults('admin'), developer: await store.staffCredentials.usingDefaults('developer') })
+        });
         return res.status(report.ok ? 200 : 503).json(report);
     } catch (error) {
         console.error('Deep health check failed:', error.code || error.message);

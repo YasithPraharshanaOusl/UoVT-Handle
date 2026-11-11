@@ -14,6 +14,23 @@
 
 # Release log (newest first)
 
+## Sign-in busy state, sign-in and staff-page tests, two more stylesheets on the tokens
+
+- **Admin sign-in button:** while the sign-in is sent the button shows a small spinner inside itself and carries `aria-busy="true"`. The text and the width do not change, the button is not disabled (it would leave the tab order mid-request), a second send is stopped, and coming back with the Back button clears the busy state. The spinner stops turning when the person asked for less motion. The page now links `admin-a11y.css`, where the spinner is styled (tokens only).
+- **Tests for sign-in behaviour:** `tests/signin-behaviour-and-staff-isolation.test.js` renders the real admin sign-in page and checks: password-manager attributes, first field focused, username kept and password never echoed after a wrong password, the lock message counting down from the real wait, the Caps Lock hint, Show / Hide, the busy state, and the same attributes on the support sign-in. The page's inline script runs against a small fake page, exactly as shipped.
+- **Staff pages carry no student scripts, for the whole list:** every page file of the admin, developer and support spaces, the `/team` hub and collaboration matches the staff-page pattern; the representative, public and student addresses do not; no staff file or shell asks for `site-preferences.js`, the chat panel or the language list; the server and the boot script hold the same pattern.
+- **Design tokens:** `admin-storage.css` and `site-editor.css` use `--sp-*` and `--r-*` for every gap, margin, padding and radius that is on the scale (4, 8, 12, 16, 24, 32 px; 6, 10, 16 px and the pill). Off-scale values (14, 18, 20 px and similar) were left as written, so nothing looks different. A test fails if an on-scale pixel value comes back.
+- **Tests:** whole suite 786 tests, 780 pass, 3 fail (the same 3 as before), 3 skipped (2 are the browser tests).
+
+## Sign-in forms, default-details warning, representative accessibility, browser test file
+
+- **Show / Hide password:** the admin and developer "choose your own sign-in details" forms have a Show / Hide button on the current, new and confirm fields (not on the verification token). The buttons and hints are plain browser code written once in `lib/staff-account-form.js`; nothing is sent anywhere.
+- **Live hints:** a strength line under the new password ("Too short: 4 more characters needed.", "Add at least one letter and one digit.", "Too easy to guess", "Strong password.") and a line under the confirm field that says whether the two passwords match. It is advice only: the server rules in `lib/staff-credentials.js` stay the only judge. Both forms now put the label and the field side by side (`<label for>`), because a button must not sit inside a label.
+- **Deep health check:** `/healthz?deep=1` and `/team/develop/health` (developer session only) now add `staff` (`own` / `default` / `unknown` per role) and `warnings` (one sentence per role that still signs in with the `.env` default). It is a warning, not a failure: `ok` and the status code do not change. The public `/status` page does not get this part. The warning is not in `lib/config.js`: that file runs before any database exists, so it cannot know.
+- **Representative workspace accessibility:** the skip link now lands on a `<main tabindex="-1">` on the workspace, the "request access" page and the sign-in page (no ring around the whole page); the side navigation has a name; the submissions table has a screen-reader caption and `scope="col"` headings; three `<aside>` elements inside `<main>` (quick actions, send-page side column, chat list) are a labelled section / plain blocks now, so no loose complementary landmark is left.
+- **Browser test file prepared:** `tests/e2e/accessibility.e2e.js` (Playwright + axe-core) opens the public pages and the sign-in pages at desktop and phone size in light and dark and fails on serious or critical findings. `npm run test:e2e` runs it; it is skipped, with a reason, unless `E2E_BASE_URL` is set and the two packages are installed (`npm install --no-save`). `npm test` does not run it and `package.json` gains no dependency.
+- **Tests:** new `tests/staff-form-and-health-warning.test.js` (14), `tests/representative-accessibility.test.js` (7), `tests/e2e-prepared.test.js` (6).
+
 ## Admin and developer sign-in details in the database (second part)
 
 - **Audit labels:** the admin name written into audit rows, notifications and team chat now comes from the stored admin username (`adminUsername(store)`), not from `.env`, in `server.js`, `api/representative.js` and the admin, support and collaboration pages. The support sign-up and staff pages also refuse the stored admin name.

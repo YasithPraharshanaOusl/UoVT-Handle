@@ -26,7 +26,7 @@ export default function RepresentativeLayout({
     const initials = name.split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
     const departmentMark = department.split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase();
     if (rep.status !== 'approved') {
-        return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${escapeHtml(pageTitle('Request access', { space: 'representative' }))}</title><link href="/css/global.css" rel="stylesheet"><link href="/css/representative.css" rel="stylesheet"></head><body class="rep-body"><a class="rep-skip" href="#rep-main">Skip to content</a><main id="rep-main" class="rep-content rep-access-content">${children}</main><script src="/js/representative.js" defer></script></body></html>`;
+        return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${escapeHtml(pageTitle('Request access', { space: 'representative' }))}</title><link href="/css/global.css" rel="stylesheet"><link href="/css/representative.css" rel="stylesheet"></head><body class="rep-body"><a class="rep-skip" href="#rep-main">Skip to content</a><main id="rep-main" tabindex="-1" class="rep-content rep-access-content">${children}</main><script src="/js/representative.js" defer></script></body></html>`;
     }
     const item = id => navItems.find(entry => entry.id === id);
     const navigation = navItems.map(entry => `<a class="${entry.id === active ? 'active' : ''}" href="${entry.href}" data-view="${entry.id}"${entry.id === active ? ' aria-current="page"' : ''}>${icon[entry.id]}${entry.label}${entry.id === 'send' && dashboard.pending_count ? `<b>${dashboard.pending_count}</b>` : ''}${entry.id === 'chat' && dashboard.unread_count ? '<i aria-label="Unread message"></i>' : ''}</a>`).join('');
@@ -60,7 +60,7 @@ export default function RepresentativeLayout({
             <a class="rep-brand" href="/team"><span class="rep-brand-mark">U</span><span>UoVT <small>Learning Space</small></span></a>
             <div class="rep-profile"><span class="rep-avatar">${escapeHtml(initials)}</span><span><strong>${escapeHtml(name)}</strong><small>Department representative</small></span></div>
             <p class="rep-nav-label">YOUR WORKSPACE</p>
-            <nav class="rep-nav">${navigation}</nav>
+            <nav class="rep-nav" aria-label="Workspace sections">${navigation}</nav>
             <div class="rep-sidebar-bottom">
                 <div class="rep-dept-mini"><span class="rep-dept-icon">${escapeHtml(departmentMark)}</span><span><small>YOUR DEPARTMENT</small><strong>${escapeHtml(department)}</strong></span></div>
                 <a class="rep-account-link" href="/account"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 20a6.5 6.5 0 0 1 13 0m-1-12.5 1.2-1.2m-13.4 0 1.2 1.2M12 2.5v1.7"/></svg>Student account</a>
@@ -79,7 +79,7 @@ export default function RepresentativeLayout({
                     <a class="rep-user-button" href="/account" aria-label="Open student account for ${escapeHtml(name)}"><span class="rep-avatar small">${escapeHtml(initials)}</span><span>${escapeHtml(name)}</span><b aria-hidden="true">↗</b></a>
                 </div>
             </header>
-            <main id="rep-main" class="rep-content" aria-label="${escapeHtml(activeItem.label)}">${children}</main>
+            <main id="rep-main" tabindex="-1" class="rep-content" aria-label="${escapeHtml(activeItem.label)}">${children}</main>
         </div>
     </div>
     <nav class="rep-mobile-tabs" aria-label="Main navigation">${mobileNavigation}</nav>

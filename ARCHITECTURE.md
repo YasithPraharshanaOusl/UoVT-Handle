@@ -37,7 +37,7 @@ The developer and staff cookies are only sent under their own path. That is why 
 | `server.js` | Middleware, page routes, form POST handlers, `/healthz`, `/sitemap.xml`. Calls `registerApi(app)` | change headers or a page route |
 | `lib/support-store.js` | Support team data. Support-team **accounts** stay in Supabase (`portal_staff`); the **chat** (conversations, messages, bot answers, canned replies, misses, handoffs) is in MongoDB | change chat behaviour or retention |
 | `lib/support-schema.js` | Support accounts table setup (Supabase side of the support store): `portal_staff` and its unique username index, the `'staff'` session type, Row Level Security, and the later `approval` column, each step guarded by a marker in `portal_migrations` (`support-schema-v1`, `support-schema-v2`). `createSupportSchema({ getPool, ensurePlatformSchema })`; moved out of `support-store.js` unchanged; the store hands both in as small functions that look the real ones up when they run | add a column to `portal_staff` |
-| `lib/health.js` | The deep health check behind `/team/develop/health` and `/healthz?deep=1` (developer session): one small question each to Postgres, MongoDB and Redis, with timing | add a service to the deep check |
+| `lib/health.js` | The deep health check behind `/team/develop/health` and `/healthz?deep=1` (developer session): one small question each to Postgres, MongoDB and Redis, with timing; the developer-only call also says whether the admin and the developer still use the `.env` default (`staff`, `warnings`) | add a service to the deep check |
 | `lib/permissions.js` | The permission table: which role (student, representative, support, admin, developer) may do which thing, as capability names such as `support.export`. `can(role, capability)` and `isAllowed(role, rolesOrCapability)`; `req.team.allow(res, 'support.export')` in `lib/team.js` asks it. Add a line here first, then guard the page with it | add or change who may do something |
 | `lib/speculation.js` | The "fetch the likely next page early" rules (Speculation Rules, prefetch, on hover or press) that `server.js` adds to student and public pages only; the skip list keeps out the API, sign-out, exports, downloads, backups and every `/team` page | change which links are fetched ahead |
 | `pages/js/staff-shortcuts.js` | Keyboard shortcuts on staff pages, listed under `?` (`/` jumps to the search box where there is one, `Esc` closes); off while typing in a field. Loaded by `server.js` for staff pages only | add a shortcut (also add it to the list the script draws) |
@@ -90,7 +90,7 @@ The developer and staff cookies are only sent under their own path. That is why 
 | `lib/html.js` | `escapeHtml`, `getCookie` | (import these – never copy them into a page) |
 | `lib/admin-auth.js` | `isAdminAuthenticated(req, store)` | admin session rules |
 | `lib/admin-layout.js` | Admin `<head>` + skip link + top menu (`ADMIN_LINKS`) | add an admin menu item |
-| `pages/css/admin-a11y.css` | Admin, developer and support skip link (`.admin-skip-link`) and the screen-reader-only class (`.admin-sr-only`, used for table captions). Developer pages get the skip link from `lib/developer-ui.js` (`#dev-main`), support pages from `component/team-ui.js` (`#main`). Every admin page puts `id="admin-main" tabindex="-1"` on its one `<main>`; every table gets a `<caption class="admin-sr-only">` and `scope="col"` headings | add an admin page (copy the `<main>` line) or a table (add a caption) |
+| `pages/css/admin-a11y.css` | Admin, developer and support skip link (`.admin-skip-link`) and the screen-reader-only class (`.admin-sr-only`, used for table captions). Developer pages get the skip link from `lib/developer-ui.js` (`#dev-main`), support pages from `component/team-ui.js` (`#main`). It also styles the Show / Hide button and the hint lines of the staff account form (`lib/staff-account-form.js`, tokens only). Every admin page puts `id="admin-main" tabindex="-1"` on its one `<main>`; every table gets a `<caption class="admin-sr-only">` and `scope="col"` headings | add an admin page (copy the `<main>` line) or a table (add a caption) |
 | `lib/page-renderer.js` | Compiles + caches pages | rarely |
 | `lib/config.js` | Startup warnings for bad environment variables | add a new check |
 | `lib/portal-store.js` | **Every database query** | add/change data logic |
@@ -228,7 +228,7 @@ The improvement plan (`plan.md`, kept next to the project) lists every change be
 | Support chat widget in its own file, cheaper polling, capacity model, chats owned by staff id | In progress (shipped: widget in `pages/js/support-widget.js` loaded on the first press, light `/api/support/poll`; cached session lookup for the poll, adaptive intervals with jitter; left: capacity model, chats owned by staff id) |
 | Permission matrix, Team Messaging, incident board, audit log viewer | In progress (shipped: `lib/permissions.js`, the support and team-chat guards, the support menus and buttons, every admin page, route and API through `adminMay()` in `lib/admin-auth.js`, and every developer page and API through `developerAuth.require(req, res, { capability })`; still to do: a per-route role table for the support side, Team Messaging, incident board, audit log viewer) |
 | `pageTitle()` helper and the UoVT brand rule | Shipped |
-| Browser tests, contrast check and load tests in `tests/e2e` and `scripts/` | In progress (shipped: `scripts/check-theme-contrast.js`; browser tests still to do) |
+| Browser tests, contrast check and load tests in `tests/e2e` and `scripts/` | In progress (shipped: `scripts/check-theme-contrast.js` and the prepared accessibility file `tests/e2e/accessibility.e2e.js`; it has not been run against a live site yet) |
 | Static files from the CDN, pre-compiled pages, deployment region | Planned |
 | One staff shell for Admin, Developer and Support | Planned |
 | Faculty and department columns, admin manager page, sign-up cascade | Planned |
@@ -242,6 +242,8 @@ The improvement plan (`plan.md`, kept next to the project) lists every change be
 Other optional settings include `APP_BASE_URL`, `DB_POOL_MAX`, `DB_QUERY_TIMEOUT_MS`, `LOGIN_MAX_ATTEMPTS`, `SECURITY_HASH_SECRET`, `SUPABASE_PLAN`, and `CRON_SECRET`. For a local database without SSL: `DB_SSL=off` (ignored in production). The server prints `[config]` warnings at startup for common mistakes.
 
 ## Running and testing
+
+Browser check (optional, not in `npm test`): `tests/e2e/accessibility.e2e.js`, run with `npm run test:e2e` after `npm install --no-save @playwright/test axe-core` and with `E2E_BASE_URL` set; it skips itself without them. New pages with a sign-in or a table should be added to its `ROUTES` list.
 
 `npm run dev` · `npm test` · `npm run check` (everything, one line per step) · health check: `GET /healthz` (cheap), `GET /healthz?deep=1` (developer session, tests the databases).
 
