@@ -55,7 +55,7 @@ test('a good profile is accepted and cleaned', () => {
     assert.equal(result.error, undefined);
     assert.deepEqual(result.profile, {
         universityIndexNo: 'BST/21/001', universityId: 1, universityName: 'UoVT', facultyName: 'Engineering Technology',
-        departmentName: 'BST', department: 'BST', faculty: 'Engineering Technology', departmentId: 100, currentSemester: 3,
+        departmentName: 'BST', department: 'BST', faculty: 'Engineering Technology', departmentId: 100, degreeCourseId: null, currentSemester: 3,
         gender: 'female', dateOfBirth: '2002-05-17', telephone: '+94 77 123 4567', universityEmail: 'kasun@uovt.ac.lk'
     });
 });

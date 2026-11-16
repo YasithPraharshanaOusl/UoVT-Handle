@@ -14,12 +14,13 @@ export default async function representativePage(req, res) {
         await store.initialize();
         const [workspace, courses] = await Promise.all([
             store.getRepresentativeDashboard(username),
-            store.getRepresentativeCourses(profile.department_id)
+            store.getRepresentativeCourses(profile.department_id, profile.degree_course_id ?? null)
         ]);
         const rep = {
             ...profile,
             name: profile.display_name || profile.username,
             department: workspace.request?.department || profile.department,
+            degreeCourse: workspace.request?.degree_course || '',
             faculty: workspace.request?.faculty || profile.faculty,
             university: workspace.request?.university || profile.university,
             status: workspace.request?.status || ''

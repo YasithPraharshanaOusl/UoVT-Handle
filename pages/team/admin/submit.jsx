@@ -1,6 +1,8 @@
 import { escapeHtml } from '../../../lib/html.js';
 import { adminMay } from '../../../lib/admin-auth.js';
 import { adminHead, adminTopbar, adminErrorPage } from '../../../lib/admin-layout.js';
+import { pickableDegreeCourses, chosenCourseIds, renderCoursePicker } from '../../../lib/resource-audience.js';
+import { cleanIdList } from '../../../lib/resource-scope.js';
 
 const LINK_TYPES = ['yt', 'telegram', 'drive', 'whatsapp', 'default'];
 
@@ -14,11 +16,31 @@ export default async function(req, res) {
         await store.initialize();
         // The three reads do not depend on each other, so they start together (about one wait instead of two).
         // When submissions are switched off the two list reads are simply not used.
-        const [featureSettings, departments, categories] = await Promise.all([
+        const [featureSettings, departments, categories, degreeRows] = await Promise.all([
             store.getSystemSettings(),
             store.getActiveDepartments(),
-            store.getResourceCategories()
+            store.getResourceCategories(),
+            // A failed course list must not take the page down: the "degree course" choice is then simply not offered.
+            typeof store.getAllDegreeCourseRows === 'function'
+                ? store.getAllDegreeCourseRows().catch(error => { console.error('Degree course list failed:', error); return []; })
+                : []
         ]);
+        const courses = pickableDegreeCourses(departments, degreeRows);
+        // What the form chose: everybody, selected departments, or selected degree courses (each checked against the real lists).
+        const audienceOf = body => {
+            const mode = body?.visibilityMode;
+            if (mode === 'public') return { ok: true, visibility: { all: true, departmentIds: [] } };
+            if (mode === 'selected') {
+                const departmentIds = normalizeDepartmentIds(body?.departmentIds);
+                const ok = departmentIds.length > 0 && departmentIds.every(id => departments.some(department => String(department.id) === id));
+                return { ok, visibility: { all: false, departmentIds } };
+            }
+            if (mode === 'course') {
+                const degreeCourseIds = chosenCourseIds(body?.degreeCourseIds, courses);
+                return { ok: Boolean(degreeCourseIds && degreeCourseIds.length), visibility: { all: false, departmentIds: [], degreeCourseIds: degreeCourseIds || [] } };
+            }
+            return { ok: false, visibility: { all: false, departmentIds: [] } };
+        };
         if (featureSettings.featureSubmissions === false) {
             return res.status(503).send('Resource submissions are temporarily disabled by the developer.');
         }
@@ -26,9 +48,8 @@ export default async function(req, res) {
         let message = '';
         let messageType = '';
         if (req.method === 'POST') {
+            const audience = audienceOf(req.body);
             if (req.body?.action === 'bulk-import') {
-                const departmentIds = normalizeDepartmentIds(req.body?.departmentIds);
-                const visibleToAll = req.body?.visibilityMode === 'public';
                 const rows = Array.isArray(req.bulkRows) ? req.bulkRows : [];
                 const entries = [];
                 const invalidRows = [];
@@ -47,11 +68,11 @@ export default async function(req, res) {
                     if (categories.some(category => category.slug === entry.category)
                         && /^[1-8]$/.test(entry.semester)
                         && entry.title && entry.link.label && isValidUrl(entry.link.url)
-                        && (visibleToAll || departmentIds.length)) entries.push(entry);
+                        && audience.ok) entries.push(entry);
                     else invalidRows.push(`Row ${index + 2}: invalid category, semester, title, label, URL, or visibility.`);
                 });
                 const result = entries.length
-                    ? await store.bulkSaveResources(entries, { all: visibleToAll, departmentIds })
+                    ? await store.bulkSaveResources(entries, audience.visibility)
                     : { imported: 0, failed: 0, errors: [] };
                 result.failed += invalidRows.length;
                 result.errors = [...invalidRows, ...(result.errors || [])].slice(0, 25);
@@ -62,20 +83,14 @@ export default async function(req, res) {
                 message = `Bulk import complete: ${result.imported} imported, ${result.failed} failed.${result.errors?.length ? ' ' + result.errors.join(' ') : ''}`;
                 messageType = result.failed ? 'error' : 'success';
             }
-            const { pageClass, semNumber, title, linkType, label, url, visibilityMode } = req.body || {};
-            const departmentIds = normalizeDepartmentIds(req.body?.departmentIds);
-            const visibleToAll = visibilityMode === 'public';
+            const { pageClass, semNumber, title, linkType, label, url } = req.body || {};
             const validSubmission = categories.some(category => category.slug === pageClass)
                 && /^[1-8]$/.test(String(semNumber))
                 && typeof title === 'string' && title.trim().length > 0 && title.trim().length <= 160
                 && LINK_TYPES.includes(linkType)
                 && typeof label === 'string' && label.trim().length > 0 && label.trim().length <= 120
                 && isValidUrl(url)
-                && (visibleToAll || (
-                    visibilityMode === 'selected'
-                    && departmentIds.length > 0
-                    && departmentIds.every(id => departments.some(department => String(department.id) === id))
-                ));
+                && audience.ok;
 
             if (req.body?.action === 'bulk-import') {
                 // The bulk form is handled above; do not also validate its single-link fields.
@@ -85,8 +100,8 @@ export default async function(req, res) {
             } else if (await store.saveResource(pageClass, String(semNumber), {
                 title: title.trim(),
                 link: { type: linkType, label: label.trim(), url: url.trim() }
-            }, { all: visibleToAll, departmentIds })) {
-                message = 'Resource saved. Access was updated for the selected departments without duplicating the link.';
+            }, audience.visibility)) {
+                message = 'Resource saved. Access was updated for the selected audience without duplicating the link.';
                 messageType = 'success';
             }
         }
@@ -94,6 +109,8 @@ export default async function(req, res) {
         // Keep what the admin typed when a save did not go through, so nothing has to be typed twice.
         const kept = req.method === 'POST' && messageType === 'error' && req.body?.action !== 'bulk-import' ? (req.body || {}) : {};
         const keptDepartments = new Set(normalizeDepartmentIds(kept.departmentIds));
+        const keptCourses = new Set(cleanIdList(kept.degreeCourseIds).map(String));
+        const keptMode = ['public', 'course'].includes(kept.visibilityMode) && (kept.visibilityMode === 'public' || courses.length) ? kept.visibilityMode : 'selected';
         const bulkDone = req.method === 'POST' && req.body?.action === 'bulk-import';
         const categoryOptions = (selected) => categories.map(category => `<option value="${escapeHtml(category.slug)}"${category.slug === selected ? ' selected' : ''}>${escapeHtml(category.label)}</option>`).join('');
         const semesterOptions = (selected) => Array.from({ length: 8 }, (_, index) => `<option value="${index + 1}"${String(index + 1) === String(selected) ? ' selected' : ''}>Semester ${index + 1}</option>`).join('');
@@ -117,11 +134,14 @@ export default async function(req, res) {
                     ${group.items.map(department => `<label class="admin-choice" data-dept-item data-name="${escapeHtml(department.name.toLowerCase())}"><input type="checkbox" name="departmentIds" value="${escapeHtml(String(department.id))}" data-label="${escapeHtml(department.name)}"${preselected.has(String(department.id)) ? ' checked' : ''}><span>${escapeHtml(department.name)}</span></label>`).join('')}
                 </fieldset>`).join('')}`
             : '<p class="admin-empty-state">No active departments yet. Add one in Universities &amp; links first.</p>';
-        const visibilityFieldset = (legend, publicText, preselected, publicChecked) => `<fieldset class="admin-visibility">
+        // Three choices: everybody, selected departments, or (only where a department has several degree courses) selected degree courses.
+        const visibilityFieldset = (legend, publicText, { mode, departments: preselected, courses: preselectedCourses }) => `<fieldset class="admin-visibility">
                 <legend>${legend}</legend>
-                <label class="admin-choice"><input type="radio" name="visibilityMode" value="public"${publicChecked ? ' checked' : ''}><span>${publicText}</span></label>
-                <label class="admin-choice"><input type="radio" name="visibilityMode" value="selected"${publicChecked ? '' : ' checked'}><span>Only selected departments</span></label>
+                <label class="admin-choice"><input type="radio" name="visibilityMode" value="public"${mode === 'public' ? ' checked' : ''}><span>${publicText}</span></label>
+                <label class="admin-choice"><input type="radio" name="visibilityMode" value="selected"${mode === 'selected' ? ' checked' : ''}><span>Only selected departments</span></label>
                 <div class="admin-department-choices" hidden>${departmentPicker(preselected)}</div>
+                ${courses.length ? `<label class="admin-choice"><input type="radio" name="visibilityMode" value="course"${mode === 'course' ? ' checked' : ''}><span>Only selected degree courses</span></label>
+                ${renderCoursePicker(courses, preselectedCourses)}` : ''}
             </fieldset>`;
 
         return res.send(`<!DOCTYPE html>
@@ -162,7 +182,7 @@ ${adminHead('Add learning resource')}
             </section>
             <section class="admin-step" aria-labelledby="stepWho">
                 <div class="admin-step-head"><span class="admin-step-num" aria-hidden="true">3</span><h2 id="stepWho">Who can see it?</h2></div>
-                ${visibilityFieldset('Choose the audience', 'Public — all registered students, including other universities', keptDepartments, kept.visibilityMode === 'public')}
+                ${visibilityFieldset('Choose the audience', 'Public — all registered students, including other universities', { mode: keptMode, departments: keptDepartments, courses: keptCourses })}
             </section>
             <section class="admin-step admin-step-last" aria-labelledby="stepSave">
                 <div class="admin-step-head"><span class="admin-step-num" aria-hidden="true">4</span><h2 id="stepSave">Check and save</h2></div>
@@ -183,18 +203,25 @@ ${adminHead('Add learning resource')}
                 </div>
                 <div class="admin-form-group"><label for="bulkFile">CSV or Excel file</label>
                     <input id="bulkFile" type="file" name="file" accept=".csv,.xlsx" required></div>
-                ${visibilityFieldset('Who can see the imported links?', 'Public — all registered students', new Set(), false)}
+                ${visibilityFieldset('Who can see the imported links?', 'Public — all registered students', { mode: 'selected', departments: new Set(), courses: new Set() })}
                 <button class="admin-button" type="submit">Import file</button>
             </form>
         </details>
     </main>
     <script>
-        // Each form with an audience choice controls only its own department list.
+        // Each form with an audience choice controls only its own department and degree-course lists.
         document.querySelectorAll('form').forEach(form => {
             const radios = form.querySelectorAll('input[name="visibilityMode"]');
             const choices = form.querySelector('.admin-department-choices');
+            const courseChoices = form.querySelector('.admin-course-choices');
             if (!radios.length || !choices) return;
             const boxes = () => [...choices.querySelectorAll('input[type="checkbox"]')];
+            const courseBoxes = () => courseChoices ? [...courseChoices.querySelectorAll('input[type="checkbox"]')] : [];
+            // Switch one list on (its boxes are sent, the first one is required while none is ticked) or off.
+            const arm = (inputs, active) => {
+                const hasSelection = inputs.some(input => input.checked);
+                inputs.forEach((input, index) => { input.disabled = !active; input.required = active && index === 0 && !hasSelection; });
+            };
             const count = choices.querySelector('[data-dept-count]');
             const summary = form.querySelector('#resourceSummary');
             function sentence() {
@@ -204,6 +231,13 @@ ${adminHead('Add learning resource')}
                 const semester = form.querySelector('#semNumber');
                 const where = category && semester ? 'Will appear under ' + category.selectedOptions[0].text + ' → ' + semester.selectedOptions[0].text + ', for ' : '';
                 if (mode && mode.value === 'public') { summary.textContent = where + 'all registered students, from every university.'; return; }
+                if (mode && mode.value === 'course') {
+                    const picked = courseBoxes().filter(box => box.checked).map(box => box.dataset.label);
+                    if (!picked.length) { summary.textContent = 'Choose at least one degree course, or make it public.'; return; }
+                    const whoCourses = picked.length === 1 ? picked[0] : picked.length === 2 ? picked[0] + ' and ' + picked[1] : picked[0] + ' and ' + (picked.length - 1) + ' more degree courses';
+                    summary.textContent = where + 'students of ' + whoCourses + '.';
+                    return;
+                }
                 const names = boxes().filter(box => box.checked).map(box => box.dataset.label);
                 if (!names.length) { summary.textContent = 'Choose at least one department, or make it public.'; return; }
                 const who = names.length === 1 ? names[0] : names.length === 2 ? names[0] + ' and ' + names[1] : names[0] + ' and ' + (names.length - 1) + ' more departments';
@@ -212,18 +246,18 @@ ${adminHead('Add learning resource')}
             function update() {
                 const checked = form.querySelector('input[name="visibilityMode"]:checked');
                 const selectedOnly = !checked || checked.value === 'selected';
+                const courseOnly = Boolean(checked) && checked.value === 'course';
                 choices.hidden = !selectedOnly;
+                if (courseChoices) courseChoices.hidden = !courseOnly;
                 const inputs = boxes();
-                const hasSelection = inputs.some(input => input.checked);
-                inputs.forEach((input, index) => {
-                    input.disabled = !selectedOnly;
-                    input.required = selectedOnly && index === 0 && !hasSelection;
-                });
+                arm(inputs, selectedOnly);
+                arm(courseBoxes(), courseOnly);
                 if (count) count.textContent = inputs.filter(input => input.checked).length + ' selected';
                 sentence();
             }
             radios.forEach(input => input.addEventListener('change', update));
             choices.addEventListener('change', update);
+            if (courseChoices) courseChoices.addEventListener('change', update);
             form.addEventListener('change', event => { if (event.target.matches('#pageClass, #semNumber')) sentence(); });
             choices.addEventListener('click', event => {
                 const button = event.target.closest('[data-pick]');

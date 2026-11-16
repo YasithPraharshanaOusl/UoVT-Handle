@@ -38,8 +38,8 @@ export default async function representativeManagementPage(req, res) {
                     <span class="rep-admin-status ${statusClass}">${escapeHtml(statusLabel)}</span>
                 </div>
                 <div class="rep-admin-request-details">
-                    <div><span>Department</span><strong>${escapeHtml(request.assigned_department || 'Not specified')}</strong><small>${escapeHtml(request.assigned_faculty || '')}${request.assigned_faculty && request.assigned_university ? ' · ' : ''}${escapeHtml(request.assigned_university || '')}</small></div>
-                    <div><span>Students in department</span><strong>${Number(request.student_count || 0).toLocaleString()}</strong><small>Student accounts in this department</small></div>
+                    <div><span>${request.assigned_degree_course ? 'Department · degree course' : 'Department'}</span><strong>${escapeHtml(request.assigned_department || 'Not specified')}${request.assigned_degree_course ? ` · ${escapeHtml(request.assigned_degree_course)}` : ''}</strong><small>${escapeHtml(request.assigned_faculty || '')}${request.assigned_faculty && request.assigned_university ? ' · ' : ''}${escapeHtml(request.assigned_university || '')}</small></div>
+                    <div><span>${request.assigned_degree_course ? 'Students in degree course' : 'Students in department'}</span><strong>${Number(request.student_count || 0).toLocaleString()}</strong><small>Student accounts in this ${request.assigned_degree_course ? 'degree course' : 'department'}</small></div>
                 </div>
                 ${isPending ? `<div class="rep-admin-request-actions"><p>Granting access lets this student share lecture videos and message the admin team.</p><div><button class="admin-button rep-admin-grant" type="button" data-request-decision="approve" data-username="${escapeHtml(request.username)}">Grant representative access</button><button class="admin-danger-button" type="button" data-request-decision="reject" data-username="${escapeHtml(request.username)}">Decline request</button></div></div>` : ''}
             </article>`;
@@ -50,7 +50,7 @@ export default async function representativeManagementPage(req, res) {
                 <span class="rep-admin-video-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 6 10 6-10 6z"/><rect x="3" y="3" width="18" height="18" rx="5"/></svg></span>
                 <div><h3>${escapeHtml(submission.title)}</h3><p>${escapeHtml(submission.course)} <span>·</span> Year ${Math.floor((Number(submission.semester) - 1) / 2) + 1}, Semester ${((Number(submission.semester) - 1) % 2) + 1}</p></div>
             </div>
-            <div class="rep-admin-video-meta"><span>Submitted by</span><strong>${escapeHtml(submission.representative_name)}</strong><small>${escapeHtml(submission.department)}</small></div>
+            <div class="rep-admin-video-meta"><span>Submitted by</span><strong>${escapeHtml(submission.representative_name)}</strong><small>${escapeHtml(submission.department)}${submission.degree_course ? ` · ${escapeHtml(submission.degree_course)}` : ''}</small></div>
             <div class="rep-admin-video-link"><a href="${escapeHtml(submission.link_url)}" target="_blank" rel="noopener noreferrer">Open lecture video <span aria-hidden="true">↗</span></a>${submission.note ? `<p>${escapeHtml(submission.note)}</p>` : ''}</div>
             <label class="rep-admin-review-note" for="rep-note-${Number(submission.id)}">Note to representative <span>Optional</span><input id="rep-note-${Number(submission.id)}" maxlength="500" data-review-note="${Number(submission.id)}" placeholder="Add feedback if changes are needed"></label>
             <div class="rep-admin-video-actions"><button class="admin-button" type="button" data-submission-decision="approve" data-id="${Number(submission.id)}">Approve &amp; publish</button><button class="admin-danger-button" type="button" data-submission-decision="reject" data-id="${Number(submission.id)}">Request changes</button></div>
@@ -60,7 +60,7 @@ export default async function representativeManagementPage(req, res) {
             const unread = Math.max(0, Number(conversation.unread_count) || 0);
             return `<button type="button" class="rep-admin-conversation" data-conversation="${escapeHtml(conversation.username)}" aria-pressed="false">
                 <span class="rep-admin-avatar small" aria-hidden="true">${escapeHtml(initials(conversation.display_name))}</span>
-                <span class="rep-admin-conversation-copy"><strong>${escapeHtml(conversation.display_name)}</strong><small>${escapeHtml(conversation.department)} · @${escapeHtml(conversation.username)}</small></span>
+                <span class="rep-admin-conversation-copy"><strong>${escapeHtml(conversation.display_name)}</strong><small>${escapeHtml(conversation.department)}${conversation.degree_course ? ` · ${escapeHtml(conversation.degree_course)}` : ''} · @${escapeHtml(conversation.username)}</small></span>
                 ${unread ? `<b aria-label="${unread} unread messages">${unread > 99 ? '99+' : unread}</b>` : ''}
             </button>`;
         }).join('');

@@ -48,13 +48,13 @@ test('the department list is kept in memory per department and grouped by catego
         { id: 3, category: 'notes', semester: 2, subject_title: 'Physics', link_type: 'pdf', link_label: 'C', link_url: 'u3' }
     ] });
     const database = await made.store.getPortalDatabase(7);
-    assert.deepEqual(made.memoCalls, [{ key: 'resources:7', seconds: 30 }]);
+    assert.deepEqual(made.memoCalls, [{ key: 'resources:7:0', seconds: 30 }]);
     assert.deepEqual(Object.keys(database), ['notes', 'papers']);
     assert.deepEqual(database.papers, {});
     assert.equal(database.notes['1'].length, 1, 'same subject, any letter case');
     assert.equal(database.notes['1'][0].links.length, 2);
     assert.equal(database.notes['2'][0].title, 'Physics');
-    assert.deepEqual(made.queries[0].params, [7]);
+    assert.deepEqual(made.queries[0].params, [7, null], 'department, then the degree course (empty here)');
     assert.equal(made.legacy(), 1);
 });
 

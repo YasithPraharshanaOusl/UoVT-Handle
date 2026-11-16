@@ -281,6 +281,7 @@ test('admin settings page renders server-side resource pagination and filter for
             }]
         }),
         getPendingOrganizationRequests: async () => [],
+        getAllDegreeCourseRows: async () => [],
         getResourceCategories: async () => [{ slug: 'handbook', label: 'Handbooks', icon: '📖', system_category: true, active: true }]
     };
 

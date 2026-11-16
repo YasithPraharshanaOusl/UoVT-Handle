@@ -1,3 +1,14 @@
+## Degree courses: students, resources and representatives
+
+- **A department with several degree courses can now separate them.** When the chosen department has two or more active degree courses, sign-up, profile completion and Settings ask the student for their degree course (nothing is asked for any other department). The server checks that the course belongs to the department and is active.
+- **Resources can be shown to selected degree courses.** Add resource, the bulk import and a link's access in Settings have a third choice, "Only selected degree courses". A student sees a resource when it is public, or set for their department, or set for their degree course, faculty or university. The rule is written once in `lib/resource-scope.js` and used by the library, the Pin Board and the representative numbers.
+- **One representative per degree course.** The request copies the student's course (a student of such a department must choose one first); the dashboard numbers, course suggestions and approved videos follow that course; the admin pages and the representative header show it. A department with fewer than two courses keeps one representative for the department.
+- **Database:** three optional `degree_course_id` columns (students, representative requests, representative submissions) and one new table, `portal_resource_scopes` (with row-level security). Everything is `IF NOT EXISTS`, in `lib/platform-schema.js` and `supabase/schema.sql`. Run on a real PostgreSQL 16 on an empty and an upgraded database, twice each. MongoDB holds no student profile, so only two starting bot answers changed (new knowledge bases only); Redis has no new key (the library memory key carries the course).
+- **Tests:** `tests/degree-course-scope.test.js` (18) and the opt-in `tests/postgres-degree-scope.test.js` (its header names the one setting that points it at an empty test database that already has `supabase/schema.sql` applied).
+- **Not built yet:** faculty and university pickers in the admin screens (the store already supports them), changing an approved representative's degree course, and degree course in the admin student list.
+
+---
+
 ## Support chat control in the admin panel, with a timed pause
 
 - **New admin page `Support chat`** (Admin → Communication, `/team/admin/chat-control`). The admin can **pause the student support chat for 15 minutes, 1 hour, 4 hours or 24 hours** (it opens again by itself), **open it now**, **switch it off until the admin switches it on**, and switch it on again. It shows the state in plain words (Open, Paused, Switched off) and how long a pause still lasts. Chats that are already open stay open for the team to answer. The admin does not have to go into the support workspace for this.

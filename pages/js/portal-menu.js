@@ -85,12 +85,23 @@
         board.replaceChildren(...parts);
     }
 
-    function renderNotices(announcements) {
+    function renderNotices(announcements, chooseDegreeCourse) {
         if (!notices) return; // pages without a notice box (settings) only get the menu and the Pin Board
         notices.replaceChildren();
-        if (!announcements.length) return;
+        if (!announcements.length && !chooseDegreeCourse) return;
         const section = make('section', 'student-announcements');
         section.setAttribute('aria-label', 'Announcements');
+        if (chooseDegreeCourse) {
+            // Not an announcement (it has no id and cannot be dismissed): it goes away when the student chooses a course.
+            const card = make('article', 'student-announcement is-info');
+            const body = make('div');
+            const link = make('a', '', 'Open Settings');
+            link.href = '/account/settings';
+            body.append(make('p', 'account-eyebrow', 'ONE QUICK STEP'), make('h2', '', 'Choose your degree course'),
+                make('p', '', 'Your department has more than one degree course. Choose yours in Settings to see the materials made for your own course. '), link);
+            card.append(body);
+            section.append(card);
+        }
         for (const note of announcements) {
             const card = make('article', 'student-announcement is-' + note.severity);
             card.dataset.announcementId = String(note.id);
@@ -122,7 +133,7 @@
         const pins = Array.isArray(answer.pins) ? answer.pins : [];
         renderPins(board, pins);
         if (dashBoard) renderPins(dashBoard, pins); // the dashboard shows the Pin Board a second time, in its main area
-        renderNotices(Array.isArray(answer.announcements) ? answer.announcements : []);
+        renderNotices(Array.isArray(answer.announcements) ? answer.announcements : [], answer.chooseDegreeCourse === true);
         window.dispatchEvent(new CustomEvent('uovt-menu-ready'));
     }
 

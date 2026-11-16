@@ -41,7 +41,7 @@ test('signed in: categories, at most 5 clean pins and clean announcements, priva
     const answer = await ask('sessionToken=good');
     assert.equal(answer.status, 200);
     assert.equal(answer.headers['Cache-Control'], 'no-store');
-    assert.deepEqual(Object.keys(answer.body), ['categories', 'pins', 'announcements']);
+    assert.deepEqual(Object.keys(answer.body), ['chooseDegreeCourse', 'categories', 'pins', 'announcements']);
     assert.deepEqual(answer.body.categories, [{ slug: 'lectureVideo', label: 'Lecture videos', icon: '▶' }, { slug: 'notes', label: 'notes', icon: '•' }]);
     assert.equal(answer.body.pins.length, 5);
     assert.deepEqual(answer.body.pins[0], { resourceId: 1, label: '<b>Slides</b>', subject: 'Maths', url: 'https://x.lk', category: 'Notes', icon: '★' });

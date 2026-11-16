@@ -23,7 +23,7 @@ test('the single-link form keeps every field name and the POST address the serve
 });
 
 test('the three reads still start together and the https-only rule and message are unchanged', () => {
-    assert.match(page, /Promise\.all\(\[\s*store\.getSystemSettings\(\),\s*store\.getActiveDepartments\(\),\s*store\.getResourceCategories\(\)\s*\]\)/);
+    assert.match(page, /Promise\.all\(\[\s*store\.getSystemSettings\(\),\s*store\.getActiveDepartments\(\),\s*store\.getResourceCategories\(\),[\s\S]*?\]\)/);
     assert.match(page, /protocol === 'https:'/);
     assert.match(page, /Please complete all fields with valid information\./);
     assert.match(page, /Only secure <code>https:\/\/<\/code> links are accepted/);

@@ -35,6 +35,11 @@ export default function SignupForm() {
                         </select>
                         <input id="departmentName" name="departmentName" maxlength="100" placeholder="Enter department name" hidden disabled>
                     </div>
+                    <div class="form-group" data-degree-course-group hidden>
+                        <label for="degreeCourseId">Degree course</label>
+                        <select id="degreeCourseId" name="degreeCourseId" disabled aria-describedby="degreeCourse-help"><option value="">Choose your degree course</option></select>
+                        <small id="degreeCourse-help" class="field-help">Your department has more than one degree course. Choose yours, so you see the right materials.</small>
+                    </div>
                     <small data-organization-status aria-live="polite" hidden></small>
                 </fieldset>
                 <div class="form-group">

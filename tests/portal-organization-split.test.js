@@ -31,7 +31,7 @@ test('names are trimmed, spaces collapsed, and bad names refused', () => {
 test('a chosen active department is returned without creating a request', async () => {
     const client = fakeClient({ rowCount: 1, rows: [{ university_id: 1, university_name: 'UoVT', faculty_id: 2, faculty_name: 'Technology', department_id: 3, department_name: 'ICT' }] });
     const result = await resolveOrganization(client, { universityId: 1, departmentId: 3 }, 'sam');
-    assert.deepEqual(result, { universityId: 1, universityName: 'UoVT', facultyName: 'Technology', departmentId: 3, departmentName: 'ICT', requestId: null });
+    assert.deepEqual(result, { universityId: 1, universityName: 'UoVT', facultyName: 'Technology', departmentId: 3, departmentName: 'ICT', degreeCourseId: null, requestId: null });
     assert.equal(client.calls.length, 1);
     assert.deepEqual(client.calls[0].params, [1, 3]);
 });
@@ -49,7 +49,7 @@ test('typed names that already exist are matched; unknown names become one pendi
 
     const unknown = fakeClient({ rowCount: 0, rows: [] }, { rowCount: 1, rows: [{ id: 77 }] });
     const pending = await resolveOrganization(unknown, { universityName: 'New Uni', facultyName: 'New Faculty', departmentName: 'New Dept' }, 'sam');
-    assert.deepEqual(pending, { universityId: null, universityName: 'New Uni', facultyName: 'New Faculty', departmentId: null, departmentName: 'New Dept', requestId: 77 });
+    assert.deepEqual(pending, { universityId: null, universityName: 'New Uni', facultyName: 'New Faculty', departmentId: null, departmentName: 'New Dept', degreeCourseId: null, requestId: 77 });
     assert.deepEqual(unknown.calls[1].params, ['New Uni', 'New Faculty', 'New Dept', 'sam']);
 });
 

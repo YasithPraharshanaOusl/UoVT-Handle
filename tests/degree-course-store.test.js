@@ -248,14 +248,16 @@ test('the table is in lib/platform-schema.js and supabase/schema.sql with the sa
 });
 
 test('the schema version was raised in both places, so a database that is already prepared runs the new statements once', () => {
-    assert.match(read('lib/platform-schema.js'), /const PLATFORM_SCHEMA_VERSION = 'platform-schema-v16';/);
-    assert.match(read('supabase/schema.sql'), /VALUES \('platform-schema-v16'\) ON CONFLICT DO NOTHING/);
-    assert.doesNotMatch(read('supabase/schema.sql'), /platform-schema-v15/);
+    assert.match(read('lib/platform-schema.js'), /const PLATFORM_SCHEMA_VERSION = 'platform-schema-v17';/);
+    assert.match(read('supabase/schema.sql'), /VALUES \('platform-schema-v17'\) ON CONFLICT DO NOTHING/);
+    assert.doesNotMatch(read('supabase/schema.sql'), /platform-schema-v16/);
 });
 
-test('no student is attached to a degree course yet, and no existing table is changed by this step', () => {
+test('a student, a representative request and a representative submission can name a degree course (all optional); the period columns are not there yet', () => {
     const sql = read('supabase/schema.sql');
-    assert.doesNotMatch(sql, /degree_course_id/);
+    for (const table of ['portal_users', 'portal_representative_requests', 'portal_representative_submissions']) {
+        assert.match(sql, new RegExp(`ALTER TABLE public\\.${table}\\s+ADD COLUMN IF NOT EXISTS degree_course_id BIGINT REFERENCES public\\.portal_degree_courses\\(id\\) ON DELETE RESTRICT;`), table);
+    }
     assert.doesNotMatch(sql, /study_year/);
     assert.match(sql, /semester SMALLINT NOT NULL/, 'resources still need a semester until the period step');
 });

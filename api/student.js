@@ -24,8 +24,8 @@ export function registerStudentApi(app) {
             }
             // Two independent reads, asked together.
             const [database, pins] = await Promise.all([
-                getLibraryDatabase(store, profile.department_id),
-                typeof store.getStudentPins === 'function' ? store.getStudentPins(username, profile.department_id) : []
+                getLibraryDatabase(store, profile.department_id, profile.degree_course_id),
+                typeof store.getStudentPins === 'function' ? store.getStudentPins(username, profile.department_id, profile.degree_course_id) : []
             ]);
             const pinnedIds = pins.map(pin => Number(pin.resource_id)).filter(id => Number.isSafeInteger(id) && id > 0);
             return res.json({ database, pinnedIds });
@@ -47,12 +47,24 @@ export function registerStudentApi(app) {
             if (!isStudentProfileComplete(profile)) {
                 return res.status(403).json({ error: 'Complete your profile first.', redirect: '/account/complete-profile' });
             }
+            // A student of a department with several degree courses who has not chosen one yet is asked to (a quiet notice, nothing is hidden).
+            // The sign-up choices are kept in memory for a minute, so this costs no extra database read on most page loads.
+            let chooseDegreeCourse = false;
+            if (!profile.degree_course_id && typeof store.getSignupOrganizationOptions === 'function') {
+                try {
+                    const options = await store.getSignupOrganizationOptions();
+                    chooseDegreeCourse = (options.degreeCourses || []).some(course => String(course.department_id) === String(profile.department_id));
+                } catch (error) {
+                    console.error('Degree course check failed:', error.message);
+                }
+            }
             const [categories, pins, announcements] = await Promise.all([
                 typeof store.getResourceCategories === 'function' ? store.getResourceCategories() : [],
-                typeof store.getStudentPins === 'function' ? store.getStudentPins(username, profile.department_id) : [],
+                typeof store.getStudentPins === 'function' ? store.getStudentPins(username, profile.department_id, profile.degree_course_id) : [],
                 typeof store.getStudentAnnouncements === 'function' ? store.getStudentAnnouncements(username) : []
             ]);
             return res.json({
+                chooseDegreeCourse,
                 categories: categories.map(item => ({ slug: text(item.slug), label: text(item.label || item.slug), icon: text(item.icon || '•') })),
                 pins: pins.slice(0, 5).map(pin => ({
                     resourceId: Number(pin.resource_id),
@@ -86,7 +98,7 @@ export function registerStudentApi(app) {
             }
             const [activity, database, categories] = await Promise.all([
                 store.getStudentActivity(username),
-                getLibraryDatabase(store, profile.department_id),
+                getLibraryDatabase(store, profile.department_id, profile.degree_course_id),
                 typeof store.getResourceCategories === 'function' ? store.getResourceCategories() : []
             ]);
             return res.json(buildDashboard(profile, activity, database, categories));

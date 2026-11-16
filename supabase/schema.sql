@@ -736,6 +736,40 @@ CREATE INDEX IF NOT EXISTS portal_representative_submissions_pending
 CREATE INDEX IF NOT EXISTS portal_representative_messages_user_created
     ON public.portal_representative_messages (username, created_at, id);
 
+-- Degree course on a student, on a representative's request and on a representative's submission. All three are
+-- optional: empty means "the department itself" (a department with fewer than two active courses asks nothing).
+-- ON DELETE RESTRICT: a course that someone belongs to cannot be deleted (it is only ever turned off).
+ALTER TABLE public.portal_users
+    ADD COLUMN IF NOT EXISTS degree_course_id BIGINT REFERENCES public.portal_degree_courses(id) ON DELETE RESTRICT;
+ALTER TABLE public.portal_representative_requests
+    ADD COLUMN IF NOT EXISTS degree_course_id BIGINT REFERENCES public.portal_degree_courses(id) ON DELETE RESTRICT;
+ALTER TABLE public.portal_representative_submissions
+    ADD COLUMN IF NOT EXISTS degree_course_id BIGINT REFERENCES public.portal_degree_courses(id) ON DELETE RESTRICT;
+CREATE INDEX IF NOT EXISTS portal_users_degree_course
+    ON public.portal_users (degree_course_id) WHERE degree_course_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS portal_representative_requests_degree_course
+    ON public.portal_representative_requests (degree_course_id) WHERE degree_course_id IS NOT NULL;
+
+-- Who else sees a resource, next to "everyone" and "these departments": a whole university, a whole faculty or one
+-- degree course. Exactly one of the three columns is set on a row. A resource with no row here and no department
+-- row is seen by nobody, so deleting a course, faculty or university hides its material instead of showing it to all.
+CREATE TABLE IF NOT EXISTS public.portal_resource_scopes (
+    resource_id BIGINT NOT NULL REFERENCES public.portal_resources(id) ON DELETE CASCADE,
+    university_id BIGINT REFERENCES public.portal_universities(id) ON DELETE CASCADE,
+    faculty_id BIGINT REFERENCES public.portal_faculties(id) ON DELETE CASCADE,
+    degree_course_id BIGINT REFERENCES public.portal_degree_courses(id) ON DELETE CASCADE,
+    CONSTRAINT portal_resource_scopes_one_level CHECK (num_nonnulls(university_id, faculty_id, degree_course_id) = 1)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS portal_resource_scopes_course_unique
+    ON public.portal_resource_scopes (resource_id, degree_course_id) WHERE degree_course_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS portal_resource_scopes_faculty_unique
+    ON public.portal_resource_scopes (resource_id, faculty_id) WHERE faculty_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS portal_resource_scopes_university_unique
+    ON public.portal_resource_scopes (resource_id, university_id) WHERE university_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS portal_resource_scopes_resource ON public.portal_resource_scopes (resource_id);
+CREATE INDEX IF NOT EXISTS portal_resource_scopes_course
+    ON public.portal_resource_scopes (degree_course_id) WHERE degree_course_id IS NOT NULL;
+
 -- =====================================================================================================
 -- Performance indexes (safe to run many times)
 -- =====================================================================================================
@@ -802,9 +836,10 @@ ALTER TABLE public.portal_representative_requests    ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.portal_representative_submissions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.portal_representative_messages    ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.portal_degree_courses            ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.portal_resource_scopes            ENABLE ROW LEVEL SECURITY;
 
 -- Keep the id equal to PLATFORM_SCHEMA_VERSION in lib/platform-schema.js.
-INSERT INTO public.portal_migrations (migration_id) VALUES ('platform-schema-v16') ON CONFLICT DO NOTHING;
+INSERT INTO public.portal_migrations (migration_id) VALUES ('platform-schema-v17') ON CONFLICT DO NOTHING;
 
 -- ---------------------------------------------------------------------------
 -- Session 2: student display name + editable About / Services / Contact pages.

@@ -41,7 +41,7 @@ test('admin submit page: the three reads start together (one wait, not two)', as
 test('admin submit page: source asks settings, departments and categories in one Promise.all and still refuses when switched off', async () => {
     const { readFile } = await import('node:fs/promises');
     const src = await readFile(path.join(root, 'pages/team/admin/submit.jsx'), 'utf8');
-    assert.match(src, /Promise\.all\(\[\s*store\.getSystemSettings\(\),\s*store\.getActiveDepartments\(\),\s*store\.getResourceCategories\(\)\s*\]\)/);
+    assert.match(src, /Promise\.all\(\[\s*store\.getSystemSettings\(\),\s*store\.getActiveDepartments\(\),\s*store\.getResourceCategories\(\),[\s\S]*?\]\)/);
     assert.ok(src.indexOf('featureSubmissions === false') > src.indexOf('Promise.all'), 'the switch-off check uses the result of the combined read');
     assert.match(src, /status\(503\)/);
 });

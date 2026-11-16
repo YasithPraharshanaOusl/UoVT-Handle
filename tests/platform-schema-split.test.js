@@ -71,7 +71,7 @@ test('a new database is prepared in one transaction: lock, tables, phrases, inde
     assert.deepEqual(made.statements.at(-2).params, [made.statements[0].params[0]], 'the version row equals the one looked up');
 });
 
-test('every protected table gets Row Level Security, all 22 indexes and both range checks are created', async () => {
+test('every protected table gets Row Level Security, all 26 indexes and both range checks are created', async () => {
     const made = setup();
     await made.schema.ensurePlatformSchema();
     const sql = names(made.statements);
@@ -80,7 +80,7 @@ test('every protected table gets Row Level Security, all 22 indexes and both ran
     assert.equal(new Set(listed).size, listed.length, 'no table twice');
     const secured = sql.filter(s => /ENABLE ROW LEVEL SECURITY/.test(s)).map(s => s.match(/public\.(\w+)/)[1]);
     assert.deepEqual(secured, listed);
-    assert.equal(sql.filter(s => /^CREATE INDEX IF NOT EXISTS/.test(s)).length, 22, 'the same 22 index statements as before the move');
+    assert.equal(sql.filter(s => /^CREATE INDEX IF NOT EXISTS/.test(s)).length, 26, 'the 22 index statements of before, plus 4 for the degree course columns and the resource scopes');
     assert.ok(sql.some(s => /portal_users_semester_range/.test(s) && /portal_users_gender_values/.test(s)));
     assert.ok(sql.some(s => /CREATE TABLE IF NOT EXISTS public\.portal_migrations/.test(s)));
 });

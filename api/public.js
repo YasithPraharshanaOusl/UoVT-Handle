@@ -140,9 +140,9 @@ export function registerPublicApi(app) {
             await store.initialize();
             const profile = await store.getStudentProfile(username);
             if (!profile?.department_id) return res.status(403).json({ error: 'Complete your profile before pinning resources.' });
-            const saved = await store.pinStudentResource(username, resourceId, profile.department_id);
+            const saved = await store.pinStudentResource(username, resourceId, profile.department_id, profile.degree_course_id);
             if (!saved) {
-                const pins = await store.getStudentPins(username, profile.department_id);
+                const pins = await store.getStudentPins(username, profile.department_id, profile.degree_course_id);
                 return res.status(pins.length >= 5 ? 409 : 404).json({
                     error: pins.length >= 5 ? 'Your Pin Board is full. Unpin a resource before adding another.' : 'That resource is not available to your account.'
                 });

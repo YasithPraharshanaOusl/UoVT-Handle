@@ -109,6 +109,7 @@ export function registerRepresentativeApi(app) {
             await store.initialize();
             const request = await store.requestRepresentativeAccess(student.username);
             if (request.status === 'ineligible') return res.status(400).json({ error: 'Complete your student account and choose a department before applying.' });
+            if (request.status === 'needs_degree_course') return res.status(400).json({ error: 'Your department has more than one degree course, with one representative for each. Choose your degree course in Settings, then apply again.' });
             return res.status(request.status === 'pending' ? 202 : 200).json(request);
         } catch (error) {
             return errorResponse(res, error, 'Your representative request could not be saved.');

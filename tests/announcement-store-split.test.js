@@ -67,10 +67,10 @@ test('pins: the list is five at most, a pin is refused at five, and an unpin ret
     const made = setup({ rows: [{ resource_id: 1 }] }, { rows: [] }, { rows: [{ resource_id: 4 }] }, { rows: [] });
     assert.equal((await made.store.getStudentPins('sam', 2)).length, 1);
     assert.match(made.queries[0].sql, /LIMIT 5/);
-    assert.deepEqual(made.queries[0].params, ['sam', 2]);
+    assert.deepEqual(made.queries[0].params, ['sam', 2, null], 'user, department, degree course (empty)');
     assert.equal(await made.store.pinStudentResource('sam', 9, 2), null);
     assert.match(made.queries[1].sql, /capacity\.total < 5/);
-    assert.deepEqual(made.queries[1].params, ['sam', 9, 2]);
+    assert.deepEqual(made.queries[1].params, ['sam', 9, 2, null]);
     assert.deepEqual(await made.store.unpinStudentResource('sam', 4), { resource_id: 4 });
     assert.equal(await made.store.unpinStudentResource('sam', 5), null);
 });

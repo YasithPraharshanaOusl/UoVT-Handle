@@ -2,6 +2,7 @@ import { randomBytes, scrypt as scryptCallback } from 'node:crypto';
 import { promisify } from 'node:util';
 import { pageTitle } from '../lib/ui-config.js';
 import { getLibraryDatabase } from '../lib/library-data.js';
+import { degreeCourseField } from '../lib/degree-course-field.js';
 import { formatDashboardDate } from '../lib/dashboard-stats.js';
 import { normalizeUsername, normalizeUniversityEmail, validateStudentProfile, isStudentProfileComplete } from '../lib/student-profile.js';
 import { startSession, makeSessionCookie, getSessionToken, getSessionUsername, effectiveSettings, verifyPassword } from '../lib/student-signin.js';
@@ -675,7 +676,7 @@ function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, session
                 <legend>University details</legend>
                 <p class="settings-section-help">These details control which learning resources appear in your library.</p>
             <div class="signup-grid settings-form-grid">
-                <fieldset class="organization-selectors" data-organization-form data-university="${escapeHtml(String(form?.universityId ?? profile.university_id ?? ''))}" data-department="${escapeHtml(String(form?.departmentId ?? profile.department_id ?? ''))}">
+                <fieldset class="organization-selectors" data-organization-form data-university="${escapeHtml(String(form?.universityId ?? profile.university_id ?? ''))}" data-department="${escapeHtml(String(form?.departmentId ?? profile.department_id ?? ''))}" data-degree-course="${escapeHtml(String(form?.degreeCourseId ?? profile.degree_course_id ?? ''))}">
                     <legend>University / campus → faculty → department</legend>
                     <div class="form-group"><label for="universityId">University / campus</label>
                         <select id="universityId" name="universityId" required disabled><option value="">Loading campuses...</option></select>
@@ -686,6 +687,7 @@ function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, session
                     <div class="form-group"><label for="departmentId">Department</label>
                         <select id="departmentId" name="departmentId" required disabled><option value="">Choose your faculty first</option></select>
                         <input id="departmentName" name="departmentName" maxlength="100" placeholder="Enter department name" hidden disabled></div>
+                    ${degreeCourseField()}
                     <small data-organization-status aria-live="polite" hidden></small>
                 </fieldset>
                 <div class="form-group"><label for="currentSemester">Current semester</label>
@@ -1339,6 +1341,7 @@ function renderProfileCompletionPage(res, message = '', profile = null) {
                         </select>
                         <input id="departmentName" name="departmentName" maxlength="100" placeholder="Enter department name" hidden disabled>
                     </div>
+                    ${degreeCourseField()}
                     <small data-organization-status aria-live="polite" hidden></small>
                 </fieldset>
                 <div class="form-group">
@@ -1442,8 +1445,8 @@ class content {
         }
     }
 
-    static getDatabase(store, departmentId) {
-        return getLibraryDatabase(store, departmentId);
+    static getDatabase(store, departmentId, degreeCourseId = null) {
+        return getLibraryDatabase(store, departmentId, degreeCourseId);
     }
 
     static renderSubjectsContent(db, pageClass, semNumber) {

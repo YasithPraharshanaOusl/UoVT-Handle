@@ -2,6 +2,7 @@ import { escapeHtml } from '../../../lib/html.js';
 import { adminMay, adminUsername } from '../../../lib/admin-auth.js';
 import { adminHead, adminTopbar, adminErrorPage } from '../../../lib/admin-layout.js';
 import { DEGREE_COURSE_ACTIONS, runDegreeCourseAction, groupCoursesByDepartment, renderDegreeCourses } from '../../../lib/degree-course-admin.js';
+import { pickableDegreeCourses, chosenCourseIds, renderCoursePicker } from '../../../lib/resource-audience.js';
 
 const RESOURCE_CATEGORY_LABELS = {
     lectureVideo: 'Lecture videos',
@@ -185,18 +186,23 @@ export default async function (req, res) {
                 const resourceId = parsePositiveId(req.body?.resourceId);
                 const mode = req.body?.visibilityMode;
                 const departmentIds = normalizeDepartmentIds(req.body?.departmentIds);
-                const departments = await store.getActiveDepartments();
-                const validMode = mode === 'public' || mode === 'selected';
+                const [departments, courseRows] = await Promise.all([
+                    store.getActiveDepartments(),
+                    typeof store.getAllDegreeCourseRows === 'function' ? store.getAllDegreeCourseRows().catch(() => []) : []
+                ]);
+                const degreeCourseIds = mode === 'course' ? chosenCourseIds(req.body?.degreeCourseIds, pickableDegreeCourses(departments, courseRows)) : [];
+                const validMode = mode === 'public' || mode === 'selected' || mode === 'course';
                 const validSelection = mode === 'public' || (
                     mode === 'selected'
                     && departmentIds.length > 0
                     && departmentIds.every(id => departments.some(department => String(department.id) === id))
-                );
+                ) || (mode === 'course' && Boolean(degreeCourseIds) && degreeCourseIds.length > 0);
                 if (!resourceId || !validMode || !validSelection) {
-                    [message, messageType] = ['Choose Public or select at least one active department.', 'error'];
+                    [message, messageType] = ['Choose Public, or select at least one active department or degree course.', 'error'];
                 } else if (await store.updateResourceVisibility(resourceId, {
                     all: mode === 'public',
-                    departmentIds
+                    departmentIds: mode === 'selected' ? departmentIds : [],
+                    degreeCourseIds: mode === 'course' ? degreeCourseIds : []
                 })) {
                     [message, messageType] = ['Link visibility saved.', 'success'];
                 } else {
@@ -247,7 +253,7 @@ export default async function (req, res) {
             store.getPendingOrganizationRequests(),
             store.getResourceCategories({ includeInactive: true }),
             // A failed course list must not take the whole page down; the block then says it could not be loaded.
-            store.getAllDegreeCourseRows().catch(error => { console.error('Degree course list failed:', error); return null; })
+            Promise.resolve().then(() => store.getAllDegreeCourseRows()).catch(error => { console.error('Degree course list failed:', error); return null; })
         ]);
         const resources = Array.isArray(resourceData) ? resourceData : (resourceData.items || []);
         const totalResources = typeof resourceData.total === 'number' ? resourceData.total : resources.length;
@@ -284,6 +290,7 @@ function renderSettingsPage(universities, faculties, departments, resources, pen
         focusDepartmentId = null
     } = resourceFilters;
     const coursesByDepartment = degreeRows === null ? null : groupCoursesByDepartment(degreeRows);
+    const pickableCourses = pickableDegreeCourses(departments, degreeRows || []);
 
     const resourceFilterFields = `<input type="hidden" name="resourceSearch" value="${escapeHtml(resourceSearch)}">
         <input type="hidden" name="resourceVisibility" value="${escapeHtml(resourceVisibility)}">
@@ -417,11 +424,15 @@ function renderSettingsPage(universities, faculties, departments, resources, pen
                     <input type="checkbox" name="departmentIds" value="${escapeHtml(String(department.id))}" ${selectedIds.has(String(department.id)) ? 'checked' : ''}>
                     <span>${escapeHtml(department.university)} → ${escapeHtml(department.faculty)} — ${escapeHtml(department.name)}</span>
                 </label>`).join('');
-            const mode = resource.visible_to_all_departments ? 'public' : 'selected';
+            const scopeNames = Array.isArray(resource.scope_names) ? resource.scope_names : [];
+            const courseIds = new Set((resource.degree_course_ids || []).map(String));
+            const mode = resource.visible_to_all_departments ? 'public'
+                : (!resource.department_names.length && courseIds.size && pickableCourses.length) ? 'course' : 'selected';
+            const audienceNames = [...resource.department_names, ...scopeNames];
             const audience = resource.visible_to_all_departments
                 ? 'Public · all registered students'
-                : resource.department_names.length
-                    ? resource.department_names.map(escapeHtml).join(', ')
+                : audienceNames.length
+                    ? audienceNames.map(escapeHtml).join(', ')
                     : 'No departments assigned';
             const searchable = `${resource.category} semester ${resource.semester} ${resource.subject_title} ${resource.link_label} ${resource.link_url} ${audience}`.toLowerCase();
             const linkTypes = [
@@ -431,7 +442,7 @@ function renderSettingsPage(universities, faculties, departments, resources, pen
                 ['whatsapp', 'WhatsApp'],
                 ['default', 'Other link']
             ].map(([value, label]) => `<option value="${value}" ${resource.link_type === value ? 'selected' : ''}>${label}</option>`).join('');
-            return `<article class="admin-resource-card${resource.active ? '' : ' is-resource-inactive'}" data-search="${escapeHtml(searchable)}" data-visibility="${mode}" data-active="${resource.active ? 'active' : 'inactive'}">
+            return `<article class="admin-resource-card${resource.active ? '' : ' is-resource-inactive'}" data-search="${escapeHtml(searchable)}" data-visibility="${mode === 'public' ? 'public' : 'selected'}" data-active="${resource.active ? 'active' : 'inactive'}">
                 <details>
                     <summary>
                         <span class="admin-resource-summary-main">
@@ -478,9 +489,14 @@ function renderSettingsPage(universities, faculties, departments, resources, pen
                                     <input type="radio" name="visibilityMode" value="selected" ${mode === 'selected' ? 'checked' : ''}>
                                     <span>Selected departments only</span>
                                 </label>
-                                <div class="admin-department-choices" ${mode === 'public' ? 'hidden' : ''}>
+                                <div class="admin-department-choices" ${mode === 'selected' ? '' : 'hidden'}>
                                     ${departmentChecks || '<p>No active departments available.</p>'}
                                 </div>
+                                ${pickableCourses.length ? `<label class="admin-choice">
+                                    <input type="radio" name="visibilityMode" value="course" ${mode === 'course' ? 'checked' : ''}>
+                                    <span>Selected degree courses only</span>
+                                </label>
+                                ${renderCoursePicker(pickableCourses, courseIds, { hidden: mode !== 'course' })}` : ''}
                             </fieldset>
                             <button class="admin-secondary-button" type="submit">Save access</button>
                         </form>
@@ -721,18 +737,26 @@ ${adminHead('Universities & links')}
         document.querySelectorAll('.admin-resource-access').forEach(form => {
             const radios = form.querySelectorAll('input[name="visibilityMode"]');
             const choices = form.querySelector('.admin-department-choices');
-            function updateChoices() {
-                const selectedOnly = form.querySelector('input[name="visibilityMode"]:checked').value === 'selected';
-                choices.hidden = !selectedOnly;
-                const inputs = [...choices.querySelectorAll('input[type="checkbox"]')];
+            const courseChoices = form.querySelector('.admin-course-choices');
+            // One list on (its boxes are sent, the first is required while none is ticked), the others off.
+            function arm(box, active) {
+                if (!box) return;
+                box.hidden = !active;
+                const inputs = [...box.querySelectorAll('input[type="checkbox"]')];
                 const hasSelection = inputs.some(input => input.checked);
                 inputs.forEach((input, index) => {
-                    input.disabled = !selectedOnly;
-                    input.required = selectedOnly && index === 0 && !hasSelection;
+                    input.disabled = !active;
+                    input.required = active && index === 0 && !hasSelection;
                 });
+            }
+            function updateChoices() {
+                const mode = form.querySelector('input[name="visibilityMode"]:checked').value;
+                arm(choices, mode === 'selected');
+                arm(courseChoices, mode === 'course');
             }
             radios.forEach(radio => radio.addEventListener('change', updateChoices));
             choices.addEventListener('change', updateChoices);
+            if (courseChoices) courseChoices.addEventListener('change', updateChoices);
             updateChoices();
         });
     </script>

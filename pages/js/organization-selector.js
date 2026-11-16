@@ -9,6 +9,9 @@
     const facultyName = form.querySelector('[name="facultyName"]');
     const departmentName = form.querySelector('[name="departmentName"]');
     const status = form.querySelector('[data-organization-status]');
+    // The degree course question (optional on a page that has none of it): shown only for a department with two or more courses.
+    const courseGroup = form.querySelector('[data-degree-course-group]');
+    const course = form.querySelector('[name="degreeCourseId"]');
     let data;
 
     function setCustomField(select, input, visible, placeholder) {
@@ -52,7 +55,21 @@
         updateDepartment();
     }
 
+    function updateDegreeCourse(wanted) {
+        if (!courseGroup || !course) return;
+        const rows = department.value && department.value !== '__new__'
+            ? (data.degreeCourses || []).filter(row => String(row.department_id) === String(department.value)) : [];
+        course.replaceChildren(new Option('Choose your degree course', '', true, true));
+        course.options[0].disabled = true;
+        rows.forEach(row => course.add(new Option(row.code ? row.name + ' (' + row.code + ')' : row.name, row.id)));
+        if (wanted && rows.some(row => String(row.id) === String(wanted))) course.value = String(wanted);
+        courseGroup.hidden = rows.length === 0;
+        course.disabled = rows.length === 0;
+        course.required = rows.length > 0;
+    }
+
     function updateDepartment() {
+        updateDegreeCourse();
         const isNew = department.value === '__new__'
             || faculty.value === '__new__'
             || university.value === '__new__';
@@ -94,6 +111,7 @@
                 updateFaculty();
                 department.value = String(current.id);
                 updateDepartment();
+                updateDegreeCourse(form.dataset.degreeCourse);
             }
         }
         university.addEventListener('change', updateUniversity);

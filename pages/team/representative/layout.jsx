@@ -25,6 +25,8 @@ export default function RepresentativeLayout({
     const department = typeof rep.department === 'string' && rep.department.trim() ? rep.department.trim() : 'Your department';
     const initials = name.split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
     const departmentMark = department.split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase();
+    const degreeCourse = typeof rep.degreeCourse === 'string' ? rep.degreeCourse.trim() : '';
+    const scopeName = degreeCourse ? `${department} · ${degreeCourse}` : department;
     if (rep.status !== 'approved') {
         return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${escapeHtml(pageTitle('Request access', { space: 'representative' }))}</title><link href="/css/global.css" rel="stylesheet"><link href="/css/representative.css" rel="stylesheet"></head><body class="rep-body"><a class="rep-skip" href="#rep-main">Skip to content</a><main id="rep-main" tabindex="-1" class="rep-content rep-access-content">${children}</main><script src="/js/representative.js" defer></script></body></html>`;
     }
@@ -62,7 +64,7 @@ export default function RepresentativeLayout({
             <p class="rep-nav-label">YOUR WORKSPACE</p>
             <nav class="rep-nav" aria-label="Workspace sections">${navigation}</nav>
             <div class="rep-sidebar-bottom">
-                <div class="rep-dept-mini"><span class="rep-dept-icon">${escapeHtml(departmentMark)}</span><span><small>YOUR DEPARTMENT</small><strong>${escapeHtml(department)}</strong></span></div>
+                <div class="rep-dept-mini"><span class="rep-dept-icon">${escapeHtml(departmentMark)}</span><span><small>${degreeCourse ? 'YOUR DEGREE COURSE' : 'YOUR DEPARTMENT'}</small><strong>${escapeHtml(scopeName)}</strong></span></div>
                 <a class="rep-account-link" href="/account"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 20a6.5 6.5 0 0 1 13 0m-1-12.5 1.2-1.2m-13.4 0 1.2 1.2M12 2.5v1.7"/></svg>Student account</a>
                 <a class="rep-back-link" href="/team">← &nbsp;Team workspaces</a>
                 <p class="rep-sidebar-note">A little progress adds up <span aria-hidden="true">✦</span></p>
@@ -70,7 +72,7 @@ export default function RepresentativeLayout({
         </aside>
         <div class="rep-main-column">
             <header class="rep-topbar">
-                <div class="rep-breadcrumb"><span>Representative workspace</span><b>/</b><strong>${escapeHtml(department)}</strong></div>
+                <div class="rep-breadcrumb"><span>Representative workspace</span><b>/</b><strong>${escapeHtml(scopeName)}</strong></div>
                 <div class="rep-topbar-actions">
                     <span class="rep-semester">${new Date().getFullYear()} / ${new Date().getFullYear() + 1}</span>
                     <div class="rep-notification-wrap"><button class="rep-icon-button rep-notification-button" type="button" aria-label="Notifications" aria-expanded="false" aria-controls="rep-notifications"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4"/></svg>${notificationItems ? '<i></i>' : ''}</button>
