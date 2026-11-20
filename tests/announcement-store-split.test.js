@@ -6,14 +6,22 @@ import { createPortalStore } from '../lib/portal-store.js';
 
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
 
-const NAMES = ['getStudentAnnouncements', 'getAdminAnnouncements', 'createAnnouncement', 'setAnnouncementActive',
-    'dismissAnnouncement', 'getStudentPins', 'pinStudentResource', 'unpinStudentResource'];
+const NAMES = ['getStudentAnnouncements', 'getAdminAnnouncements', 'createAnnouncement', 'updateAnnouncement', 'deleteAnnouncement', 'setAnnouncementActive',
+    'dismissAnnouncement', 'getAnnouncementSettings', 'saveAnnouncementSettings', 'purgeOldAnnouncements', 'getStudentPins', 'pinStudentResource', 'unpinStudentResource'];
 
 function setup(...results) {
     const queries = [];
     let schema = 0;
-    const pool = { async query(sql, params) { queries.push({ sql, params }); return results.shift() || { rows: [], rowCount: 0 }; } };
-    return { store: createAnnouncementStore({ getPool: () => pool, ensurePlatformSchema: async () => { schema++; } }), queries, schema: () => schema };
+    const housekeeping = [];
+    // The automatic clean-up (read the setting, delete old rows) runs by itself now and then; it is checked in its own tests below.
+    const pool = {
+        async query(sql, params) {
+            if (/FROM portal_system_settings WHERE setting_key|DELETE FROM portal_announcements\s+WHERE keep_forever/.test(sql)) { housekeeping.push({ sql, params }); return { rows: [], rowCount: 0 }; }
+            queries.push({ sql, params });
+            return results.shift() || { rows: [], rowCount: 0 };
+        }
+    };
+    return { store: createAnnouncementStore({ getPool: () => pool, ensurePlatformSchema: async () => { schema++; } }), queries, housekeeping, schema: () => schema };
 }
 
 test('the factory returns the eight functions', () => {
@@ -31,15 +39,15 @@ test('a student sees only active, started, not expired and not dismissed announc
     assert.match(sql, /NOT EXISTS/);
     assert.match(sql, /LIMIT 10/);
     assert.deepEqual(queries[0].params, ['sam']);
-    assert.equal(schema(), 1);
+    assert.ok(schema() >= 1);
 });
 
-test('the admin list can hide inactive ones and always stops at 100', async () => {
+test('the admin list can hide inactive ones and always stops at 1,000', async () => {
     const all = setup(); await all.store.getAdminAnnouncements();
     const live = setup(); await live.store.getAdminAnnouncements({ includeInactive: false });
     assert.doesNotMatch(all.queries[0].sql, /WHERE active = TRUE/);
     assert.match(live.queries[0].sql, /WHERE active = TRUE/);
-    assert.match(all.queries[0].sql, /LIMIT 100/);
+    assert.match(all.queries[0].sql, /LIMIT 1000/);
 });
 
 test('a new announcement is trimmed and cut to 160 and 2,000 characters, with info as the default', async () => {
@@ -88,4 +96,50 @@ test('the store no longer defines them and stays under its lowered limit', () =>
     const lines = store.split('\n').length - (store.endsWith('\n') ? 1 : 0);
     assert.ok(lines <= (baseline['lib/portal-store.js'] ?? 800));
     assert.ok((baseline['lib/portal-store.js'] ?? 800) < 3111);
+});
+
+test('the clean-up setting defaults to 180 days and never goes above 180', async () => {
+    const fresh = createAnnouncementStore({ getPool: () => ({ query: async () => ({ rows: [] }) }), ensurePlatformSchema: async () => {} });
+    assert.deepEqual(await fresh.getAnnouncementSettings(), { autoDeleteDays: 180 });
+    const big = createAnnouncementStore({ getPool: () => ({ query: async () => ({ rows: [{ setting_value: '9999' }] }) }), ensurePlatformSchema: async () => {} });
+    assert.deepEqual(await big.getAnnouncementSettings(), { autoDeleteDays: 180 });
+    const short = createAnnouncementStore({ getPool: () => ({ query: async () => ({ rows: [{ setting_value: '30' }] }) }), ensurePlatformSchema: async () => {} });
+    assert.deepEqual(await short.getAnnouncementSettings(), { autoDeleteDays: 30 });
+});
+
+test('saving the clean-up setting accepts 1 to 180 days and refuses everything else without writing', async () => {
+    for (const bad of [0, 181, 'x', '', -5, 12.5 * 100]) {
+        const { store, queries } = setup();
+        assert.equal(await store.saveAnnouncementSettings({ autoDeleteDays: bad }), null, String(bad));
+        assert.equal(queries.length, 0);
+    }
+    const { store, queries } = setup();
+    assert.deepEqual(await store.saveAnnouncementSettings({ autoDeleteDays: '45' }, 'admin'), { autoDeleteDays: 45 });
+    assert.deepEqual(queries[0].params, ['announcement_auto_delete_days', '45', 'admin']);
+});
+
+test('the clean-up deletes only announcements that are older than the chosen days and not kept permanently', async () => {
+    const calls = [];
+    const pool = { async query(sql, params) { calls.push({ sql, params }); return /DELETE/.test(sql) ? { rowCount: 3, rows: [] } : { rows: [{ setting_value: '60' }] }; } };
+    const store = createAnnouncementStore({ getPool: () => pool, ensurePlatformSchema: async () => {} });
+    assert.equal(await store.purgeOldAnnouncements(), 3);
+    const del = calls.find(call => /DELETE/.test(call.sql));
+    assert.match(del.sql, /keep_forever = FALSE/);
+    assert.match(del.sql, /GREATEST\(created_at, starts_at\) < NOW\(\) - \(\$1::INT \* INTERVAL '1 day'\)/);
+    assert.deepEqual(del.params, [60]);
+});
+
+test('an announcement can be edited with the permanent flag, and deleted; a missing one gives null / false', async () => {
+    const edited = setup({ rows: [{ id: 4 }] }, { rows: [] }, { rowCount: 1, rows: [{ id: 4 }] }, { rowCount: 0, rows: [] });
+    assert.deepEqual(await edited.store.updateAnnouncement(4, { title: ' T ', message: 'M', severity: 'warning', keepForever: true }), { id: 4 });
+    assert.deepEqual(edited.queries[0].params.slice(0, 6), [4, 'warning', 'T', 'M', null, true]);
+    assert.equal(await edited.store.updateAnnouncement(99, { title: 'a', message: 'b' }), null);
+    assert.equal(await edited.store.deleteAnnouncement(4), true);
+    assert.equal(await edited.store.deleteAnnouncement(99), false);
+});
+
+test('reading the lists runs the clean-up at most once every ten minutes', async () => {
+    const { store, housekeeping } = setup();
+    await store.getAdminAnnouncements(); await store.getStudentAnnouncements('sam'); await store.getAdminAnnouncements();
+    assert.equal(housekeeping.filter(call => /FROM portal_system_settings/.test(call.sql)).length, 1);
 });

@@ -1,0 +1,21 @@
+/* The "Your degree" part of the sign-up, profile-completion and settings pages (markup: lib/degree-course-field.js and component/signup.comp.jsx,
+   behaviour: pages/js/organization-selector.js). Theme tokens only. Moved out of account.css so that file does not grow. */
+.degree-block { display: grid; min-width: 0; }
+.degree-block[hidden], .degree-block [hidden] { display: none; }
+.degree-custom { display: grid; gap: 0; margin-bottom: 18px; padding: 18px 18px 4px; border: 1px solid var(--t-border, #dbe3ee); border-radius: 14px; background: var(--t-surface-muted, #f8fafc); }
+.degree-custom > .field-help.degree-intro { margin: 0 0 16px; font-size: 13px; font-weight: 600; }
+.degree-custom .form-group > input[hidden], .degree-custom .form-group > small[hidden], .degree-custom .form-group > p[hidden] { display: none; }
+.degree-custom .form-group > input:not([hidden]) { margin-top: 8px; }
+.degree-plan { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
+.degree-plan > .degree-plan-note { grid-column: 1 / -1; margin: -6px 0 16px; }
+/* The standard length of Honours and General is only shown: a small read-only chip, no menus. */
+.degree-length { display: flex; align-items: center; gap: 8px; width: fit-content; max-width: 100%; margin: 8px 0 0; padding: 6px 12px; border: 1px solid var(--t-border, #dbe3ee); border-radius: 999px; background: var(--t-surface, #fff); color: var(--t-text, #17324d); font-size: 13px; font-weight: 600; line-height: 1.35; }
+.degree-length::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--t-accent, #2563eb); }
+.degree-custom .form-group > small.field-error { display: block; margin-top: 6px; color: var(--t-danger, #b91c1c); font-size: 12px; font-weight: 600; }
+.degree-custom .form-group > input[aria-invalid] { border-color: var(--t-danger, #b91c1c); }
+/* Shown only when all three steps are done: the whole name of the degree, in a calm summary under the steps. */
+.degree-preview { display: grid; gap: 2px; margin: 0 -18px; padding: 12px 18px 14px; border-top: 1px solid var(--t-border, #dbe3ee); color: var(--t-text, #17324d); font-size: 14px; }
+.degree-preview[hidden] { display: none; }
+.degree-preview span { color: var(--t-muted, #68768a); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.degree-preview strong { font-weight: 700; overflow-wrap: anywhere; }
+@media (max-width: 720px) { .degree-plan { grid-template-columns: 1fr; } }

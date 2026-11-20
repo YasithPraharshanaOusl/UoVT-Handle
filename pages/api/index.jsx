@@ -37,6 +37,7 @@ export default async function(req, res) {
     <title>${pageTitle('API')}</title>
     <link href="/css/global.css" rel="stylesheet">
     <link href="/css/content.css" rel="stylesheet">
+    <link href="/css/banners.css" rel="stylesheet">
     <style>
         .api-group { margin: 0 0 28px; }
         .api-table-wrap { overflow-x: auto; }

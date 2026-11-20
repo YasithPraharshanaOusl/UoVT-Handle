@@ -25,6 +25,7 @@ export default async function(req, res) {
         if (action === 'reset-password') return await handleResetPassword(req, res, store);
         if (action === 'verify-email') return await handleVerifyEmail(req, res, store);
         if (action === 'resend-verification') return await handleResendVerification(req, res, store);
+        if (action === 'appeal') return await handleAppeal(req, res, store);
         if (action === 'logout') return await handleLogout(req, res, store);
         if (action !== 'learn') return res.status(404).send('Account page not found.');
 
@@ -193,6 +194,14 @@ async function handleLogin(req, res, store) {
 
         if (await verifyPassword(password, user)) {
             let reactivated = false;
+            if (user.account_active === false && (user.blockedPermanent === true || user.blockedUntil)) {
+                const until = user.blockedUntil ? new Date(user.blockedUntil).toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric' }) : '';
+                res.status(403);
+                return renderAuthPage(res, 'login', user.blockedPermanent === true || !until
+                    ? 'This account has been blocked. If you think this is a mistake, you can ask the administrator to look at it again.'
+                    : 'This account is blocked until ' + until + '. You can sign in again after that day. If you think this is a mistake, you can ask the administrator to look at it again.',
+                'error', { appealUsername: username });
+            }
             if (user.account_active === false) {
                 // The student paused their own account: the correct password brings it back. Admin-disabled accounts stay blocked.
                 if (user.selfDeactivatedAt && !user.legacy) {
@@ -325,6 +334,10 @@ async function handleSignup(req, res, store) {
                 requireApproval: settings.mailFallback === true
             });
         } catch (error) {
+            if (error.code === 'PORTAL_EMAIL_BLOCKED') {
+                res.status(403);
+                return renderAuthPage(res, 'signup', 'This university e-mail address cannot be used to create an account. Please contact the site administrator.');
+            }
             if (error.code === 'PORTAL_USER_LIMIT_REACHED') {
                 res.status(403);
                 return renderAuthPage(res, 'signup', 'New registrations are closed right now because the student account limit has been reached. The administrators have been notified.');
@@ -631,7 +644,7 @@ function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, session
     <meta name="robots" content="noindex">
     <title>${escapeHtml(pageTitle('Profile & settings'))}</title>
     <link href="/css/global.css" rel="stylesheet">
-    <link href="/css/account.css" rel="stylesheet">
+    <link href="/css/account.css" rel="stylesheet"><link href="/css/degree.css" rel="stylesheet">
 </head>
 <body>
     <nav.comp></nav.comp>
@@ -676,7 +689,7 @@ function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, session
                 <legend>University details</legend>
                 <p class="settings-section-help">These details control which learning resources appear in your library.</p>
             <div class="signup-grid settings-form-grid">
-                <fieldset class="organization-selectors" data-organization-form data-university="${escapeHtml(String(form?.universityId ?? profile.university_id ?? ''))}" data-department="${escapeHtml(String(form?.departmentId ?? profile.department_id ?? ''))}" data-degree-course="${escapeHtml(String(form?.degreeCourseId ?? profile.degree_course_id ?? ''))}">
+                <fieldset class="organization-selectors" data-organization-form data-university="${escapeHtml(String(form?.universityId ?? profile.university_id ?? ''))}" data-department="${escapeHtml(String(form?.departmentId ?? profile.department_id ?? ''))}" data-degree-course="${escapeHtml(String(form?.degreeCourseId ?? profile.degree_course_id ?? ''))}" data-degree-custom="${escapeHtml(profile.degree_custom && typeof profile.degree_custom === 'object' ? JSON.stringify(profile.degree_custom) : '')}">
                     <legend>University / campus → faculty → department</legend>
                     <div class="form-group"><label for="universityId">University / campus</label>
                         <select id="universityId" name="universityId" required disabled><option value="">Loading campuses...</option></select>
@@ -1015,6 +1028,68 @@ async function handleResetPassword(req, res, store) {
     return res.redirect(303, '/account/login?reset=success');
 }
 
+// A blocked student asks the administrator to look at the block again. The password is asked again so nobody can write in another student's name.
+async function handleAppeal(req, res, store) {
+    if (req.method !== 'GET' && req.method !== 'POST') return res.status(405).send('Method not allowed.');
+    res.setHeader('Cache-Control', 'no-store');
+    if (req.method === 'GET') return renderAppealPage(res, { username: normalizeUsername(req.query?.username) || '' });
+    const username = normalizeUsername(req.body?.username) || '';
+    const note = typeof req.body?.message === 'string' ? req.body.message : '';
+    try {
+        const user = username ? await store.findUser(username) : null;
+        if (!user || !await verifyPassword(String(req.body?.password || ''), user)) {
+            return renderAppealPage(res.status(401), { username, note, error: 'The username or password is not correct.' });
+        }
+        const result = await store.createAppeal(username, note);
+        if (result.ok) return renderAppealPage(res, { username, sent: true });
+        const reasons = {
+            short: 'Please write a little more (at least 10 characters) so the administrator understands your request.',
+            long: 'Please keep your message under 1000 characters.',
+            pending: 'Your request has already been sent. The administrator will answer it; you do not need to send it again.',
+            'not-blocked': 'This account is not blocked, so there is nothing to review. You can try to sign in.'
+        };
+        return renderAppealPage(res.status(result.reason === 'pending' || result.reason === 'not-blocked' ? 200 : 400), { username, note, error: reasons[result.reason] || reasons.short });
+    } catch (error) {
+        console.error('Block review request failed:', error);
+        return renderAppealPage(res.status(503), { username, note, error: 'The request could not be sent right now. Please try again in a moment.' });
+    }
+}
+
+function renderAppealPage(res, { username = '', note = '', error = '', sent = false }) {
+    const body = sent
+        ? `<p class="auth-message success" role="status">Your request was sent. The administrator will look at it and, if the block is lifted, you can sign in again.</p>`
+        : `${error ? `<p class="auth-message" role="alert">${escapeHtml(error)}</p>` : ''}
+        <p>Tell the administrator why the block should be looked at again. Confirm it is you with your password.</p>
+        <form action="/account/appeal" method="POST" class="appeal-form">
+            <label for="appealUsername">Username</label>
+            <input id="appealUsername" name="username" value="${escapeHtml(username)}" maxlength="64" autocomplete="username" required>
+            <label for="appealPassword">Password</label>
+            <input id="appealPassword" name="password" type="password" autocomplete="current-password" required>
+            <label for="appealMessage">Your message</label>
+            <textarea id="appealMessage" name="message" rows="5" minlength="10" maxlength="1000" required>${escapeHtml(note)}</textarea>
+            <button type="submit">Send request</button>
+        </form>`;
+    return res.send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>${pageTitle('Ask for a review')}</title>
+    <link href="/css/global.css" rel="stylesheet">
+    <link href="/css/account.css" rel="stylesheet">
+</head>
+<body>
+    <nav.comp></nav.comp>
+    <main class="auth-container"><section class="auth-card">
+        <h2>Ask for a review</h2>
+        ${body}
+        <p class="auth-switch"><a href="/account/login">Back to log in</a></p>
+    </section></main>
+    <footer.comp></footer.comp>
+</body>
+</html>`);
+}
+
 async function handleLogout(req, res, store) {
     if (req.method === 'GET') {
         if (!await getSessionUsername(req, store)) return res.redirect(302, '/account/login');
@@ -1039,6 +1114,9 @@ function renderAuthPage(res, componentName, errorMessage = '', messageType = 'er
             <input type="hidden" name="username" value="${escapeHtml(options.username)}">
             <button type="submit">Resend verification email</button>
         </form>`
+        : '';
+    const appealMarkup = componentName === 'login' && options.appealUsername
+        ? `<p class="verification-resend auth-appeal-link" style="margin:-4px 0 14px;font-weight:700"><a href="/account/appeal?username=${encodeURIComponent(options.appealUsername)}">Ask for a review of this block</a></p>`
         : '';
     const loginScript = componentName === 'login'
         ? `<script>${options.loggedOut ? `try { Object.keys(sessionStorage).filter(key => key.startsWith('uovt-')).forEach(key => sessionStorage.removeItem(key)); localStorage.setItem('uovt-logout', String(Date.now())); } catch (error) { console.error('Session cache cleanup failed:', error); }` : ''}
@@ -1091,6 +1169,18 @@ function renderAuthPage(res, componentName, errorMessage = '', messageType = 'er
                     message.setAttribute('role', 'alert');
                 }
 
+                const appealResult = resultPage.querySelector('.auth-appeal-link a');
+                document.querySelectorAll('.auth-appeal-link').forEach(node => node.remove());
+                if (appealResult) {
+                    const appealNote = document.createElement('p');
+                    appealNote.className = 'verification-resend auth-appeal-link';
+                    appealNote.style.cssText = 'margin:-4px 0 14px;font-weight:700';
+                    const appealAnchor = document.createElement('a');
+                    appealAnchor.href = appealResult.getAttribute('href');
+                    appealAnchor.textContent = appealResult.textContent;
+                    appealNote.append(appealAnchor);
+                    message.after(appealNote);
+                }
                 const resendResult = resultPage.querySelector('form[action="/account/resend-verification"]');
                 if (resendResult && !document.querySelector('.verification-resend')) {
                     const resendForm = document.createElement('form');
@@ -1148,7 +1238,7 @@ function renderAuthPage(res, componentName, errorMessage = '', messageType = 'er
     <title>${pageTitle(title)}</title>
     ${isStudentAuthPage ? '<meta name="theme-color" content="#111a2c"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">' : ''}
     <link href="/css/global.css" rel="stylesheet">
-    <link href="/css/account.css" rel="stylesheet">
+    <link href="/css/account.css" rel="stylesheet"><link href="/css/degree.css" rel="stylesheet">
 </head>
 <body class="${isStudentAuthPage ? `student-auth-page student-auth-${componentName}` : ''}">
     <nav.comp></nav.comp>
@@ -1173,7 +1263,7 @@ function renderAuthPage(res, componentName, errorMessage = '', messageType = 'er
             <div class="auth-card student-auth-card${componentName === 'signup' ? ' signup-card' : ''}">
                 <div class="student-auth-card-brand"><span class="student-auth-brand-mark" aria-hidden="true">U</span><span>UoVT <small>LEARNING SPACE</small></span></div>
                 <p class="student-auth-form-kicker">${componentName === 'signup' ? 'JOIN YOUR LEARNING COMMUNITY' : 'STUDENT ACCOUNT'}</p>
-                ${errorMarkup}
+                ${errorMarkup}${appealMarkup}
                 ${formMarkup}
                 ${resendMarkup}
                 <p class="student-auth-privacy"><span aria-hidden="true">◆</span> Your account details are protected and used to personalise your learning space.</p>
@@ -1303,7 +1393,7 @@ function renderProfileCompletionPage(res, message = '', profile = null) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>${pageTitle('Complete student profile')}</title>
     <link href="/css/global.css" rel="stylesheet">
-    <link href="/css/account.css" rel="stylesheet">
+    <link href="/css/account.css" rel="stylesheet"><link href="/css/degree.css" rel="stylesheet">
 </head>
 <body>
     <nav.comp></nav.comp>

@@ -180,6 +180,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS portal_departments_faculty_name_unique
 CREATE UNIQUE INDEX IF NOT EXISTS portal_departments_normalized_name_unique
     ON public.portal_departments (faculty_id, LOWER(REGEXP_REPLACE(BTRIM(name), '[[:space:]]+', ' ', 'g')));
 
+-- Default UoVT faculties only. Departments are NOT created here (no faculty-named departments, no "BST"):
+-- the real departments come from the "UoVT default list" block at the end of this file.
 INSERT INTO public.portal_faculties (name, university_id)
 SELECT faculty_name.name, university.id
 FROM (VALUES
@@ -191,33 +193,6 @@ FROM (VALUES
 CROSS JOIN public.portal_universities AS university
 WHERE university.is_uovt = TRUE
 ON CONFLICT DO NOTHING;
-
-INSERT INTO public.portal_departments (name, faculty_id)
-SELECT faculty.name, faculty.id
-FROM public.portal_faculties AS faculty
-JOIN public.portal_universities AS university ON university.id = faculty.university_id
-WHERE faculty.name IN (
-    'Education', 'Engineering Technology', 'Information Technology',
-    'Industrial Technology'
-)
-AND university.is_uovt = TRUE
-AND NOT EXISTS (
-    SELECT 1 FROM public.portal_departments AS department
-    WHERE department.faculty_id = faculty.id AND LOWER(department.name) = LOWER(faculty.name)
-);
-
-INSERT INTO public.portal_departments (name, faculty_id)
-SELECT 'BST', faculty.id
-FROM public.portal_faculties AS faculty
-JOIN public.portal_universities AS university ON university.id = faculty.university_id
-WHERE LOWER(faculty.name) = 'engineering technology'
- AND university.is_uovt = TRUE
- AND NOT EXISTS (
-     SELECT 1
-     FROM public.portal_departments AS department
-     WHERE department.faculty_id = faculty.id
-       AND LOWER(REGEXP_REPLACE(BTRIM(department.name), '[[:space:]]+', ' ', 'g')) = 'bst'
- );
 
 ALTER TABLE public.portal_departments
    ALTER COLUMN faculty_id SET NOT NULL;
@@ -478,7 +453,7 @@ CREATE TABLE IF NOT EXISTS public.portal_resources (
 CREATE TABLE IF NOT EXISTS public.portal_resource_categories (
     slug TEXT PRIMARY KEY,
     label TEXT NOT NULL,
-    icon TEXT NOT NULL DEFAULT '▤',
+    icon TEXT NOT NULL DEFAULT 'â–¤',
     sort_order INTEGER NOT NULL DEFAULT 100,
     active BOOLEAN NOT NULL DEFAULT TRUE,
     system_category BOOLEAN NOT NULL DEFAULT FALSE,
@@ -487,12 +462,12 @@ CREATE TABLE IF NOT EXISTS public.portal_resource_categories (
 
 INSERT INTO public.portal_resource_categories (slug, label, icon, sort_order, system_category)
 VALUES
-    ('lectureVideo', 'Lecture videos', '▶', 10, TRUE),
-    ('pastPaper', 'Past papers', '▤', 20, TRUE),
-    ('lecturePresenNote', 'Lecture notes', '▧', 30, TRUE),
-    ('shortNote', 'Short notes', '▤', 40, TRUE),
-    ('studentHandbook', 'Student handbook', '▣', 50, TRUE),
-    ('otherDocuments', 'Other documents', '▥', 60, TRUE)
+    ('lectureVideo', 'Lecture videos', 'â–¶', 10, TRUE),
+    ('pastPaper', 'Past papers', 'â–¤', 20, TRUE),
+    ('lecturePresenNote', 'Lecture notes', 'â–§', 30, TRUE),
+    ('shortNote', 'Short notes', 'â–¤', 40, TRUE),
+    ('studentHandbook', 'Student handbook', 'â–£', 50, TRUE),
+    ('otherDocuments', 'Other documents', 'â–¥', 60, TRUE)
 ON CONFLICT (slug) DO NOTHING;
 
 -- Degree handbook and Timetable: ordinary (not system) categories, so the admin can rename or switch them off.
@@ -500,8 +475,8 @@ ON CONFLICT (slug) DO NOTHING;
 INSERT INTO public.portal_resource_categories (slug, label, icon, sort_order, system_category)
 SELECT seed.slug, seed.label, seed.icon, seed.sort_order, FALSE
 FROM (VALUES
-    ('degreeHandbook', 'Degree handbook', '▨', 70),
-    ('timetable', 'Timetable', '◷', 80)
+    ('degreeHandbook', 'Degree handbook', 'â–¨', 70),
+    ('timetable', 'Timetable', 'â—·', 80)
 ) AS seed(slug, label, icon, sort_order)
 WHERE NOT EXISTS (
     SELECT 1 FROM public.portal_resource_categories AS existing
@@ -595,98 +570,6 @@ CREATE INDEX IF NOT EXISTS portal_user_pins_username
 CREATE INDEX IF NOT EXISTS portal_resource_departments_department_id
     ON public.portal_resource_departments (department_id);
 
-INSERT INTO public.portal_resource_departments (resource_id, department_id)
-SELECT resource.id, department.id
-FROM public.portal_resources AS resource
-CROSS JOIN public.portal_departments AS department
-JOIN public.portal_faculties AS faculty ON faculty.id = department.faculty_id
-JOIN public.portal_universities AS university ON university.id = faculty.university_id
-WHERE UPPER(department.name) = 'BST'
-  AND LOWER(faculty.name) = 'engineering technology'
-  AND university.is_uovt = TRUE
-  AND resource.visible_to_all_departments = FALSE
-  AND NOT EXISTS (
-      SELECT 1 FROM public.portal_resource_departments AS existing_access
-      WHERE existing_access.resource_id = resource.id
-  )
-ON CONFLICT DO NOTHING;
-
-DO $$
-DECLARE
-    target_department_id BIGINT;
-    target_faculty_id BIGINT;
-    target_university_id BIGINT;
-    target_department_name TEXT;
-    target_faculty_name TEXT;
-    target_university_name TEXT;
-    source_department RECORD;
-BEGIN
-    SELECT department.id, department.name, faculty.id, faculty.name, university.id, university.name
-    INTO target_department_id, target_department_name, target_faculty_id, target_faculty_name,
-         target_university_id, target_university_name
-    FROM public.portal_departments AS department
-    JOIN public.portal_faculties AS faculty ON faculty.id = department.faculty_id
-    JOIN public.portal_universities AS university ON university.id = faculty.university_id
-    WHERE university.is_uovt = TRUE
-      AND LOWER(faculty.name) = 'engineering technology'
-      AND LOWER(REGEXP_REPLACE(BTRIM(department.name), '[[:space:]]+', ' ', 'g')) = 'bst'
-    ORDER BY department.active DESC, department.id
-    LIMIT 1;
-
-    IF target_department_id IS NULL THEN
-        RAISE EXCEPTION 'The UoVT BST department under Engineering Technology could not be created.';
-    END IF;
-
-    FOR source_department IN
-        SELECT department.id, faculty.id AS faculty_id
-        FROM public.portal_departments AS department
-        JOIN public.portal_faculties AS faculty ON faculty.id = department.faculty_id
-        JOIN public.portal_universities AS university ON university.id = faculty.university_id
-        WHERE university.is_uovt = TRUE
-          AND LOWER(REGEXP_REPLACE(BTRIM(department.name), '[[:space:]]+', ' ', 'g')) = 'bst'
-          AND faculty.id <> target_faculty_id
-    LOOP
-        UPDATE public.portal_users
-        SET department_id = target_department_id,
-            department = target_department_name,
-            faculty = target_faculty_name,
-            university_id = target_university_id,
-            university_name = target_university_name
-        WHERE department_id = source_department.id;
-
-        INSERT INTO public.portal_resource_departments (resource_id, department_id)
-        SELECT access.resource_id, target_department_id
-        FROM public.portal_resource_departments AS access
-        WHERE access.department_id = source_department.id
-        ON CONFLICT DO NOTHING;
-
-        DELETE FROM public.portal_resource_departments
-        WHERE department_id = source_department.id;
-
-        UPDATE public.portal_organization_requests
-        SET resolved_department_id = target_department_id,
-            resolved_faculty_id = target_faculty_id,
-            resolved_university_id = target_university_id
-        WHERE resolved_department_id = source_department.id;
-
-        DELETE FROM public.portal_departments
-        WHERE id = source_department.id;
-    END LOOP;
-
-    UPDATE public.portal_faculties AS faculty
-    SET active = FALSE
-    FROM public.portal_universities AS university
-    WHERE faculty.university_id = university.id
-      AND university.is_uovt = TRUE
-      AND LOWER(faculty.name) = 'bst'
-      AND NOT EXISTS (
-          SELECT 1
-          FROM public.portal_departments AS department
-          WHERE department.faculty_id = faculty.id
-      );
-END
-$$;
-
 CREATE TABLE IF NOT EXISTS public.portal_migrations (
     migration_id TEXT PRIMARY KEY,
     applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -750,6 +633,24 @@ CREATE INDEX IF NOT EXISTS portal_users_degree_course
 CREATE INDEX IF NOT EXISTS portal_representative_requests_degree_course
     ON public.portal_representative_requests (degree_course_id) WHERE degree_course_id IS NOT NULL;
 
+-- What a degree is made of (lib/degree-catalogue.js): the award (B.Tech ...), Honours / General / Other, the semesters in a year,
+-- and the field after "in" (with its ISCED-F 2013 code when it came from the standard list). A student who typed a degree that no
+-- course row describes keeps the same parts as one JSON object (portal_users.degree_custom). All optional.
+ALTER TABLE public.portal_degree_courses
+    ADD COLUMN IF NOT EXISTS award_code TEXT CHECK (award_code IS NULL OR char_length(award_code) <= 12),
+    ADD COLUMN IF NOT EXISTS award_name TEXT CHECK (award_name IS NULL OR char_length(award_name) <= 100),
+    ADD COLUMN IF NOT EXISTS study_mode TEXT CHECK (study_mode IS NULL OR study_mode IN ('honours', 'general', 'other')),
+    ADD COLUMN IF NOT EXISTS semesters_per_year SMALLINT NOT NULL DEFAULT 2 CHECK (semesters_per_year BETWEEN 1 AND 4),
+    ADD COLUMN IF NOT EXISTS field_name TEXT CHECK (field_name IS NULL OR char_length(field_name) <= 100),
+    ADD COLUMN IF NOT EXISTS field_code TEXT CHECK (field_code IS NULL OR field_code ~ '^[0-9]{4}$');
+ALTER TABLE public.portal_users
+    ADD COLUMN IF NOT EXISTS degree_custom JSONB CHECK (degree_custom IS NULL OR jsonb_typeof(degree_custom) = 'object');
+
+-- The names a degree had before (lib/degree-names.js). A degree keeps one row for its whole life, so a rename or an extension of
+-- the name moves no past paper; the old names only help students and the UoVT list loader recognise it.
+ALTER TABLE public.portal_degree_courses
+    ADD COLUMN IF NOT EXISTS previous_names TEXT[] NOT NULL DEFAULT '{}' CHECK (cardinality(previous_names) <= 10);
+
 -- Who else sees a resource, next to "everyone" and "these departments": a whole university, a whole faculty or one
 -- degree course. Exactly one of the three columns is set on a row. A resource with no row here and no department
 -- row is seen by nobody, so deleting a course, faculty or university hides its material instead of showing it to all.
@@ -769,6 +670,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS portal_resource_scopes_university_unique
 CREATE INDEX IF NOT EXISTS portal_resource_scopes_resource ON public.portal_resource_scopes (resource_id);
 CREATE INDEX IF NOT EXISTS portal_resource_scopes_course
     ON public.portal_resource_scopes (degree_course_id) WHERE degree_course_id IS NOT NULL;
+
 
 -- =====================================================================================================
 -- Performance indexes (safe to run many times)
@@ -838,8 +740,172 @@ ALTER TABLE public.portal_representative_messages    ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.portal_degree_courses            ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.portal_resource_scopes            ENABLE ROW LEVEL SECURITY;
 
+-- Announcements the admin keeps for good (the others are deleted after the number of days chosen in the admin).
+ALTER TABLE public.portal_announcements ADD COLUMN IF NOT EXISTS keep_forever BOOLEAN NOT NULL DEFAULT FALSE;
+
+-- Announcements for one university, department or semester only (empty = every student).
+ALTER TABLE public.portal_announcements
+    ADD COLUMN IF NOT EXISTS audience_university_id BIGINT,
+    ADD COLUMN IF NOT EXISTS audience_department_id BIGINT,
+    ADD COLUMN IF NOT EXISTS audience_semester SMALLINT;
+
+-- A blocked student can ask the admin to look at the block again.
+CREATE TABLE IF NOT EXISTS public.portal_block_appeals (
+    id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    username TEXT NOT NULL REFERENCES public.portal_users(username) ON DELETE CASCADE ON UPDATE CASCADE,
+    message TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'declined')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    decided_at TIMESTAMPTZ,
+    decided_by TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS portal_block_appeals_one_pending ON public.portal_block_appeals (username) WHERE status = 'pending';
+ALTER TABLE public.portal_block_appeals ENABLE ROW LEVEL SECURITY;
+
+-- Link health: the last check of each link, and the "this link is broken" reports from students.
+ALTER TABLE public.portal_resources
+    ADD COLUMN IF NOT EXISTS link_status TEXT,
+    ADD COLUMN IF NOT EXISTS link_status_code INTEGER,
+    ADD COLUMN IF NOT EXISTS link_checked_at TIMESTAMPTZ;
+CREATE TABLE IF NOT EXISTS public.portal_link_reports (
+    resource_id BIGINT NOT NULL REFERENCES public.portal_resources(id) ON DELETE CASCADE,
+    username TEXT NOT NULL REFERENCES public.portal_users(username) ON DELETE CASCADE ON UPDATE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (resource_id, username)
+);
+ALTER TABLE public.portal_link_reports ENABLE ROW LEVEL SECURITY;
+
+-- Recycle bin: a copy of every deleted item, kept for 30 days so it can be put back.
+CREATE TABLE IF NOT EXISTS public.portal_trash (
+    id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    kind TEXT NOT NULL,
+    label TEXT NOT NULL,
+    snapshot JSONB NOT NULL,
+    deleted_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS portal_trash_kind_deleted ON public.portal_trash (kind, deleted_at DESC);
+ALTER TABLE public.portal_trash ENABLE ROW LEVEL SECURITY;
+
+-- Blocking a student for a while or for good, and refusing sign-ups from a blocked e-mail address (a NULL end date = permanent).
+ALTER TABLE public.portal_users
+    ADD COLUMN IF NOT EXISTS blocked_until TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS blocked_permanent BOOLEAN NOT NULL DEFAULT FALSE,
+    ADD COLUMN IF NOT EXISTS blocked_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS block_reason TEXT;
+CREATE TABLE IF NOT EXISTS public.portal_blocked_emails (
+    email TEXT PRIMARY KEY,
+    username TEXT,
+    blocked_until TIMESTAMPTZ,
+    reason TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+ALTER TABLE public.portal_blocked_emails ENABLE ROW LEVEL SECURITY;
+
 -- Keep the id equal to PLATFORM_SCHEMA_VERSION in lib/platform-schema.js.
-INSERT INTO public.portal_migrations (migration_id) VALUES ('platform-schema-v17') ON CONFLICT DO NOTHING;
+-- Every table that points at a student by username follows a username change (the admin can correct a username). Safe to run again.
+DO $$
+DECLARE fk RECORD;
+BEGIN
+    FOR fk IN
+        SELECT con.conrelid::regclass AS table_name, con.conname, pg_get_constraintdef(con.oid) AS definition
+        FROM pg_constraint AS con
+        WHERE con.contype = 'f' AND con.confrelid = 'public.portal_users'::regclass
+          AND pg_get_constraintdef(con.oid) NOT LIKE '%ON UPDATE CASCADE%'
+    LOOP
+        EXECUTE format('ALTER TABLE %s DROP CONSTRAINT %I', fk.table_name, fk.conname);
+        EXECUTE format('ALTER TABLE %s ADD CONSTRAINT %I %s ON UPDATE CASCADE', fk.table_name, fk.conname, fk.definition);
+    END LOOP;
+END $$;
+-- BEGIN UoVT default list (written by scripts/build-uovt-seed-sql.js; do not edit by hand)
+INSERT INTO public.portal_faculties (name, university_id)
+SELECT seed.name, (SELECT university.id FROM public.portal_universities AS university WHERE university.is_uovt = TRUE ORDER BY university.id LIMIT 1)
+FROM (VALUES
+    ('Faculty of Engineering Technology'),
+    ('Faculty of Industrial Technology'),
+    ('Faculty of Information Technology'),
+    ('Faculty of Education')
+) AS seed(name)
+WHERE (SELECT university.id FROM public.portal_universities AS university WHERE university.is_uovt = TRUE ORDER BY university.id LIMIT 1) IS NOT NULL
+  AND NOT EXISTS (
+    SELECT 1 FROM public.portal_faculties AS existing
+    WHERE existing.university_id = (SELECT university.id FROM public.portal_universities AS university WHERE university.is_uovt = TRUE ORDER BY university.id LIMIT 1) AND REGEXP_REPLACE(BTRIM(REGEXP_REPLACE(REGEXP_REPLACE(REPLACE(LOWER(BTRIM(existing.name)), '&', ' and '), '[^[:alnum:][:space:]]', ' ', 'g'), '[[:space:]]+', ' ', 'g')), '^(faculty|department|dept) of ', '') = REGEXP_REPLACE(BTRIM(REGEXP_REPLACE(REGEXP_REPLACE(REPLACE(LOWER(BTRIM(seed.name)), '&', ' and '), '[^[:alnum:][:space:]]', ' ', 'g'), '[[:space:]]+', ' ', 'g')), '^(faculty|department|dept) of ', '')
+  )
+ON CONFLICT DO NOTHING;
+
+INSERT INTO public.portal_departments (name, faculty_id)
+SELECT seed.name, faculty.id
+FROM (VALUES
+    ('Faculty of Engineering Technology', 'Department of Construction Technology', 'Department of Construction Technology'),
+    ('Faculty of Engineering Technology', 'Department of Mechanical and Manufacturing Technology', 'Department of Mechanical and Manufacturing Technology'),
+    ('Faculty of Engineering Technology', 'Department of Electrical and Electronic Technology', 'Department of Electrical and Electronic Technology'),
+    ('Faculty of Engineering Technology', 'Department of Building Service Technology', 'Department of Building Services Technology'),
+    ('Faculty of Industrial Technology', 'Department of Agricultural and Food Technology', 'Department of Agricultural and Food Technology'),
+    ('Faculty of Industrial Technology', 'Department of Film and Television Production Technology', 'Department of Film and Television Production Technology'),
+    ('Faculty of Industrial Technology', 'Department of Management Studies', 'Department of Management Studies'),
+    ('Faculty of Industrial Technology', 'Department of Quantity Surveying', 'Department of Quantity Surveying'),
+    ('Faculty of Industrial Technology', 'Department of Hotel Management', 'Department of Hotel Management'),
+    ('Faculty of Information Technology', 'Department of Multimedia & Web Design Technology', 'Department of Multimedia & Web Design Technology'),
+    ('Faculty of Information Technology', 'Department of Network Technology', 'Department of Network Technology'),
+    ('Faculty of Information Technology', 'Department of Software Technology', 'Department of Software Technology'),
+    ('Faculty of Education', 'Department of Education and Training', 'Department of Education and Training'),
+    ('Faculty of Education', 'Department of Language Studies', 'Department of Language Studies')
+) AS seed(faculty, name, alt)
+JOIN public.portal_faculties AS faculty
+  ON faculty.university_id = (SELECT university.id FROM public.portal_universities AS university WHERE university.is_uovt = TRUE ORDER BY university.id LIMIT 1) AND REGEXP_REPLACE(BTRIM(REGEXP_REPLACE(REGEXP_REPLACE(REPLACE(LOWER(BTRIM(faculty.name)), '&', ' and '), '[^[:alnum:][:space:]]', ' ', 'g'), '[[:space:]]+', ' ', 'g')), '^(faculty|department|dept) of ', '') = REGEXP_REPLACE(BTRIM(REGEXP_REPLACE(REGEXP_REPLACE(REPLACE(LOWER(BTRIM(seed.faculty)), '&', ' and '), '[^[:alnum:][:space:]]', ' ', 'g'), '[[:space:]]+', ' ', 'g')), '^(faculty|department|dept) of ', '')
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM public.portal_departments AS existing
+    JOIN public.portal_faculties AS existing_faculty ON existing_faculty.id = existing.faculty_id
+    WHERE existing_faculty.university_id = faculty.university_id
+      AND REGEXP_REPLACE(BTRIM(REGEXP_REPLACE(REGEXP_REPLACE(REPLACE(LOWER(BTRIM(existing.name)), '&', ' and '), '[^[:alnum:][:space:]]', ' ', 'g'), '[[:space:]]+', ' ', 'g')), '^(faculty|department|dept) of ', '') IN (REGEXP_REPLACE(BTRIM(REGEXP_REPLACE(REGEXP_REPLACE(REPLACE(LOWER(BTRIM(seed.name)), '&', ' and '), '[^[:alnum:][:space:]]', ' ', 'g'), '[[:space:]]+', ' ', 'g')), '^(faculty|department|dept) of ', ''), REGEXP_REPLACE(BTRIM(REGEXP_REPLACE(REGEXP_REPLACE(REPLACE(LOWER(BTRIM(seed.alt)), '&', ' and '), '[^[:alnum:][:space:]]', ' ', 'g'), '[[:space:]]+', ' ', 'g')), '^(faculty|department|dept) of ', ''))
+);
+
+INSERT INTO public.portal_degree_courses
+    (department_id, name, duration_years, sort_order, award_code, award_name, semesters_per_year, field_name, field_code, previous_names)
+SELECT department.id, seed.name, 4, seed.sort_order, seed.award_code, seed.award_name, 2, seed.field_name, seed.field_code, seed.previous_names
+FROM (VALUES
+    ('Faculty of Engineering Technology', 'Department of Construction Technology', 'Department of Construction Technology', 'Bachelor of Engineering Technology in Construction Technology & Resource Management', 10, 'BET', 'Bachelor of Engineering Technology', 'Construction Technology & Resource Management', '0732', ARRAY['Bachelor of Technology in Construction Technology & Resource Management']::text[]),
+    ('Faculty of Engineering Technology', 'Department of Mechanical and Manufacturing Technology', 'Department of Mechanical and Manufacturing Technology', 'Bachelor of Engineering Technology in Manufacturing Technology', 10, 'BET', 'Bachelor of Engineering Technology', 'Manufacturing Technology', '0715', ARRAY['Bachelor of Technology in Manufacturing Technology']::text[]),
+    ('Faculty of Engineering Technology', 'Department of Electrical and Electronic Technology', 'Department of Electrical and Electronic Technology', 'Bachelor of Engineering Technology in Mechatronics Technology', 10, 'BET', 'Bachelor of Engineering Technology', 'Mechatronics Technology', '0714', ARRAY['Bachelor of Technology in Mechatronics Technology']::text[]),
+    ('Faculty of Engineering Technology', 'Department of Building Service Technology', 'Department of Building Services Technology', 'Bachelor of Engineering Technology in Building Services Technology', 10, 'BET', 'Bachelor of Engineering Technology', 'Building Services Technology', '0732', ARRAY['Bachelor of Technology in Building Services Technology']::text[]),
+    ('Faculty of Industrial Technology', 'Department of Agricultural and Food Technology', 'Department of Agricultural and Food Technology', 'Bachelor of Technology in Food Process Technology', 10, 'BTECH', 'Bachelor of Technology', 'Food Process Technology', '0721', '{}'::text[]),
+    ('Faculty of Industrial Technology', 'Department of Film and Television Production Technology', 'Department of Film and Television Production Technology', 'Bachelor of Technology in Media Arts Production Technology', 10, 'BTECH', 'Bachelor of Technology', 'Media Arts Production Technology', '0211', '{}'::text[]),
+    ('Faculty of Industrial Technology', 'Department of Film and Television Production Technology', 'Department of Film and Television Production Technology', 'Bachelor of Technology in Film and Television Production Technology', 20, 'BTECH', 'Bachelor of Technology', 'Film and Television Production Technology', '0211', '{}'::text[]),
+    ('Faculty of Industrial Technology', 'Department of Management Studies', 'Department of Management Studies', 'Bachelor of Technology in Industrial Management Technology', 10, 'BTECH', 'Bachelor of Technology', 'Industrial Management Technology', '0413', '{}'::text[]),
+    ('Faculty of Industrial Technology', 'Department of Quantity Surveying', 'Department of Quantity Surveying', 'Bachelor of Technology in Quantity Surveying', 10, 'BTECH', 'Bachelor of Technology', 'Quantity Surveying', '0732', '{}'::text[]),
+    ('Faculty of Industrial Technology', 'Department of Hotel Management', 'Department of Hotel Management', 'Bachelor of Hotel Management', 10, 'BHM', 'Bachelor of Hotel Management', NULL, '1013', '{}'::text[]),
+    ('Faculty of Information Technology', 'Department of Multimedia & Web Design Technology', 'Department of Multimedia & Web Design Technology', 'Bachelor of Technology in Multimedia & Web Design Technology', 10, 'BTECH', 'Bachelor of Technology', 'Multimedia & Web Design Technology', '0613', '{}'::text[]),
+    ('Faculty of Information Technology', 'Department of Network Technology', 'Department of Network Technology', 'Bachelor of Technology in Network Technology', 10, 'BTECH', 'Bachelor of Technology', 'Network Technology', '0612', '{}'::text[]),
+    ('Faculty of Information Technology', 'Department of Software Technology', 'Department of Software Technology', 'Bachelor of Technology in Software Technology', 10, 'BTECH', 'Bachelor of Technology', 'Software Technology', '0613', '{}'::text[]),
+    ('Faculty of Education', 'Department of Education and Training', 'Department of Education and Training', 'Bachelor of Education in Technology', 10, 'BED', 'Bachelor of Education', 'Technology', '0114', '{}'::text[]),
+    ('Faculty of Education', 'Department of Language Studies', 'Department of Language Studies', 'Bachelor of Education in English Language Teaching', 10, 'BED', 'Bachelor of Education', 'English Language Teaching', '0114', '{}'::text[])
+) AS seed(faculty, department, alt, name, sort_order, award_code, award_name, field_name, field_code, previous_names)
+JOIN LATERAL (
+    SELECT candidate.id
+    FROM public.portal_departments AS candidate
+    JOIN public.portal_faculties AS candidate_faculty ON candidate_faculty.id = candidate.faculty_id
+    WHERE candidate_faculty.university_id = (SELECT university.id FROM public.portal_universities AS university WHERE university.is_uovt = TRUE ORDER BY university.id LIMIT 1)
+      AND REGEXP_REPLACE(BTRIM(REGEXP_REPLACE(REGEXP_REPLACE(REPLACE(LOWER(BTRIM(candidate.name)), '&', ' and '), '[^[:alnum:][:space:]]', ' ', 'g'), '[[:space:]]+', ' ', 'g')), '^(faculty|department|dept) of ', '') IN (REGEXP_REPLACE(BTRIM(REGEXP_REPLACE(REGEXP_REPLACE(REPLACE(LOWER(BTRIM(seed.department)), '&', ' and '), '[^[:alnum:][:space:]]', ' ', 'g'), '[[:space:]]+', ' ', 'g')), '^(faculty|department|dept) of ', ''), REGEXP_REPLACE(BTRIM(REGEXP_REPLACE(REGEXP_REPLACE(REPLACE(LOWER(BTRIM(seed.alt)), '&', ' and '), '[^[:alnum:][:space:]]', ' ', 'g'), '[[:space:]]+', ' ', 'g')), '^(faculty|department|dept) of ', ''))
+    ORDER BY (REGEXP_REPLACE(BTRIM(REGEXP_REPLACE(REGEXP_REPLACE(REPLACE(LOWER(BTRIM(candidate_faculty.name)), '&', ' and '), '[^[:alnum:][:space:]]', ' ', 'g'), '[[:space:]]+', ' ', 'g')), '^(faculty|department|dept) of ', '') = REGEXP_REPLACE(BTRIM(REGEXP_REPLACE(REGEXP_REPLACE(REPLACE(LOWER(BTRIM(seed.faculty)), '&', ' and '), '[^[:alnum:][:space:]]', ' ', 'g'), '[[:space:]]+', ' ', 'g')), '^(faculty|department|dept) of ', '')) DESC, candidate.id
+    LIMIT 1
+) AS department ON TRUE
+WHERE NOT EXISTS (
+    SELECT 1 FROM public.portal_degree_courses AS existing
+    WHERE existing.department_id = department.id
+      AND (
+        REGEXP_REPLACE(BTRIM(REGEXP_REPLACE(REGEXP_REPLACE(REPLACE(LOWER(BTRIM(existing.name)), '&', ' and '), '[^[:alnum:][:space:]]', ' ', 'g'), '[[:space:]]+', ' ', 'g')), '^(faculty|department|dept) of ', '') = REGEXP_REPLACE(BTRIM(REGEXP_REPLACE(REGEXP_REPLACE(REPLACE(LOWER(BTRIM(seed.name)), '&', ' and '), '[^[:alnum:][:space:]]', ' ', 'g'), '[[:space:]]+', ' ', 'g')), '^(faculty|department|dept) of ', '')
+        OR REGEXP_REPLACE(BTRIM(REGEXP_REPLACE(REGEXP_REPLACE(REPLACE(LOWER(BTRIM(existing.name)), '&', ' and '), '[^[:alnum:][:space:]]', ' ', 'g'), '[[:space:]]+', ' ', 'g')), '^(faculty|department|dept) of ', '') IN (SELECT REGEXP_REPLACE(BTRIM(REGEXP_REPLACE(REGEXP_REPLACE(REPLACE(LOWER(BTRIM(former)), '&', ' and '), '[^[:alnum:][:space:]]', ' ', 'g'), '[[:space:]]+', ' ', 'g')), '^(faculty|department|dept) of ', '') FROM UNNEST(seed.previous_names) AS former)
+        OR EXISTS (
+            SELECT 1 FROM UNNEST(existing.previous_names) AS old_name
+            WHERE REGEXP_REPLACE(BTRIM(REGEXP_REPLACE(REGEXP_REPLACE(REPLACE(LOWER(BTRIM(old_name)), '&', ' and '), '[^[:alnum:][:space:]]', ' ', 'g'), '[[:space:]]+', ' ', 'g')), '^(faculty|department|dept) of ', '') = REGEXP_REPLACE(BTRIM(REGEXP_REPLACE(REGEXP_REPLACE(REPLACE(LOWER(BTRIM(seed.name)), '&', ' and '), '[^[:alnum:][:space:]]', ' ', 'g'), '[[:space:]]+', ' ', 'g')), '^(faculty|department|dept) of ', '')
+               OR REGEXP_REPLACE(BTRIM(REGEXP_REPLACE(REGEXP_REPLACE(REPLACE(LOWER(BTRIM(old_name)), '&', ' and '), '[^[:alnum:][:space:]]', ' ', 'g'), '[[:space:]]+', ' ', 'g')), '^(faculty|department|dept) of ', '') IN (SELECT REGEXP_REPLACE(BTRIM(REGEXP_REPLACE(REGEXP_REPLACE(REPLACE(LOWER(BTRIM(former)), '&', ' and '), '[^[:alnum:][:space:]]', ' ', 'g'), '[[:space:]]+', ' ', 'g')), '^(faculty|department|dept) of ', '') FROM UNNEST(seed.previous_names) AS former)
+        )
+      )
+)
+ON CONFLICT DO NOTHING;
+-- END UoVT default list
+
+INSERT INTO public.portal_migrations (migration_id) VALUES ('platform-schema-v25') ON CONFLICT DO NOTHING;
 
 -- ---------------------------------------------------------------------------
 -- Session 2: student display name + editable About / Services / Contact pages.

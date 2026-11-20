@@ -16,7 +16,7 @@ const options = {
     departments: [{ id: 100, faculty_id: 10, name: 'BST' }]
 };
 const good = {
-    universityIndexNo: 'bst/21/001', universityId: '1', facultyId: '10', departmentId: '100', currentSemester: '3',
+    degreeAward: 'BTECH', degreeMode: 'honours', degreeYears: '4', degreeSemesters: '2', degreeField: '0613', universityIndexNo: 'bst/21/001', universityId: '1', facultyId: '10', departmentId: '100', currentSemester: '3',
     gender: 'female', dateOfBirth: '2002-05-17', telephone: '+94 77 123 4567', universityEmail: ' Kasun@Uovt.AC.lk ', termsAccepted: 'yes'
 };
 
@@ -55,7 +55,9 @@ test('a good profile is accepted and cleaned', () => {
     assert.equal(result.error, undefined);
     assert.deepEqual(result.profile, {
         universityIndexNo: 'BST/21/001', universityId: 1, universityName: 'UoVT', facultyName: 'Engineering Technology',
-        departmentName: 'BST', department: 'BST', faculty: 'Engineering Technology', departmentId: 100, degreeCourseId: null, currentSemester: 3,
+        departmentName: 'BST', department: 'BST', faculty: 'Engineering Technology', departmentId: 100, degreeCourseId: null,
+        degreeCustom: { awardCode: 'BTECH', awardName: 'Bachelor of Technology', isced: 6, studyMode: 'honours', years: 4, semestersPerYear: 2, fieldName: 'Software and applications development and analysis', fieldCode: '0613', title: 'Bachelor of Technology (Honours) in Software and applications development and analysis' },
+        currentSemester: 3,
         gender: 'female', dateOfBirth: '2002-05-17', telephone: '+94 77 123 4567', universityEmail: 'kasun@uovt.ac.lk'
     });
 });

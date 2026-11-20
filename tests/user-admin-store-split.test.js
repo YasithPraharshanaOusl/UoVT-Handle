@@ -5,7 +5,7 @@ import { createUserAdminStore } from '../lib/user-admin-store.js';
 import { createPortalStore } from '../lib/portal-store.js';
 
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
-const NAMES = ['getAdminUsers', 'setUserAccountActive', 'selfDeactivateAccount', 'reactivateSelfDeactivated', 'recordStudentLogin', 'getStudentActivity', 'deleteUser'];
+const NAMES = ['getAdminUsers', 'setUserAccountActive', 'selfDeactivateAccount', 'reactivateSelfDeactivated', 'recordStudentLogin', 'getStudentActivity', 'deleteUser', 'updateStudentIdentity', 'updateStudentDetails', 'moveStudentsToDepartment', 'setStudentsSemester'];
 
 function setup({ rowCount = 1, rows = [] } = {}) {
     const queries = [], clientQueries = [];
@@ -22,7 +22,7 @@ function setup({ rowCount = 1, rows = [] } = {}) {
     return { store, queries, clientQueries, released: () => released, schema: () => schema };
 }
 
-test('the factory returns exactly the seven functions', () => {
+test('the factory returns exactly the eleven functions', () => {
     assert.deepEqual(Object.keys(setup().store).sort(), [...NAMES].sort());
 });
 

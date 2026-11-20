@@ -13,6 +13,7 @@ export default async function(req, res) {
     <title>${pageTitle('Student services')}</title>
     <link href="/css/global.css" rel="stylesheet">
     <link href="/css/content.css" rel="stylesheet">
+    <link href="/css/banners.css" rel="stylesheet">
 </head>
 <body>
     <nav.comp></nav.comp>

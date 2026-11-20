@@ -27,6 +27,44 @@ export function registerAdminApi(app) {
         }
     });
 
+    // The bell in the top bar: what needs the admin, in one small answer.
+    app.get('/team/admin/api/notifications', async (req, res) => {
+        try {
+            const store = app.locals.portalStore;
+            if (!await adminMay(req, store, 'admin.dashboard.use')) {
+                return res.status(401).json({ error: 'Admin authentication is required.' });
+            }
+            await store.initialize();
+            res.setHeader('Cache-Control', 'no-store');
+            const [items, unread, locked, awaiting, campus] = await Promise.all([
+                store.getNotifications('admin', { limit: 15 }),
+                store.countUnreadNotifications('admin'),
+                store.getAdminUsers({ scope: 'locked', paged: true, pageSize: 1 }),
+                store.getAdminUsers({ scope: 'approval-pending', paged: true, pageSize: 1 }),
+                store.getPendingOrganizationRequests()
+            ]);
+            const lockedTotal = typeof locked.total === 'number' ? locked.total : 0;
+            const awaitingTotal = typeof awaiting.total === 'number' ? awaiting.total : 0;
+            const campusTotal = Array.isArray(campus) ? campus.length : 0;
+            return res.json({
+                unread,
+                total: unread + lockedTotal + awaitingTotal + campusTotal,
+                tasks: [
+                    { key: 'locked', count: lockedTotal, label: 'Locked accounts to approve', href: '/team/admin/users?scope=locked' },
+                    { key: 'approval', count: awaitingTotal, label: 'New accounts awaiting approval', href: '/team/admin/users?scope=approval-pending' },
+                    { key: 'campus', count: campusTotal, label: 'Campus requests to review', href: '/team/admin/campus-requests' }
+                ].filter(task => task.count > 0),
+                items: items.map(item => ({
+                    id: item.id, severity: String(item.severity || 'info'), title: String(item.title || ''),
+                    message: String(item.message || ''), createdAt: item.created_at, read: Boolean(item.read_at)
+                }))
+            });
+        } catch (error) {
+            app.locals.runtimeMonitor.recordError(error, { path: req.path, kind: 'admin-notifications' });
+            return res.status(503).json({ error: 'Notifications are temporarily unavailable.' });
+        }
+    });
+
     app.get('/team/admin/api/stats', async (req, res) => {
         try {
             const store = app.locals.portalStore;

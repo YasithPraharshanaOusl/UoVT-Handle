@@ -7,7 +7,7 @@ import { createPortalStore } from '../lib/portal-store.js';
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
 
 const NAMES = ['getUniversities', 'addUniversity', 'setUniversityActive', 'deleteUniversity', 'getDepartments', 'getFaculties',
-    'addFaculty', 'setFacultyActive', 'deleteFaculty', 'addDepartment', 'setDepartmentActive', 'deleteDepartment'];
+    'addFaculty', 'setFacultyActive', 'deleteFaculty', 'addDepartment', 'setDepartmentActive', 'deleteDepartment', 'renameOrganization'];
 
 function setup(...results) {
     const queries = [];
@@ -15,7 +15,7 @@ function setup(...results) {
     return { store: createOrganizationAdminStore({ getPool: () => pool }), queries };
 }
 
-test('the factory returns the twelve functions and needs only the pool', () => {
+test('the factory returns the thirteen functions and needs only the pool', () => {
     assert.deepEqual(Object.keys(setup().store).sort(), [...NAMES].sort());
 });
 

@@ -40,14 +40,14 @@ test('a bad reference or a long message cannot break the page', () => {
 test('the retry button reloads the page and is the only script the error page adds', () => {
     const html = adminErrorPage({ requestId: 'req-abc123' });
     assert.match(html, /addEventListener\('click', \(\) => location\.reload\(\)\)/);
-    assert.ok(!/<script src=/.test(html));
+    assert.ok(!/<script src="(?!\/js\/admin-shell\.js")/.test(html), 'only the shared admin shell script is loaded');
 });
 
 test('every admin page that used to send a bare sentence now sends this page, with its own menu entry', () => {
     const pages = [['pages/team/admin/dashboard.jsx', 'dashboard'], ['pages/team/admin/representatives.jsx', 'representatives'], ['pages/team/admin/settings.jsx', 'settings'], ['pages/team/admin/site.jsx', 'site'], ['pages/team/admin/storage.jsx', 'storage'], ['pages/team/admin/submit.jsx', 'submit'], ['pages/team/admin/translator.jsx', 'translator'], ['pages/team/admin/users.jsx', 'users'], ['pages/team/collaboration.jsx', 'collaboration']];
     for (const [file, active] of pages) {
         const src = read(file);
-        assert.match(src, /import \{ adminHead, adminTopbar, adminErrorPage \} from/, file);
+        assert.match(src, file.endsWith('/settings.jsx') ? /import \{ adminErrorPage \} from/ : /import \{ adminHead, adminTopbar, adminErrorPage \} from/, file);
         assert.ok(src.includes(`adminErrorPage({ active: '${active}', requestId: req.id,`), `${file} uses the page`);
     }
     assert.ok(!/status\(5\d\d\)\.send\('[A-Z][^']*(unavailable|disabled)[^']*'\)/.test(read('pages/team/admin/users.jsx')), 'no bare sentence left in users');

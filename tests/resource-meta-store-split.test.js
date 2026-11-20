@@ -7,7 +7,7 @@ import { createPortalStore } from '../lib/portal-store.js';
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
 
 const NAMES = ['rateResource', 'getResourceRating', 'recordResourceClick', 'getResourceAnalytics',
-    'getResourceCategories', 'addResourceCategory', 'updateResourceCategory', 'setResourceCategoryActive'];
+    'getResourceCategories', 'addResourceCategory', 'updateResourceCategory', 'setResourceCategoryActive', 'deleteResourceCategory'];
 
 function setup(...results) {
     const queries = [];
@@ -18,7 +18,7 @@ function setup(...results) {
     return { store, queries, schema: () => schema, cleared: () => cleared };
 }
 
-test('the factory returns the eight functions', () => {
+test('the factory returns the nine functions', () => {
     assert.deepEqual(Object.keys(setup().store).sort(), [...NAMES].sort());
 });
 
@@ -95,4 +95,13 @@ test('the real store still offers all eight, the store no longer defines them, a
     const lines = store.split('\n').length - (store.endsWith('\n') ? 1 : 0);
     assert.ok(lines <= (baseline['lib/portal-store.js'] ?? 800));
     assert.ok((baseline['lib/portal-store.js'] ?? 800) < 2996);
+});
+
+test('a category is deleted only when it is custom and no link uses it', async () => {
+    const made = setup({ rowCount: 1, rows: [{ slug: 'x' }] }, { rowCount: 0, rows: [] });
+    assert.equal(await made.store.deleteResourceCategory('x'), true);
+    assert.match(made.queries[0].sql, /system_category = FALSE/);
+    assert.match(made.queries[0].sql, /NOT EXISTS \(SELECT 1 FROM portal_resources/);
+    assert.equal(await made.store.deleteResourceCategory('lectureNotes'), false);
+    assert.equal(made.cleared(), 2);
 });

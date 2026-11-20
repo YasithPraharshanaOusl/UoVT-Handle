@@ -8,8 +8,8 @@
         const question = form.dataset.confirm;
         if (question && !window.confirm(question)) { event.preventDefault(); return; }
         if (form.dataset.noLock !== undefined || form.id === 'replyForm') return;
-        const button = form.querySelector('button[type=submit]');
-        if (button) setTimeout(() => { button.disabled = true; }, 0);
+        const button = event.submitter || form.querySelector('button[type=submit]');
+        if (button && !button.name) setTimeout(() => { button.disabled = true; }, 0);
     });
     // Back/forward cache can restore a locked button; unlock it.
     window.addEventListener('pageshow', () => document.querySelectorAll('button[type=submit]:disabled').forEach(b => { if (!b.closest('#replyForm')) b.disabled = false; }));

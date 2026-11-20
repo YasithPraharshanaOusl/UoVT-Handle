@@ -18,8 +18,8 @@ const rawHexCount = (css) => (css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/var\
 const shellPages = ['pages/team/collaboration.jsx', ...fs.readdirSync(path.join(root, 'pages/team/admin')).map((f) => `pages/team/admin/${f}`)]
     .filter((file) => file.endsWith('.jsx') && file !== 'pages/team/admin/login.jsx' && read(file).includes('adminTopbar('));
 
-test('the admin shell is used by twelve pages (the list this test checks is not empty by accident)', () => {
-    assert.equal(shellPages.length, 12, shellPages.join(', '));
+test('the admin shell is used by fourteen pages (the list this test checks is not empty by accident)', () => {
+    assert.equal(shellPages.length, 14, shellPages.join(', '));
 });
 
 test('the skip link is the first thing in the shell and points at the main area', () => {
@@ -47,10 +47,10 @@ test('landmarks: header, labelled sidebar, labelled navigation; paging is a labe
         }
     }
     // the open and close tags of the two paging bars were changed together
-    for (const file of ['pages/team/admin/users.jsx', 'pages/team/admin/settings.jsx']) {
+    for (const file of ['pages/team/admin/users.jsx', 'lib/admin-links-page.js']) {
         const source = read(file);
-        assert.equal((source.match(/<nav class="admin-pagination"/g) || []).length, 1, file);
-        assert.match(source, /<\/nav>\s*(<\/section>\s*)?<\/main>/, file);
+        assert.equal((source.match(/<nav class="am-pager" aria-label="[^"]+"/g) || []).length, 1, file);
+        assert.match(source, /<\/nav>\s*(`\s*)?(\$\{[^}]*\}\s*)?(<\/main>|`;)/, file);
     }
 });
 

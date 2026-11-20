@@ -26,7 +26,7 @@ test('the three reads still start together and the https-only rule and message a
     assert.match(page, /Promise\.all\(\[\s*store\.getSystemSettings\(\),\s*store\.getActiveDepartments\(\),\s*store\.getResourceCategories\(\),[\s\S]*?\]\)/);
     assert.match(page, /protocol === 'https:'/);
     assert.match(page, /Please complete all fields with valid information\./);
-    assert.match(page, /Only secure <code>https:\/\/<\/code> links are accepted/);
+    assert.match(page, /Only secure https:\/\/ links are accepted/);
 });
 
 test('nothing is ticked for the admin by default; a wrong save keeps what was typed', () => {
@@ -53,9 +53,25 @@ test('a plain-words sentence before saving, announced politely, written with tex
     assert.ok(!/innerHTML/.test(script));
 });
 
-test('the bulk import is one quiet closed section that opens after an import', () => {
-    assert.match(page, /<details class="admin-bulk-import"\$\{bulkDone \? ' open' : ''\}>/);
-    assert.match(page, /Have many links\? Import a file instead/);
+test('the bulk import is its own page with its own tab, and it posts to its own address', () => {
+    assert.match(page, /const importTab = req\.resourceTab === 'import'/);
+    assert.match(page, /sectionTabs\('resources', importTab \? 'import' : 'single'\)/);
+    assert.match(page, /<section class="admin-bulk-import" aria-labelledby="bulkTitle">/);
+    assert.match(page, /action="\/team\/admin\/import" enctype="multipart\/form-data"/);
+    assert.ok(!/<details class="admin-bulk-import"/.test(page));
+    const sections = fs.readFileSync(path.join(root, 'lib/admin-sections.js'), 'utf8');
+    assert.match(sections, /href: '\/team\/admin\/submit', label: 'Add one link'/);
+    assert.match(sections, /href: '\/team\/admin\/import', label: 'Import a file'/);
+    const server = fs.readFileSync(path.join(root, 'server.js'), 'utf8');
+    assert.match(server, /app\.post\(\['\/team\/admin\/submit', '\/team\/admin\/import'\]/);
+    assert.match(server, /import: 'team\/admin\/submit'/);
+});
+
+test('the bulk panel uses theme colours only, so every theme and dark mode stay readable', () => {
+    const polish = fs.readFileSync(path.join(root, 'pages/css/admin-polish.css'), 'utf8');
+    const block = polish.slice(polish.indexOf('.admin-bulk-import {'), polish.indexOf('.admin-announcement-form {'));
+    assert.match(block, /background: var\(--t-surface-muted\)/);
+    assert.ok(!/#[0-9a-f]{3,8}\b/i.test(block), 'no fixed colours in the bulk panel');
 });
 
 test('the version label is not written into the page', () => {

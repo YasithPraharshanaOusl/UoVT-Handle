@@ -1,0 +1,33 @@
+/* ---- Public page banners (Home, Services, About, Contact...) follow the chosen colour theme ----
+   They used to stay navy blue in Rose, Lavender, Eye care, Sepia, Ocean, Forest and Sunset. The banner now runs from the theme's dark accent
+   to its accent (white text stays at 4.5:1 or better), and the pale text and buttons inside it follow the same colours. */
+html:is([data-tone="rose"], [data-tone="lavender"], [data-tone="eyecare"], [data-tone="sepia"], [data-tone="ocean"], [data-tone="forest"], [data-tone="sunset"]) :is(.home-hero, .services-hero, .info-hero) {
+    background:
+        radial-gradient(circle at 84% 18%, rgba(255, 255, 255, 0.16), transparent 26%),
+        linear-gradient(120deg, var(--t-accent-dark), var(--t-accent));
+    color: var(--t-on-accent);
+    box-shadow: 0 22px 48px var(--t-glow);
+}
+html:is([data-tone="rose"], [data-tone="lavender"], [data-tone="eyecare"], [data-tone="sepia"], [data-tone="ocean"], [data-tone="forest"], [data-tone="sunset"]) :is(.home-hero, .services-hero, .info-hero) :is(h1, h2, .home-eyebrow, .services-eyebrow, .info-eyebrow, .home-note, .home-note a) {
+    color: var(--t-on-accent);
+    text-shadow: none;
+}
+html:is([data-tone="rose"], [data-tone="lavender"], [data-tone="eyecare"], [data-tone="sepia"], [data-tone="ocean"], [data-tone="forest"], [data-tone="sunset"]) :is(.home-hero, .services-hero, .info-hero) > p,
+html:is([data-tone="rose"], [data-tone="lavender"], [data-tone="eyecare"], [data-tone="sepia"], [data-tone="ocean"], [data-tone="forest"], [data-tone="sunset"]) .home-hero-content > p:not(.home-eyebrow, .home-note) {
+    color: var(--t-on-accent);
+}
+html:is([data-tone="rose"], [data-tone="lavender"], [data-tone="eyecare"], [data-tone="sepia"], [data-tone="ocean"], [data-tone="forest"], [data-tone="sunset"]) :is(.home-hero .home-button.primary, .services-hero .services-button, .info-hero .info-button) {
+    background: var(--t-surface);
+    color: var(--t-accent-dark);
+}
+html:is([data-tone="rose"], [data-tone="lavender"], [data-tone="eyecare"], [data-tone="sepia"], [data-tone="ocean"], [data-tone="forest"], [data-tone="sunset"]) .home-hero .home-button.secondary {
+    color: var(--t-on-accent);
+    border-color: color-mix(in srgb, var(--t-on-accent) 55%, transparent);
+}
+/* The other style presets (Classic, Modern, Professional, Bold, Blossom) colour the banner when no colour theme is chosen. */
+html[data-style][data-theme="light"][data-tone="none"] :is(.home-hero, .services-hero, .info-hero) {
+    background:
+        radial-gradient(circle at 84% 18%, rgba(255, 255, 255, 0.14), transparent 26%),
+        var(--st-hero);
+}
+

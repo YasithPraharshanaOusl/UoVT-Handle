@@ -47,7 +47,8 @@ test('a department with no course rows has ONE implicit course: the department i
     assert.equal(courses.length, 1);
     assert.deepEqual(courses[0], {
         id: null, implicit: true, departmentId: 5, name: 'Building Services Technology', code: null,
-        durationYears: null, semesters: [1, 2, 3, 4, 5, 6, 7, 8]
+        durationYears: null, semesters: [1, 2, 3, 4, 5, 6, 7, 8], title: 'Building Services Technology',
+        awardCode: null, awardName: null, studyMode: null, semestersPerYear: 2, fieldName: null, fieldCode: null
     });
     assert.deepEqual(resolveCourses({ id: 5, name: 'X' }), resolveCourses({ id: 5, name: 'X' }, null), 'no rows given at all');
 });
@@ -72,13 +73,24 @@ test('active rows are returned in order, each with the semesters its years allow
     assert.ok(courses.every(c => c.implicit === false && c.departmentId === 7));
 });
 
-test('the course question is asked only when a department has two or more active courses', () => {
+test('the degree list is shown when a department has one or more active courses; none means the student describes the degree', () => {
     const dept = { id: 7, name: 'Dept' };
-    assert.equal(shouldAskDegreeCourse(resolveCourses(dept, [])), false, 'implicit course: nothing to ask');
-    assert.equal(shouldAskDegreeCourse(resolveCourses(dept, [row(1, 'Only')])), false, 'one course: nothing to ask');
+    assert.equal(shouldAskDegreeCourse(resolveCourses(dept, [])), false, 'implicit course: the student describes the degree');
+    assert.equal(shouldAskDegreeCourse(resolveCourses(dept, [row(1, 'Only')])), true, 'one course: it is chosen for the student');
     assert.equal(shouldAskDegreeCourse(resolveCourses(dept, [row(1, 'A'), row(2, 'B')])), true);
-    assert.equal(shouldAskDegreeCourse(resolveCourses(dept, [row(1, 'A'), row(2, 'B', { active: false })])), false);
+    assert.equal(shouldAskDegreeCourse(resolveCourses(dept, [row(1, 'A', { active: false }), row(2, 'B', { active: false })])), false, 'all turned off = none');
     assert.equal(shouldAskDegreeCourse(null), false);
+});
+test('a course carries its degree parts and a plan of years x semesters a year (at most 8)', () => {
+    const [course] = resolveCourses({ id: 7, name: 'Dept' }, [row(1, 'Plain', { duration_years: 4, award_code: 'BTECH', award_name: 'Bachelor of Technology', study_mode: 'honours', field_name: 'Software Technology', field_code: '0613', semesters_per_year: 2 })]);
+    assert.equal(course.title, 'Bachelor of Technology (Honours) in Software Technology');
+    assert.equal(course.semesters.length, 8);
+    assert.equal(course.fieldCode, '0613');
+    const [short] = resolveCourses({ id: 7, name: 'Dept' }, [row(2, 'Three', { duration_years: 3, semesters_per_year: 2 })]);
+    assert.equal(short.semesters.length, 6);
+    assert.equal(short.title, 'Three', 'a course with no award keeps its own name as the title');
+    const [odd] = resolveCourses({ id: 7, name: 'Dept' }, [row(3, 'Too long', { duration_years: 4, semesters_per_year: 3 })]);
+    assert.equal(odd.semesters.length, 8, 'a plan the library cannot show falls back to the years rule');
 });
 
 test('names and codes are cleaned the way the unique index reads them', () => {
@@ -94,9 +106,9 @@ test('names and codes are cleaned the way the unique index reads them', () => {
 
 // ---------------------------------------------------------------- the store (fake pool)
 
-test('the factory returns the six functions and needs the pool, the schema check and the cache clear', () => {
+test('the factory returns the seven functions and needs the pool, the schema check and the cache clear', () => {
     assert.deepEqual(Object.keys(setup().store).sort(),
-        ['addDegreeCourse', 'getAllDegreeCourseRows', 'getDegreeCourseRows', 'getDegreeCourses', 'setDegreeCourseActive', 'updateDegreeCourse']);
+        ['addDegreeCourse', 'deleteDegreeCourse', 'getAllDegreeCourseRows', 'getDegreeCourseRows', 'getDegreeCourses', 'setDegreeCourseActive', 'updateDegreeCourse']);
 });
 
 test('getDegreeCourseRows lists every course of a department, the turned-off ones last, and refuses a bad id without asking the database', async () => {
@@ -137,7 +149,7 @@ test('adding a course: clean name, only under an active department, faculty and 
     const made = setup({ rows: [row(1, 'General Degree', { duration_years: 3 })], rowCount: 1 }, { rows: [], rowCount: 0 });
     const added = await made.store.addDegreeCourse('7', '  General   Degree ', { code: 'g d', durationYears: '3' });
     assert.equal(added.name, 'General Degree');
-    assert.deepEqual(made.queries[0].params, [7, 'General Degree', 'GD', 3]);
+    assert.deepEqual(made.queries[0].params, [7, 'General Degree', 'GD', 3, null, null, null, 2, null, null, []]);
     assert.match(made.queries[0].sql, /department\.active = TRUE AND faculty\.active = TRUE AND university\.active = TRUE/);
     assert.match(made.queries[0].sql, /ON CONFLICT DO NOTHING/);
     assert.match(made.queries[0].sql, /MAX\(existing\.sort_order\) \+ 10/);
@@ -149,9 +161,9 @@ test('adding a course: clean name, only under an active department, faculty and 
 test('a course with no years and no code stores NULL for both; four years is stored as 4', async () => {
     const made = setup({ rows: [row(1, 'A')] }, { rows: [row(2, 'B', { duration_years: 4 })] });
     await made.store.addDegreeCourse(7, 'Plain course');
-    assert.deepEqual(made.queries[0].params, [7, 'Plain course', null, null]);
+    assert.deepEqual(made.queries[0].params, [7, 'Plain course', null, null, null, null, null, 2, null, null, []]);
     await made.store.addDegreeCourse(7, 'Honours', { durationYears: 4 });
-    assert.deepEqual(made.queries[1].params, [7, 'Honours', null, 4]);
+    assert.deepEqual(made.queries[1].params, [7, 'Honours', null, 4, null, null, null, 2, null, null, []]);
 });
 
 test('bad input never reaches the database: short or odd names, bad years, bad ids', async () => {
@@ -184,11 +196,13 @@ test('a name or code in a hostile shape stays a parameter, never part of the sta
 test('renaming: returns the row; a name that already exists in that department (unique violation) is null, not an error; other errors still throw', async () => {
     const taken = Object.assign(new Error('duplicate key'), { code: '23505' });
     const broken = Object.assign(new Error('connection lost'), { code: '57P01' });
-    const made = setup({ rows: [row(1, 'New name', { code: 'NN', duration_years: 3 })] }, taken, broken);
+    const before = { rows: [{ name: 'Older name', previous_names: [] }] };
+    const made = setup(before, { rows: [row(1, 'New name', { code: 'NN', duration_years: 3 })] }, before, taken, before, broken);
     const updated = await made.store.updateDegreeCourse('1', { name: ' New   name ', code: 'nn', durationYears: 3 });
     assert.equal(updated.name, 'New name');
-    assert.deepEqual(made.queries[0].params, [1, 'New name', 'NN', 3]);
-    assert.match(made.queries[0].sql, /^UPDATE portal_degree_courses SET name = \$2, code = \$3, duration_years = \$4 WHERE id = \$1/);
+    assert.match(made.queries[0].sql, /^SELECT name, previous_names FROM portal_degree_courses WHERE id = \$1/);
+    assert.deepEqual(made.queries[1].params, [1, 'New name', 'NN', 3, ['Older name']], 'the name it had before is kept');
+    assert.match(made.queries[1].sql, /^UPDATE portal_degree_courses\s+SET name = \$2, code = \$3, duration_years = \$4, previous_names = \$5::text\[\]\s+WHERE id = \$1/);
     assert.equal(await made.store.updateDegreeCourse(1, { name: 'Taken' }), null);
     await assert.rejects(made.store.updateDegreeCourse(1, { name: 'Anything' }), /connection lost/);
     assert.equal(made.memoCleared(), 3, 'the cache is emptied even when the update failed');
@@ -210,15 +224,25 @@ test('turning a course off or on: true only when the state really changed; nothi
     assert.equal(made.memoCleared(), 3);
 });
 
-test('the store has no delete function at all', () => {
-    assert.ok(!/DELETE\s+FROM/i.test(read('lib/degree-course-store.js')));
+test('the only delete is one guarded statement: a course that students, representatives or shared links use cannot be deleted', async () => {
+    const source = read('lib/degree-course-store.js');
+    assert.equal((source.match(/DELETE\s+FROM/gi) || []).length, 1);
+    const made = setup({ rowCount: 1, rows: [{ id: 5 }] }, { rowCount: 0, rows: [] });
+    assert.equal(await made.store.deleteDegreeCourse('5'), true);
+    const sql = made.queries[0].sql;
+    for (const table of ['portal_users', 'portal_representative_requests', 'portal_representative_submissions', 'portal_resource_scopes']) assert.match(sql, new RegExp(`NOT EXISTS \\(SELECT 1 FROM ${table} `), table);
+    assert.deepEqual(made.queries[0].params, [5]);
+    assert.equal(await made.store.deleteDegreeCourse(6), false, 'in use: nothing deleted');
+    assert.equal(await made.store.deleteDegreeCourse('x'), false);
+    assert.equal(made.queries.length, 2, 'a bad id never reached the database');
+    assert.equal(made.memoCleared(), 2);
 });
 
 // ---------------------------------------------------------------- the real store
 
-test('the real portal store offers the six functions', { skip: NO_PG }, () => {
+test('the real portal store offers the seven functions', { skip: NO_PG }, () => {
     const real = createPortalStore({ PoolClass: class { } });
-    for (const name of ['getDegreeCourseRows', 'getAllDegreeCourseRows', 'getDegreeCourses', 'addDegreeCourse', 'updateDegreeCourse', 'setDegreeCourseActive']) {
+    for (const name of ['getDegreeCourseRows', 'getAllDegreeCourseRows', 'getDegreeCourses', 'addDegreeCourse', 'updateDegreeCourse', 'setDegreeCourseActive', 'deleteDegreeCourse']) {
         assert.equal(typeof real[name], 'function', name);
     }
     assert.match(read('lib/portal-store.js'), /from '\.\/degree-course-store\.js'/);
@@ -248,8 +272,8 @@ test('the table is in lib/platform-schema.js and supabase/schema.sql with the sa
 });
 
 test('the schema version was raised in both places, so a database that is already prepared runs the new statements once', () => {
-    assert.match(read('lib/platform-schema.js'), /const PLATFORM_SCHEMA_VERSION = 'platform-schema-v17';/);
-    assert.match(read('supabase/schema.sql'), /VALUES \('platform-schema-v17'\) ON CONFLICT DO NOTHING/);
+    assert.match(read('lib/platform-schema.js'), /const PLATFORM_SCHEMA_VERSION = 'platform-schema-v25';/);
+    assert.match(read('supabase/schema.sql'), /VALUES \('platform-schema-v25'\) ON CONFLICT DO NOTHING/);
     assert.doesNotMatch(read('supabase/schema.sql'), /platform-schema-v16/);
 });
 

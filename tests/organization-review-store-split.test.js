@@ -42,9 +42,9 @@ test('active departments and sign-up choices are kept in memory for the handed-i
     const made = setup();
     assert.deepEqual(await made.store.getActiveDepartments(), [{ id: 1 }]);
     const options = await made.store.getSignupOrganizationOptions();
-    assert.deepEqual(Object.keys(options), ['universities', 'faculties', 'departments', 'degreeCourses']);
+    assert.deepEqual(Object.keys(options), ['universities', 'faculties', 'departments', 'degreeCourses', 'degreeFieldNames', 'degreeCatalogue']);
     assert.deepEqual(made.memoCalls, [{ key: 'departments', seconds: 60 }, { key: 'signup-options', seconds: 60 }]);
-    assert.equal(made.queries.length, 5, 'one for the departments and four for the options (the last one is the degree courses)');
+    assert.equal(made.queries.length, 6, 'one for the departments and five for the options (the last two are the degree courses and the degree names students typed)');
 });
 
 test('pending requests are one query that counts the waiting students', async () => {

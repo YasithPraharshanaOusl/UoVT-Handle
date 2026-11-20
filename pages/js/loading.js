@@ -160,7 +160,7 @@
         const form = event.target;
         if (!(form instanceof HTMLFormElement)) return;
         show('');
-        const button = form.querySelector('button[type="submit"], button:not([type])');
+        const button = event.submitter || form.querySelector('button[type="submit"], button:not([type])');
         if (button) {
             // The button keeps its text and its width; a small ring is drawn over the hidden text (loading.css).
             button.style.minWidth = button.offsetWidth + 'px';
@@ -168,7 +168,8 @@
             button.classList.add('is-submitting');
             button.setAttribute('aria-busy', 'true');
             button.dataset.loadingSubmit = '1';
-            button.disabled = true;
+            // A button that carries a name/value (Show, Hide, Delete) must stay enabled or the browser leaves its value out of the request.
+            if (!button.name) button.disabled = true;
         }
         window.setTimeout(() => {
             if (event.defaultPrevented) hide();

@@ -3,6 +3,7 @@ import { adminMay } from '../../../lib/admin-auth.js';
 import { adminHead, adminTopbar, adminErrorPage } from '../../../lib/admin-layout.js';
 import { pickableDegreeCourses, chosenCourseIds, renderCoursePicker } from '../../../lib/resource-audience.js';
 import { cleanIdList } from '../../../lib/resource-scope.js';
+import { pageHeader, sectionTabs } from '../../../lib/admin-sections.js';
 
 const LINK_TYPES = ['yt', 'telegram', 'drive', 'whatsapp', 'default'];
 
@@ -45,6 +46,8 @@ export default async function(req, res) {
             return res.status(503).send('Resource submissions are temporarily disabled by the developer.');
         }
 
+        // Two pages share this file: one link at a time, or a whole file (server.js sets req.resourceTab for /team/admin/import).
+        const importTab = req.resourceTab === 'import';
         let message = '';
         let messageType = '';
         if (req.method === 'POST') {
@@ -111,7 +114,6 @@ export default async function(req, res) {
         const keptDepartments = new Set(normalizeDepartmentIds(kept.departmentIds));
         const keptCourses = new Set(cleanIdList(kept.degreeCourseIds).map(String));
         const keptMode = ['public', 'course'].includes(kept.visibilityMode) && (kept.visibilityMode === 'public' || courses.length) ? kept.visibilityMode : 'selected';
-        const bulkDone = req.method === 'POST' && req.body?.action === 'bulk-import';
         const categoryOptions = (selected) => categories.map(category => `<option value="${escapeHtml(category.slug)}"${category.slug === selected ? ' selected' : ''}>${escapeHtml(category.label)}</option>`).join('');
         const semesterOptions = (selected) => Array.from({ length: 8 }, (_, index) => `<option value="${index + 1}"${String(index + 1) === String(selected) ? ' selected' : ''}>Semester ${index + 1}</option>`).join('');
         const linkTypeOptions = [['yt', 'YouTube playlist'], ['telegram', 'Telegram group / channel'], ['drive', 'Google Drive notes'], ['whatsapp', 'WhatsApp group'], ['default', 'Other website']]
@@ -152,10 +154,28 @@ ${adminHead('Add learning resource')}
 <body>
     ${adminTopbar('submit')}
     <main id="admin-main" tabindex="-1" class="admin-container admin-form-container admin-add-resource">
-        <h1>Add a learning resource</h1>
-        <p class="admin-page-intro">Four short steps. Students see the link in their library straight away. Only secure <code>https://</code> links are accepted.</p>
+        ${importTab
+            ? pageHeader({ title: 'Add learning resources', intro: 'Import many links at once from a CSV or Excel file. Only secure https:// links are accepted.' })
+            : pageHeader({ title: 'Add learning resources', intro: 'Four short steps. Students see the link in their library straight away. Only secure https:// links are accepted.' })}
+        ${sectionTabs('resources', importTab ? 'import' : 'single')}
         ${message ? `<div class="admin-alert ${messageType}" role="${messageType === 'success' ? 'status' : 'alert'}">${escapeHtml(message)}</div>` : ''}
-        <form method="POST" action="/team/admin/submit" id="resourceForm">
+        ${importTab ? `        <section class="admin-bulk-import" aria-labelledby="bulkTitle">
+            <h2 id="bulkTitle">Import a file</h2>
+            <p>Upload a CSV or Excel file with columns: <code>category, semester, title, linkType, label, url</code>. Missing category or semester values use the defaults below. Only secure HTTPS links are accepted.</p>
+            <form method="POST" action="/team/admin/import" enctype="multipart/form-data">
+                <input type="hidden" name="action" value="bulk-import">
+                <div class="admin-step-grid">
+                    <div class="admin-form-group"><label for="defaultCategory">Default category</label>
+                        <select id="defaultCategory" name="defaultCategory">${categoryOptions('')}</select></div>
+                    <div class="admin-form-group"><label for="defaultSemester">Default semester</label>
+                        <select id="defaultSemester" name="defaultSemester">${semesterOptions('')}</select></div>
+                </div>
+                <div class="admin-form-group"><label for="bulkFile">CSV or Excel file</label>
+                    <input id="bulkFile" type="file" name="file" accept=".csv,.xlsx" required></div>
+                ${visibilityFieldset('Who can see the imported links?', 'Public — all registered students', { mode: 'selected', departments: new Set(), courses: new Set() })}
+                <button class="admin-button" type="submit">Import file</button>
+            </form>
+        </section>` : `        <form method="POST" action="/team/admin/submit" id="resourceForm">
             <section class="admin-step" aria-labelledby="stepWhat">
                 <div class="admin-step-head"><span class="admin-step-num" aria-hidden="true">1</span><h2 id="stepWhat">What is it, and for which semester?</h2></div>
                 <div class="admin-step-grid">
@@ -189,24 +209,7 @@ ${adminHead('Add learning resource')}
                 <p class="admin-summary" id="resourceSummary" role="status" aria-live="polite">Choose who can see this link.</p>
                 <button class="admin-button" type="submit">Save resource</button>
             </section>
-        </form>
-        <details class="admin-bulk-import"${bulkDone ? ' open' : ''}>
-            <summary>Have many links? Import a file instead</summary>
-            <p>Upload a CSV or Excel file with columns: <code>category, semester, title, linkType, label, url</code>. Missing category or semester values use the defaults below. Only secure HTTPS links are accepted.</p>
-            <form method="POST" action="/team/admin/submit" enctype="multipart/form-data">
-                <input type="hidden" name="action" value="bulk-import">
-                <div class="admin-step-grid">
-                    <div class="admin-form-group"><label for="defaultCategory">Default category</label>
-                        <select id="defaultCategory" name="defaultCategory">${categoryOptions('')}</select></div>
-                    <div class="admin-form-group"><label for="defaultSemester">Default semester</label>
-                        <select id="defaultSemester" name="defaultSemester">${semesterOptions('')}</select></div>
-                </div>
-                <div class="admin-form-group"><label for="bulkFile">CSV or Excel file</label>
-                    <input id="bulkFile" type="file" name="file" accept=".csv,.xlsx" required></div>
-                ${visibilityFieldset('Who can see the imported links?', 'Public — all registered students', { mode: 'selected', departments: new Set(), courses: new Set() })}
-                <button class="admin-button" type="submit">Import file</button>
-            </form>
-        </details>
+        </form>`}
     </main>
     <script>
         // Each form with an audience choice controls only its own department and degree-course lists.

@@ -13,10 +13,10 @@ const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const css = read('pages/css/admin-calm.css');
 const noComments = css.replace(/\/\*[\s\S]*?\*\//g, '');
 
-test('the calm stylesheet is the last stylesheet of every admin page', () => {
+test('the calm stylesheet comes before the modern one, which is the last stylesheet of every admin page', () => {
     const head = adminHead('Students');
     const links = [...head.matchAll(/href="\/css\/([a-z0-9-]+\.css)"/g)].map((m) => m[1]);
-    assert.deepEqual(links, ['global.css', 'admin.css', 'admin-polish.css', 'admin-a11y.css', 'admin-calm.css']);
+    assert.deepEqual(links, ['global.css', 'admin.css', 'admin-polish.css', 'admin-a11y.css', 'admin-calm.css', 'admin-modern.css']);
 });
 
 test('it has no raw hex colour and no fixed colour function: every colour is a theme token', () => {

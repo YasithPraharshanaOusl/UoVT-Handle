@@ -19,6 +19,7 @@ export const API_ROUTES = [
     { group: 'Student', method: 'GET', path: '/api/student/portal', access: 'student', summary: 'What the student menu shows: the categories, the Pin Board (up to 5) and the announcements (up to 10).', answers: '200 { categories, pins, announcements }, 401, 403 profile not complete, 503' },
     { group: 'Student', method: 'GET', path: '/api/student/dashboard', access: 'student', summary: 'The numbers of the student dashboard: account, this semester library counts, subjects per semester.', answers: '200 { name, semester, department, faculty, university, stats, categories, bySemester }, 401, 403 profile not complete, 503' },
     { group: 'Student', method: 'POST', path: '/api/resource-rating', access: 'student', summary: 'Rate a resource helpful or not.', body: '{ resourceId, helpful }', answers: '200 counts, 404 gone' },
+    { group: 'Student', method: 'POST', path: '/api/resource-report', access: 'student', summary: 'Tell the admin that a resource link does not work (one report per student and link).', body: '{ resourceId }', answers: '201 reported, 200 already reported, 404 gone' },
     { group: 'Student', method: 'POST', path: '/api/student-pins', access: 'student', summary: 'Pin a resource (up to 5).', body: '{ resourceId }', answers: '201, 409 board full' },
     { group: 'Student', method: 'DELETE', path: '/api/student-pins', access: 'student', summary: 'Unpin a resource.', body: '{ resourceId }', answers: '200 { removed }' },
     { group: 'Student', method: 'POST', path: '/api/resource-click', access: 'student', summary: 'Count one open of a resource.', body: '{ resourceId }', answers: '204' },
@@ -42,6 +43,7 @@ export const API_ROUTES = [
     { group: 'Representative', method: 'POST', path: '/api/representative/messages', access: 'representative', summary: 'Send a message to the admin.', body: '{ message }', answers: '201' },
     // Admin
     { group: 'Admin', method: 'GET', path: '/team/admin/api/navigation-counts', access: 'admin', summary: 'Unread counts for the admin menu.', answers: '200 { messages, support }' },
+    { group: 'Admin', method: 'GET', path: '/team/admin/api/notifications', access: 'admin', summary: 'The bell: things that need attention and the latest alerts.', answers: '200 { unread, total, tasks, items }' },
     { group: 'Admin', method: 'GET', path: '/team/admin/api/stats', access: 'admin', summary: 'Dashboard numbers.', answers: '200 JSON' },
     { group: 'Admin', method: 'GET', path: '/team/admin/api/representatives', access: 'admin', summary: 'Representative requests, videos and chats.', answers: '200 JSON' },
     { group: 'Admin', method: 'POST', path: '/team/admin/api/representatives/:username/request', access: 'admin', summary: 'Approve or reject a representative request.', body: '{ decision: "approve" | "reject" }', answers: '200, 409' },

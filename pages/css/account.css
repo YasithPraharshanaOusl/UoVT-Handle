@@ -49,60 +49,22 @@
     line-height: 1.65;
 }
 
-.signup-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 16px;
-}
-
-.organization-selectors {
-    display: grid;
-    grid-column: 1 / -1;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
-    min-width: 0;
-    margin: 0 0 18px;
-    padding: 16px;
-    border: 1px solid var(--t-border, #dbe3ee);
-    border-radius: 12px;
-    background: var(--t-surface-muted, #f8fafc);
-}
-
-.organization-selectors legend {
-    padding: 0 8px;
-    color: var(--t-text, #17324d);
-    font-size: 14px;
-    font-weight: 800;
-}
-
-.organization-selectors .form-group {
-    min-width: 0;
-    margin: 0;
-}
-
-.organization-selectors input,
-.organization-selectors select {
-    width: 100%;
-    min-height: 44px;
-    padding: 10px 11px;
-    border: 1px solid var(--t-border, #cbd5e1);
-    border-radius: 8px;
-    background: var(--t-surface, #fff);
-    color: var(--t-text, #102a43);
-    font: inherit;
-}
-
-.organization-selectors [data-organization-status] {
-    grid-column: 1 / -1;
-    color: #92400e;
-    font-size: 12px;
-    line-height: 1.55;
-}
-
-.organization-selectors [data-organization-status][hidden],
-.organization-selectors input[hidden] {
-    display: none;
-}
+.signup-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
+.signup-grid > .form-section-title, .organization-selectors legend { grid-column: 1 / -1; margin: 10px 0 14px; padding: 0; color: var(--t-text, #17324d); font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
+.signup-grid > .form-section-title:first-child { margin-top: 0; }
+.organization-selectors { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.organization-selectors legend { float: left; width: 100%; }
+.organization-selectors > .form-group:first-of-type, .organization-selectors > .degree-block, .organization-selectors > [data-organization-status] { grid-column: 1 / -1; }
+.organization-selectors .form-group { min-width: 0; }
+.organization-selectors [data-organization-status] { margin: -6px 0 16px; padding: 10px 12px; border-radius: 10px; background: var(--t-warning-soft, #fef3c7); color: var(--t-warning-text, #78350f); font-size: 13px; line-height: 1.55; }
+.organization-selectors [data-organization-status][hidden], .organization-selectors input[hidden] { display: none; }
+.label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.label-row label { margin: 0; }
+.field-link { color: var(--t-accent-dark, #1d4ed8); font-size: 13px; font-weight: 700; }
+.password-field { position: relative; }
+.password-field input { padding-right: 72px; }
+.auth-card button.password-toggle:not(.menu-toggle) { position: absolute; top: 50%; right: 6px; width: auto; min-height: 34px; padding: 0 12px; border-radius: 8px; background: transparent; color: var(--t-accent-dark, #1d4ed8); font-size: 13px; font-weight: 700; transform: translateY(-50%); }
+.auth-card button.password-toggle:not(.menu-toggle):hover { background: var(--t-surface-muted, #f1f5f9); color: var(--t-accent-dark, #1d4ed8); transform: translateY(-50%); }
 
 .organization-pending-summary {
     display: grid;
@@ -454,17 +416,22 @@
 .student-auth-card.auth-card { width: 100%; max-width: 760px; margin: 0 auto; padding: clamp(24px, 3.4vw, 46px); border: 1px solid #e6e9e3; border-radius: 24px; background: var(--t-surface, #fff); box-shadow: 0 20px 60px rgba(25,39,55,.09); }
 .student-auth-card .student-auth-card-brand { display: none; }
 .student-auth-form-kicker { margin: 0 0 10px; color: #5d7c34; }
-.student-auth-card h2 { margin: 0 0 20px; color: var(--t-text, #18243a); font-family: "Space Grotesk", sans-serif; font-size: 31px; font-weight: 700; letter-spacing: -.045em; text-align: left; }
+.student-auth-card h2 { margin: 0 0 8px; color: var(--t-text, #18243a); font-family: "Space Grotesk", sans-serif; font-size: 31px; font-weight: 700; letter-spacing: -.045em; text-align: left; }
 .student-auth-signup .student-auth-card h2 { margin-bottom: 5px; }
-.student-auth-signup .student-auth-card .auth-intro { margin: 0 0 20px; color: var(--t-muted, #68768a); font-size: 12px; }
-.student-auth-card .signup-grid { column-gap: 13px; }
-.student-auth-card .organization-selectors { border-color: #e1e6dc; background: #f7f9f4; }
-.student-auth-card .organization-selectors legend { color: #34432d; font-size: 12px; }
-.student-auth-card .organization-selectors input, .student-auth-card .organization-selectors select, .student-auth-card .form-group input, .student-auth-card .form-group select { border-color: #d8ded6; border-radius: 10px; background: #fcfdfb; color: #263248; font-family: "DM Sans", sans-serif; transition: border-color .16s ease, box-shadow .16s ease; }
-.student-auth-card .organization-selectors input:focus, .student-auth-card .organization-selectors select:focus, .student-auth-card .form-group input:focus, .student-auth-card .form-group select:focus { border-color: #8cae4a; outline: 3px solid rgba(140,174,74,.18); }
-.student-auth-card .form-group label { color: var(--t-muted, #354156); font-size: 12px; font-weight: 800; }
+.student-auth-card .auth-intro { max-width: 62ch; margin: 0 0 24px; color: var(--t-muted, #68768a); font-size: 13px; line-height: 1.6; }
+.student-auth-card .form-group input, .student-auth-card .form-group select { min-height: 48px; border-color: var(--t-border, #d8ded6); border-radius: 10px; background: var(--t-surface, #fcfdfb); color: var(--t-text, #263248); font: 500 15px/1.3 "DM Sans", sans-serif; transition: border-color .16s ease, box-shadow .16s ease; }
+.student-auth-card .form-group input::placeholder { color: var(--t-muted, #68768a); opacity: .8; }
+.student-auth-card .form-group select:invalid, .student-auth-card .form-group select option[value=""] { color: var(--t-muted, #68768a); }
+.student-auth-card .form-group input:focus, .student-auth-card .form-group select:focus { border-color: #8cae4a; outline: 3px solid rgba(140,174,74,.18); }
+.student-auth-card .form-group label { color: var(--t-text, #263248); font-size: 13px; font-weight: 600; }
+.student-auth-card .field-help { color: var(--t-muted, #68768a); font-size: 12px; }
+.student-auth-card .trust-device-option input, .student-auth-card .terms-consent input { accent-color: #496b2d; }
+.student-auth-login .student-auth-form-side { align-self: center; }
 .student-auth-card .auth-switch { margin-top: 18px; color: var(--t-muted, #69758a); font-size: 13px; }
-.student-auth-card .auth-switch a, .student-auth-card .terms-consent a, .student-auth-card .forgot-password-link a { color: #496b2d; font-weight: 800; }
+.student-auth-card .auth-switch a, .student-auth-card .terms-consent a, .student-auth-card .field-link { color: #496b2d; font-weight: 700; }
+.student-auth-card .auth-switch a, .student-auth-card .terms-consent a { text-decoration: underline; text-underline-offset: 3px; }
+.student-auth-card button.password-toggle:not(.menu-toggle) { background: transparent; color: #496b2d; font-family: "DM Sans", sans-serif; }
+.student-auth-card button.password-toggle:not(.menu-toggle):hover { background: var(--t-surface-muted, #f3f6ee); color: #34501f; }
 .student-auth-card button:not(.menu-toggle), .student-auth-card .verification-resend button { border-radius: 11px; background: #243d35; color: #f7f9ed; font-family: "DM Sans", sans-serif; font-size: 14px; font-weight: 800; }
 .student-auth-card button:not(.menu-toggle):hover, .student-auth-card .verification-resend button:hover { background: #304e41; }
 .student-auth-card .auth-message, .student-auth-card .auth-error { border-radius: 12px; font-size: 13px; }
@@ -505,13 +472,11 @@
     .student-auth-card-brand small { color: var(--t-muted, #637087); }
     .student-auth-card .student-auth-card-brand .student-auth-brand-mark { width: 33px; height: 33px; border-radius: 10px; font-size: 18px; }
     .student-auth-card h2 { font-size: 27px; }
-    .student-auth-card .signup-grid { grid-template-columns: 1fr; }
-    .student-auth-card .organization-selectors { grid-template-columns: 1fr; }
-    .student-auth-card .organization-selectors [data-organization-status] { grid-column: auto; }
+    .student-auth-card .signup-grid, .student-auth-card .organization-selectors, .student-auth-card .degree-plan { grid-template-columns: 1fr; }
     .student-auth-card .terms-consent { font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .student-auth-card .organization-selectors input, .student-auth-card .organization-selectors select, .student-auth-card .form-group input, .student-auth-card .form-group select, .student-auth-card button { transition: none; }
+    .student-auth-card .form-group input, .student-auth-card .form-group select, .student-auth-card button { transition: none; }
 }
 
 .main-layout {
@@ -1052,7 +1017,8 @@
         grid-template-columns: 1fr;
     }
 
-    .organization-selectors {
+    .organization-selectors,
+    .degree-plan {
         grid-template-columns: 1fr;
     }
 

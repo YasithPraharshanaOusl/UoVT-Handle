@@ -128,35 +128,46 @@ const options = {
     degreeCourses: [{ id: 5, name: 'Bio Systems', department_id: 100 }, { id: 6, name: 'Food Tech', department_id: 100 }]
 };
 const good = {
-    universityIndexNo: 'bst/21/001', universityId: '1', facultyId: '10', departmentId: '100', currentSemester: '3',
+    degreeAward: 'BTECH', degreeMode: 'honours', degreeYears: '4', degreeSemesters: '2', degreeField: '0613', universityIndexNo: 'bst/21/001', universityId: '1', facultyId: '10', departmentId: '100', currentSemester: '3',
     gender: 'female', dateOfBirth: '2002-05-17', telephone: '+94 77 123 4567', universityEmail: 'kasun@uovt.ac.lk', termsAccepted: 'yes'
 };
 
-test('a department with several degree courses needs one of its own; the choice is kept as a number', () => {
-    assert.match(validateStudentProfile(good, options).error, /Choose your degree course/);
-    assert.match(validateStudentProfile({ ...good, degreeCourseId: '' }, options).error, /Choose your degree course/);
-    assert.match(validateStudentProfile({ ...good, degreeCourseId: '99' }, options).error, /Choose your degree course/);
-    assert.match(validateStudentProfile({ ...good, degreeCourseId: 5 }, options).error, /Choose your degree course/, 'only the text a form sends is accepted');
-    assert.equal(validateStudentProfile({ ...good, degreeCourseId: '6' }, options).profile.degreeCourseId, 6);
+test('a department with several degree courses needs one of its own, or a described degree; the choice is kept as a number', () => {
+    const noDegree = { ...good };
+    for (const key of ['degreeAward', 'degreeMode', 'degreeYears', 'degreeSemesters', 'degreeField']) delete noDegree[key];
+    assert.match(validateStudentProfile(noDegree, options).error, /Choose your degree from the list/);
+    assert.match(validateStudentProfile({ ...noDegree, degreeCourseId: '99' }, options).error, /Choose your degree from the list/);
+    assert.match(validateStudentProfile({ ...noDegree, degreeCourseId: 5 }, options).error, /Choose your degree from the list/, 'only the text a form sends is accepted');
+    assert.equal(validateStudentProfile({ ...noDegree, degreeCourseId: '6' }, options).profile.degreeCourseId, 6);
+    const typed = validateStudentProfile({ ...good, degreeCourseId: '__other__' }, options);
+    assert.equal(typed.profile.degreeCourseId, null);
+    assert.equal(typed.profile.degreeCustom.awardCode, 'BTECH');
 });
-
-test('a department without several courses asks nothing, and any course sent for it is ignored', () => {
-    const other = { ...good, departmentId: '101', degreeCourseId: '5' };
-    const result = validateStudentProfile(other, options);
-    assert.equal(result.error, undefined);
-    assert.equal(result.profile.degreeCourseId, null);
-    const noCourses = validateStudentProfile(good, { ...options, degreeCourses: undefined });
-    assert.equal(noCourses.error, undefined);
-    assert.equal(noCourses.profile.degreeCourseId, null);
+test('one listed degree is chosen for the student; a department with none asks the student to describe it', () => {
+    const one = { ...options, degreeCourses: [{ id: 5, name: 'Only', department_id: 100 }] };
+    const noDegree = { ...good };
+    for (const key of ['degreeAward', 'degreeMode', 'degreeYears', 'degreeSemesters', 'degreeField']) delete noDegree[key];
+    assert.equal(validateStudentProfile(noDegree, one).profile.degreeCourseId, 5);
+    const none = validateStudentProfile({ ...good, departmentId: '101', degreeCourseId: '5' }, options);
+    assert.equal(none.error, undefined);
+    assert.equal(none.profile.degreeCourseId, null, 'a course of another department is ignored');
+    assert.equal(none.profile.degreeCustom.studyMode, 'honours');
+    assert.match(validateStudentProfile({ ...noDegree, departmentId: '101' }, options).error, /degree award/);
+    assert.match(validateStudentProfile({ ...good, departmentId: '101', degreeYears: '4', degreeSemesters: '3' }, options).error, /at most 8 semesters/);
+    assert.match(validateStudentProfile({ ...good, departmentId: '101', degreeMode: 'general', degreeYears: '3', currentSemester: '7' }, options).error, /1 to 6/);
 });
-
-test('the three sign-up pages carry the degree course question, and the options give courses only of departments with two or more', () => {
+test('the three sign-up pages carry the degree block, the options give every active course and the catalogue', () => {
     assert.match(read('component/signup.comp.jsx'), /data-degree-course-group/, 'a component cannot import, so the sign-up carries the markup itself');
     assert.equal((read('pages/account.jsx').match(/\$\{degreeCourseField\(\)\}/g) || []).length, 2, 'profile completion and settings');
-    assert.match(read('lib/degree-course-field.js'), /data-degree-course-group/);
-    assert.match(read('pages/account.jsx'), /data-degree-course="/, 'the settings page preselects the saved course');
+    assert.match(read('lib/degree-course-field.js'), /data-degree-custom-group/);
+    assert.match(read('pages/account.jsx'), /data-degree-course=\"/, 'the settings page preselects the saved course');
+    assert.match(read('pages/account.jsx'), /data-degree-custom=\"/, 'and the saved described degree');
     assert.match(read('pages/js/organization-selector.js'), /data\.degreeCourses/);
-    assert.match(flat(read('lib/organization-review-store.js')), /GROUP BY department_id HAVING COUNT\(\*\) >= 2/);
+    assert.match(flat(read('lib/organization-review-store.js')), /degreeCatalogue: catalogueForClient\(\)/);
+    assert.doesNotMatch(flat(read('lib/organization-review-store.js')), /HAVING COUNT\(\*\) >= 2/);
+    const strip = text => text.replace(/\s+/g, ' ').replace(/> </g, '><');
+    const inline = read('component/signup.comp.jsx');
+    assert.ok(strip(inline).includes(strip(read('lib/degree-course-field.js').split('return `')[1].split('`;')[0])), 'the sign-up markup equals the shared one');
 });
 
 // ------------------------------------------------------------ representatives

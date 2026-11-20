@@ -16,6 +16,7 @@ import { readSheet } from 'read-excel-file/node';
 import { createPageRenderer } from './lib/page-renderer.js';
 import { escapeHtml } from './lib/html.js';
 import { adminMay, adminUsername } from './lib/admin-auth.js';
+import { runAnnouncementAction } from './lib/announcement-admin.js';
 import { checkConfig, normalizeProcessEnv } from './lib/config.js';
 import { getUiConfig, pageTitle } from './lib/ui-config.js';
 import { buildHeadMeta, readTitle } from './lib/head-meta.js';
@@ -32,6 +33,8 @@ import { createMaintenanceGate } from './lib/maintenance-gate.js';
 import * as adminUi from './lib/admin-ui.js';
 import { createSiteContent } from './lib/site-content.js';
 import { createRuntimeMonitor } from './lib/runtime-monitor.js';
+import { createLinkCheckJob } from './lib/link-check-job.js';
+import { checkLink } from './lib/link-check.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -65,6 +68,7 @@ app.use(compression());
 app.set('trust proxy', Number.isInteger(Number(process.env.TRUST_PROXY)) && process.env.TRUST_PROXY !== '' ? Number(process.env.TRUST_PROXY) : 1);
 app.locals.portalStore = createPortalStore();
 app.locals.appVersion = process.env.VERCEL_GIT_COMMIT_SHA || process.env.VERCEL_DEPLOYMENT_ID || process.env.BUILD_ID || 'dev';
+app.locals.linkCheckJob = createLinkCheckJob({ store: app.locals.portalStore, check: checkLink });
 app.locals.mailService = createMailService();
 app.locals.security = createSecurity(app.locals.portalStore, { mailService: app.locals.mailService });
 app.locals.hackerTrap = createHackerTrap({ security: app.locals.security, store: app.locals.portalStore });
@@ -281,6 +285,7 @@ const AUTH_RATE_LIMITS = {
     '/account/forgot-password': ['password-reset', 15, 3600],
     '/account/reset-password': ['password-reset-submit', 20, 3600],
     '/account/resend-verification': ['verification-resend', 15, 3600],
+    '/account/appeal': ['block-appeal', 10, 3600],
     '/team/admin/login': ['admin-login', 30, 600],
     '/team/support/login': ['staff-login', 30, 600],
     '/team/develop/login': ['developer-login', 30, 600]
@@ -331,28 +336,12 @@ app.post('/team/admin/announcements', async (req, res) => {
         const store = app.locals.portalStore;
         if (!await adminMay(req, store, 'admin.dashboard.use')) return res.redirect(302, '/team/admin/login');
         await store.initialize();
-        const action = req.body?.action;
-        if (action === 'toggle') {
-            const id = Number(req.body?.id);
-            const active = req.body?.active === 'true';
-            if (Number.isSafeInteger(id) && id > 0) await store.setAnnouncementActive(id, active);
-        } else if (action === 'create') {
-            const title = cleanAnnouncementText(req.body?.title, 160);
-            const message = cleanAnnouncementText(req.body?.message, 2000);
-            const severity = ['info', 'success', 'warning', 'critical'].includes(req.body?.severity)
-                ? req.body.severity
-                : 'info';
-            const expiresAt = normalizeAnnouncementExpiry(req.body?.expiresAt);
-            if (!title || !message) return res.redirect(303, '/team/admin/dashboard?announcement=invalid');
-            await store.createAnnouncement({
-                severity, title, message, expiresAt,
-                createdBy: (await adminUsername(req.app.locals.portalStore) || 'admin')
-            });
-        }
-        return res.redirect(303, '/team/admin/dashboard?announcement=saved');
+        const actor = await adminUsername(store) || 'admin';
+        const { message, messageType } = await runAnnouncementAction(store, req.body, actor);
+        return res.redirect(303, '/team/admin/announcements?' + new URLSearchParams({ done: message, type: messageType === 'error' ? 'error' : 'success' }).toString());
     } catch (error) {
         console.error('Admin announcement update failed:', error);
-        return res.redirect(303, '/team/admin/dashboard?announcement=error');
+        return res.redirect(303, '/team/admin/announcements?' + new URLSearchParams({ done: 'The announcement could not be saved.', type: 'error' }).toString());
     }
 });
 
@@ -417,10 +406,10 @@ app.post('/team/admin/account-limit', async (req, res) => {
         if (!await adminMay(req, store, 'admin.dashboard.use')) return res.redirect(302, '/team/admin/login');
         try {
             await store.updateAdminUserLimit(req.body?.limit, await adminUsername(req.app.locals.portalStore));
-            return res.redirect(303, '/team/admin/dashboard?limit=saved');
+            return res.redirect(303, '/team/admin/student-settings?limit=saved');
         } catch (error) {
-            if (error.code === 'PORTAL_DEVELOPER_LIMIT_LOCKED') return res.redirect(303, '/team/admin/dashboard?limit=locked');
-            if (error instanceof TypeError) return res.redirect(303, '/team/admin/dashboard?limit=invalid');
+            if (error.code === 'PORTAL_DEVELOPER_LIMIT_LOCKED') return res.redirect(303, '/team/admin/student-settings?limit=locked');
+            if (error instanceof TypeError) return res.redirect(303, '/team/admin/student-settings?limit=invalid');
             throw error;
         }
     } catch (error) {
@@ -434,7 +423,9 @@ app.post('/team/admin/notifications', async (req, res) => {
         const store = app.locals.portalStore;
         if (!await adminMay(req, store, 'admin.dashboard.use')) return res.redirect(302, '/team/admin/login');
         await store.markNotificationsRead('admin');
-        return res.redirect(303, '/team/admin/dashboard');
+        // The bell panel marks them read with fetch; the old form still redirects.
+        if (req.get('X-Requested-With') === 'fetch') return res.json({ ok: true });
+        return res.redirect(303, req.body?.back === 'announcements' ? '/team/admin/announcements' : '/team/admin/dashboard');
     } catch (error) {
         console.error('Admin notification update failed:', error);
         return res.status(503).send(renderErrorPage(503, req.id, { message: 'Notifications could not be updated. Please try again in a moment.' }));
@@ -442,14 +433,27 @@ app.post('/team/admin/notifications', async (req, res) => {
 });
 
 // Sign-in is checked BEFORE the upload is read, so strangers cannot make the server parse spreadsheets.
-app.post('/team/admin/submit', async (req, res, next) => {
+app.post(['/team/admin/submit', '/team/admin/import'], async (req, res, next) => {
     try {
         if (!await adminMay(req, app.locals.portalStore, 'admin.resources.add')) return res.redirect(302, '/team/admin/login');
         return next();
     } catch (error) { return next(error); }
 }, bulkUpload.single('file'), async (req, res, next) => {
     req.bulkRows = await parseBulkRows(req.file);
+    if (req.path === '/team/admin/import') req.resourceTab = 'import';
     await handleJsxPage('team/admin/submit', req, res, next);
+});
+
+// Progress of a running link check (the Resource links page asks every few seconds while it runs).
+app.get('/team/admin/link-check-status', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    try {
+        if (!await adminMay(req, app.locals.portalStore, 'admin.settings.manage')) return res.status(401).json({ error: 'Sign in again.' });
+        return res.json(app.locals.linkCheckJob.status());
+    } catch (error) {
+        console.error('Link check status failed:', error);
+        return res.status(503).json({ error: 'Progress is not available right now.' });
+    }
 });
 
 app.all('/team/admin/:action?', async (req, res, next) => {
@@ -457,13 +461,25 @@ app.all('/team/admin/:action?', async (req, res, next) => {
     const pages = {
         dashboard: 'team/admin/dashboard',
         users: 'team/admin/users',
+        'student-settings': 'team/admin/student-settings',
+        announcements: 'team/admin/announcements',
+        trash: 'team/admin/trash',
         representatives: 'team/admin/representatives',
         storage: 'team/admin/storage',
         sessions: 'team/admin/sessions',
         account: 'team/admin/account',
         translator: 'team/admin/translator',
         submit: 'team/admin/submit',
+        import: 'team/admin/submit',
         settings: 'team/admin/settings',
+        'campus-requests': 'team/admin/settings',
+        organization: 'team/admin/settings',
+        universities: 'team/admin/settings',
+        faculties: 'team/admin/settings',
+        departments: 'team/admin/settings',
+        degrees: 'team/admin/settings',
+        categories: 'team/admin/settings',
+        links: 'team/admin/settings',
         site: 'team/admin/site',
         support: 'team/admin/support',
         'chat-control': 'team/admin/chat-control',
@@ -475,6 +491,8 @@ app.all('/team/admin/:action?', async (req, res, next) => {
         ? 'team/admin/login'
         : pages[action];
     if (!pageName) return res.status(404).send('Admin page not found.');
+    if (action === 'import') req.resourceTab = 'import';
+    if (action === 'settings' && req.method === 'GET') return res.redirect(302, '/team/admin/organization'); // the old address: one page per job now
     await handleJsxPage(pageName, req, res, next);
 });
 
@@ -507,17 +525,6 @@ function versionAssets(html) {
         const version = assetVersion(url);
         return version ? `${open}${url}?v=${version}${close}` : match;
     });
-}
-
-function cleanAnnouncementText(value, maxLength) {
-    if (typeof value !== 'string') return '';
-    return value.trim().replace(/\s+/g, ' ').slice(0, maxLength);
-}
-
-function normalizeAnnouncementExpiry(value) {
-    if (typeof value !== 'string' || !value.trim()) return null;
-    const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
 // Minimal RFC 4180 CSV reader (quotes, escaped quotes, line breaks inside quotes).

@@ -33,21 +33,21 @@ body:has(.admin-topbar) {
 .admin-logout-button:hover { background: var(--t-danger-soft); color: var(--t-danger-text); border-color: var(--t-danger); }
 
 /* Sidebar: same family as the page (no heavy dark block); the open page is a soft pill. */
-.admin-sidebar { background: var(--t-surface, #fff); border-right: 1px solid var(--t-border, #cbd5e1); box-shadow: var(--elev-1); }
+.admin-sidebar { scrollbar-width: thin; background: var(--t-surface, #fff); border-right: 1px solid var(--t-border, #cbd5e1); box-shadow: var(--elev-1); }
 .admin-sidebar-header { color: var(--t-muted, #4b5d73); }
 .admin-sidebar-nav { gap: var(--sp-1); }
-.admin-sidebar-nav a { min-height: 48px; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); color: var(--t-text, #18324d); }
+.admin-sidebar-nav a { min-height: 40px; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); color: var(--t-text, #18324d); font-size: 14px; font-weight: 600; }
 .admin-sidebar-nav a:hover,
 .admin-sidebar-nav a:focus-visible { background: var(--t-surface-muted, #f1f5f9); color: var(--t-text, #18324d); }
 .admin-sidebar-nav a.active { background: var(--t-soft, #dbeafe); color: var(--t-accent-dark, #1d4ed8); box-shadow: inset 4px 0 var(--t-accent, #2563eb); }
 
 /* Page: a wide, calm sheet. */
 .admin-topbar ~ .admin-container {
-    padding: clamp(20px, 3.5vw, 40px);
-    border: 1px solid var(--t-border, #cbd5e1);
-    border-radius: var(--r-lg);
-    background: var(--t-surface, #fff);
-    box-shadow: var(--elev-1);
+    padding: var(--sp-5) 0 var(--sp-7);
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
     animation: admin-calm-in var(--dur-slow) var(--ease) both;
 }
 .admin-topbar ~ .admin-container h1 { color: var(--t-text, #18324d); letter-spacing: -0.01em; }
@@ -129,10 +129,10 @@ body:has(.admin-auth-container) { background: var(--t-bg, #f8fafc) radial-gradie
 .admin-step-num { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: var(--r-pill); background: var(--t-accent-dark); color: var(--t-on-accent); font-weight: 800; }
 .admin-step-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--sp-4); }
 .admin-step .admin-form-group { margin: 0; }
-.admin-step .admin-form-group label, .admin-step .admin-visibility legend { color: var(--t-text); }
-.admin-step input:not([type="checkbox"]):not([type="radio"]), .admin-step select, .admin-degree-edit input, .admin-degree-edit select, .admin-bulk-import select, .admin-bulk-import input[type="file"] { min-height: 44px; border: 1px solid var(--t-border); border-radius: var(--r-md); background: var(--t-surface); color: var(--t-text); }
+.admin-step .admin-form-group label, .admin-step .admin-visibility legend, .admin-bulk-import .admin-visibility legend { color: var(--t-text); }
+.admin-step input:not([type="checkbox"]):not([type="radio"]), .admin-step select, .admin-degree-edit input, .admin-degree-edit select, .admin-degree-edit textarea, .admin-bulk-import select, .admin-bulk-import input[type="file"] { min-height: 44px; border: 1px solid var(--t-border); border-radius: var(--r-md); background: var(--t-surface); color: var(--t-text); }
 .admin-field-hint { margin: var(--sp-1) 0 0; color: var(--t-muted); font-size: 13px; }
-.admin-step .admin-visibility { margin: 0; border-color: var(--t-border); background: var(--t-surface); }
+.admin-step .admin-visibility, .admin-bulk-import .admin-visibility { margin: 0; border-color: var(--t-border); background: var(--t-surface); }
 .admin-step .admin-choice, .admin-bulk-import .admin-choice { color: var(--t-text); }
 .admin-step .admin-department-choices, .admin-bulk-import .admin-department-choices { display: grid; grid-template-columns: 1fr; gap: var(--sp-3); margin-left: 0; border-left: 0; padding: 0; }
 .admin-dept-tools { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--sp-3); }
@@ -147,24 +147,33 @@ body:has(.admin-auth-container) { background: var(--t-bg, #f8fafc) radial-gradie
 .admin-link-button { padding: var(--sp-2) 0; border: 0; background: none; color: var(--t-accent-dark); font: inherit; font-size: 13px; font-weight: 700; text-decoration: underline; cursor: pointer; }
 .admin-summary { margin: 0; padding: var(--sp-3) var(--sp-4); border-left: 4px solid var(--t-accent); border-radius: var(--r-md); background: var(--t-soft); color: var(--t-text); font-weight: 600; }
 .admin-add-resource .admin-step-last .admin-button { justify-self: start; width: auto; min-width: 180px; }
-.admin-bulk-import > summary { color: var(--t-accent-dark); font-weight: 700; cursor: pointer; }
-.admin-bulk-import[open] > summary { margin-bottom: var(--sp-3); }
 
 /* Degree courses under a department: closed by default, one line says what the department offers. */
 .admin-managed-department { flex-wrap: wrap; }
 .admin-managed-department[data-focus] { border-color: var(--t-accent); box-shadow: var(--elev-1); }
+.admin-managed-department > .admin-row-main { flex: 1 1 320px; }
+.admin-managed-department > .admin-row-main strong { flex: 1 0 100%; font-size: 16px; }
+.admin-managed-department > .admin-row-actions { flex: 0 0 auto; }
 .admin-degree-courses { flex: 1 0 100%; border-top: 1px dashed var(--t-border); padding-top: var(--sp-2); }
-.admin-degree-courses > summary, .admin-degree-add > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-2) var(--sp-3); min-height: 44px; padding: var(--sp-2) 0; cursor: pointer; }
+.admin-degree-courses > summary, .admin-degree-add > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-2) var(--sp-3); min-height: 44px; padding: var(--sp-2) 0; cursor: pointer; list-style: none; }
+.admin-degree-courses > summary::-webkit-details-marker, .admin-degree-add > summary::-webkit-details-marker { display: none; }
+.admin-degree-courses > summary::before, .admin-degree-add > summary::before { content: "\25B8"; color: var(--t-accent-dark); transition: transform var(--dur-fast) var(--ease); }
+.admin-degree-courses[open] > summary::before, .admin-degree-add[open] > summary::before { transform: rotate(90deg); }
+.admin-degree-add > summary { width: fit-content; padding: var(--sp-2) var(--sp-4); border: 1px solid var(--t-border); border-radius: var(--r-pill); color: var(--t-accent-dark); font-weight: 700; }
+.admin-degree-add[open] > summary { margin-bottom: var(--sp-3); }
 .admin-degree-title { color: var(--t-text); font-weight: 700; }
 .admin-degree-summary { color: var(--t-muted); font-size: 13px; }
 .admin-degree-body { display: grid; gap: var(--sp-3); padding: var(--sp-2) 0 var(--sp-3); }
 .admin-degree-list { display: grid; gap: var(--sp-3); margin: 0; padding: 0; list-style: none; }
 .admin-degree-item { display: grid; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--t-border); border-radius: var(--r-md); background: var(--t-surface); }
 .admin-degree-item.is-off { background: var(--t-surface-muted); }
-.admin-degree-edit { display: flex; flex-wrap: wrap; align-items: end; gap: var(--sp-3); }
-.admin-degree-edit label { display: grid; gap: var(--sp-1); flex: 1 1 160px; color: var(--t-text); font-size: 13px; font-weight: 700; }
-.admin-degree-edit label:first-of-type { flex: 2 1 240px; }
-.admin-degree-edit input, .admin-degree-edit select { padding: 0 var(--sp-3); font: inherit; font-weight: 400; }
+.admin-degree-edit { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); align-items: end; gap: var(--sp-3) var(--sp-4); }
+.admin-degree-edit label { display: grid; gap: var(--sp-1); min-width: 0; color: var(--t-text); font-size: 13px; font-weight: 700; }
+.admin-degree-edit label:first-of-type, .admin-degree-wide, .admin-degree-edit > .admin-degree-note, .admin-degree-edit > button { grid-column: 1 / -1; }
+.admin-degree-edit > button { justify-self: start; }
+.admin-degree-edit input, .admin-degree-edit select, .admin-degree-edit textarea { width: 100%; min-width: 0; box-sizing: border-box; padding: 0 var(--sp-3); font: inherit; font-weight: 400; }
+.admin-degree-edit textarea { padding: var(--sp-2) var(--sp-3); resize: vertical; }
+.admin-degree-edit small { font-weight: 400; }
 .admin-degree-toggle { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
 .admin-degree-note { margin: 0; color: var(--t-muted); font-size: 13px; }
 .admin-relations { padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); background: var(--t-soft); color: var(--t-text); font-size: 14px; }
@@ -179,3 +188,62 @@ body:has(.admin-auth-container) { background: var(--t-bg, #f8fafc) radial-gradie
 .admin-fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 .admin-fieldset legend { margin-bottom: var(--sp-2); font-weight: 600; color: var(--t-text); }
 .admin-choice-row { display: flex; flex-wrap: wrap; gap: var(--sp-3); }
+
+/* Setup forms line up in one row; the page tabs show where you are. */
+.admin-setup-grid { grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); }
+.admin-setup-grid .admin-add-department { display: flex; flex-direction: column; align-items: stretch; gap: var(--sp-3); margin: 0; }
+.admin-setup-grid .admin-add-department .admin-button { margin-top: auto; }
+.admin-subnav a[aria-current="page"] { border-color: var(--t-accent-dark); background: var(--t-soft); color: var(--t-accent-dark); }
+
+/* Modern pass: links look like buttons, the page has one rhythm, tables and forms stay inside their cards. */
+.admin-container a.admin-button, .admin-container a.admin-secondary-button { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.admin-today-actions .admin-button, .admin-announcement-submit, .admin-resource-actions .admin-button, .admin-resource-access > .admin-button { width: auto; }
+.admin-topbar ~ .admin-container h1 { font-size: 26px; }
+.admin-today h2, .admin-dashboard-heading h2 { font-size: 20px; }
+.admin-dashboard-container > section, .admin-dashboard-container > header, .admin-dashboard-container > .admin-pair { margin: 0 0 var(--sp-5); }
+.admin-dashboard-container .admin-dashboard-heading { margin-bottom: var(--sp-4); }
+.admin-pair { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--sp-5); align-items: start; }
+.admin-pair > .admin-chart-card { margin: 0; }
+.admin-limit-box { margin: 0; padding: 0; border: 0; }
+.admin-limit-box h2 { margin: 0 0 var(--sp-2); font-size: 18px; }
+.admin-stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-4); margin: 0 0 var(--sp-5); }
+.admin-chart-card > .admin-stat-grid { margin: var(--sp-4) 0 0; }
+.admin-stat-grid > :last-child:nth-child(4n + 3) { grid-column: span 2; }
+.admin-stat-grid > :last-child:nth-child(4n + 2) { grid-column: span 3; }
+.admin-dashboard-grid { align-items: stretch; gap: var(--sp-5); margin-bottom: var(--sp-5); }
+.admin-bar-label { align-items: flex-start; }
+.admin-bar-label span { color: var(--t-text); font-size: 13px; }
+.admin-bar-label small { display: block; margin-top: 2px; color: var(--t-muted); font-size: 12px; }
+.admin-bar-label span, .admin-bar-label small { overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1000px) {
+    .admin-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .admin-stat-grid > :last-child:nth-child(n) { grid-column: auto; }
+    .admin-stat-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .admin-pair { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Students: the table keeps its own surface; "Edit details" opens a tidy panel under the buttons. */
+.admin-users-table-wrap { background: var(--t-surface); }
+.admin-users-table td { font-size: 13px; vertical-align: top; }
+.admin-users-table td:nth-child(2) { min-width: 200px; }
+.admin-user-actions { flex-wrap: wrap; align-items: flex-start; min-width: 220px; }
+.admin-rename[open] { order: 9; flex: 1 1 100%; }
+.admin-rename > summary { display: inline-flex; width: fit-content; min-height: 34px; padding: 0 var(--sp-3); align-items: center; font-size: 11px; cursor: pointer; list-style: none; }
+.admin-rename > summary::-webkit-details-marker { display: none; }
+.admin-identity-form, .admin-inline-category-form.admin-identity-form { display: grid; gap: var(--sp-3); width: min(320px, 100%); margin-top: var(--sp-2); padding: var(--sp-4); border: 1px solid var(--t-border); border-radius: var(--r-md); background: var(--t-surface-muted); }
+.admin-identity-form label { display: grid; gap: var(--sp-1); color: var(--t-text); font-size: 13px; font-weight: 600; }
+.admin-identity-form input, .admin-inline-category-form input { min-height: 40px; max-width: none; padding: 0 var(--sp-3); border: 1px solid var(--t-border); border-radius: var(--r-sm); background: var(--t-surface); color: var(--t-text); font: inherit; }
+.admin-identity-form .admin-field-hint { margin: 0; }
+.admin-identity-form .admin-button { width: auto; justify-self: start; }
+
+/* Manage links: two clearly separate blocks, each with its own save button; choices are selectable rows. */
+.admin-resource-edit { margin-top: var(--sp-4); }
+.admin-resource-heading { grid-column: 1 / -1; margin: 0; color: var(--t-text); font-size: 15px; }
+.admin-resource-edit label { color: var(--t-text); font-size: 13px; font-weight: 600; }
+.admin-resource-edit .admin-resource-actions, .admin-resource-access > .admin-button { justify-content: flex-end; }
+.admin-resource-access { display: grid; gap: var(--sp-3); justify-items: end; }
+.admin-resource-access .admin-visibility { justify-self: stretch; margin: 0; }
+.admin-visibility legend { color: var(--t-text); font-size: 15px; }
+.admin-visibility > .admin-choice { margin: var(--sp-2) 0; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--t-border); border-radius: var(--r-md); background: var(--t-surface); color: var(--t-text); }
+.admin-visibility > .admin-choice:has(input:checked) { border-color: var(--t-accent); background: var(--t-soft); }
+.admin-resource-management { margin-top: 0; }

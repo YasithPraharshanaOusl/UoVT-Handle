@@ -8,7 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { can, rolesFor, CAPABILITIES } from '../lib/permissions.js';
 import { createDegreeCourseStore } from '../lib/degree-course-store.js';
 import {
-    DEGREE_COURSE_ACTIONS, runDegreeCourseAction, renderDegreeCourses, groupCoursesByDepartment, courseSummary, durationLabel
+    DEGREE_COURSE_ACTIONS, runDegreeCourseAction, renderDegreeCourses, groupCoursesByDepartment, courseSummary, durationLabel,
+    detailsFromBody
 } from '../lib/degree-course-admin.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -42,7 +43,7 @@ test('add: reads the form strictly and calls the store once', async () => {
     const result = await runDegreeCourseAction(store, { action: 'add-degree-course', departmentId: '2', name: '  MAPT (Honours) ', code: 'mapt-h', durationYears: '4' });
     assert.equal(result.messageType, 'success');
     assert.equal(result.departmentId, 2);
-    assert.deepEqual(store.calls, [['add', 2, '  MAPT (Honours) ', { code: 'mapt-h', durationYears: 4 }]]);
+    assert.deepEqual(store.calls, [['add', 2, '  MAPT (Honours) ', { code: 'mapt-h', durationYears: 4, details: null }]]);
 });
 
 test('add: an empty length means the default 4 years; a length that is not 1-4 is refused before the store', async () => {
@@ -72,7 +73,7 @@ test('update: the focus is the department of the saved row; a taken name is a se
     const ok = await runDegreeCourseAction(store, { action: 'update-degree-course', id: '5', name: 'MAPT (General)', code: '', durationYears: '3' });
     assert.equal(ok.messageType, 'success');
     assert.equal(ok.departmentId, 2);
-    assert.deepEqual(store.calls[0], ['update', 5, { name: 'MAPT (General)', code: '', durationYears: 3 }]);
+    assert.deepEqual(store.calls[0], ['update', 5, { name: 'MAPT (General)', code: '', durationYears: 3, details: null, previousNames: null }]);
     const taken = await runDegreeCourseAction(fakeStore({ updateDegreeCourse: async () => null }), { action: 'update-degree-course', id: '5', name: 'Same', departmentId: '2' });
     assert.equal(taken.messageType, 'error');
     assert.equal(taken.departmentId, 2, 'the department stays open after a failed save');
@@ -103,15 +104,15 @@ test('a database error never reaches the page: one calm sentence, the error goes
         assert.equal(logged.length, 1);
     } finally { console.error = original; }
     assert.equal((await runDegreeCourseAction(fakeStore(), { action: 'something-else' })).message, 'Unknown degree course action.');
-    assert.deepEqual([...DEGREE_COURSE_ACTIONS], ['add-degree-course', 'update-degree-course', 'toggle-degree-course']);
+    assert.deepEqual([...DEGREE_COURSE_ACTIONS], ['add-degree-course', 'update-degree-course', 'toggle-degree-course', 'delete-degree-course', 'load-uovt-degrees']);
 });
 
-test('summary and labels: one course by default, counts, turned-off ones, years with their semesters', () => {
-    assert.equal(courseSummary([]), 'One degree course (the department itself)');
+test('summary and labels: no list by default (students describe their own), counts, turned-off ones, years with their semesters', () => {
+    assert.equal(courseSummary([]), 'No degree listed (students describe their own)');
     assert.equal(courseSummary([row()]), '1 degree course');
     assert.equal(courseSummary([row(), row({ id: 11 })]), '2 degree courses');
     assert.equal(courseSummary([row(), row({ id: 11, active: false })]), '1 degree course · 1 turned off');
-    assert.equal(courseSummary([row({ active: false })]), 'One degree course (the department itself) · 1 turned off');
+    assert.equal(courseSummary([row({ active: false })]), 'No degree listed (students describe their own) · 1 turned off');
     assert.equal(durationLabel(null), '4 years · 8 semesters');
     assert.equal(durationLabel(3), '3 years · 6 semesters');
     assert.equal(durationLabel(1), '1 year · 2 semesters');
@@ -122,7 +123,7 @@ test('summary and labels: one course by default, counts, turned-off ones, years 
 
 test('the block: closed by default, open after a change, every value escaped, every form carries the action and the department', () => {
     const none = renderDegreeCourses(dept, []);
-    assert.match(none, /One degree course \(the department itself\)/);
+    assert.match(none, /No degree listed \(students describe their own\)/);
     assert.match(none, /Add degree courses/);
     assert.ok(!/ open>/.test(none.split('<summary>')[0]) && !/<details class="admin-degree-courses"[^>]* open/.test(none));
     assert.match(renderDegreeCourses(dept, [], { open: true }), /<details class="admin-degree-courses" id="degree-courses-2" open>/);
@@ -134,16 +135,42 @@ test('the block: closed by default, open after a change, every value escaped, ev
     assert.match(one, /name="action" value="toggle-degree-course"/);
     assert.match(one, /name="action" value="add-degree-course"/);
     assert.equal((one.match(/name="departmentId" value="2"/g) || []).length, 3);
-    assert.match(one, /Only one course is on/, 'a single course gets the hint that two or more make students choose');
-    assert.ok(!/Only one course is on/.test(renderDegreeCourses(dept, [row(), row({ id: 11, name: 'Other' })])));
+    assert.match(one, /Only one degree is on/, 'a single course gets the hint that it is chosen for the students');
+    assert.ok(!/Only one degree is on/.test(renderDegreeCourses(dept, [row(), row({ id: 11, name: 'Other' })])));
 });
 
-test('the length list offers 4 and 3 years, keeps an older value, and says how many semesters', () => {
-    const html = renderDegreeCourses(dept, [row({ duration_years: 2 })]);
-    assert.match(html, /<option value="4">4 years · 8 semesters<\/option>/);
-    assert.match(html, /<option value="3">3 years · 6 semesters<\/option>/);
-    assert.match(html, /<option value="2" selected>2 years · 4 semesters<\/option>/);
-    assert.match(renderDegreeCourses(dept, [row({ duration_years: null })]), /<option value="4" selected>/);
+test('the length list offers 1 to 4 years and 1 to 4 semesters a year, and keeps the saved values', () => {
+    const html = renderDegreeCourses(dept, [row({ duration_years: 2, semesters_per_year: 3 })]);
+    for (const years of [4, 3, 1]) assert.match(html, new RegExp(`<option value="${years}">${years} years?</option>`));
+    assert.match(html, /<option value="2" selected>2 years<\/option>/);
+    assert.match(html, /<option value="3" selected>3 a year<\/option>/);
+    assert.match(renderDegreeCourses(dept, [row({ duration_years: null })]), /<option value="4" selected>4 years<\/option>/);
+});
+test('the course form carries the degree parts: award, kind, years, semesters, field, and fills them from the row', () => {
+    const html = renderDegreeCourses(dept, [row({ award_code: 'BTECH', award_name: 'Bachelor of Technology', study_mode: 'honours', field_code: '0613', field_name: 'Software and applications development and analysis' })]);
+    assert.match(html, /<option value="BTECH" selected>B\.Tech — Bachelor of Technology<\/option>/);
+    assert.match(html, /<option value="honours" selected>Honours<\/option>/);
+    assert.match(html, /<option value="0613" selected>Software and applications development and analysis \(0613\)<\/option>/);
+    assert.match(html, /Bachelor of Technology \(Honours\) in Software and applications development and analysis/);
+    assert.match(html, /ISCED-F 0613/);
+    const typed = renderDegreeCourses(dept, [row({ award_name: 'Bachelor of Pottery', study_mode: 'general', field_name: 'Clay <b>Craft</b>' })]);
+    assert.match(typed, /<option value="__other__" selected>Other \(type it\)<\/option>/);
+    assert.match(typed, /value="Bachelor of Pottery"/);
+    assert.ok(!typed.includes('<b>Craft</b>'), 'a typed name is escaped');
+});
+test('the admin form reads the degree parts strictly: nothing set keeps the old form working, a bad part is one plain sentence', async () => {
+    assert.deepEqual(detailsFromBody({ name: 'x' }), { details: null });
+    const good = detailsFromBody({ award: 'BTECH', studyMode: 'honours', durationYears: '4', semestersPerYear: '2', field: '0613' });
+    assert.equal(good.details.title, 'Bachelor of Technology (Honours) in Software and applications development and analysis');
+    assert.equal(good.details.fieldCode, '0613');
+    assert.match(detailsFromBody({ award: 'NOPE', studyMode: 'honours' }).error, /Choose your degree award/);
+    assert.match(detailsFromBody({ award: 'BSC', studyMode: 'general', durationYears: '4', semestersPerYear: '3', field: '0511' }).error, /at most 8 semesters/);
+    const store = fakeStore();
+    const added = await runDegreeCourseAction(store, { action: 'add-degree-course', departmentId: '2', name: '', award: 'BED', studyMode: 'honours', durationYears: '4', semestersPerYear: '2', field: '__other__', fieldOther: 'English Language Teaching' });
+    assert.equal(added.messageType, 'success');
+    assert.equal(store.calls[0][3].details.title, 'Bachelor of Education (Honours) in English Language Teaching');
+    const bad = await runDegreeCourseAction(fakeStore(), { action: 'add-degree-course', departmentId: '2', name: 'x', award: 'BED', studyMode: 'honours', durationYears: '4', field: '' });
+    assert.equal(bad.messageType, 'error');
 });
 
 test('a turned-off course offers Turn on; an unusable department cannot get new courses; an unreadable list says so', () => {
@@ -174,11 +201,13 @@ test('the store reads every course row of every department in ONE query', async 
 
 test('settings page: the course list is read with the other lists, a failed read does not break the page, the focused department opens', () => {
     const page = read('pages/team/admin/settings.jsx');
-    assert.match(page, /store\.getAllDegreeCourseRows\(\)\.catch\(/);
+    assert.match(page, /store\.getAllDegreeCourseRows\(\)\)\.catch\(/);
     assert.match(page, /focusDepartmentId/);
-    assert.match(page, /data-focus/);
-    assert.match(page, /How it fits together/);
-    assert.match(page, /a university has one or more faculties · a faculty has one or more departments · a department has one or more degree courses/);
+    const pages = read('lib/admin-org-pages.js');
+    assert.match(pages, /focus: ctx\.focusDepartmentId/);
+    assert.match(read('pages/js/admin-shell.js'), /data-focus/);
+    assert.match(pages, /How it fits together/);
+    assert.match(pages, /Work from the top: each step needs the one before it\./);
     assert.ok(page.split('\n').length <= 800, 'the page stays under the 800-line limit');
     assert.match(read('tests/admin-capability-guards.test.js'), /admin\.handbooks\.manage/);
 });

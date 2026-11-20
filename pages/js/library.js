@@ -10,7 +10,7 @@
     const results = document.getElementById('resourceResults');
     const state = { category: root.dataset.category, semester: root.dataset.semester };
     const pinnedIds = new Set();
-    const semesterLinks = [...document.querySelectorAll('[data-semester]')];
+    const semesterLinks = [...document.querySelectorAll('a[data-semester]')]; // links only: the library frame and the menu list carry data-semester too
     // The menu (portal-menu.js) may be drawn or redrawn at any time, so the category links are read again whenever they are needed.
     let categoryLinks = [];
     let categoryLabels = {};
@@ -172,6 +172,27 @@
                             }
                         }));
                         card.append(feedback);
+                        // "This link does not work": one tap tells the admin (one report per student and link).
+                        const reportButton = document.createElement('button');
+                        reportButton.type = 'button';
+                        reportButton.className = 'resource-pin';
+                        reportButton.textContent = '⚠ Report broken link';
+                        reportButton.addEventListener('click', async () => {
+                            reportButton.disabled = true;
+                            try {
+                                const response = await fetch('/api/resource-report', {
+                                    method: 'POST', credentials: 'same-origin',
+                                    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                                    body: JSON.stringify({ resourceId: link.id })
+                                });
+                                if (!response.ok) throw new Error('The report could not be sent.');
+                                reportButton.textContent = '✓ Reported, thank you';
+                            } catch (error) {
+                                reportButton.textContent = error.message;
+                                reportButton.disabled = false;
+                            }
+                        });
+                        links.append(reportButton);
                     }
                 }
                 card.append(links);

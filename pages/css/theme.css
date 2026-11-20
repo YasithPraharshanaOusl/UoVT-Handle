@@ -937,9 +937,6 @@ html[data-tone="sunset"] a { color: var(--t-accent-dark); }
 html[data-tone="ocean"] .nav-links li a:hover,
 html[data-tone="forest"] .nav-links li a:hover,
 html[data-tone="sunset"] .nav-links li a:hover { color: var(--t-accent); }
-html[data-tone="ocean"] .home-hero,
-html[data-tone="forest"] .home-hero,
-html[data-tone="sunset"] .home-hero,
 html[data-tone="ocean"] .account-hero,
 html[data-tone="forest"] .account-hero,
 html[data-tone="sunset"] .account-hero { background: radial-gradient(circle at 86% 20%, rgba(255,255,255,.3), transparent 25%), var(--t-grad); box-shadow: 0 22px 48px var(--t-glow); }
@@ -1384,3 +1381,4 @@ html.theme-changing *::after {
     html.theme-changing *::before,
     html.theme-changing *::after { transition: none !important; }
 }
+

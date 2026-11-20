@@ -19,32 +19,31 @@ test('the strip comes after the welcome block and before the page heading', () =
 });
 
 test('it shows only numbers the page already loads (no new query), each one a link', () => {
-    assert.match(page, /lockedAccounts\.length/);
+    assert.match(page, /lockedCount/);
     assert.match(page, /\$\{unreadCount\}/);
     assert.match(page, /capacity\.total/);
     assert.equal((page.match(/class="admin-today-item/g) || []).length, 3);
     assert.match(page, /href="\/team\/admin\/users\?scope=locked"/);
     const promiseAll = page.slice(page.indexOf('Promise.all(['), page.indexOf(']);', page.indexOf('Promise.all([')));
-    assert.equal((promiseAll.match(/store\./g) || []).length, 5, 'still the same five queries');
+    assert.equal((promiseAll.match(/store\./g) || []).length, 3, 'three small queries: capacity, unread alerts, one page of locked accounts');
 });
 
 test('every link target exists on the page or is a known admin address', () => {
-    assert.equal(page.split('id="admin-alerts"').length - 1, 1);
-    assert.equal(page.split('id="admin-announcements"').length - 1, 1);
-    for (const target of ['href="#admin-alerts"', 'href="#admin-announcements"', 'href="/team/admin/submit"', 'href="/team/admin/representatives#representative-requests"']) {
+    // alerts live in the bell and announcements on their own page, so the strip opens the bell and links to the page
+    for (const target of ['data-open-bell', 'href="/team/admin/announcements"', 'href="/team/admin/student-settings"', 'href="/team/admin/submit"', 'href="/team/admin/representatives#representative-requests"']) {
         assert.ok(page.includes(target), target);
     }
     assert.ok(page.includes('id="representative-requests"') || read('pages/team/admin/representatives.jsx').includes('representative-requests'));
 });
 
 test('when nothing is waiting the strip says so in a calm sentence; otherwise it says one at a time', () => {
-    assert.match(page, /Nothing needs you right now\. You can take a breath\./);
-    assert.match(page, /One at a time is fine\./);
-    assert.match(page, /allClear = lockedAccounts\.length === 0 && unreadCount === 0/);
+    assert.match(page, /All caught up\. Nothing needs your attention\./);
+    assert.match(page, /These items are waiting for your review\./);
+    assert.match(page, /allClear = lockedCount === 0 && unreadCount === 0/);
 });
 
 test('singular and plural are right (1 locked account, 2 locked accounts)', () => {
-    assert.match(page, /Locked account\$\{lockedAccounts\.length === 1 \? '' : 's'\}/);
+    assert.match(page, /Locked account\$\{lockedCount === 1 \? '' : 's'\}/);
     assert.match(page, /New alert\$\{unreadCount === 1 \? '' : 's'\}/);
 });
 

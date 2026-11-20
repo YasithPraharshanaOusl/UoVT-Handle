@@ -129,6 +129,23 @@ export function registerPublicApi(app) {
         }
     });
 
+    app.post('/api/resource-report', async (req, res) => {
+        res.setHeader('Cache-Control', 'no-store');
+        try {
+            const username = await studentOf(req);
+            if (!username) return signInNeeded(res);
+            const resourceId = parseId(req.body?.resourceId);
+            if (!resourceId) return res.status(400).json({ error: 'A valid resource is required.' });
+            await app.locals.portalStore.initialize();
+            const result = await app.locals.portalStore.reportBrokenLink(resourceId, username);
+            if (!result.ok && result.reason === 'missing') return res.status(404).json({ error: 'That resource is no longer available.' });
+            return res.status(result.ok ? 201 : 200).json({ reported: true, already: !result.ok });
+        } catch (error) {
+            console.error('Broken link report failed:', error);
+            return res.status(503).json({ error: 'Reports are temporarily unavailable.' });
+        }
+    });
+
     app.post('/api/student-pins', async (req, res) => {
         res.setHeader('Cache-Control', 'no-store');
         try {

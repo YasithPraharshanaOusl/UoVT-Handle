@@ -245,7 +245,7 @@ test('admin student list renders server-side page links with query preservation'
 
     assert.equal(res.statusCode, 200);
     assert.match(res.body, /Showing 26–50 of 55 students/);
-    assert.match(res.body, /href="\/team\/admin\/users\?q=sample&amp;page=1"/, 'Previous link points to page 1');
+    assert.match(res.body, /href="\/team\/admin\/users\?q=sample"[^>]*>Previous/, 'Previous link points to page 1 (page 1 is the default, so it has no page number)');
     assert.match(res.body, /href="\/team\/admin\/users\?q=sample&amp;page=3"/, 'Next link points to page 3');
     assert.match(res.body, /Page 2 of 3/);
     assert.match(res.body, /<input type="hidden" name="page" value="2">/, 'action forms preserve current page');
@@ -287,6 +287,7 @@ test('admin settings page renders server-side resource pagination and filter for
 
     const req = {
         method: 'GET',
+        params: { action: 'links' },
         query: { resourceSearch: 'Architecture', resourcePage: '1' },
         headers: { cookie: 'adminSessionToken=admin-token' },
         app: { locals: { portalStore: fakeStore } }
@@ -296,9 +297,9 @@ test('admin settings page renders server-side resource pagination and filter for
 
     assert.equal(res.statusCode, 200);
     assert.match(res.body, /Showing 1–25 of 62 links/);
-    assert.match(res.body, /href="\/team\/admin\/settings\?resourceSearch=Architecture&amp;resourcePage=2#link-access"/, 'Next link points to page 2');
+    assert.match(res.body, /href="\/team\/admin\/links\?resourceSearch=Architecture&amp;resourcePage=2"/, 'Next link points to page 2');
     assert.match(res.body, /Page 1 of 3/);
-    assert.match(res.body, /<form method="GET" action="\/team\/admin\/settings#link-access" class="admin-list-toolbar admin-resource-toolbar"/);
+    assert.match(res.body, /<form class="am-toolbar" method="GET" action="\/team\/admin\/links"/);
     assert.match(res.body, /<input type="hidden" name="resourcePage" value="1">/, 'resource action forms carry page');
 });
 

@@ -9,89 +9,29 @@ export default async function(req, res) {
         if (req.method !== 'GET') return res.status(405).send('Method not allowed.');
         await store.initialize();
 
-        const [capacity, notifications, unreadCount, lockedAccounts, announcements] = await Promise.all([
+        // Alerts live in the bell at the top; this page only needs the three numbers of "Today".
+        const [capacity, unreadCount, locked] = await Promise.all([
             store.getUserCapacity(),
-            store.getNotifications('admin', { limit: 12 }),
             store.countUnreadNotifications('admin'),
-            store.getAdminUsers({ scope: 'locked' }),
-            store.getAdminAnnouncements()
+            store.getAdminUsers({ scope: 'locked', paged: true, pageSize: 1 })
         ]);
-        const limitNotice = {
-            saved: '<div class="admin-alert success" role="status">Account limit saved.</div>',
-            locked: '<div class="admin-alert error" role="alert">The developer set this limit, so only the developer can change it.</div>',
-            invalid: '<div class="admin-alert error" role="alert">Enter a whole number from 0 to 10,000,000 (0 means no limit).</div>'
-        }[req.query.limit] || '';
-        const usedPercent = capacity.effectiveLimit ? Math.min(100, capacity.total / capacity.effectiveLimit * 100) : 0;
-        const notificationItems = notifications.length
-            ? notifications.map(item => `<li class="${item.read_at ? '' : 'is-unread'} is-${escapeHtml(item.severity)}">
-                    <strong>${escapeHtml(item.title)}</strong><p>${escapeHtml(item.message)}</p>
-                    <small>${escapeHtml(new Date(item.created_at).toISOString().replace('T', ' ').slice(0, 16))} UTC</small></li>`).join('')
-            : '<li class="admin-empty-state">All quiet. New alerts will appear here.</li>';
-        const alertsSection = `
-        <section class="admin-chart-card admin-alerts-card" id="admin-alerts" aria-label="Alerts and account limit">
-            <div class="admin-card-heading"><div><h2>Alerts ${unreadCount ? `<span class="admin-status is-inactive">${unreadCount} new</span>` : ''}</h2>
-                <p>${lockedAccounts.length
-                    ? `<a href="/team/admin/users?scope=locked"><strong>${lockedAccounts.length}</strong> locked account${lockedAccounts.length === 1 ? '' : 's'} waiting for your approval</a>`
-                    : 'No accounts are waiting for approval.'}</p></div>
-                ${unreadCount ? '<form action="/team/admin/notifications" method="POST"><button class="admin-secondary-button" type="submit">Mark all read</button></form>' : ''}</div>
-            <ul class="admin-notification-list">${notificationItems}</ul>
-            <div class="admin-limit-box">
-                <h3>Student account limit</h3>
-                ${limitNotice}
-                <p>${capacity.total} account${capacity.total === 1 ? '' : 's'} registered${capacity.effectiveLimit ? ` of ${capacity.effectiveLimit} allowed (${capacity.remaining} places left)` : ' · no limit set'}.</p>
-                ${capacity.effectiveLimit ? `<div class="admin-meter is-${usedPercent >= 90 ? 'danger' : usedPercent >= 70 ? 'warn' : 'ok'}"><span style="width:${usedPercent.toFixed(1)}%"></span></div>` : ''}
-                ${capacity.lockedByDeveloper
-                    ? `<p class="admin-limit-locked">🔒 The developer set the limit to <strong>${capacity.developerLimit}</strong>. You can see it but cannot change it.</p>`
-                    : `<form action="/team/admin/account-limit" method="POST" class="admin-limit-form">
-                        <label>Limit (0 = no limit)
-                            <input type="number" name="limit" min="0" max="10000000" step="1" value="${capacity.adminLimit}" required></label>
-                        <button class="admin-button" type="submit">Save limit</button>
-                       </form>`}
-            </div>
-        </section>`;
+        const lockedCount = typeof locked.total === 'number' ? locked.total : 0;
         const accountsLine = capacity.effectiveLimit ? `${capacity.total} of ${capacity.effectiveLimit}` : String(capacity.total);
-        const allClear = lockedAccounts.length === 0 && unreadCount === 0;
+        const allClear = lockedCount === 0 && unreadCount === 0;
         const todaySection = `
         <section class="admin-today" aria-labelledby="adminTodayHeading">
             <h2 id="adminTodayHeading">Today</h2>
-            <p class="admin-today-note">${allClear ? 'Nothing needs you right now. You can take a breath.' : 'These are the things that are waiting for you. One at a time is fine.'}</p>
+            <p class="admin-today-note">${allClear ? 'All caught up. Nothing needs your attention.' : 'These items are waiting for your review.'}</p>
             <div class="admin-today-grid">
-                <a class="admin-today-item${lockedAccounts.length ? ' needs-you' : ''}" href="/team/admin/users?scope=locked"><strong>${lockedAccounts.length}</strong><span>Locked account${lockedAccounts.length === 1 ? '' : 's'}</span></a>
-                <a class="admin-today-item${unreadCount ? ' needs-you' : ''}" href="#admin-alerts"><strong>${unreadCount}</strong><span>New alert${unreadCount === 1 ? '' : 's'}</span></a>
-                <a class="admin-today-item" href="#admin-alerts"><strong>${accountsLine}</strong><span>Student accounts${capacity.effectiveLimit ? ' used' : ''}</span></a>
+                <a class="admin-today-item${lockedCount ? ' needs-you' : ''}" href="/team/admin/users?scope=locked"><strong>${lockedCount}</strong><span>Locked account${lockedCount === 1 ? '' : 's'}</span></a>
+                <a class="admin-today-item${unreadCount ? ' needs-you' : ''}" href="#" data-open-bell><strong>${unreadCount}</strong><span>New alert${unreadCount === 1 ? '' : 's'}</span></a>
+                <a class="admin-today-item" href="/team/admin/student-settings"><strong>${escapeHtml(accountsLine)}</strong><span>Student accounts${capacity.effectiveLimit ? ' used' : ''}</span></a>
             </div>
             <div class="admin-today-actions" aria-label="Quick actions">
                 <a class="admin-button" href="/team/admin/submit">Add resource</a>
-                <a class="admin-secondary-button" href="#admin-announcements">Post announcement</a>
+                <a class="admin-secondary-button" href="/team/admin/announcements">Post announcement</a>
                 <a class="admin-secondary-button" href="/team/admin/representatives#representative-requests">Representative requests</a>
             </div>
-        </section>`;
-        const announcementNotice = req.query.announcement === 'saved'
-            ? '<div class="admin-alert success" role="status">Announcement saved.</div>'
-            : req.query.announcement === 'invalid'
-                ? '<div class="admin-alert error" role="alert">Enter an announcement title and message.</div>'
-                : req.query.announcement === 'error'
-                    ? '<div class="admin-alert error" role="alert">The announcement could not be saved.</div>'
-                    : '';
-        const announcementRows = announcements.length
-            ? announcements.map(item => `<li class="${item.active ? 'is-active' : 'is-inactive'}">
-                <div><strong>${escapeHtml(item.title)}</strong><p>${escapeHtml(item.message)}</p><small>${escapeHtml(item.severity)} · ${item.active ? 'Visible' : 'Hidden'}</small></div>
-                <form action="/team/admin/announcements" method="POST"><input type="hidden" name="action" value="toggle"><input type="hidden" name="id" value="${item.id}"><input type="hidden" name="active" value="${item.active ? 'false' : 'true'}"><button class="admin-secondary-button" type="submit">${item.active ? 'Hide' : 'Show'}</button></form>
-            </li>`).join('')
-            : '<li class="admin-empty-state">No announcements yet. Write one above and students will see it on their dashboard.</li>';
-        const announcementSection = `
-        <section class="admin-chart-card admin-announcements-card" id="admin-announcements">
-            <div class="admin-card-heading"><div><h2>Student announcements</h2><p>Broadcast dismissible notices on the student dashboard.</p></div></div>
-            ${announcementNotice}
-            <form action="/team/admin/announcements" method="POST" class="admin-announcement-form">
-                <input type="hidden" name="action" value="create">
-                <label class="admin-field admin-field-wide">Title<input name="title" maxlength="160" placeholder="Exam timetable released" required></label>
-                <label class="admin-field admin-field-wide">Message<textarea name="message" maxlength="2000" rows="4" placeholder="Share the important details with students." required></textarea></label>
-                <label class="admin-field">Severity<select name="severity"><option value="info">Information</option><option value="success">Success</option><option value="warning">Warning</option><option value="critical">Critical</option></select></label>
-                <label class="admin-field">Expires (optional)<input type="datetime-local" name="expiresAt"></label>
-                <button class="admin-button admin-announcement-submit" type="submit">Publish announcement</button>
-            </form>
-            <ul class="admin-notification-list">${announcementRows}</ul>
         </section>`;
 
         return res.send(`<!DOCTYPE html>
@@ -105,7 +45,7 @@ ${adminHead('Overview')}
         <section class="admin-welcome" aria-label="Welcome">
             <span class="admin-welcome-role">Administrator · UoVT</span>
             <h2 data-admin-greeting>Welcome back</h2>
-            <p>You are in charge here, and everything is in one place. Take it one step at a time; the numbers below are kept up to date for you.</p>
+            <p>Student accounts, campus requests and resource activity across UoVT. Figures refresh automatically.</p>
         </section>
         <script>
             (() => {
@@ -124,8 +64,6 @@ ${adminHead('Overview')}
             <div class="admin-live-status"><span class="admin-live-dot"></span><span id="refreshStatus" aria-live="polite">Loading live statistics…</span><a class="admin-secondary-button" href="/team/admin/collaboration">Message Developer</a></div>
         </header>
         <div id="dashboardError" class="admin-alert" role="alert" hidden></div>
-        ${alertsSection}
-        ${announcementSection}
         <section class="admin-stat-grid" aria-label="Student account totals">
             <article class="admin-stat-card"><span>Total students</span><strong id="totalUsers">—</strong><small>Registered accounts</small></article>
             <article class="admin-stat-card"><span>UoVT students</span><strong id="uovtUsers">—</strong><small>University of Vocational Technology</small></article>
@@ -133,7 +71,7 @@ ${adminHead('Overview')}
             <article class="admin-stat-card"><span>Active accounts</span><strong id="activeUsers">—</strong><small id="disabledSummary">Disabled: —</small></article>
             <article class="admin-stat-card"><span>Joined in 7 days</span><strong id="newUsersWeek">—</strong><small>New student accounts</small></article>
             <article class="admin-stat-card"><span>Joined in 30 days</span><strong id="newUsersMonth">—</strong><small>New student accounts</small></article>
-            <a class="admin-stat-card admin-stat-card-link" href="/team/admin/settings#organization-requests"><span>Campus verification</span><strong id="pendingOrganizationUsers">—</strong><small>Student accounts awaiting organization approval · review requests</small></a>
+            <a class="admin-stat-card admin-stat-card-link" href="/team/admin/campus-requests"><span>Campus verification</span><strong id="pendingOrganizationUsers">—</strong><small>Student accounts awaiting organization approval · review requests</small></a>
         </section>
         <section class="admin-chart-card admin-representative-overview" aria-labelledby="representativeOverviewHeading">
             <div class="admin-card-heading">
@@ -223,17 +161,39 @@ ${adminHead('Overview')}
             });
             if (!universities.length) legend.innerHTML = '<li>No universities have been added.</li>';
         }
-        function renderBars(containerId, rows, labelFor) {
+        const TOP_ROWS = 5;
+        function renderBars(containerId, rows, labelFor, subFor) {
             const container = document.getElementById(containerId);
             container.replaceChildren();
             const max = Math.max(1, ...rows.map(row => Number(row.user_count) || 0));
-            rows.forEach((row, index) => {
+            const used = rows.filter(row => Number(row.user_count) > 0);
+            let expanded = false;
+            const draw = () => {
+                container.replaceChildren();
+                const shown = expanded ? rows : used.slice(0, TOP_ROWS);
+                shown.forEach((row, index) => container.append(barRow(row, index)));
+                if (!rows.length) container.textContent = 'No active organization data yet.';
+                else if (!used.length) container.textContent = 'No students have chosen one yet.';
+                const hidden = rows.length - Math.min(used.length, TOP_ROWS);
+                if (hidden > 0 && rows.length > TOP_ROWS || expanded) {
+                    const toggle = document.createElement('button');
+                    toggle.type = 'button';
+                    toggle.className = 'admin-link-button';
+                    toggle.textContent = expanded ? 'Show top ' + TOP_ROWS : 'Show all ' + rows.length;
+                    toggle.setAttribute('aria-expanded', String(expanded));
+                    toggle.addEventListener('click', () => { expanded = !expanded; draw(); });
+                    container.append(toggle);
+                }
+            };
+            const barRow = (row, index) => {
                 const item = document.createElement('div');
                 item.className = 'admin-bar-row';
                 const text = document.createElement('div');
                 text.className = 'admin-bar-label';
                 const label = document.createElement('span');
                 label.textContent = labelFor(row);
+                label.title = labelFor(row) + (subFor ? ' · ' + subFor(row) : '');
+                if (subFor) { const sub = document.createElement('small'); sub.textContent = subFor(row); label.append(sub); }
                 const count = document.createElement('strong');
                 count.textContent = numberFormat.format(Number(row.user_count) || 0);
                 text.append(label, count);
@@ -244,9 +204,9 @@ ${adminHead('Overview')}
                 fill.style.backgroundColor = palette[index % palette.length];
                 track.append(fill);
                 item.append(text, track);
-                container.append(item);
-            });
-            if (!rows.length) container.textContent = 'No active organization data yet.';
+                return item;
+            };
+            draw();
         }
         function renderRegistrations(rows) {
             const container = document.getElementById('registrationChart');
@@ -318,15 +278,17 @@ ${adminHead('Overview')}
             if (classifiedUsers < total) universityRows.push({ name: 'University not selected', user_count: total - classifiedUsers, active: false });
             renderDonut(universityRows, total);
             renderRegistrations(data.registrations || []);
-            renderBars('facultyChart', data.faculties || [], row => row.university + ' · ' + row.name);
-            renderBars('departmentChart', data.departments || [], row => row.university + ' · ' + row.faculty + ' · ' + row.name);
+            // With one university the prefix says nothing, so it is only shown when there are several.
+            const several = new Set((data.faculties || []).map(row => row.university)).size > 1;
+            renderBars('facultyChart', data.faculties || [], row => row.name, several ? row => row.university : null);
+            renderBars('departmentChart', data.departments || [], row => row.name, row => (several ? row.university + ' · ' : '') + row.faculty);
             const popular = document.getElementById('popularResources');
             popular.replaceChildren();
             (data.analytics || []).forEach(item => {
                 const row = document.createElement('li');
                 row.innerHTML = '<strong></strong><span></span>';
-                row.querySelector('strong').textContent = item.link_label || item.subject_title;
-                row.querySelector('span').textContent = numberFormat.format(Number(item.recent_clicks) || 0) + ' clicks · ' + (item.subject_title || 'Resource');
+                row.querySelector('strong').textContent = item.subject_title || item.link_label;
+                row.querySelector('span').textContent = numberFormat.format(Number(item.recent_clicks) || 0) + ' clicks · ' + (item.link_label || 'Resource');
                 popular.append(row);
             });
             if (!popular.children.length) popular.innerHTML = '<li class="is-empty">No resource clicks recorded yet.</li>';

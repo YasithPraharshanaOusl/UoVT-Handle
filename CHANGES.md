@@ -1,3 +1,92 @@
+## Admin: Recycle bin, link checker, block reviews, scheduled announcements, Add resource in two pages
+
+- **Recycle bin** (System > Recycle bin): a deleted announcement, university, faculty, department, degree, document category or resource link is kept for 30 days and can be restored (one by one), deleted for good, or the bin emptied. The delete and the copy happen in one statement (`lib/trash-sql.js`), so nothing is lost if one half fails. A link comes back with the departments and degrees it was shown to; if its department/faculty/category was deleted too you are told to restore that first, and a clash (same name or id) is explained. Not restored: students who had hidden an announcement, and a link's pins, ratings and click counts. Student accounts are never copied into the bin.
+- **Broken link checker** (Resource links): "Check all links" runs in the background (5 at a time) with a progress bar. Only https; every address the name resolves to must be public (private, loopback, link-local and shared ranges are refused, also after redirects) and the connection is made to the checked address. 404/410 and non-existent sites are "Link broken"; blocked or slow sites are only "could not be checked" (never marked broken); a server without internet does not mark everything broken. New filter "Broken or reported".
+- **Students can report a broken link** (button next to each link in the library, one report per student and link). The bell tells the admin; the row shows "Reported by N"; "Clear reports" in the side panel, or a later successful check, clears them.
+- **Blocked students can ask for a review**: the blocked sign-in message links to a page where they confirm their password and write a note (one open request each). Students > "Review requests" shows them with Approve (block lifted) / Decline; removing the block yourself closes an open request; the bell counts new requests.
+- **Announcements** can start later ("Show from") and be aimed at one university, department and/or semester.
+- **Add resource** is now two pages under one tab menu, like Organisation: "Add one link" (/team/admin/submit) and "Import a file" (/team/admin/import). The import panel used a fixed peach colour that clashed in the dark, Sepia and Sunset themes; it now uses theme colours only.
+- Schema `platform-schema-v25` (also in `supabase/schema.sql`): blocked_* columns, `portal_blocked_emails`, `portal_block_appeals`, announcement audience/schedule columns, `portal_resources.link_status*`, `portal_link_reports`, `portal_trash`.
+- Code: `lib/link-check.js`, `lib/link-check-job.js`, `lib/link-check-store.js`, `lib/block-appeal-store.js`, `lib/trash-sql.js`, `lib/trash-store.js`, `pages/team/admin/trash.jsx`. Tests: `tests/link-check.test.js`, `tests/block-appeal-store.test.js`, `tests/trash-store.test.js` and updates to the Add resource, schema and announcement tests.
+
+## Public banners follow the colour theme
+
+- The big banner on Home, Services, About, Contact and the legal pages stayed navy blue in Rose, Lavender, Eye care, Sepia, Ocean, Forest and Sunset (Ocean/Forest/Sunset used a pale gradient that was hard to read). It now runs from the theme's dark accent to its accent, the text and buttons inside follow, and the Classic / Modern / Professional / Bold / Blossom styles colour it too. White text is 4.6:1 or better in every theme. New file `pages/css/banners.css` (tokens only); the Home eyebrow is lighter in the default theme.
+
+## Admin: hide / delete everywhere, blocking students, announcement clean-up
+
+- **Document categories, Universities, Faculties, Departments, Degrees:** every row has Hide / Show and (when nothing uses it) a Delete button; tick rows or "Select all N that match" (it follows the search and filters) and Show, Hide or Delete them together. "Delete all" never force-deletes: built-in categories, the home university and anything in use (students, links, faculties, departments, degrees) is kept and counted, and the message says to hide it instead. Code: `lib/org-bulk-actions.js`, `deleteDegreeCourse`, `deleteResourceCategory`.
+- **Students can be blocked** for a number of days (1 to 3650) or permanently, from the side panel or in bulk. The student is signed out and sees why on sign-in; a temporary block ends by itself. A blocked e-mail address cannot open a new account, even after the student is deleted (an admin can allow it again from the Students page). Schema: `portal_users.blocked_*`, `portal_blocked_emails` (schema v24).
+- **Announcements:** list, read, edit, hide / show, delete and delete-all; old announcements are deleted automatically after the number of days you choose (1 to 180, default 180); "Keep permanently" exempts one. Code: `lib/announcement-admin.js`, `lib/announcement-store.js`.
+- **Fixes:** the tab menu no longer shows a stray scroll arrow; a button with a name/value (Show, Hide, Delete in the bulk bars) is no longer disabled on submit, which dropped its value.
+
+## Admin: Organisation, Resource links, Students and the notification bell
+
+- **Quick-action buttons are readable in every theme.** Links styled as buttons (for example "Add resource") took the page's link colour, which equalled the button colour. The button rules now win over the link rules, and hover colours follow the theme too (they were one fixed blue or pink, unreadable in the dark themes). Checked in all 10 themes x 6 styles.
+- **Notification bell** next to "View site": needs-attention counts plus the latest alerts in a panel (`GET /team/admin/api/notifications`). The Overview keeps only the "Today" strip and the charts.
+- **Announcements** have their own page; **Student settings** (account limit, how new accounts are handled) sit next to **All students** under one tab menu.
+- **Students:** a table with search, filters and server-side paging (built for 1000+ accounts); "Edit" opens a side panel (index number, semester, department, username and e-mail); tick rows for bulk enable, disable, approve, move to a department, set the semester or delete. "Select all matching" works on the whole filtered list (up to 1000).
+- **Organisation** is six pages under one tab menu: Overview (tree and steps), Universities, Faculties, Departments, Degrees, Campus requests. Each has search and filters, a short list, and a side panel to add, rename, switch off or delete. Adding things happens inside the page that lists them. A department that has degrees can no longer offer a delete button that cannot work.
+- **Resource links** page: status chips, search, "who sees it" filter, paging, and a side panel with link details, a searchable audience picker (Everyone / Departments grouped University > Faculty / Degree courses), hide and delete.
+- **Sign-up and sign-in:** see the two sections above.
+- Code: `lib/admin-org-pages.js`, `lib/admin-links-page.js`, `lib/admin-sections.js`, `lib/student-admin-actions.js`, `pages/js/admin-shell.js`, `pages/css/admin-modern.css` (tokens only). `pages/team/admin/settings.jsx` keeps all the POST handling.
+- Tests: new `tests/admin-org-links-pages.test.js`; nav, accessibility, calm-workspace, empty-state, error-state, today-strip, paging, settings-sections, store-split and degree tests follow the new pages; colour baseline gains `admin-modern.css: 0`.
+
+## Sign-up: degree length and degree names
+
+- **Honours and General have a standard length.** Choosing Honours (4 years) or General (3 years) shows a small read-only line ("Honours · 4 years · 8 semesters — the standard length") and sends no years; the server uses the standard length. Only **Other** shows the Years and Semesters-in-a-year menus (years x semesters a year, at most 8). "Current semester" follows the result. An older saved degree with a non-standard length keeps its menus.
+- **The name after "in" comes from the database.** The menu lists the names the department's degrees and earlier students use ("Used in your department"), then the standard ISCED-F list, then "Other — not in this list, I will type it" with a text box. A typed name is saved in the student's own row (`portal_users.degree_custom`, no new table) and `/api/organization-options` returns the distinct names per department (`degreeFieldNames`, at most 60, case and spaces ignored, checked again before sending), so the next student sees it at once. A typed name that already exists is stored in the list's spelling.
+- **Calmer block:** three clear steps, inline messages under the typed boxes, the empty summary box is gone (the full degree name shows only when all three steps are done), mobile-friendly, theme tokens only. The degree styles moved from `account.css` to the new `degree.css`.
+- **Fix:** the username `pattern` on the sign-up form is valid for browsers that read it as a `v`-flag expression.
+- Tests: `tests/degree-signup-flow.test.js` added; `organization-review-store-split` expects the extra options query; file-size baseline `account.css` 1328 -> 1321.
+
+## UI/UX clean-up: sign-in, sign-up, Overview, Students, Manage links
+
+- **Sign-in and sign-up:** grouped sign-up sections (account, campus, study details, sign-in details), full-width campus menus (no more cut-off text), a framed "describe your degree" panel, one control size and font, Show / Hide on password fields, a live "passwords match" hint, only optional fields are marked, and the index-number example now matches the real format. New `pages/js/auth-form.js`.
+- **Admin Overview:** account limit has its own card, quick-action buttons are normal size, stat cards fill their grid, charts show the top 5 rows with students (with "Show all"), popular resources are named by subject, plainer wording.
+- **Admin Students:** "Edit details" opens a stacked panel instead of overlapping the table; singular/plural fixed.
+- **Admin Manage links:** link details and access are separate blocks with their own save button, access choices are selectable rows, and saving with nothing chosen says what to do.
+- **Admin shell:** the extra white sheet around cards is gone, sidebar items are denser and each page has its own icon, links styled as buttons no longer underline.
+- Tests: `admin-today-strip` wording updated; colour baseline `account.css` 155 -> 151; size baseline `account.css` 1355 -> 1328.
+
+## UoVT degree list and degree names that change
+
+- **"Load the UoVT list"** (admin, Manage departments): adds the degrees of the UoVT faculty / department / degree PDF to the departments with the same names (UoVT departments only). It adds only what is missing, so pressing it twice, or after a rename, makes no copy. Departments it cannot find are listed by name; nothing is made up. Each degree gets its award, years (4, 2 semesters a year) and its ISCED-F 2013 code. The list is one file: `lib/uovt-degree-seed.js`.
+- **Degree names can change without moving any past paper.** A degree keeps one row for its whole life, and papers, notes, representatives and students point at the row, not at the name. A rename or an extension of the name keeps the old name on the row (`previous_names`, at most 10; the admin form has a "Former names" box). The sign-up list shows "— formerly ...", and the loader treats a former name as the same degree.
+- **New award:** BET, Bachelor of Engineering Technology (ISCED 2011 level 6). The Faculty of Engineering Technology degrees are listed under it; the PDF's "Bachelor of Technology in ..." is kept as their former name.
+- **Default rows in the database.** `supabase/schema.sql` (and the app's own schema step) now also inserts the UoVT faculties, departments and degree courses of the list, so a new database starts with them. Only what is missing is added, matched by name (a leading "Faculty of" / "Department of", case, spacing and "&" / "and" do not matter, and a former degree name counts); nothing is updated or deleted. The SQL is generated from `lib/uovt-degree-seed.js` by `node scripts/build-uovt-seed-sql.js`, and a test fails when the copy in `schema.sql` differs. The older default rows (a department named like its faculty, and `BST`) are left as they were.
+- **Database:** one more idempotent column step (`previous_names TEXT[]`), in `lib/platform-schema.js` and `supabase/schema.sql`; `schema.sql` ran twice on PostgreSQL 16 without an error, and the loader, a rename and a second load were run against it. **Tests:** `tests/degree-names-and-uovt-seed.test.js` (9).
+
+---
+
+## Degree details on sign-up
+
+- Students choose their degree after the department (one degree is chosen for them; several are a list; or they describe it: award, Honours / General, years, semesters a year, name after "in"). The admin's degree forms carry the same parts. Standard codes: ISCED 2011 level of the award, ISCED-F 2013 field code. New columns on `portal_degree_courses` and `portal_users.degree_custom`.
+
+## The admin can correct a student's username and university e-mail
+
+- **Every row in Students has an Edit details button** (username and university e-mail; the password is not on the form). A username already in use, or an e-mail already used by another student, is refused with one plain sentence. After a username change the student's sign-in sessions and password-reset links end, so the student signs in again with the new name; their support chats and handoffs follow the new name. Every change is written to the security events (`student_identity_changed`, no password) with the admin's name. The verified flag of the e-mail is kept, because the admin vouches for it.
+- **Database:** one more idempotent schema step makes every key that points at `portal_users(username)` follow a rename (`ON UPDATE CASCADE`). It finds the keys in the catalogue, so a table added later is covered too; it is in `lib/platform-schema.js` and `supabase/schema.sql`. Run on a real PostgreSQL 16 (an old database upgraded by the app twice, a new one from `supabase/schema.sql` twice).
+- **Code:** `lib/student-identity-admin.js`, `updateStudentIdentity` in `lib/user-admin-store.js`, `renameStudent` in `lib/support-store.js`. **Tests:** `tests/student-identity-admin.test.js` (5).
+
+---
+
+## Rename a university, faculty or department
+
+- **Every row in Faculties & departments has a Rename button.** The name changes and nothing else: ids stay, so students, resources and degree courses stay attached. Names must be 2 to 100 characters; a name another item with the same parent already uses is refused with one plain sentence; every rename is written to the security events (`organization_renamed`) with the admin's name. The sign-up lists show the new name straight away.
+- **Code:** `lib/organization-rename.js` (the form action and the row form), `renameOrganization` in `lib/organization-admin-store.js`. Run on a real PostgreSQL 16 (rename, duplicate, missing, same name under another parent).
+- **Tests:** `tests/organization-rename.test.js` (4).
+
+---
+
+## Semester buttons fixed, and Universities & links split into four pages
+
+- **Semester buttons in the learning library work again.** The script wired every element with `data-semester`, including the library frame and the menu list, so a click on a semester tab bubbled up and put the semester back to the first one (and also cancelled the click of every resource link). Only the tab links are wired now.
+- **Universities & links is four pages**, each with its own menu entry and one job: Campus requests, Faculties & departments, Document categories, Manage links (`/team/admin/campus-requests`, `/organization`, `/categories`, `/links`). They share one handler, so every form and rule is unchanged; the page only loads the link list when it shows links. The old `/team/admin/settings` address redirects to Faculties & departments, and the links from the Students and Overview pages go straight to Campus requests.
+- **Tests:** `tests/library-semester-tabs.test.js` (2), `tests/admin-settings-sections.test.js` (3); three older tests follow the new menu and addresses.
+
+---
+
 ## Degree courses: students, resources and representatives
 
 - **A department with several degree courses can now separate them.** When the chosen department has two or more active degree courses, sign-up, profile completion and Settings ask the student for their degree course (nothing is asked for any other department). The server checks that the course belongs to the department and is active.
