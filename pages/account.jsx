@@ -56,6 +56,7 @@ export default async function(req, res) {
     <title>${pageTitle('Learning portal')}</title>
     <link href="/css/global.css" rel="stylesheet">
     <link href="/css/account.css" rel="stylesheet">
+    <link href="/css/library-cards.css" rel="stylesheet">
 </head>
 <body>
     <nav.comp></nav.comp>

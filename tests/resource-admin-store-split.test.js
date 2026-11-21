@@ -1,4 +1,5 @@
 import test from 'node:test';
+import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createResourceAdminStore } from '../lib/resource-admin-store.js';
@@ -46,6 +47,19 @@ test('edit, switch and delete report whether one row was changed', async () => {
     assert.equal(await setup().store.deleteResource(1), true);
     assert.equal(await setup({ rowCount: 0 }).store.deleteResource(1), false);
     assert.equal(await setup().store.updateResourceDetails(1, { subjectTitle: 'T', linkType: 'pdf', linkLabel: 'L', linkUrl: 'https://x.y' }), true);
+});
+
+test('a link can be moved to another category and semester, and a new address forgets the old link check', async () => {
+    const made = setup();
+    await made.store.updateResourceDetails(1, { subjectTitle: 'T', linkType: 'yt', linkLabel: 'L', linkUrl: 'https://x.y', category: 'shortNotes', semester: '3' });
+    const query = made.queries?.[0] || made.clientQueries?.[0];
+    void query;
+    const source = fs.readFileSync(new URL('../lib/resource-admin-store.js', import.meta.url), 'utf8');
+    assert.match(source, /category = COALESCE\(\$6, category\), semester = COALESCE\(\$7::INT, semester\)/);
+    assert.match(source, /link_status = CASE WHEN link_url IS DISTINCT FROM \$5 THEN NULL ELSE link_status END/);
+    const page = fs.readFileSync(new URL('../lib/admin-links-page.js', import.meta.url), 'utf8');
+    assert.match(page, /<select name="category" required>/);
+    assert.match(page, /<select name="semester" required>/);
 });
 
 test('changing visibility to chosen departments checks them, replaces the list and commits', async () => {

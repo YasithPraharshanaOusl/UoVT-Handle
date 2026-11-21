@@ -1,3 +1,8 @@
+## Library cards and link editing
+
+- **Student library cards**: each link is now one big, clear button ("Lecture videos — Watch on YouTube →", Telegram, Drive, WhatsApp each in their own colour); Helpful? 👍👎, Pin and "Link not working?" sit quietly under it. Works in every theme, dark mode and on phones (`pages/css/library-cards.css`, tokens only).
+- **Resource links > edit**: the side panel now changes everything about a link: category, semester, subject, link name, link type and address. A new address clears the old link check.
+
 ## Admin: Recycle bin, link checker, block reviews, scheduled announcements, Add resource in two pages
 
 - **Recycle bin** (System > Recycle bin): a deleted announcement, university, faculty, department, degree, document category or resource link is kept for 30 days and can be restored (one by one), deleted for good, or the bin emptied. The delete and the copy happen in one statement (`lib/trash-sql.js`), so nothing is lost if one half fails. A link comes back with the departments and degrees it was shown to; if its department/faculty/category was deleted too you are told to restore that first, and a clash (same name or id) is explained. Not restored: students who had hidden an announcement, and a link's pins, ratings and click counts. Student accounts are never copied into the bin.

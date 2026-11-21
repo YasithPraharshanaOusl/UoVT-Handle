@@ -54,6 +54,134 @@
         })[type] || 'btn-default';
     }
 
+    const KINDS = {
+        yt: { name: 'YouTube', icon: '▶', verb: 'Watch' },
+        telegram: { name: 'Telegram', icon: '➤', verb: 'Open' },
+        drive: { name: 'Google Drive', icon: '▤', verb: 'Open' },
+        whatsapp: { name: 'WhatsApp', icon: '✆', verb: 'Join' }
+    };
+
+    function textNode(tag, className, text) {
+        const node = document.createElement(tag);
+        node.className = className;
+        node.textContent = text;
+        return node;
+    }
+
+    // One link of a subject: a big, clear "open" button first; the small things (helpful?, pin, report) sit quietly under it.
+    function buildResourceItem(link) {
+        const kind = KINDS[link.type] || { name: '', icon: '↗', verb: 'Open' };
+        const item = document.createElement('div');
+        item.className = 'resource-item';
+        const anchor = document.createElement('a');
+        anchor.href = link.url;
+        anchor.target = '_blank';
+        anchor.rel = 'noopener noreferrer';
+        anchor.className = 'btn resource-open ' + resourceButtonStyle(link.type);
+        const text = document.createElement('span');
+        text.className = 'resource-open-text';
+        text.append(textNode('strong', 'resource-open-label', link.label || 'Open resource'), textNode('small', 'resource-open-kind', kind.name ? kind.verb + ' on ' + kind.name : 'Opens in a new tab'));
+        anchor.append(textNode('span', 'resource-open-icon', kind.icon), text, textNode('span', 'resource-open-go', '→'));
+        anchor.addEventListener('click', () => {
+            fetch('/api/resource-click', {
+                method: 'POST',
+                credentials: 'same-origin',
+                keepalive: true,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ resourceId: link.id })
+            }).catch(() => {});
+        });
+        item.append(anchor);
+        if (!link.id) return item;
+
+        const tools = document.createElement('div');
+        tools.className = 'resource-actions';
+
+        const feedback = document.createElement('span');
+        feedback.className = 'resource-feedback';
+        const note = textNode('small', 'resource-feedback-note', 'Helpful?');
+        const thumbs = [['true', '👍', 'Mark helpful'], ['false', '👎', 'Mark not helpful']].map(([value, face, label]) => {
+            const button = textNode('button', '', face);
+            button.type = 'button';
+            button.setAttribute('aria-label', label);
+            return [value, button];
+        });
+        feedback.append(note, ...thumbs.map(([, button]) => button));
+        for (const [value, button] of thumbs) {
+            button.addEventListener('click', async () => {
+                for (const [, other] of thumbs) other.disabled = true;
+                try {
+                    const response = await fetch('/api/resource-rating', {
+                        method: 'POST', credentials: 'same-origin',
+                        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                        body: JSON.stringify({ resourceId: link.id, helpful: value })
+                    });
+                    if (!response.ok) throw new Error('Feedback could not be saved.');
+                    feedback.classList.add('is-saved');
+                    note.textContent = 'Thanks for your feedback';
+                } catch (error) {
+                    note.textContent = error.message;
+                } finally {
+                    for (const [, other] of thumbs) other.disabled = false;
+                }
+            });
+        }
+
+        const pinButton = document.createElement('button');
+        pinButton.type = 'button';
+        const showPin = () => {
+            const pinned = pinnedIds.has(Number(link.id));
+            pinButton.className = 'resource-pin' + (pinned ? ' is-pinned' : '');
+            pinButton.textContent = pinned ? '★ Pinned' : '☆ Pin';
+            pinButton.setAttribute('aria-pressed', String(pinned));
+        };
+        showPin();
+        pinButton.addEventListener('click', async () => {
+            const shouldPin = !pinnedIds.has(Number(link.id));
+            pinButton.disabled = true;
+            try {
+                const response = await fetch('/api/student-pins', {
+                    method: shouldPin ? 'POST' : 'DELETE',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                    body: JSON.stringify({ resourceId: link.id })
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.error || 'Pin update failed.');
+                if (shouldPin) pinnedIds.add(Number(link.id));
+                else pinnedIds.delete(Number(link.id));
+                showPin();
+            } catch (error) {
+                pinButton.title = error.message;
+            } finally {
+                pinButton.disabled = false;
+            }
+        });
+
+        // "This link does not work": one tap tells the admin (one report per student and link).
+        const reportButton = textNode('button', 'resource-report', '⚠ Link not working?');
+        reportButton.type = 'button';
+        reportButton.addEventListener('click', async () => {
+            reportButton.disabled = true;
+            try {
+                const response = await fetch('/api/resource-report', {
+                    method: 'POST', credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                    body: JSON.stringify({ resourceId: link.id })
+                });
+                if (!response.ok) throw new Error('The report could not be sent.');
+                reportButton.textContent = '✓ Reported, thank you';
+            } catch (error) {
+                reportButton.textContent = error.message;
+                reportButton.disabled = false;
+            }
+        });
+
+        tools.append(feedback, pinButton, reportButton);
+        item.append(tools);
+        return item;
+    }
+
     function isSafeResourceUrl(value) {
         try {
             return new URL(value).protocol === 'https:';
@@ -102,98 +230,10 @@
                 heading.textContent = subject.title || 'Untitled subject';
                 card.append(heading);
                 const links = document.createElement('div');
-                links.className = 'btn-group';
+                links.className = 'resource-links';
                 for (const link of subject.links || []) {
                     if (!isSafeResourceUrl(link.url)) continue;
-                    const anchor = document.createElement('a');
-                    anchor.href = link.url;
-                    anchor.target = '_blank';
-                    anchor.rel = 'noopener noreferrer';
-                    anchor.className = 'btn ' + resourceButtonStyle(link.type);
-                    anchor.textContent = link.label || 'Open resource';
-                    anchor.addEventListener('click', () => {
-                        fetch('/api/resource-click', {
-                            method: 'POST',
-                            credentials: 'same-origin',
-                            keepalive: true,
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ resourceId: link.id })
-                        }).catch(() => {});
-                    });
-                    links.append(anchor);
-                    if (link.id) {
-                        const pinButton = document.createElement('button');
-                        pinButton.type = 'button';
-                        pinButton.className = 'resource-pin' + (pinnedIds.has(Number(link.id)) ? ' is-pinned' : '');
-                        pinButton.textContent = pinnedIds.has(Number(link.id)) ? '★ Pinned' : '☆ Pin';
-                        pinButton.setAttribute('aria-pressed', String(pinnedIds.has(Number(link.id))));
-                        pinButton.addEventListener('click', async () => {
-                            const shouldPin = !pinnedIds.has(Number(link.id));
-                            pinButton.disabled = true;
-                            try {
-                                const response = await fetch('/api/student-pins', {
-                                    method: shouldPin ? 'POST' : 'DELETE',
-                                    credentials: 'same-origin',
-                                    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-                                    body: JSON.stringify({ resourceId: link.id })
-                                });
-                                const result = await response.json();
-                                if (!response.ok) throw new Error(result.error || 'Pin update failed.');
-                                if (shouldPin) pinnedIds.add(Number(link.id));
-                                else pinnedIds.delete(Number(link.id));
-                                pinButton.classList.toggle('is-pinned', shouldPin);
-                                pinButton.textContent = shouldPin ? '★ Pinned' : '☆ Pin';
-                                pinButton.setAttribute('aria-pressed', String(shouldPin));
-                            } catch (error) {
-                                pinButton.title = error.message;
-                            } finally {
-                                pinButton.disabled = false;
-                            }
-                        });
-                        links.append(pinButton);
-                        const feedback = document.createElement('span');
-                        feedback.className = 'resource-feedback';
-                        feedback.innerHTML = '<button type="button" data-helpful="true" aria-label="Mark helpful">👍</button><button type="button" data-helpful="false" aria-label="Mark not helpful">👎</button><small>Helpful?</small>';
-                        feedback.querySelectorAll('button').forEach(button => button.addEventListener('click', async () => {
-                            button.disabled = true;
-                            try {
-                                const response = await fetch('/api/resource-rating', {
-                                    method: 'POST', credentials: 'same-origin',
-                                    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-                                    body: JSON.stringify({ resourceId: link.id, helpful: button.dataset.helpful })
-                                });
-                                if (!response.ok) throw new Error('Feedback could not be saved.');
-                                feedback.classList.add('is-saved');
-                                feedback.querySelector('small').textContent = 'Thanks for your feedback';
-                            } catch (error) {
-                                feedback.querySelector('small').textContent = error.message;
-                            } finally {
-                                feedback.querySelectorAll('button').forEach(item => item.disabled = false);
-                            }
-                        }));
-                        card.append(feedback);
-                        // "This link does not work": one tap tells the admin (one report per student and link).
-                        const reportButton = document.createElement('button');
-                        reportButton.type = 'button';
-                        reportButton.className = 'resource-pin';
-                        reportButton.textContent = '⚠ Report broken link';
-                        reportButton.addEventListener('click', async () => {
-                            reportButton.disabled = true;
-                            try {
-                                const response = await fetch('/api/resource-report', {
-                                    method: 'POST', credentials: 'same-origin',
-                                    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-                                    body: JSON.stringify({ resourceId: link.id })
-                                });
-                                if (!response.ok) throw new Error('The report could not be sent.');
-                                reportButton.textContent = '✓ Reported, thank you';
-                            } catch (error) {
-                                reportButton.textContent = error.message;
-                                reportButton.disabled = false;
-                            }
-                        });
-                        links.append(reportButton);
-                    }
+                    links.append(buildResourceItem(link));
                 }
                 card.append(links);
                 grid.append(card);

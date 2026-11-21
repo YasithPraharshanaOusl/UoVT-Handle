@@ -148,11 +148,15 @@ export default async function (req, res) {
                 const linkLabel = normalizeName(req.body?.linkLabel, 100);
                 const linkType = req.body?.linkType;
                 const linkUrl = normalizeHttpsUrl(req.body?.linkUrl);
-                if (!resourceId || !subjectTitle || !linkLabel || !['yt', 'telegram', 'drive', 'whatsapp', 'default'].includes(linkType) || !linkUrl) {
-                    [message, messageType] = ['Enter a valid subject, link name, link type, and secure HTTPS address.', 'error'];
+                const category = typeof req.body?.category === 'string' ? req.body.category : '';
+                const semester = /^[1-8]$/.test(String(req.body?.semester ?? '')) ? String(req.body.semester) : '';
+                const knownCategories = await store.getResourceCategories({ includeInactive: true });
+                if (!resourceId || !subjectTitle || !linkLabel || !['yt', 'telegram', 'drive', 'whatsapp', 'default'].includes(linkType) || !linkUrl
+                    || !knownCategories.some(item => item.slug === category) || !semester) {
+                    [message, messageType] = ['Enter a valid category, semester, subject, link name, link type, and secure HTTPS address.', 'error'];
                 } else {
                     try {
-                        if (await store.updateResourceDetails(resourceId, { subjectTitle, linkType, linkLabel, linkUrl })) {
+                        if (await store.updateResourceDetails(resourceId, { subjectTitle, linkType, linkLabel, linkUrl, category, semester })) {
                             [message, messageType] = ['Link details updated.', 'success'];
                         } else {
                             [message, messageType] = ['This resource link could not be found.', 'error'];
@@ -260,7 +264,7 @@ export default async function (req, res) {
             store.getDepartments(),
             wantsLinks ? store.getAdminResources({ query: resourceSearch, visibility: resourceVisibility, status: resourceStatus, page: resourcePage, pageSize: resourcePageSize, paged: true }) : [],
             store.getPendingOrganizationRequests(),
-            where.id === 'categories' ? store.getResourceCategories({ includeInactive: true }) : [],
+            where.id === 'categories' || where.id === 'links' ? store.getResourceCategories({ includeInactive: true }) : [],
             // A failed course list must not take the whole page down; the block then says it could not be loaded.
             Promise.resolve().then(() => store.getAllDegreeCourseRows()).catch(error => { console.error('Degree course list failed:', error); return null; })
         ]);
@@ -268,7 +272,7 @@ export default async function (req, res) {
         if (wantsLinks) {
             const resources = Array.isArray(resourceData) ? resourceData : (resourceData.items || []);
             const total = typeof resourceData.total === 'number' ? resourceData.total : resources.length;
-            return res.send(renderLinksPage({
+            return res.send(renderLinksPage({ categories,
                 resources, departments, pickableCourses: pickableDegreeCourses(departments, degreeRows || []),
                 filters: {
                     search: resourceSearch, visibility: resourceVisibility, status: resourceStatus, pageSize: resourcePageSize, total,
