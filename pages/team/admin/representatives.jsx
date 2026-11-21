@@ -1,6 +1,8 @@
 import { escapeHtml } from '../../../lib/html.js';
 import { adminMay } from '../../../lib/admin-auth.js';
 import { adminHead, adminTopbar, adminErrorPage } from '../../../lib/admin-layout.js';
+import { periodLabel } from '../../../lib/library-period.js';
+import { LINK_TYPE_LABELS, guessLinkType } from '../../../lib/representative-form.js';
 
 function initials(name) {
     return String(name || 'R')
@@ -17,11 +19,21 @@ export default async function representativeManagementPage(req, res) {
         const store = req.app.locals.portalStore;
         if (!await adminMay(req, store, 'admin.representatives.manage')) return res.redirect(302, '/team/admin/login');
         await store.initialize();
-        const [requests, submissions, conversations] = await Promise.all([
+        const [requests, submissions, conversations, categories] = await Promise.all([
             store.getAdminRepresentativeRequests(),
             store.listAdminRepresentativeSubmissions(),
-            store.listAdminRepresentativeMessages()
+            store.listAdminRepresentativeMessages(),
+            // Hidden categories too, so a link sent for one still shows its name here.
+            store.getResourceCategories({ includeInactive: true })
         ]);
+        const categoryName = slug => categories.find(category => category.slug === slug)?.label || slug || 'Lecture videos';
+        // The audience the representative asked for, in words, so the admin sees exactly what approving will do.
+        const audienceText = submission => {
+            const own = submission.degree_course ? `${submission.department} · ${submission.degree_course}` : submission.department;
+            if (submission.audience_mode === 'public') return 'All students, from every university';
+            if (submission.audience_mode === 'courses' && (submission.audience_course_names || []).length) return `Degree courses: ${submission.audience_course_names.join(', ')}`;
+            return `Only ${own}`;
+        };
         const pendingRequests = requests.filter(request => request.status === 'pending').length;
         const approvedRequests = requests.filter(request => request.status === 'approved').length;
         const unreadMessages = conversations.reduce((sum, conversation) => sum + Math.max(0, Number(conversation.unread_count) || 0), 0);
@@ -45,16 +57,23 @@ export default async function representativeManagementPage(req, res) {
             </article>`;
         }).join('') : `<div class="rep-admin-empty"><span aria-hidden="true">✓</span><div><strong>No access requests yet</strong><p>New representative applications will appear here for review.</p></div></div>`;
 
-        const submissionCards = submissions.length ? submissions.map(submission => `<article class="rep-admin-video-card">
+        const submissionCards = submissions.length ? submissions.map(submission => {
+            const id = Number(submission.id);
+            const asked = submission.audience_mode === 'public' || (submission.audience_mode === 'courses' && (submission.audience_course_names || []).length);
+            const ownScope = submission.degree_course ? `${submission.department} · ${submission.degree_course}` : submission.department;
+            return `<article class="rep-admin-video-card">
             <div class="rep-admin-video-main">
                 <span class="rep-admin-video-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 6 10 6-10 6z"/><rect x="3" y="3" width="18" height="18" rx="5"/></svg></span>
-                <div><h3>${escapeHtml(submission.title)}</h3><p>${escapeHtml(submission.course)} <span>·</span> Year ${Math.floor((Number(submission.semester) - 1) / 2) + 1}, Semester ${((Number(submission.semester) - 1) % 2) + 1}</p></div>
+                <div><h3>${escapeHtml(submission.course)}</h3><p>${escapeHtml(categoryName(submission.category))} <span>·</span> ${escapeHtml(periodLabel(submission.semester))} <span>·</span> ${escapeHtml(LINK_TYPE_LABELS[submission.link_type || guessLinkType(submission.link_url)])}</p></div>
             </div>
             <div class="rep-admin-video-meta"><span>Submitted by</span><strong>${escapeHtml(submission.representative_name)}</strong><small>${escapeHtml(submission.department)}${submission.degree_course ? ` · ${escapeHtml(submission.degree_course)}` : ''}</small></div>
-            <div class="rep-admin-video-link"><a href="${escapeHtml(submission.link_url)}" target="_blank" rel="noopener noreferrer">Open lecture video <span aria-hidden="true">↗</span></a>${submission.note ? `<p>${escapeHtml(submission.note)}</p>` : ''}</div>
-            <label class="rep-admin-review-note" for="rep-note-${Number(submission.id)}">Note to representative <span>Optional</span><input id="rep-note-${Number(submission.id)}" maxlength="500" data-review-note="${Number(submission.id)}" placeholder="Add feedback if changes are needed"></label>
-            <div class="rep-admin-video-actions"><button class="admin-button" type="button" data-submission-decision="approve" data-id="${Number(submission.id)}">Approve &amp; publish</button><button class="admin-danger-button" type="button" data-submission-decision="reject" data-id="${Number(submission.id)}">Request changes</button></div>
-        </article>`).join('') : `<div class="rep-admin-empty"><span aria-hidden="true">✓</span><div><strong>All caught up on videos</strong><p>New lecture links will appear here when representatives submit them.</p></div></div>`;
+            <div class="rep-admin-video-meta"><span>Button label</span><strong>${escapeHtml(submission.title)}</strong><small>Who should see it: ${escapeHtml(audienceText(submission))}</small></div>
+            <div class="rep-admin-video-link"><a href="${escapeHtml(submission.link_url)}" target="_blank" rel="noopener noreferrer">Open the link <span aria-hidden="true">↗</span></a>${submission.note ? `<p>${escapeHtml(submission.note)}</p>` : ''}</div>
+            ${asked ? `<label class="rep-admin-review-note" for="rep-audience-${id}">Publish for <span>Audience</span><select id="rep-audience-${id}" data-review-audience="${id}"><option value="requested">As requested: ${escapeHtml(audienceText(submission))}</option><option value="own">Only ${escapeHtml(ownScope)}</option></select></label>` : ''}
+            <label class="rep-admin-review-note" for="rep-note-${id}">Note to representative <span>Optional</span><input id="rep-note-${id}" maxlength="500" data-review-note="${id}" placeholder="Add feedback if changes are needed"></label>
+            <div class="rep-admin-video-actions"><button class="admin-button" type="button" data-submission-decision="approve" data-id="${id}">Approve &amp; publish</button><button class="admin-danger-button" type="button" data-submission-decision="reject" data-id="${id}">Request changes</button></div>
+        </article>`;
+        }).join('') : `<div class="rep-admin-empty"><span aria-hidden="true">✓</span><div><strong>All caught up on links</strong><p>New learning resources will appear here when representatives submit them.</p></div></div>`;
 
         const conversationItems = conversations.map(conversation => {
             const unread = Math.max(0, Number(conversation.unread_count) || 0);
@@ -75,7 +94,7 @@ export default async function representativeManagementPage(req, res) {
                 <div class="rep-admin-metrics" aria-label="Representative management totals">
                     <a href="#representative-requests" class="rep-admin-metric"><span class="rep-admin-metric-icon request" aria-hidden="true">↗</span><span><small>Waiting for approval</small><strong>${pendingRequests.toLocaleString()}</strong></span></a>
                     <a href="#representative-requests" class="rep-admin-metric"><span class="rep-admin-metric-icon approved" aria-hidden="true">✓</span><span><small>Access granted</small><strong>${approvedRequests.toLocaleString()}</strong></span></a>
-                    <a href="#representative-submissions" class="rep-admin-metric"><span class="rep-admin-metric-icon videos" aria-hidden="true">▶</span><span><small>Videos to review</small><strong>${submissions.length.toLocaleString()}</strong></span></a>
+                    <a href="#representative-submissions" class="rep-admin-metric"><span class="rep-admin-metric-icon videos" aria-hidden="true">▶</span><span><small>Links to review</small><strong>${submissions.length.toLocaleString()}</strong></span></a>
                     <a href="#representative-conversations" class="rep-admin-metric"><span class="rep-admin-metric-icon messages" aria-hidden="true">✉</span><span><small>Unread messages</small><strong>${unreadMessages.toLocaleString()}</strong></span></a>
                 </div>
                 <nav class="rep-admin-section-nav" role="tablist" aria-label="Representative management sections">

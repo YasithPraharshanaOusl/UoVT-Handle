@@ -28,14 +28,28 @@
                 document.querySelectorAll('[data-form="single"], [data-form="bulk"]').forEach(form => form.classList.toggle('is-hidden', form.dataset.form !== mode.dataset.sendMode));
             }
         });
+        // The degree-course list belongs to the "selected degree courses" choice only: it is shown, and its boxes are sent, just then.
+        function syncAudience(form) {
+            const list = form.querySelector('[data-course-choices]');
+            if (!list) return;
+            const on = form.querySelector('input[name="audienceMode"]:checked')?.value === 'courses';
+            list.hidden = !on;
+            list.querySelectorAll('input').forEach(box => { box.disabled = !on; });
+        }
+        document.querySelectorAll('.rep-form').forEach(form => {
+            syncAudience(form);
+            form.addEventListener('change', event => { if (event.target.name === 'audienceMode') syncAudience(form); });
+        });
         document.querySelectorAll('.rep-form').forEach(form => form.addEventListener('submit', async event => {
             event.preventDefault();
             const notice = form.querySelector('[data-form-notice]');
             const submit = form.querySelector('[type="submit"]');
-            const data = Object.fromEntries(new FormData(form).entries());
+            const formData = new FormData(form);
+            const data = Object.fromEntries(formData.entries());
+            data.degreeCourseIds = formData.getAll('degreeCourseIds');
             const body = form.dataset.form === 'bulk' ? { ...data, mode: 'bulk' } : data;
             submit.disabled = true;
-            notice.textContent = 'Sending your links for review…';
+            notice.textContent = 'Sending for review…';
             notice.classList.add('visible');
             try {
                 await apiRequest('/api/representative/submissions', { method: 'POST', body: JSON.stringify(body) });
@@ -168,14 +182,21 @@
         });
 
         const isSupportedUrl = value => {
-            try {
-                const parsed = new URL(value);
-                if (parsed.protocol !== 'https:') return false;
-                const host = parsed.hostname.toLowerCase();
-                return host === 'youtu.be' || host.endsWith('.youtube.com') || host === 'youtube.com'
-                    || host === 'drive.google.com' || host === 'docs.google.com';
-            } catch { return false; }
+            try { return new URL(value).protocol === 'https:'; } catch { return false; }
         };
+        // The link type that fits an address (only a suggestion: the representative can change it).
+        const guessType = value => {
+            try {
+                const host = new URL(value).hostname.toLowerCase();
+                if (host === 'youtu.be' || host === 'youtube.com' || host.endsWith('.youtube.com')) return 'yt';
+                if (host === 't.me' || host === 'telegram.me' || host.endsWith('.t.me')) return 'telegram';
+                if (host === 'chat.whatsapp.com' || host === 'wa.me' || host === 'whatsapp.com') return 'whatsapp';
+                if (host === 'drive.google.com' || host === 'docs.google.com') return 'drive';
+            } catch { /* not a link yet */ }
+            return null;
+        };
+        // Bulk lines are "https://link" or "Button label | https://link": the link is the part after the bar.
+        const lineUrl = line => { const bar = line.indexOf('|'); return bar > 0 && !/^https?:/i.test(line.slice(0, bar).trim()) ? line.slice(bar + 1).trim() : line; };
         const singleForm = document.querySelector('[data-form="single"]');
         if (singleForm) {
         const videoUrl = singleForm.elements.url;
@@ -196,7 +217,7 @@
         };
         const updateVideoPreview = () => {
             const value = videoUrl.value.trim();
-            videoUrl.setCustomValidity(value && !isSupportedUrl(value) ? 'Add a valid YouTube or Google Drive link.' : '');
+            videoUrl.setCustomValidity(value && !isSupportedUrl(value) ? 'Add a full link that starts with https://' : '');
             if (!value) {
                 feedback.textContent = '';
                 feedback.className = 'rep-url-feedback';
@@ -204,7 +225,7 @@
                 return;
             }
             if (!isSupportedUrl(value)) {
-                feedback.textContent = 'Please use a YouTube or Google Drive link.';
+                feedback.textContent = 'The link must start with https://';
                 feedback.className = 'rep-url-feedback invalid';
                 preview.hidden = true;
                 return;
@@ -227,18 +248,28 @@
                 image.alt = 'Thumbnail for ' + (videoTitle.value.trim() || 'your YouTube video');
                 image.hidden = false;
                 thumb.classList.remove('is-drive');
-                preview.querySelector('[data-video-host]').textContent = 'YouTube video';
+                preview.querySelector('[data-video-host]').textContent = 'YouTube';
             } else {
                 image.removeAttribute('src');
                 image.alt = '';
                 image.hidden = true;
                 thumb.classList.add('is-drive');
-                preview.querySelector('[data-video-host]').textContent = 'Google Drive video';
+                preview.querySelector('[data-video-host]').textContent = new URL(value).hostname;
             }
-            preview.querySelector('[data-video-title]').textContent = videoTitle.value.trim() || 'Your lecture video';
+            preview.querySelector('[data-video-title]').textContent = videoTitle.value.trim() || 'Your link';
         };
-        videoUrl.addEventListener('input', updateVideoPreview);
+        const typeSelect = singleForm.elements.linkType;
+        let typeTouched = false;
+        typeSelect?.addEventListener('change', () => { typeTouched = true; hintLabel(); });
+        const hints = { yt: 'YouTube Playlist 1', telegram: 'Telegram group', drive: 'Notes (Google Drive)', whatsapp: 'WhatsApp group', default: 'Open the link' };
+        const hintLabel = () => { if (videoTitle && typeSelect) videoTitle.placeholder = hints[typeSelect.value] || ''; };
+        videoUrl.addEventListener('input', () => {
+            const guess = guessType(videoUrl.value.trim());
+            if (guess && typeSelect && !typeTouched) { typeSelect.value = guess; hintLabel(); }
+            updateVideoPreview();
+        });
         videoTitle.addEventListener('input', updateVideoPreview);
+        hintLabel();
 
         const draftKey = form => 'rep-draft-' + form.dataset.form;
         document.querySelectorAll('[data-form="single"], [data-form="bulk"]').forEach(form => {
@@ -247,7 +278,12 @@
                 try {
                     const values = JSON.parse(saved);
                     if (values && typeof values === 'object' && !Array.isArray(values)) {
-                        for (const field of form.elements) if (field.name && Object.hasOwn(values, field.name)) field.value = values[field.name];
+                        for (const field of form.elements) {
+                            if (!field.name || !Object.hasOwn(values, field.name)) continue;
+                            if (field.type === 'radio' || field.type === 'checkbox') field.checked = [].concat(values[field.name]).includes(field.value);
+                            else field.value = values[field.name];
+                        }
+                        syncAudience(form);
                     }
                 } catch (error) {
                     console.error('Could not restore the saved representative draft:', error);
@@ -256,7 +292,11 @@
             }
             form.addEventListener('input', () => {
                 const draft = {};
-                for (const field of form.elements) if (field.name) draft[field.name] = field.value;
+                for (const field of form.elements) {
+                    if (!field.name) continue;
+                    if (field.type === 'radio' || field.type === 'checkbox') { if (field.checked) draft[field.name] = [...(draft[field.name] || []), field.value]; }
+                    else draft[field.name] = field.value;
+                }
                 localStorage.setItem(draftKey(form), JSON.stringify(draft));
             });
             form.addEventListener('reset', () => {
@@ -264,6 +304,7 @@
                 setTimeout(() => {
                     form.querySelectorAll('[data-success-state]').forEach(item => { item.hidden = true; });
                     form.querySelectorAll('[data-form-notice]').forEach(item => { item.textContent = ''; item.classList.remove('visible'); });
+                    syncAudience(form);
                     if (form === singleForm) updateVideoPreview();
                 }, 0);
             });
@@ -274,7 +315,7 @@
         const bulkResults = document.querySelector('[data-bulk-results]');
         const updateBulkValidation = () => {
             const lines = bulkInput.value.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-            const results = lines.map(line => ({ line, valid: isSupportedUrl(line) }));
+            const results = lines.map(line => ({ line, valid: isSupportedUrl(lineUrl(line)) }));
             document.querySelector('[data-bulk-count]').textContent = String(lines.length);
             document.querySelector('[data-bulk-valid]').textContent = String(results.filter(item => item.valid).length);
             document.querySelector('[data-bulk-invalid]').textContent = String(results.filter(item => !item.valid).length);

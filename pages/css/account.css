@@ -583,8 +583,8 @@
 .account-hero {
     position: relative;
     overflow: hidden;
-    margin-bottom: 34px;
-    padding: clamp(28px, 4vw, 48px);
+    margin-bottom: 18px;
+    padding: clamp(14px, 2.2vw, 22px) clamp(18px, 3vw, 28px);
     border: 1px solid rgba(255, 255, 255, 0.16);
     border-radius: 24px;
     background:
@@ -616,20 +616,31 @@
     max-width: 100%;
 }
 
+/* Compact: a short banner (about 90 px on a phone) so the semester tabs and the resources show without scrolling. */
 .account-hero .account-eyebrow {
+    margin: 0 0 4px;
     color: #bfdbfe;
+    font-size: 11px;
 }
 
 .account-hero h1 {
-    margin: 0 0 10px;
-    font-size: clamp(25px, 3vw, 36px);
+    margin: 0 0 4px;
+    font-size: clamp(20px, 2.4vw, 27px);
     letter-spacing: -0.03em;
+    line-height: 1.2;
 }
 
 .account-hero > p:last-child {
     margin: 0;
     color: #dbeafe;
-    line-height: 1.7;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+@media (max-width: 640px) {
+    .account-hero > p:last-child {
+        display: none;
+    }
 }
 
 .content-heading h2 {

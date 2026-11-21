@@ -1,3 +1,13 @@
+## Representatives: the add-resource form now matches the admin's
+
+- **Same details as the admin form**: category (any shown category, not only Lecture videos), semester (COM, Pre-acd, 1 to 8), subject or title, link type (YouTube, Telegram, Drive, WhatsApp, other site), button label, the full https link (any site, no longer only YouTube or Drive) and who should see it. One link, or a bundle of up to 50 (a line may be `Button label | https://link`).
+- **Who should see it** stays inside the representative's scope: only their degree course (or whole department), selected degree courses of their department (offered when it has two or more), or "All students", which is only a request.
+- **Admin review card** shows every detail (category, period, link type, button label, requested audience, note). Approving publishes the link exactly as sent; for a request wider than the representative's own scope the admin can choose "As requested" or "Only the representative's department / degree course".
+- Link type is suggested from the address (youtu.be, t.me, chat.whatsapp.com, drive.google.com) and can be changed.
+- Old submissions keep working: missing details fall back to Lecture videos, YouTube or Drive from the address, and the representative's own scope.
+- Schema (also in `supabase/schema.sql`): `portal_representative_submissions` gets `category`, `link_type`, `audience_mode`, `audience_course_ids`, and its semester check allows 0 to 9. It runs by itself at start-up.
+- Code: `lib/representative-form.js` (new), `api/representative.js`, `lib/representative-store.js`, `component/rep-ui.js`, `pages/js/representative.js`, `pages/team/admin/representatives.jsx`, `pages/js/representatives-admin.js`, `tests/representative-full-form.test.js` (new).
+
 ## Document categories: hide, delete and drag to reorder (all of them)
 
 - **Every category can be hidden or shown**, the built-in ones too (Lecture videos, Past papers, Lecture notes, Short notes, Student handbook, Other documents). Hiding deletes nothing: the links stay and come back when the category is shown again.

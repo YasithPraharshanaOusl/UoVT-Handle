@@ -848,3 +848,12 @@ html[data-theme="dark"] .rep-auth-component .auth-switch, html[data-theme="dark"
 @media (prefers-reduced-motion: reduce) {
     .rep-auth-component form > button { transition: none; }
 }
+
+/* Who should see a link: the representative's own scope, selected degree courses of the department, or all students (admin decides). */
+.rep-audience { display: grid; gap: 8px; margin: 0; padding: 14px; border: 1px solid var(--rep-line); border-radius: 16px; background: var(--rep-surface-soft); }
+.rep-audience legend { padding: 0 6px; color: var(--rep-ink); font-size: 13px; font-weight: 800; }
+.rep-choice { display: flex; align-items: flex-start; gap: 10px; color: var(--rep-ink); font-size: 14px; font-weight: 700; cursor: pointer; }
+.rep-choice input { margin-top: 3px; accent-color: var(--rep-primary); }
+.rep-choice small { display: block; color: var(--rep-muted); font-size: 12px; font-weight: 600; }
+.rep-course-choices { display: grid; gap: 6px; max-height: 220px; margin: 0 0 4px 26px; overflow: auto; }
+.rep-course-choices[hidden] { display: none; }

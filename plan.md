@@ -1995,8 +1995,8 @@ You asked for all of these **as one set, in one version**, and for them to be wr
 | UX-11 | The same degree-level detail in the developer's dashboard and in the representatives' pages | ☐ | The developer overview shows degree counts under each department; representative pages already show the course (Version 95) |
 | UX-12 | Subject cards in `/account/learn` attractive, like a post, with sample SVGs; an admin-supplied image link is shown on the card; otherwise the site default image | ☐ | Optional `image_url` on a subject (https only, checked), a small set of sample SVGs in `public/`, one card style |
 | UX-13 | The semester buttons in `/account/learn` are not working — check | ✅ | **Found and fixed.** `library.js` wired `[data-semester]`, which also matches `<main id="library">` and the menu `<ul>`; a click on a tab bubbled to `<main>`, whose handler set the semester back to the page's first one and cancelled the click (it also cancelled every resource link). Now `a[data-semester]` only. Test: `tests/library-semester-tabs.test.js`. Not yet seen in a real browser |
-| UX-14 | `account-hero` is too tall; students must scroll to reach the resources | ☐ | Compact hero: one line plus the semester control; resources visible without scrolling on a phone |
-| UX-15 | With Sepia, Lavender, Rose the home hero background does not change; Eye-care changes its background so the text is hard to read | ☐ | Hero colours move onto the theme tokens, one contrast check per tone (text vs background ≥ 4.5) |
+| UX-14 | `account-hero` is too tall; students must scroll to reach the resources | ✅ | Built and tested (2026-11-21), **not yet seen in a browser**. Padding 14–22 px (was 28–48), margin below 18 px (was 34), title 20–27 px, eyebrow 11 px; on a phone (≤ 640 px) the long line under the title is hidden, so the banner is about 90 px. `pages/css/account.css`; test `tests/account-hero.test.js` |
+| UX-15 | With Sepia, Lavender, Rose the home hero background does not change; Eye-care changes its background so the text is hard to read | ✅ | Public banners were already on tokens (`banners.css`: dark accent → accent, text `--t-on-accent`). Now the **student pages' hero** is too: seven fixed-colour rules in `theme.css` (`#ffe3ee`, `#fff`, `--t-grad`) are replaced by one rule for Rose, Lavender, Eye care, Sepia, Ocean, Forest, Sunset; the colour baseline for `theme.css` went 235 → 233. `scripts/check-theme-contrast.js` PASS (tightest on-accent pair: Rose 4.62:1). **Not yet seen in a browser** |
 | UX-16 | Privacy policy and terms must be updated | ☐ | Rewrite the two pages for what the site stores now (degree course, scopes, representatives, support chat, cookies), with a "last updated" date from one place |
 | UX-17 | Announcements and notifications as clear, standard buttons in the student UI | ☐ | A bell with a count and an announcements entry in the account header; standard order (newest first, unread marker, mark all read) |
 
@@ -2006,7 +2006,7 @@ You asked for all of these **as one set, in one version**, and for them to be wr
 3. **Changes this needs from Version 95:** today the question is asked only when a department has **two or more** courses (`shouldAskDegreeCourse`). It must become *one or more*, the library / pin / representative rules stay as they are, and a department with exactly one course treats "no choice" as that course for old students (so nobody loses material). Decision needed from you: **should students who signed up before, in a department that now has one course, be moved onto it automatically?** (recommended: yes, silently).
 4. Same-name case in the admin picker: shown as *Department → Degree* so two lines never look identical.
 
-**Order of work:** ✅ UX-13 (bug) → UX-10 (rest) → ✅ UX-02 → ✅ UX-08 → UX-03 → UX-14 / UX-15 → UX-12 → UX-17 → UX-16 → UX-05 with DEG-06 → UX-06 → UX-04 / UX-09 → UX-01 / UX-07 / UX-11.
+**Order of work:** ✅ UX-13 (bug) → UX-10 (rest) → ✅ UX-02 → ✅ UX-08 → UX-03 → ✅ UX-14 / UX-15 → UX-12 → UX-17 → UX-16 → UX-05 with DEG-06 → UX-06 → UX-04 / UX-09 → UX-01 / UX-07 / UX-11.
 
 #### Version 96 — UX-03 slice (2026-11-17): built, and what is left
 
@@ -2025,6 +2025,12 @@ You asked for all of these **as one set, in one version**, and for them to be wr
 6. Representative / Pin Board rule: make them follow "one or more" if you want one representative for a department with a single listed degree.
 7. A real-browser check of the sign-up, complete-profile and settings pages (phone width too) and of the admin degree forms.
 8. UX-04 to UX-12, UX-14 to UX-17 are untouched, as listed above.
+
+#### Version 96 — slice (2026-11-21): hero, and the representatives' add-resource form
+
+- ✅ **UX-14 and UX-15** (see the table). Test suite: no new failure against the uploaded zip (the same 91 files that need `node_modules` still cannot load here); 8 new tests pass (`tests/account-hero.test.js`, `tests/representative-full-form.test.js`).
+- ✅ **Representatives add a learning resource with the admin's details** (your message of 2026-11-21): category, COM / Pre-acd / 1–8, subject, link type, button label, any https link, audience request (own degree course or department, selected degree courses of the department, or all students as a request); one link or a bundle of 50; the admin card shows everything and can narrow the audience when approving. Schema: four columns and a 0–9 period check on `portal_representative_submissions` (`lib/platform-schema.js`, `supabase/schema.sql`). **Not run on a real Postgres or seen in a browser here** (no `node_modules`, no database in this sandbox): approve one test submission in a Preview deploy first.
+- **Next, easiest first:** UX-17 (bell and announcements in the student header) → UX-16 (privacy policy and terms) → UX-12 (subject cards with image) → UX-05 with DEG-06 → UX-06 → UX-04 / UX-09 → UX-01 / UX-07 / UX-11. Still waiting for your answer: should old students in a department that now has exactly one degree be moved onto it silently (recommended yes)?
 
 #### Version 96 — what was already carried over from before
 

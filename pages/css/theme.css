@@ -937,9 +937,6 @@ html[data-tone="sunset"] a { color: var(--t-accent-dark); }
 html[data-tone="ocean"] .nav-links li a:hover,
 html[data-tone="forest"] .nav-links li a:hover,
 html[data-tone="sunset"] .nav-links li a:hover { color: var(--t-accent); }
-html[data-tone="ocean"] .account-hero,
-html[data-tone="forest"] .account-hero,
-html[data-tone="sunset"] .account-hero { background: radial-gradient(circle at 86% 20%, rgba(255,255,255,.3), transparent 25%), var(--t-grad); box-shadow: 0 22px 48px var(--t-glow); }
 html[data-tone="ocean"] .auth-card,
 html[data-tone="forest"] .auth-card,
 html[data-tone="sunset"] .auth-card,
@@ -1005,12 +1002,6 @@ html[data-tone="lavender"] .portal-sidebar ul li a:hover, html[data-tone="lavend
     border-color: var(--t-border); background: linear-gradient(110deg, var(--t-soft), #fff); color: var(--t-accent-dark);
 }
 html[data-tone="rose"] .portal-sidebar ul li a.active span, html[data-tone="lavender"] .portal-sidebar ul li a.active span { color: var(--t-accent); }
-html[data-tone="rose"] .account-hero, html[data-tone="lavender"] .account-hero {
-    background: radial-gradient(circle at 86% 20%, rgba(255, 255, 255, 0.35), transparent 25%), var(--t-grad);
-    box-shadow: 0 22px 48px var(--t-glow); border-color: rgba(255, 255, 255, 0.4);
-}
-html[data-tone="rose"] .account-hero .account-eyebrow, html[data-tone="lavender"] .account-hero .account-eyebrow { color: #ffe3ee; }
-html[data-tone="rose"] .account-hero > p:last-child, html[data-tone="lavender"] .account-hero > p:last-child { color: #fff; }
 html[data-tone="rose"] .auth-card, html[data-tone="rose"] .subject-card, html[data-tone="rose"] .content,
 html[data-tone="lavender"] .auth-card, html[data-tone="lavender"] .subject-card, html[data-tone="lavender"] .content {
     border-color: var(--t-border); box-shadow: 0 14px 40px var(--t-glow);
@@ -1033,7 +1024,16 @@ html[data-tone="rose"] .site-footer, html[data-tone="lavender"] .site-footer { b
 html[data-tone="rose"] .site-footer a, html[data-tone="lavender"] .site-footer a { color: #fff; }
 html[data-tone="rose"] .site-preference-trigger, html[data-tone="lavender"] .site-preference-trigger { background: var(--t-grad); box-shadow: 0 8px 24px var(--t-glow), 0 0 0 4px var(--t-glow); }
 html[data-tone="rose"] :focus-visible, html[data-tone="lavender"] :focus-visible { outline-color: var(--t-accent); }
-html[data-tone="eyecare"] .account-hero, html[data-tone="sepia"] .account-hero { background: radial-gradient(circle at 86% 20%, rgba(255,255,255,.3), transparent 25%), var(--t-grad); box-shadow: 0 22px 48px var(--t-glow); }
+/* The student pages' hero follows the same rule as the public banners (banners.css): it runs from the theme's dark accent to its accent and
+   every line of text inside it uses --t-on-accent, so each tone keeps at least 4.5:1 (checked by scripts/check-theme-contrast.js). */
+html:is([data-tone="rose"], [data-tone="lavender"], [data-tone="eyecare"], [data-tone="sepia"], [data-tone="ocean"], [data-tone="forest"], [data-tone="sunset"]) .account-hero {
+    background: radial-gradient(circle at 86% 20%, rgba(255, 255, 255, 0.16), transparent 25%), linear-gradient(120deg, var(--t-accent-dark), var(--t-accent));
+    color: var(--t-on-accent);
+    box-shadow: 0 22px 48px var(--t-glow);
+}
+html:is([data-tone="rose"], [data-tone="lavender"], [data-tone="eyecare"], [data-tone="sepia"], [data-tone="ocean"], [data-tone="forest"], [data-tone="sunset"]) .account-hero :is(h1, h2, p, .account-eyebrow) {
+    color: var(--t-on-accent);
+}
 html[data-tone="eyecare"] .portal-sidebar, html[data-tone="sepia"] .portal-sidebar,
 html[data-tone="eyecare"] .auth-card, html[data-tone="sepia"] .auth-card,
 html[data-tone="eyecare"] .dash-stat, html[data-tone="sepia"] .dash-stat,

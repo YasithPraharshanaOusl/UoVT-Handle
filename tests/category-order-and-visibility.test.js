@@ -84,5 +84,5 @@ test('deleting a category is remembered so the start-up seed does not bring it b
         assert.match(text, /NOT EXISTS \(SELECT 1 FROM public\.portal_removed_categories AS removed WHERE removed\.slug = seed\.slug\)/, file);
     }
     assert.match(read('lib/trash-store.js'), /DELETE FROM portal_removed_categories WHERE slug = \$1/);
-    assert.match(read('api/representative.js'), /"Lecture videos" category is hidden or deleted/);
+    assert.match(read('api/representative.js'), /chosen for this link is hidden or deleted/);
 });

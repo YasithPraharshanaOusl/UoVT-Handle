@@ -9,7 +9,7 @@ const icon = {
 
 const navItems = [
     { id: 'dashboard', label: 'Dashboard', href: '#dashboard' },
-    { id: 'send', label: 'Send video links', href: '#send' },
+    { id: 'send', label: 'Add resources', href: '#send' },
     { id: 'chat', label: 'Admin chat', href: '#chat' }
 ];
 
@@ -32,7 +32,7 @@ export default function RepresentativeLayout({
     }
     const item = id => navItems.find(entry => entry.id === id);
     const navigation = navItems.map(entry => `<a class="${entry.id === active ? 'active' : ''}" href="${entry.href}" data-view="${entry.id}"${entry.id === active ? ' aria-current="page"' : ''}>${icon[entry.id]}${entry.label}${entry.id === 'send' && dashboard.pending_count ? `<b>${dashboard.pending_count}</b>` : ''}${entry.id === 'chat' && dashboard.unread_count ? '<i aria-label="Unread message"></i>' : ''}</a>`).join('');
-    const mobileNavigation = navItems.map(entry => `<a href="${entry.href}" class="${entry.id === active ? 'active' : ''}" data-view="${entry.id}"${entry.id === active ? ' aria-current="page"' : ''}>${icon[entry.id]}<span>${entry.id === 'send' ? 'Send' : entry.id === 'chat' ? 'Chat' : 'Dashboard'}</span></a>`).join('');
+    const mobileNavigation = navItems.map(entry => `<a href="${entry.href}" class="${entry.id === active ? 'active' : ''}" data-view="${entry.id}"${entry.id === active ? ' aria-current="page"' : ''}>${icon[entry.id]}<span>${entry.id === 'send' ? 'Add' : entry.id === 'chat' ? 'Chat' : 'Dashboard'}</span></a>`).join('');
     const activeItem = item(active) || item('dashboard');
     const latestSubmission = submissions[0];
     const latestAdminMessage = [...messages].reverse().find(message => message.sender_role === 'admin');

@@ -639,6 +639,30 @@ ALTER TABLE public.portal_representative_requests
     ADD COLUMN IF NOT EXISTS degree_course_id BIGINT REFERENCES public.portal_degree_courses(id) ON DELETE RESTRICT;
 ALTER TABLE public.portal_representative_submissions
     ADD COLUMN IF NOT EXISTS degree_course_id BIGINT REFERENCES public.portal_degree_courses(id) ON DELETE RESTRICT;
+-- Same details as an admin's "Add learning resource" form, so the admin can publish a submission exactly as sent.
+ALTER TABLE public.portal_representative_submissions
+    ADD COLUMN IF NOT EXISTS category TEXT NOT NULL DEFAULT 'lectureVideo',
+    ADD COLUMN IF NOT EXISTS link_type TEXT,
+    ADD COLUMN IF NOT EXISTS audience_mode TEXT NOT NULL DEFAULT 'own',
+    ADD COLUMN IF NOT EXISTS audience_course_ids BIGINT[] NOT NULL DEFAULT '{}';
+DO $$
+DECLARE old RECORD;
+BEGIN
+    FOR old IN
+        SELECT con.conname FROM pg_constraint AS con
+        WHERE con.contype = 'c' AND con.conrelid = 'public.portal_representative_submissions'::regclass
+          AND pg_get_constraintdef(con.oid) ~ 'semester' AND pg_get_constraintdef(con.oid) NOT LIKE '%<= 9%'
+    LOOP
+        EXECUTE format('ALTER TABLE public.portal_representative_submissions DROP CONSTRAINT %I', old.conname);
+    END LOOP;
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'portal_representative_submissions_period' AND conrelid = 'public.portal_representative_submissions'::regclass) THEN
+        ALTER TABLE public.portal_representative_submissions ADD CONSTRAINT portal_representative_submissions_period CHECK (semester BETWEEN 0 AND 9);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'portal_representative_submissions_link_type' AND conrelid = 'public.portal_representative_submissions'::regclass) THEN
+        ALTER TABLE public.portal_representative_submissions ADD CONSTRAINT portal_representative_submissions_link_type CHECK (link_type IS NULL OR link_type IN ('yt', 'telegram', 'drive', 'whatsapp', 'default'));
+        ALTER TABLE public.portal_representative_submissions ADD CONSTRAINT portal_representative_submissions_audience CHECK (audience_mode IN ('own', 'courses', 'public'));
+    END IF;
+END $$;
 CREATE INDEX IF NOT EXISTS portal_users_degree_course
     ON public.portal_users (degree_course_id) WHERE degree_course_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS portal_representative_requests_degree_course

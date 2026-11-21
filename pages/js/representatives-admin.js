@@ -99,12 +99,13 @@
         const submissionButton = event.target.closest('[data-submission-decision]');
         if (submissionButton) {
             const approving = submissionButton.dataset.submissionDecision === 'approve';
-            const title = submissionButton.closest('.rep-admin-video-card')?.querySelector('.rep-admin-video-main h3')?.textContent || 'this lecture video';
+            const title = submissionButton.closest('.rep-admin-video-card')?.querySelector('.rep-admin-video-main h3')?.textContent || 'this link';
             if (!window.confirm(approving
-                ? `Approve and publish "${title}" to the department learning library?`
+                ? `Approve and publish "${title}" to the learning library?`
                 : `Request changes for "${title}"? The representative will receive your note.`)) return;
             const note = document.querySelector(`[data-review-note="${CSS.escape(submissionButton.dataset.id)}"]`);
-            review('/team/admin/api/representatives/submissions/' + encodeURIComponent(submissionButton.dataset.id), submissionButton.dataset.submissionDecision, { note: note?.value || '' }, submissionButton);
+            const audience = document.querySelector(`[data-review-audience="${CSS.escape(submissionButton.dataset.id)}"]`);
+            review('/team/admin/api/representatives/submissions/' + encodeURIComponent(submissionButton.dataset.id), submissionButton.dataset.submissionDecision, { note: note?.value || '', audience: audience?.value || 'requested' }, submissionButton);
             return;
         }
         const conversation = event.target.closest('[data-conversation]');

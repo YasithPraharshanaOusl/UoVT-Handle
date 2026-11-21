@@ -1,5 +1,7 @@
 import { adminMay, adminUsername } from '../lib/admin-auth.js';
 import { parseId, cleanString as cleanTextStrict } from '../lib/api-validate.js';
+import { readPeriod } from '../lib/library-period.js';
+import { LINK_TYPES, AUDIENCES, departmentCourseChoices } from '../lib/representative-form.js';
 
 const SESSION_COOKIE = 'sessionToken';
 const MAX_SUBMISSIONS = 50;
@@ -24,42 +26,92 @@ export function isRepresentativeVideoUrl(value) {
 
 const cleanText = cleanTextStrict;
 
+// Any secure link is fine for the full form (the admin reviews every link); "" when usable, else one sentence.
+export function resourceLinkProblem(value) {
+    const text = typeof value === 'string' ? value.trim() : '';
+    if (!text) return 'Paste the full link address.';
+    let url;
+    try { url = new URL(text); } catch { return 'That is not a web address. Paste the whole link, starting with https://.'; }
+    if (url.protocol === 'http:') return 'The link must start with https:// (not http://).';
+    return url.protocol === 'https:' ? '' : 'That is not a web address. Paste the whole link, starting with https://.';
+}
+
 // Course and semester are checked on their own so the message names the field that is wrong (one sentence per problem).
-function courseAndSemesterProblems(entry) {
+function courseAndSemesterProblems(entry, full) {
     const problems = [];
-    if (!cleanText(entry?.course, 160)) problems.push('Add the course name.');
-    const semester = parseId(entry?.semester); // true, [3], " 3 " and "3.0" are not semesters
-    if (!semester || semester > 8) problems.push('Choose a semester from 1 to 8.');
+    if (!cleanText(entry?.course, 160)) problems.push(full ? 'Add the subject or title.' : 'Add the course name.');
+    if (full) {
+        if (readPeriod(String(entry?.semester ?? '')) === null) problems.push('Choose a semester: COM, Pre-acd or 1 to 8.');
+    } else {
+        const semester = parseId(entry?.semester); // true, [3], " 3 " and "3.0" are not semesters
+        if (!semester || semester > 8) problems.push('Choose a semester from 1 to 8.');
+    }
     return problems;
 }
 
-function parseSubmission(entry) {
+// The details that only the full form has: category, link type and who should see the link.
+// `context` = { categories: [slug], courseIds: [id] } (what this representative may choose); without it only the shape is checked.
+function fullProblems(entry, context) {
     const problems = [];
-    if (!cleanText(entry?.title, 120)) problems.push('Add a title for the video.');
-    problems.push(...courseAndSemesterProblems(entry));
-    const url = cleanText(entry?.url, 2048);
-    const linkProblem = videoLinkProblem(url);
-    if (linkProblem) problems.push(linkProblem);
-    if (problems.length) return { error: problems.join(' ') };
-    return { value: { title: cleanText(entry.title, 120), course: cleanText(entry.course, 160), semester: parseId(entry.semester), url, note: cleanText(entry?.note, 500) } };
+    const category = cleanText(entry?.category, 60);
+    if (!category || (Array.isArray(context?.categories) && !context.categories.includes(category))) problems.push('Choose a category.');
+    if (!LINK_TYPES.includes(entry?.linkType)) problems.push('Choose a link type.');
+    const mode = entry?.audienceMode === undefined || entry?.audienceMode === '' ? 'own' : entry.audienceMode;
+    let courseIds = [];
+    if (!AUDIENCES.includes(mode)) problems.push('Choose who can see the link.');
+    else if (mode === 'courses') {
+        const raw = Array.isArray(entry?.degreeCourseIds) ? entry.degreeCourseIds : entry?.degreeCourseIds === undefined ? [] : [entry.degreeCourseIds];
+        courseIds = [...new Set(raw.map(parseId))];
+        const allowed = Array.isArray(context?.courseIds) ? context.courseIds : null;
+        if (!courseIds.length || courseIds.includes(null) || (allowed && !courseIds.every(id => allowed.includes(id)))) {
+            problems.push('Choose at least one degree course of your department.');
+        }
+    }
+    return { problems, category, mode, courseIds };
 }
 
-export function parseRepresentativeSubmissions(body = {}) {
+function parseSubmission(entry, context) {
+    const full = entry?.linkType !== undefined; // the full form always sends a link type; older clients do not
+    const problems = [];
+    if (!cleanText(entry?.title, 120)) problems.push(full ? 'Add the button label.' : 'Add a title for the video.');
+    problems.push(...courseAndSemesterProblems(entry, full));
+    const url = cleanText(entry?.url, 2048);
+    const linkProblem = full ? resourceLinkProblem(url) : videoLinkProblem(url);
+    if (linkProblem) problems.push(linkProblem);
+    const extra = full ? fullProblems(entry, context) : null;
+    if (extra) problems.push(...extra.problems);
+    if (problems.length) return { error: problems.join(' ') };
+    const value = { title: cleanText(entry.title, 120), course: cleanText(entry.course, 160), semester: full ? readPeriod(String(entry.semester)) : parseId(entry.semester), url, note: cleanText(entry?.note, 500) };
+    if (full) Object.assign(value, { category: extra.category, linkType: entry.linkType, audienceMode: extra.mode, degreeCourseIds: extra.courseIds });
+    return { value };
+}
+
+// Bulk lines are "https://link" or "Button label | https://link".
+function splitBulkLine(line) {
+    const bar = line.indexOf('|');
+    return bar > 0 && !/^https?:/i.test(line.slice(0, bar).trim()) ? { label: line.slice(0, bar).trim(), url: line.slice(bar + 1).trim() } : { label: '', url: line };
+}
+
+export function parseRepresentativeSubmissions(body = {}, context = null) {
     if (body.mode === 'bulk') {
+        const full = body.linkType !== undefined;
+        const noun = full ? 'links' : 'video links';
         const links = typeof body.links === 'string' ? body.links.split(/\r?\n/).map(line => line.trim()).filter(Boolean) : [];
-        if (!links.length) return { error: 'Paste at least one video link, one on each line.' };
-        if (links.length > MAX_SUBMISSIONS) return { error: `Add at most ${MAX_SUBMISSIONS} video links at a time (you added ${links.length}).` };
-        const shared = { course: body.course, semester: body.semester, note: body.note || '' };
-        const sharedProblems = courseAndSemesterProblems(shared);
+        if (!links.length) return { error: `Paste at least one ${full ? 'link' : 'video link'}, one on each line.` };
+        if (links.length > MAX_SUBMISSIONS) return { error: `Add at most ${MAX_SUBMISSIONS} ${noun} at a time (you added ${links.length}).` };
+        const shared = { course: body.course, semester: body.semester, note: body.note || '', category: body.category, linkType: body.linkType, audienceMode: body.audienceMode, degreeCourseIds: body.degreeCourseIds };
+        const sharedProblems = [...courseAndSemesterProblems(shared, full), ...(full ? fullProblems(shared, context).problems : [])];
         if (sharedProblems.length) return { error: sharedProblems.join(' ') };
-        const entries = links.map((url, index) => {
-            const parsed = parseSubmission({ ...shared, title: `${cleanText(body.course, 120)} video ${index + 1}`, url });
+        const entries = links.map((line, index) => {
+            const { label, url } = splitBulkLine(line);
+            const fallback = `${cleanText(body.course, 100)} ${full ? 'link' : 'video'} ${index + 1}`;
+            const parsed = parseSubmission({ ...shared, title: label || fallback, url }, context);
             return parsed.value || { error: `Line ${index + 1}: ${parsed.error}` };
         });
         const errors = entries.filter(entry => entry.error);
         return errors.length ? { error: errors.map(entry => entry.error).join(' ') } : { entries };
     }
-    const parsed = parseSubmission(body);
+    const parsed = parseSubmission(body, context);
     return parsed.error ? parsed : { entries: [parsed.value] };
 }
 
@@ -121,17 +173,27 @@ export function registerRepresentativeApi(app) {
         try {
             if (!await security.rateLimit(req, res, 'representative-submission', 20, 3600)) return;
             const student = await getStudent(req);
-            if (!student) return res.status(401).json({ error: 'Sign in to send department video links.' });
+            if (!student) return res.status(401).json({ error: 'Sign in to send department learning resources.' });
             const settings = await store.getSystemSettings();
             if (settings.featureSubmissions === false) return res.status(503).json({ error: 'New resource submissions are currently turned off.' });
-            const parsed = parseRepresentativeSubmissions(req.body);
-            if (parsed.error) return res.status(400).json({ error: parsed.error });
             await store.initialize();
+            // What this representative may choose: the visible categories and the degree courses of their own department.
+            const request = await store.getRepresentativeRequest(student.username);
+            const [categories, courseRows] = await Promise.all([
+                store.getResourceCategories(),
+                typeof store.getAllDegreeCourseRows === 'function' ? store.getAllDegreeCourseRows() : []
+            ]);
+            const context = {
+                categories: categories.map(category => category.slug),
+                courseIds: departmentCourseChoices(courseRows, request?.department_id).map(course => course.id)
+            };
+            const parsed = parseRepresentativeSubmissions(req.body, context);
+            if (parsed.error) return res.status(400).json({ error: parsed.error });
             const saved = await store.createRepresentativeSubmissions(student.username, parsed.entries);
             if (!saved) return res.status(403).json({ error: 'An admin must approve your representative request before you can send links.' });
             return res.status(201).json({ submissions: saved });
         } catch (error) {
-            return errorResponse(res, error, 'Your video links could not be saved. Please try again.');
+            return errorResponse(res, error, 'Your links could not be saved. Please try again.');
         }
     });
 
@@ -205,20 +267,23 @@ export function registerRepresentativeApi(app) {
             if (!id || !['approve', 'reject'].includes(decision)) {
                 return res.status(400).json({ error: 'A valid submission and decision are required.' });
             }
-            // An approved video is saved under "Lecture videos"; if the admin hid or deleted that category, students would never see it.
+            // An approved link is saved under the category the representative chose; if the admin hid or deleted it, students would never see it.
             if (decision === 'approve' && typeof store.getResourceCategories === 'function') {
+                const submission = typeof store.getRepresentativeSubmission === 'function' ? await store.getRepresentativeSubmission(id) : null;
+                const slug = submission?.category || 'lectureVideo';
                 const shown = await store.getResourceCategories();
-                if (!shown.some(category => category.slug === 'lectureVideo')) {
-                    return res.status(409).json({ error: 'The "Lecture videos" category is hidden or deleted. Show it again under Document categories, then approve.' });
+                if (!shown.some(category => category.slug === slug)) {
+                    return res.status(409).json({ error: `The category \"${slug}\" chosen for this link is hidden or deleted. Show it again under Document categories, then approve.` });
                 }
             }
             const changed = await store.reviewRepresentativeSubmission(
-                id, decision === 'approve', (await adminUsername(req.app.locals.portalStore) || 'admin'), cleanText(req.body?.note, 500)
+                id, decision === 'approve', (await adminUsername(req.app.locals.portalStore) || 'admin'), cleanText(req.body?.note, 500),
+                { audience: req.body?.audience === 'own' ? 'own' : 'requested' }
             );
-            if (!changed) return res.status(409).json({ error: 'That video has already been reviewed.' });
+            if (!changed) return res.status(409).json({ error: 'That link has already been reviewed.' });
             return res.json({ ok: true });
         } catch (error) {
-            return errorResponse(res, error, 'The video could not be reviewed.');
+            return errorResponse(res, error, 'The link could not be reviewed.');
         }
     });
 

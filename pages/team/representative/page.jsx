@@ -1,5 +1,6 @@
 import RepresentativeLayout from './layout.jsx';
 import { RepresentativeScreens } from '../../../component/rep-ui.js';
+import { departmentCourseChoices } from '../../../lib/representative-form.js';
 
 export default async function representativePage(req, res) {
     const store = req.app.locals.portalStore;
@@ -12,9 +13,14 @@ export default async function representativePage(req, res) {
         const profile = await store.getStudentProfile(username);
         if (!profile?.department_id) return res.redirect(302, '/account');
         await store.initialize();
-        const [workspace, courses] = await Promise.all([
+        const [workspace, courses, categories, courseRows] = await Promise.all([
             store.getRepresentativeDashboard(username),
-            store.getRepresentativeCourses(profile.department_id, profile.degree_course_id ?? null)
+            store.getRepresentativeCourses(profile.department_id, profile.degree_course_id ?? null),
+            store.getResourceCategories(),
+            // A failed course list must not take the page down: the "selected degree courses" choice is then simply not offered.
+            typeof store.getAllDegreeCourseRows === 'function'
+                ? store.getAllDegreeCourseRows().catch(error => { console.error('Degree course list failed:', error); return []; })
+                : []
         ]);
         const rep = {
             ...profile,
@@ -31,7 +37,9 @@ export default async function representativePage(req, res) {
             dashboard: workspace.dashboard,
             submissions: workspace.submissions,
             messages: workspace.messages,
-            courses
+            courses,
+            categories,
+            degreeCourses: departmentCourseChoices(courseRows, workspace.request?.department_id ?? profile.department_id)
         });
         return res.send(RepresentativeLayout({
             children, rep, dashboard: workspace.dashboard || {}, submissions: workspace.submissions,
