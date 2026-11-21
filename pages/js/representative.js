@@ -1,9 +1,17 @@
     (() => {
         const screens = [...document.querySelectorAll('[data-screen]')];
-        const show = name => {
+        // One saved draft per form on this device. It lives out here because the submit handler clears it after a send.
+        const draftKey = form => 'rep-draft-' + form.dataset.form;
+        const show = (name, { scroll = true } = {}) => {
             const target = screens.find(screen => screen.dataset.screen === name);
             if (!target) return;
             screens.forEach(screen => screen.classList.toggle('is-active', screen === target));
+            // A new screen starts at the top, and its name is kept in the address so a reload or a shared link opens the same screen.
+            if (scroll) window.scrollTo(0, 0);
+            try { history.replaceState(null, '', name === 'dashboard' ? location.pathname + location.search : '#' + name); } catch { /* a locked-down browser: the screen still changes */ }
+            const bell = document.querySelector('.rep-notification-button'), panel = document.querySelector('.rep-notifications');
+            if (bell && panel) { bell.setAttribute('aria-expanded', 'false'); panel.hidden = true; }
+            if (name === 'chat') markChatRead();
             document.querySelectorAll('[data-view]').forEach(link => {
                 if (link.matches('.rep-nav a, .rep-mobile-tabs a')) {
                     const selected = link.dataset.view === name;
@@ -51,17 +59,20 @@
             submit.disabled = true;
             notice.textContent = 'Sending for review…';
             notice.classList.add('visible');
+            let sent = false;
             try {
                 await apiRequest('/api/representative/submissions', { method: 'POST', body: JSON.stringify(body) });
+                sent = true;
                 form.querySelector('[data-success-state]').hidden = false;
                 notice.textContent = '';
-                localStorage.removeItem(draftKey(form));
+                try { localStorage.removeItem(draftKey(form)); } catch { /* storage blocked: nothing was saved either */ }
                 launchCelebration();
                 window.setTimeout(() => window.location.reload(), 1800);
             } catch (error) {
                 notice.textContent = error.message;
             } finally {
-                submit.disabled = false;
+                // After a successful send the button stays off until the page reloads: a second tap would send the same links again.
+                if (!sent) submit.disabled = false;
             }
         }));
         const bulkInput = document.querySelector('[data-bulk-input]');
@@ -94,7 +105,7 @@
             }
         });
         document.querySelectorAll('[data-chat-form] textarea').forEach(input => input.addEventListener('keydown', event => {
-            if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); input.form.requestSubmit(); }
+            if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); input.form.requestSubmit(); }
         }));
 
         async function apiRequest(url, options = {}) {
@@ -170,6 +181,12 @@
             notifications.hidden = !open;
         });
         document.querySelector('.rep-notifications-close')?.addEventListener('click', () => {
+            notificationButton.setAttribute('aria-expanded', 'false');
+            notifications.hidden = true;
+            notificationButton.focus();
+        });
+        document.addEventListener('keydown', event => {
+            if (event.key !== 'Escape' || !notificationButton || notifications.hidden) return;
             notificationButton.setAttribute('aria-expanded', 'false');
             notifications.hidden = true;
             notificationButton.focus();
@@ -271,7 +288,6 @@
         videoTitle.addEventListener('input', updateVideoPreview);
         hintLabel();
 
-        const draftKey = form => 'rep-draft-' + form.dataset.form;
         document.querySelectorAll('[data-form="single"], [data-form="bulk"]').forEach(form => {
             const saved = localStorage.getItem(draftKey(form));
             if (saved) {
@@ -402,7 +418,10 @@
                 seen.append(checks, document.createTextNode(messageData.admin_read_at ? 'Seen by admin' : 'Sent'));
                 row.append(seen);
             }
-            messages.append(row);
+            // Older messages that arrive late (a long conversation) are placed by their number, so the order always stays right.
+            const id = Number(messageData.id) || 0;
+            const later = id ? [...messages.querySelectorAll('.rep-message-row[data-message-id]')].find(item => Number(item.dataset.messageId) > id) : null;
+            if (later) later.before(row); else messages.append(row);
             messages.scrollTop = messages.scrollHeight;
         }
         document.querySelectorAll('[data-quick-reply]').forEach(button => button.addEventListener('click', () => {
@@ -428,17 +447,37 @@
             document.querySelector('.rep-mobile-viewall').hidden = !hasSubmissions;
         }
         const chatMessages = document.querySelector('[data-messages]');
+        const chatOnScreen = () => document.querySelector('[data-screen="chat"]')?.classList.contains('is-active') === true;
+        // Add the messages that are not on the page yet and refresh the "Seen by admin" line of the ones that are.
+        function syncMessages(list) {
+            (Array.isArray(list) ? list : []).forEach(message => {
+                const existing = chatMessages.querySelector(`[data-message-id="${Number(message.id)}"]`);
+                if (!existing) return appendMessage(message);
+                const seen = existing.querySelector('.rep-message-seen');
+                if (seen) seen.lastChild.textContent = message.admin_read_at ? 'Seen by admin' : 'Sent';
+            });
+        }
+        // Admin messages count as read only when the chat is really open (not while the representative is on another screen).
+        let markingRead = false;
+        async function markChatRead() {
+            if (markingRead || !chatMessages) return;
+            markingRead = true;
+            try {
+                syncMessages((await apiRequest('/api/representative/messages?after=0&read=1')).messages);
+                document.querySelectorAll('.rep-nav a[data-view="chat"] > i').forEach(dot => dot.remove());
+                document.querySelectorAll('[data-unread-count]').forEach(count => { count.dataset.count = '0'; count.textContent = '0'; });
+            } catch (error) {
+                console.error('Could not mark the admin messages as read:', error);
+            } finally {
+                markingRead = false;
+            }
+        }
         if (chatMessages) {
             const pollMessages = async () => {
                 if (document.hidden) return;
                 try {
-                    const data = await apiRequest('/api/representative/messages?after=0');
-                    data.messages.forEach(message => {
-                        const existing = chatMessages.querySelector(`[data-message-id="${Number(message.id)}"]`);
-                        if (!existing) return appendMessage(message);
-                        const seen = existing.querySelector('.rep-message-seen');
-                        if (seen) seen.lastChild.textContent = message.admin_read_at ? 'Seen by admin' : 'Sent';
-                    });
+                    if (chatOnScreen()) await markChatRead();
+                    else syncMessages((await apiRequest('/api/representative/messages?after=0')).messages);
                 } catch (error) {
                     console.error('Could not refresh representative chat:', error);
                     const notice = document.querySelector('[data-chat-notice]');
@@ -448,4 +487,7 @@
             };
             window.setInterval(pollMessages, 15000);
         }
+        // A reload, or a link ending in #send or #chat, opens that screen.
+        const startScreen = decodeURIComponent(location.hash.slice(1));
+        if (startScreen && startScreen !== 'dashboard') show(startScreen, { scroll: false });
     })();

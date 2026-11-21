@@ -1,3 +1,4 @@
+import { TERMS_VERSION } from '../lib/legal-text.js';
 import { randomBytes, scrypt as scryptCallback } from 'node:crypto';
 import { promisify } from 'node:util';
 import { pageTitle } from '../lib/ui-config.js';
@@ -12,7 +13,7 @@ import { startSession, makeSessionCookie, getSessionToken, getSessionUsername, e
 const scrypt = promisify(scryptCallback);
 const PASSWORD_RESET_TTL_SECONDS = 1800;
 const EMAIL_VERIFICATION_TTL_SECONDS = 86400;
-const TERMS_VERSION = '2026-10-29';
+// The version recorded with each account is the date the Terms last changed; it is set in lib/legal-text.js.
 export default async function(req, res) {
     try {
         const store = req.app.locals.portalStore;

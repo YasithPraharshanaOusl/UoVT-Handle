@@ -205,7 +205,8 @@ export function registerRepresentativeApi(app) {
             const request = await store.getRepresentativeRequest(student.username);
             if (request?.status !== 'approved') return res.status(403).json({ error: 'Representative access must be approved before opening chat.' });
             const after = Math.max(0, Number.parseInt(req.query.after, 10) || 0);
-            return res.json({ messages: await store.listRepresentativeMessages(student.username, { markRead: after === 0, after }) });
+            // The list is also fetched in the background while another screen is open; only read=1 (the chat is on screen) marks messages read.
+            return res.json({ messages: await store.listRepresentativeMessages(student.username, { markRead: req.query.read === '1', after }) });
         } catch (error) {
             return errorResponse(res, error, 'Representative chat is temporarily unavailable.');
         }
@@ -317,7 +318,7 @@ export function registerRepresentativeApi(app) {
         try {
             if (!await adminMay(req, store, 'admin.representatives.manage')) return res.status(401).json({ error: 'Admin authentication is required.' });
             const message = await store.addRepresentativeMessage(
-                req.params.username, 'admin', (await adminUsername(req.app.locals.portalStore) || 'Student Hub Admin'), req.body?.message
+                req.params.username, 'admin', (await adminUsername(req.app.locals.portalStore) || 'UoVT Admin'), req.body?.message
             );
             if (!message) return res.status(400).json({ error: 'Messages must be 1–1,000 characters and the representative must be approved.' });
             return res.status(201).json({ message });

@@ -1,0 +1,37 @@
+/* The "how long is it kept" table on the privacy page. Colours come from the theme tokens, so every theme reads well. */
+.legal-table-wrap {
+    margin: 4px 0 12px;
+    overflow-x: auto;
+}
+
+.legal-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.legal-table th,
+.legal-table td {
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--t-border, #cbd5e1);
+    text-align: left;
+    vertical-align: top;
+}
+
+.legal-table th {
+    color: var(--t-text, #102a43);
+    font-size: 12px;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+
+.legal-table td {
+    color: var(--t-muted, #52667a);
+}
+
+.legal-table td:last-child,
+.legal-table th:last-child {
+    width: 130px;
+    text-align: right;
+    white-space: nowrap;
+}

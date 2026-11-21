@@ -1,3 +1,19 @@
+## Privacy Notice and Terms of use rewritten for what the site stores now
+
+- Both pages now cover the degree course (picked or described), what is recorded while using the library (sign-in times, pins, opened links, announcements read), who can see what (students, admins, developer, representatives see only totals, support staff), representatives, the support chat, passwords, the session cookie (24 hours, 30 days on a trusted device), the two-year device cookie (only keyed hashes stored, no readable IP address), browser storage, emails, outside services (Supabase, MongoDB Atlas, Google Fonts, YouTube thumbnails), and what a student can do (deactivate, delete).
+- **A "how long is it kept" table** on the privacy page, filled from the live retention policy (`lib/retention.js`), so a limit changed by the project shows on the page.
+- The Terms add degree courses and who sees what, representatives, the support chat, automatic blocking and the admin's right to deactivate or remove an account.
+- **One place for the words and the date**: `lib/legal-text.js` holds the text, the "Last updated" date and the Terms version recorded with each new account (before it was typed in three files). `lib/legal-page.js` draws both pages; `lib/site-phrases.js` builds the translator list from the same text, so a changed sentence is translatable at once (a test checks that every sentence on both pages is in the list). New `pages/css/legal.css` (theme tokens only).
+
+## Representatives: panel bugs fixed
+
+- **A link that was sent showed "draftKey is not defined"**, no thank-you and a live button, so it could be sent twice. The send now clears the saved draft, keeps the button off until the page reloads, and a refused send keeps the draft.
+- **Admin messages were marked read by the page itself** (when the dashboard opened and on every 15 s refresh). They are now marked read only when the chat screen is open (`GET /api/representative/messages?read=1`); the unread number and the menu dot clear at that moment.
+- **Long chats arrived out of order**: the page loaded only the last 6 messages and the refresh added the older ones at the bottom. It now loads the last 100 and places each message by its number.
+- The old name "Student Hub Admin" is now "UoVT Admin" (old stored messages are shown with the new name).
+- Enter no longer sends while a Sinhala (or other) input method is still composing; a screen opens at the top and can be opened from `#send` or `#chat`; Escape closes the notifications; the request-access page is `noindex`.
+- Tests: `tests/representative-panel-fixes.test.js`, `tests/legal-pages.test.js`.
+
 ## Students: announcements bell (unread count, newest first, "Mark all read")
 
 - **A bell at the top right of every student page** (Learning library, Dashboard, Profile & settings) with the number of unread announcements (9+ for more). It opens a panel with the announcements, **newest first**, a **New** marker on the unread ones, the importance in words (Update, Warning, Important) and "2 days ago" style times, and a **Mark all read** button. It closes with Escape, a click outside, or Tab leaving it; on a phone the panel spans the screen width.
