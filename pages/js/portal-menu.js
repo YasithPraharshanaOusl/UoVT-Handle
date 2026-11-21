@@ -12,7 +12,7 @@
     // The semester of the address (learning page), else the student's own (the page frame gives it), else 1.
     const semester = () => {
         const value = new URL(window.location.href).searchParams.get('semNumber');
-        return /^[1-8]$/.test(value || '') ? value : /^[1-8]$/.test(list.dataset.semester || '') ? list.dataset.semester : '1';
+        return /^[0-9]$/.test(value || '') ? value : /^[0-9]$/.test(list.dataset.semester || '') ? list.dataset.semester : '1';
     };
     let shownText = '';
 

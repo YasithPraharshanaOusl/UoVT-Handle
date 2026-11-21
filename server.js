@@ -17,6 +17,7 @@ import { createPageRenderer } from './lib/page-renderer.js';
 import { escapeHtml } from './lib/html.js';
 import { adminMay, adminUsername } from './lib/admin-auth.js';
 import { runAnnouncementAction } from './lib/announcement-admin.js';
+import { recordAdminAudit } from './lib/admin-audit.js';
 import { checkConfig, normalizeProcessEnv } from './lib/config.js';
 import { getUiConfig, pageTitle } from './lib/ui-config.js';
 import { buildHeadMeta, readTitle } from './lib/head-meta.js';
@@ -338,6 +339,7 @@ app.post('/team/admin/announcements', async (req, res) => {
         await store.initialize();
         const actor = await adminUsername(store) || 'admin';
         const { message, messageType } = await runAnnouncementAction(store, req.body, actor);
+        await recordAdminAudit(store, 'announcements', req.body, { message, messageType }, actor);
         return res.redirect(303, '/team/admin/announcements?' + new URLSearchParams({ done: message, type: messageType === 'error' ? 'error' : 'success' }).toString());
     } catch (error) {
         console.error('Admin announcement update failed:', error);
@@ -464,6 +466,7 @@ app.all('/team/admin/:action?', async (req, res, next) => {
         'student-settings': 'team/admin/student-settings',
         announcements: 'team/admin/announcements',
         trash: 'team/admin/trash',
+        audit: 'team/admin/audit',
         representatives: 'team/admin/representatives',
         storage: 'team/admin/storage',
         sessions: 'team/admin/sessions',

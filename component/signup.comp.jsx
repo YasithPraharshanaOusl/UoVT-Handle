@@ -85,8 +85,14 @@ export default function SignupForm() {
                     <label for="currentSemester">Current semester</label>
                     <select id="currentSemester" name="currentSemester" required>
                         <option value="" selected disabled>Choose your semester</option>
+                        <option value="9" data-keep="1">Pre-academic (before Semester 1)</option>
                         ${Array.from({ length: 8 }, (_, index) => `<option value="${index + 1}">Semester ${index + 1}</option>`).join('')}
                     </select>
+                </div>
+                <div class="form-group">
+                    <label for="campusRegisteredOn">Campus registration date <span class="optional-label">Optional</span></label>
+                    <input type="date" id="campusRegisteredOn" name="campusRegisteredOn" aria-describedby="campus-date-help">
+                    <small id="campus-date-help" class="field-help">The day you registered at the campus. You can leave this blank.</small>
                 </div>
                 <div class="form-group">
                     <label for="gender">Gender</label>

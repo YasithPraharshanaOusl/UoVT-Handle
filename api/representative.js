@@ -205,6 +205,13 @@ export function registerRepresentativeApi(app) {
             if (!id || !['approve', 'reject'].includes(decision)) {
                 return res.status(400).json({ error: 'A valid submission and decision are required.' });
             }
+            // An approved video is saved under "Lecture videos"; if the admin hid or deleted that category, students would never see it.
+            if (decision === 'approve' && typeof store.getResourceCategories === 'function') {
+                const shown = await store.getResourceCategories();
+                if (!shown.some(category => category.slug === 'lectureVideo')) {
+                    return res.status(409).json({ error: 'The "Lecture videos" category is hidden or deleted. Show it again under Document categories, then approve.' });
+                }
+            }
             const changed = await store.reviewRepresentativeSubmission(
                 id, decision === 'approve', (await adminUsername(req.app.locals.portalStore) || 'admin'), cleanText(req.body?.note, 500)
             );

@@ -1,3 +1,19 @@
+## Document categories: hide, delete and drag to reorder (all of them)
+
+- **Every category can be hidden or shown**, the built-in ones too (Lecture videos, Past papers, Lecture notes, Short notes, Student handbook, Other documents). Hiding deletes nothing: the links stay and come back when the category is shown again.
+- **Delete** works for any category that **no link uses**, built-in or custom. A category with links shows "N links" in its row, has no delete button, and a delete request is refused with a plain sentence (hide it, or move or delete the links first). A deleted category goes to the Recycle bin for 30 days.
+- **Drag to reorder**: a grip at the start of every row (mouse, finger, or the up / down arrow keys on the grip). The page saves the whole order by itself ("Saved. Students now see the categories in this order."), and the student menu, the learning page tabs and the dashboard follow `sort_order`. Reorders are written to the Audit log.
+- A deleted built-in category does **not** come back at the next schema step: the delete writes the slug to the new table `portal_removed_categories`, the seeds skip it, and restoring from the Recycle bin removes the note again. Schema step `platform-schema-v27` (also in `supabase/schema.sql`, which also had broken icon characters in the category seed; fixed).
+- Approving a representative's video needs the "Lecture videos" category to be shown; if it is hidden or deleted the admin gets a clear message instead of a video no student can see.
+- Code: `lib/resource-meta-store.js` (`reorderResourceCategories`, link count, no built-in lock), `lib/admin-org-pages.js` (`categoriesPage`, `listRow` handle), `pages/js/admin-reorder.js` (new), `pages/css/admin-modern.css`, `pages/team/admin/settings.jsx` (`reorder-resource-categories`). Tests: `tests/category-order-and-visibility.test.js` (new) and the category tests that used to say "built-in categories cannot be switched off" now say the opposite.
+
+## Library: Common (COM) and Pre-academic tabs, who added a link, details panel, sorting, NEW badge, My shelf, Audit log
+
+- **Learning page tabs** run COM, Pre-acd, Sem 1 to Sem 8. COM (common content for every student) can only be added by the admin and never appears in a student's form; Pre-academic can be chosen by a student, with an optional **campus registration date**. Stored as semester 0 (COM) and 9 (Pre-academic) for now (`lib/library-period.js`); schema step v26.
+- **Who added a link and when** is recorded (`added_by`, `added_role`, `created_at`); the **(i)** button on every link opens a details panel on the right (a bottom sheet on a phone) with name, subject, location, where it opens, who added it (admin, import or department representative), when, votes and opens.
+- **Sort** in the library (A to Z, newest, most helpful), a **NEW** badge for links added since the student's last visit with a "show only new" banner, and **My shelf** for pinned links. A subject with two or more links shows a "N links" pill.
+- **Audit log** (System > Audit log): who changed what and when (links, categories, organisation, announcements, Recycle bin), with filters and a CSV download; events are kept 90 days.
+
 ## Library cards and link editing
 
 - **Student library cards**: each link is now one big, clear button ("Lecture videos — Watch on YouTube →", Telegram, Drive, WhatsApp each in their own colour); Helpful? 👍👎, Pin and "Link not working?" sit quietly under it. Works in every theme, dark mode and on phones (`pages/css/library-cards.css`, tokens only).

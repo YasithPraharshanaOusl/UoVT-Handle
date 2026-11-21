@@ -4,6 +4,8 @@ import { pageTitle } from '../lib/ui-config.js';
 import { getLibraryDatabase } from '../lib/library-data.js';
 import { degreeCourseField } from '../lib/degree-course-field.js';
 import { formatDashboardDate } from '../lib/dashboard-stats.js';
+import { studentSemesterOptions, campusRegistrationField } from '../lib/student-form-fields.js';
+import { PERIOD_PRE, readPeriod, periodLabel, PERIOD_ORDER } from '../lib/library-period.js';
 import { normalizeUsername, normalizeUniversityEmail, validateStudentProfile, isStudentProfileComplete } from '../lib/student-profile.js';
 import { startSession, makeSessionCookie, getSessionToken, getSessionUsername, effectiveSettings, verifyPassword } from '../lib/student-signin.js';
 
@@ -42,9 +44,7 @@ export default async function(req, res) {
         // The page holds no data: the menu (categories, Pin Board, announcements) comes from GET /api/student/portal and the library from
         // GET /api/student/library. The category in the address is only checked for its shape here; the scripts check it against the menu.
         const pageClass = /^[A-Za-z0-9_-]{1,40}$/.test(String(req.query.class || '')) ? String(req.query.class) : '';
-        const semNumber = /^[1-8]$/.test(String(req.query.semNumber || '1'))
-            ? String(req.query.semNumber || '1')
-            : '1';
+        const semNumber = String(readPeriod(String(req.query.semNumber ?? '1')) ?? 1); // 0 = COM, 1-8, 9 = Pre-acd
         const appVersion = req.app.locals.appVersion || 'dev';
         const cacheSuffix = String(appVersion) + '-' + String(studentProfile.username || username);
 
@@ -544,7 +544,7 @@ async function handleDashboard(req, res, store) {
     // The page holds no data: the numbers come from GET /api/student/dashboard (dashboard.js), the menu, Pin Board and notices from
     // GET /api/student/portal (portal-menu.js). Only the cache key of the kept copies is built here.
     const keySuffix = String(req.app.locals.appVersion || 'dev') + '-' + String(profile.username || username);
-    const semester = /^[1-8]$/.test(String(profile.current_semester)) ? String(profile.current_semester) : '1';
+    const semester = String(readPeriod(profile.current_semester, { common: false }) ?? 1);
     const welcomeBack = req.query.welcome === 'back'
         ? '<p class="auth-success" role="status">Welcome back! Your account has been reactivated.</p>' : '';
     return res.send(`<!DOCTYPE html>
@@ -596,7 +596,7 @@ async function handleDashboard(req, res, store) {
 // The student menu frame: the categories and the Pin Board are drawn by portal-menu.js from GET /api/student/portal.
 // `shell` is the suffix of the cache key of the kept copy (app version + username).
 function renderStudentSidebar({ active = 'overview', semester = '1', shell = '' } = {}) {
-    const safeSemester = /^[1-8]$/.test(String(semester)) ? String(semester) : '1';
+    const safeSemester = String(readPeriod(String(semester)) ?? 1);
     const linkClass = value => active === value ? ' class="active" aria-current="page"' : '';
     return `<aside class="portal-sidebar">
         <p class="sidebar-eyebrow">STUDENT PORTAL</p>
@@ -632,8 +632,8 @@ function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, session
     const dob = profile.date_of_birth instanceof Date ? profile.date_of_birth.toISOString().slice(0, 10) : String(profile.date_of_birth || '').slice(0, 10);
     const semester = Number(form?.currentSemester ?? profile.current_semester);
     const gender = form?.gender ?? profile.gender;
-    const semesterOptions = Array.from({ length: 8 }, (_, index) =>
-        `<option value="${index + 1}"${semester === index + 1 ? ' selected' : ''}>Semester ${index + 1}</option>`).join('');
+    const semesterOptions = studentSemesterOptions(semester);
+    const campusDate = value('campusRegisteredOn', String(profile.campus_registered_on || '').slice(0, 10));
     const genderOptions = [['female', 'Female'], ['male', 'Male'], ['other', 'Other'], ['prefer_not_to_say', 'Prefer not to say']]
         .map(([id, label]) => `<option value="${id}"${gender === id ? ' selected' : ''}>${label}</option>`).join('');
     const notice = (text, kind) => text ? `<p class="${kind === 'ok' ? 'auth-success' : 'auth-message'}" role="${kind === 'ok' ? 'status' : 'alert'}">${escapeHtml(text)}</p>` : '';
@@ -706,7 +706,8 @@ function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, session
                 </fieldset>
                 <div class="form-group"><label for="currentSemester">Current semester</label>
                     <select id="currentSemester" name="currentSemester" required aria-describedby="semester-help">${semesterOptions}</select>
-                    <small id="semester-help" class="field-help">Choose the semester you are currently studying.</small></div>
+                    <small id="semester-help" class="field-help">Choose the semester you are currently studying, or Pre-academic if you have not started Semester 1.</small></div>
+                ${campusRegistrationField(campusDate, text => text)}
                 <div class="form-group"><label for="gender">Gender</label>
                     <select id="gender" name="gender" required aria-describedby="gender-help">${genderOptions}</select>
                     <small id="gender-help" class="field-help">This is used only for your profile information.</small></div>
@@ -1383,9 +1384,7 @@ function renderProfileCompletionPage(res, message = '', profile = null) {
     const messageMarkup = message
         ? `<p class="auth-message" role="alert">${escapeHtml(message)}</p>`
         : '';
-    const semesterOptions = Array.from({ length: 8 }, (_, index) =>
-        `<option value="${index + 1}">Semester ${index + 1}</option>`
-    ).join('');
+    const semesterOptions = studentSemesterOptions('');
 
     return res.send(`<!DOCTYPE html>
 <html lang="en">
@@ -1442,6 +1441,7 @@ function renderProfileCompletionPage(res, message = '', profile = null) {
                         ${semesterOptions}
                     </select>
                 </div>
+                ${campusRegistrationField('', escapeHtml)}
                 <div class="form-group">
                     <label for="gender">Gender</label>
                     <select id="gender" name="gender" required>
@@ -1506,14 +1506,16 @@ class content {
 
     static renderSemesterTabs(semNumber, pageClass) {
         let html = '<section class="semester-tabs">';
-        html += '<div class="semester-tabs-heading"><div><p class="control-eyebrow">YOUR STUDY PLAN</p><h3>Choose a semester:</h3></div><p>Switch instantly without reloading the library.</p></div>';
+        html += '<div class="semester-tabs-heading"><div><p class="control-eyebrow">YOUR STUDY PLAN</p><h3>Choose a period:</h3></div><p>Switch instantly without reloading the library.</p></div>';
         html += '<div class="semester-tabs-list">';
         
-        for (let i = 1; i <= 8; i++) {
+        // COM (common to every semester) and Pre-acd come first, then Sem 1 to Sem 8.
+        for (const i of PERIOD_ORDER) {
             const isActive = String(semNumber) === String(i);
-            html += `<a href="/account/learn?class=${encodeURIComponent(pageClass)}&amp;semNumber=${i}" data-semester="${i}" class="semester-tab${isActive ? ' active' : ''}"${isActive ? ' aria-current="page"' : ''}>Sem ${i}</a>`;
+            const name = i === 0 ? 'COM' : i === 9 ? 'Pre-acd' : `Sem ${i}`;
+            html += `<a href="/account/learn?class=${encodeURIComponent(pageClass)}&amp;semNumber=${i}" data-semester="${i}" class="semester-tab${isActive ? ' active' : ''}"${isActive ? ' aria-current="page"' : ''}>${name}</a>`;
         }
-        
+
         return `${html}</div></section>`;
     }
 
@@ -1550,7 +1552,7 @@ class content {
         }
 
 
-        let html = `<h2 class="subject-list-title">Semester ${semNumber} subjects</h2><section class="subject-grid" aria-label="Learning resources">`;
+        let html = `<h2 class="subject-list-title">${escapeHtml(periodLabel(semNumber))} subjects</h2><section class="subject-grid" aria-label="Learning resources">`;
         subjects.forEach(sub => {
             html += `<div class="subject-card"><h4>${escapeHtml(String(sub.title || ''))}</h4><div class="btn-group">`;
             if (Array.isArray(sub.links)) {

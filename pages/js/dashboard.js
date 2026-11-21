@@ -25,11 +25,13 @@
         return card;
     }
 
+    // The library periods: 1-8 are semesters, 9 is Pre-academic, 0 is COM (common to all).
+    const periodName = value => (String(value) === '9' ? 'Pre-academic' : String(value) === '0' ? 'Common' : 'Semester ' + value);
     function render(data) {
         const stats = data.stats || {};
         const semester = String(data.semester || '1');
         nodes.dashName.textContent = 'Hi, ' + data.name + '!';
-        nodes.dashSubtitle.textContent = 'Semester ' + semester + ' · ' + data.department + (data.university ? ' · ' + data.university : '');
+        nodes.dashSubtitle.textContent = periodName(semester) + ' · ' + data.department + (data.university ? ' · ' + data.university : '');
 
         const avatar = make('div', 'dash-profile-avatar', String(data.name || '?').slice(0, 1).toUpperCase());
         const info = make('div');
@@ -42,11 +44,11 @@
         nodes.dashStats.replaceChildren(
             statCard('Member for', plural(stats.memberDays || 0, 'day'), stats.memberSince ? 'Since ' + stats.memberSince : ''),
             statCard('Total sign-ins', stats.loginCount || 0, stats.lastLogin ? 'Last time: ' + stats.lastLogin : 'This is your first visit'),
-            statCard('Semester ' + semester + ' subjects', stats.subjectsThisSemester || 0, (stats.linksThisSemester || 0) + ' study links for you'),
+            statCard(periodName(semester) + ' subjects', stats.subjectsThisSemester || 0, (stats.linksThisSemester || 0) + ' study links for you'),
             statCard('Profile complete', (stats.profilePercent || 0) + '%', (stats.profilePercent || 0) < 100 ? 'Add the missing details in settings' : 'All details filled in')
         );
 
-        nodes.dashLibraryTitle.textContent = 'Your semester ' + semester + ' library';
+        nodes.dashLibraryTitle.textContent = 'Your ' + periodName(semester).toLowerCase() + ' library';
         nodes.dashCategories.replaceChildren(...(data.categories || []).map(item => {
             const link = make('a', 'dash-category');
             link.href = '/account/learn?class=' + encodeURIComponent(item.slug) + '&semNumber=' + encodeURIComponent(semester);
@@ -66,7 +68,7 @@
             fill.style.width = Math.round((item.subjects / most) * 100) + '%';
             const track = make('span', 'dash-bar-track');
             track.append(fill);
-            row.append(make('span', 'dash-bar-label', 'Sem ' + item.semester), track, make('span', 'dash-bar-value', String(item.subjects)));
+            row.append(make('span', 'dash-bar-label', item.semester === 9 ? 'Pre-acd' : 'Sem ' + item.semester), track, make('span', 'dash-bar-value', String(item.subjects)));
             return row;
         }));
     }

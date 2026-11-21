@@ -90,7 +90,7 @@ test('the bulk import accepts 1 to 1,000 rows, reports bad rows by sheet row num
     assert.match((await made.store.bulkSaveResources(new Array(1001).fill({}), visibility)).errors[0], /between 1 and 1,000/);
     const mixed = await made.store.bulkSaveResources([
         { category: 'notes', semester: 1, title: 'Maths', link: { type: 'pdf', label: 'N', url: 'https://x.y/a' } },
-        { category: 'notes', semester: 9, title: 'Bad semester', link: { label: 'N', url: 'u' } }
+        { category: 'notes', semester: 10, title: 'Bad semester', link: { label: 'N', url: 'u' } }
     ], visibility);
     assert.equal(mixed.imported, 1);
     assert.equal(mixed.failed, 1);

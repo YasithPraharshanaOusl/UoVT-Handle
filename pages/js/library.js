@@ -16,12 +16,13 @@
     let categoryLabels = {};
     let allowedCategories = new Set();
     function readMenu() {
-        categoryLinks = [...document.querySelectorAll('[data-category]')];
+        categoryLinks = [...document.querySelectorAll('a[data-category]')]; // links only: the library frame carries data-category too
         categoryLabels = Object.fromEntries(categoryLinks.map(link => [link.dataset.category, link.dataset.label || link.dataset.category]));
         allowedCategories = new Set(Object.keys(categoryLabels));
         if (allowedCategories.size && !allowedCategories.has(state.category)) state.category = categoryLinks[0].dataset.category;
     }
     let portalData = {};
+    let lastVisitAt = 0; // when the student's sign-in before this one was (0 = unknown)
     let loaded = false;
     let shownText = '';
 
@@ -61,6 +62,9 @@
         whatsapp: { name: 'WhatsApp', icon: '✆', verb: 'Join' }
     };
 
+    // 0 = COM (common to every semester), 9 = Pre-academic, 1-8 = semesters.
+    const periodName = value => (String(value) === '9' ? 'Pre-academic' : String(value) === '0' ? 'Common (all semesters)' : 'Semester ' + value);
+
     function textNode(tag, className, text) {
         const node = document.createElement(tag);
         node.className = className;
@@ -68,8 +72,196 @@
         return node;
     }
 
+    // ---- Order, "new" marks and the shelf ----------------------------------------------------------------------------------------
+    const DAY = 86400000;
+    const NEW_DAYS = 7;
+    const NEWS_DAYS = 30; // "since your last visit" never reaches back further than this
+    const SORTS = [['az', 'A to Z'], ['helpful', 'Most helpful'], ['newest', 'Newest first']];
+    const view = { sort: 'az', onlyNew: false };
+    try { const kept = sessionStorage.getItem('uovt-library-sort'); if (SORTS.some(item => item[0] === kept)) view.sort = kept; } catch (error) { /* storage blocked */ }
+    const addedTime = link => { const time = Date.parse(link.addedAt || ''); return Number.isFinite(time) ? time : 0; };
+    const isNewLink = link => addedTime(link) > Date.now() - NEW_DAYS * DAY;
+    const isNewSinceVisit = link => lastVisitAt > 0 && addedTime(link) > Math.max(lastVisitAt, Date.now() - NEWS_DAYS * DAY);
+    // Most helpful: more "helpful" than "not helpful" votes first; the number of opens breaks a tie.
+    const helpScore = link => [(Number(link.up) || 0) - (Number(link.down) || 0), Number(link.opens) || 0];
+    const byHelp = (a, b) => { const x = helpScore(a); const y = helpScore(b); return y[0] - x[0] || y[1] - x[1]; };
+    const byNewest = (a, b) => addedTime(b) - addedTime(a);
+    const bestOf = (links, compare) => [...links].sort(compare)[0] || {};
+
+    /** The subjects to show, in the chosen order (links inside a subject follow the same order). */
+    function arrange(subjects) {
+        let list = subjects.map(subject => ({ ...subject, links: subject.links || [] }));
+        if (view.onlyNew) list = list.map(subject => ({ ...subject, links: subject.links.filter(isNewSinceVisit) })).filter(subject => subject.links.length);
+        if (view.sort === 'helpful') {
+            list = list.map(subject => ({ ...subject, links: [...subject.links].sort(byHelp) }));
+            list.sort((a, b) => byHelp(bestOf(a.links, byHelp), bestOf(b.links, byHelp)));
+        } else if (view.sort === 'newest') {
+            list = list.map(subject => ({ ...subject, links: [...subject.links].sort(byNewest) }));
+            list.sort((a, b) => byNewest(bestOf(a.links, byNewest), bestOf(b.links, byNewest)));
+        }
+        return list;
+    }
+
+    // The sort box sits in the search panel; the "new" banner and the shelf sit above the list.
+    const toolsBox = document.querySelector('.resource-tools');
+    if (toolsBox && !document.getElementById('resourceSort')) {
+        const label = document.createElement('label');
+        label.className = 'library-sort';
+        label.append(textNode('span', '', 'Sort by'));
+        const select = document.createElement('select');
+        select.id = 'resourceSort';
+        for (const [value, name] of SORTS) { const option = document.createElement('option'); option.value = value; option.textContent = name; option.selected = value === view.sort; select.append(option); }
+        select.addEventListener('change', () => {
+            view.sort = select.value;
+            try { sessionStorage.setItem('uovt-library-sort', view.sort); } catch (error) { /* storage blocked */ }
+            renderResources();
+        });
+        label.append(select);
+        toolsBox.insertBefore(label, resultCount);
+    }
+    const shelfBox = document.createElement('section');
+    shelfBox.id = 'libraryShelf';
+    shelfBox.className = 'library-shelf';
+    shelfBox.hidden = true;
+    const newsBox = document.createElement('div');
+    newsBox.id = 'libraryNews';
+    newsBox.className = 'library-news';
+    newsBox.hidden = true;
+    results.before(shelfBox, newsBox);
+
+    /** "My shelf": the links the student pinned, from any category, one tap away. */
+    function renderShelf() {
+        const found = [];
+        for (const [category, semesters] of Object.entries(portalData)) {
+            for (const [semester, subjects] of Object.entries(semesters || {})) {
+                for (const subject of subjects || []) {
+                    for (const link of subject.links || []) if (pinnedIds.has(Number(link.id)) && isSafeResourceUrl(link.url)) found.push({ link, subject: subject.title, category, semester });
+                }
+            }
+        }
+        shelfBox.hidden = !found.length;
+        if (!found.length) { shelfBox.replaceChildren(); return; }
+        const head = document.createElement('h2');
+        head.append(textNode('span', 'library-shelf-star', '★'), ' My shelf', textNode('small', '', found.length + (found.length === 1 ? ' pinned link' : ' pinned links')));
+        const list = document.createElement('ul');
+        for (const entry of found) {
+            const anchor = document.createElement('a');
+            anchor.href = entry.link.url; anchor.target = '_blank'; anchor.rel = 'noopener noreferrer';
+            anchor.append(textNode('strong', '', entry.link.label || 'Open resource'), textNode('small', '', (entry.subject || '') + ' · ' + (categoryLabels[entry.category] || entry.category) + ' · ' + periodName(entry.semester)));
+            anchor.addEventListener('click', () => { fetch('/api/resource-click', { method: 'POST', credentials: 'same-origin', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ resourceId: entry.link.id }) }).catch(() => {}); });
+            const li = document.createElement('li');
+            li.append(anchor);
+            list.append(li);
+        }
+        shelfBox.replaceChildren(head, list);
+    }
+
+    /** "3 new links since your last visit" with a button that shows only those. */
+    function renderNews() {
+        let total = 0;
+        for (const semesters of Object.values(portalData)) for (const subjects of Object.values(semesters || {})) for (const subject of subjects || []) total += (subject.links || []).filter(isNewSinceVisit).length;
+        newsBox.hidden = !total;
+        if (!total) { view.onlyNew = false; newsBox.replaceChildren(); return; }
+        const button = textNode('button', 'library-news-button', view.onlyNew ? 'Show everything' : 'Show only the new ones');
+        button.type = 'button';
+        button.addEventListener('click', () => { view.onlyNew = !view.onlyNew; renderResources(); });
+        newsBox.replaceChildren(textNode('span', 'library-news-text', '🆕 ' + total + (total === 1 ? ' new link' : ' new links') + ' since your last visit' + (view.onlyNew ? ' (only these are shown)' : '')), button);
+    }
+
+
+    // ---- Details panel: opens from the (i) of a link, on the right, like the details pane of a file explorer ------------------------
+    const ROLE_NAMES = { admin: 'Admin', import: 'Admin (file import)', representative: 'Department representative' };
+    const detailsShade = document.createElement('div');
+    detailsShade.className = 'library-details-shade';
+    detailsShade.hidden = true;
+    const details = document.createElement('aside');
+    details.className = 'library-details';
+    details.id = 'libraryDetails';
+    details.hidden = true;
+    details.tabIndex = -1;
+    details.setAttribute('role', 'dialog');
+    details.setAttribute('aria-labelledby', 'libraryDetailsTitle');
+    document.body.append(detailsShade, details);
+    let detailsReturn = null;
+
+    function formatDay(time) {
+        return new Date(time).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Colombo' });
+    }
+    function howLongAgo(time) {
+        const days = Math.floor((Date.now() - time) / DAY);
+        if (days < 1) return 'today';
+        if (days === 1) return 'yesterday';
+        if (days < 31) return days + ' days ago';
+        const months = Math.floor(days / 30);
+        return months < 12 ? months + (months === 1 ? ' month ago' : ' months ago') : Math.floor(months / 12) + (months < 24 ? ' year ago' : ' years ago');
+    }
+    function hostOf(url) {
+        try { return new URL(url).hostname.replace(/^www\./, ''); } catch (error) { return ''; }
+    }
+
+    function openDetails(link, subjectTitle, trigger) {
+        const kind = KINDS[link.type] || { name: 'Website', icon: '↗', verb: 'Open' };
+        const added = addedTime(link);
+        const up = Number(link.up) || 0;
+        const down = Number(link.down) || 0;
+        const opens = Number(link.opens) || 0;
+        const closeButton = textNode('button', 'library-details-close', '×');
+        closeButton.type = 'button';
+        closeButton.setAttribute('aria-label', 'Close details');
+        closeButton.addEventListener('click', closeDetails);
+        const title = textNode('h2', '', link.label || 'Resource');
+        title.id = 'libraryDetailsTitle';
+        const head = document.createElement('header');
+        head.className = 'library-details-head';
+        const heading = document.createElement('div');
+        heading.append(title, textNode('p', '', kind.name || 'Website'));
+        head.append(textNode('span', 'library-details-icon', kind.icon), heading, closeButton);
+
+        const open = document.createElement('a');
+        open.className = 'btn resource-open library-details-open ' + resourceButtonStyle(link.type);
+        open.href = link.url; open.target = '_blank'; open.rel = 'noopener noreferrer';
+        open.append(textNode('span', 'resource-open-label', (kind.verb || 'Open') + (kind.name ? ' on ' + kind.name : ' resource')), textNode('span', 'resource-open-go', '→'));
+        open.addEventListener('click', () => { fetch('/api/resource-click', { method: 'POST', credentials: 'same-origin', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ resourceId: link.id }) }).catch(() => {}); });
+
+        const where = [categoryLabels[state.category] || state.category, periodName(state.semester), subjectTitle].filter(Boolean);
+        const rows = [
+            ['Name', link.label || 'Resource'],
+            ['Subject', subjectTitle || '—'],
+            ['Location', where.join(' › ')],
+            ['Opens on', hostOf(link.url) || '—'],
+            ['Added by', link.addedBy ? link.addedBy + (ROLE_NAMES[link.addedRole] ? ' · ' + ROLE_NAMES[link.addedRole] : '') : 'Not recorded'],
+            ['Added on', added ? formatDay(added) + ' (' + howLongAgo(added) + ')' : 'Not recorded'],
+            ['Students said', up || down ? up + ' helpful · ' + down + ' not helpful' : 'No votes yet'],
+            ['Opened', opens + (opens === 1 ? ' time' : ' times')]
+        ];
+        const list = document.createElement('dl');
+        list.className = 'library-details-list';
+        for (const [name, value] of rows) {
+            const row = document.createElement('div');
+            row.append(textNode('dt', '', name), textNode('dd', '', value));
+            list.append(row);
+        }
+        details.replaceChildren(head, open, list);
+        detailsReturn = trigger || null;
+        detailsShade.hidden = false;
+        details.hidden = false;
+        requestAnimationFrame(() => { details.classList.add('is-open'); detailsShade.classList.add('is-open'); closeButton.focus(); });
+    }
+
+    function closeDetails() {
+        if (details.hidden) return;
+        details.classList.remove('is-open');
+        detailsShade.classList.remove('is-open');
+        const back = detailsReturn;
+        detailsReturn = null;
+        setTimeout(() => { details.hidden = true; detailsShade.hidden = true; }, 200);
+        if (back && document.contains(back)) back.focus();
+    }
+    detailsShade.addEventListener('click', closeDetails);
+    document.addEventListener('keydown', event => { if (event.key === 'Escape' && !details.hidden) closeDetails(); });
+
     // One link of a subject: a big, clear "open" button first; the small things (helpful?, pin, report) sit quietly under it.
-    function buildResourceItem(link) {
+    function buildResourceItem(link, subjectTitle = '') {
         const kind = KINDS[link.type] || { name: '', icon: '↗', verb: 'Open' };
         const item = document.createElement('div');
         item.className = 'resource-item';
@@ -80,7 +272,9 @@
         anchor.className = 'btn resource-open ' + resourceButtonStyle(link.type);
         const text = document.createElement('span');
         text.className = 'resource-open-text';
-        text.append(textNode('strong', 'resource-open-label', link.label || 'Open resource'), textNode('small', 'resource-open-kind', kind.name ? kind.verb + ' on ' + kind.name : 'Opens in a new tab'));
+        const labelLine = textNode('strong', 'resource-open-label', link.label || 'Open resource');
+        if (isNewLink(link)) labelLine.append(textNode('span', 'resource-new', 'NEW'));
+        text.append(labelLine, textNode('small', 'resource-open-kind', kind.name ? kind.verb + ' on ' + kind.name : 'Opens in a new tab'));
         anchor.append(textNode('span', 'resource-open-icon', kind.icon), text, textNode('span', 'resource-open-go', '→'));
         anchor.addEventListener('click', () => {
             fetch('/api/resource-click', {
@@ -101,7 +295,8 @@
         feedback.className = 'resource-feedback';
         const note = textNode('small', 'resource-feedback-note', 'Helpful?');
         const thumbs = [['true', '👍', 'Mark helpful'], ['false', '👎', 'Mark not helpful']].map(([value, face, label]) => {
-            const button = textNode('button', '', face);
+            const upVotes = Number(link.up) || 0;
+            const button = textNode('button', value === 'true' && upVotes > 0 ? 'has-count' : '', value === 'true' && upVotes > 0 ? face + ' ' + upVotes : face);
             button.type = 'button';
             button.setAttribute('aria-label', label);
             return [value, button];
@@ -151,6 +346,7 @@
                 if (shouldPin) pinnedIds.add(Number(link.id));
                 else pinnedIds.delete(Number(link.id));
                 showPin();
+                renderShelf();
             } catch (error) {
                 pinButton.title = error.message;
             } finally {
@@ -159,8 +355,10 @@
         });
 
         // "This link does not work": one tap tells the admin (one report per student and link).
-        const reportButton = textNode('button', 'resource-report', '⚠ Link not working?');
+        const reportButton = textNode('button', 'resource-report', '⚠');
         reportButton.type = 'button';
+        reportButton.title = 'Link not working? Tell the admin';
+        reportButton.setAttribute('aria-label', 'Link not working? Tell the admin');
         reportButton.addEventListener('click', async () => {
             reportButton.disabled = true;
             try {
@@ -170,14 +368,26 @@
                     body: JSON.stringify({ resourceId: link.id })
                 });
                 if (!response.ok) throw new Error('The report could not be sent.');
-                reportButton.textContent = '✓ Reported, thank you';
+                reportButton.textContent = '✓';
+                reportButton.title = 'Reported, thank you';
+                reportButton.setAttribute('aria-label', 'Reported, thank you');
             } catch (error) {
-                reportButton.textContent = error.message;
+                reportButton.title = error.message;
+                reportButton.setAttribute('aria-label', error.message);
                 reportButton.disabled = false;
             }
         });
 
-        tools.append(feedback, pinButton, reportButton);
+        const infoButton = textNode('button', 'resource-info', 'i');
+        infoButton.type = 'button';
+        infoButton.title = 'Details: who added it and when';
+        infoButton.setAttribute('aria-label', 'Details of ' + (link.label || 'this resource'));
+        infoButton.addEventListener('click', () => openDetails(link, subjectTitle, infoButton));
+        const end = document.createElement('span');
+        end.className = 'resource-actions-end';
+        end.append(infoButton, reportButton);
+
+        tools.append(feedback, pinButton, end);
         item.append(tools);
         return item;
     }
@@ -198,21 +408,23 @@
         }
         const query = searchInput.value.trim().toLocaleLowerCase();
         const subjects = portalData[state.category]?.[state.semester] || [];
-        const matchingSubjects = subjects.filter(subject =>
+        renderShelf();
+        renderNews();
+        const matchingSubjects = arrange(subjects.filter(subject =>
             [subject.title, ...(subject.links || []).map(link => link.label)]
                 .join(' ')
                 .toLocaleLowerCase()
                 .includes(query)
-        );
+        ));
         const title = document.createElement('h2');
         title.className = 'subject-list-title';
-        title.textContent = 'Semester ' + state.semester + ' subjects';
+        title.textContent = periodName(state.semester) + ' subjects';
         results.replaceChildren(title);
 
         if (!subjects.length) {
             const empty = document.createElement('div');
             empty.className = 'empty-state library-empty-state';
-            empty.textContent = 'No resources have been added for this semester yet.';
+            empty.textContent = state.semester === '0' ? 'No common resources have been added yet.' : 'No resources have been added for this ' + (state.semester === '9' ? 'period' : 'semester') + ' yet.';
             results.append(empty);
         } else if (!matchingSubjects.length) {
             const empty = document.createElement('div');
@@ -228,12 +440,14 @@
                 card.className = 'subject-card';
                 const heading = document.createElement('h3');
                 heading.textContent = subject.title || 'Untitled subject';
+                const shown = (subject.links || []).filter(link => isSafeResourceUrl(link.url));
+                if (shown.length > 1) heading.append(textNode('span', 'subject-count', shown.length + ' links'));
                 card.append(heading);
                 const links = document.createElement('div');
                 links.className = 'resource-links';
                 for (const link of subject.links || []) {
                     if (!isSafeResourceUrl(link.url)) continue;
-                    links.append(buildResourceItem(link));
+                    links.append(buildResourceItem(link, subject.title || ''));
                 }
                 card.append(links);
                 grid.append(card);
@@ -291,7 +505,7 @@
         const category = url.searchParams.get('class');
         const semester = url.searchParams.get('semNumber');
         if (allowedCategories.has(category)) state.category = category;
-        if (/^[1-8]$/.test(semester || '')) state.semester = semester;
+        if (/^[0-9]$/.test(semester || '')) state.semester = semester;
         renderSelection(false);
     });
 
@@ -299,6 +513,7 @@
         portalData = answer.database && typeof answer.database === 'object' ? answer.database : {};
         pinnedIds.clear();
         for (const id of Array.isArray(answer.pinnedIds) ? answer.pinnedIds : []) pinnedIds.add(Number(id));
+        lastVisitAt = Date.parse(answer.lastVisitAt || '') || 0;
         loaded = true;
     }
 

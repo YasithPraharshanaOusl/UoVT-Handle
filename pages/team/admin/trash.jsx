@@ -2,6 +2,7 @@
 // What is kept and how it is put back lives in lib/trash-store.js and lib/trash-sql.js.
 import { escapeHtml } from '../../../lib/html.js';
 import { adminMay, adminUsername } from '../../../lib/admin-auth.js';
+import { recordAdminAudit } from '../../../lib/admin-audit.js';
 import { adminHead, adminTopbar, adminErrorPage } from '../../../lib/admin-layout.js';
 import { icon } from '../../../lib/admin-ui.js';
 import { pageHeader, flash } from '../../../lib/admin-sections.js';
@@ -51,7 +52,9 @@ export default async function(req, res) {
         if (req.method !== 'GET' && req.method !== 'POST') return res.status(405).send('Method not allowed.');
         await store.initialize();
         if (req.method === 'POST') {
-            const { message, messageType } = await runAction(store, req.body, await adminUsername(store) || 'admin');
+            const actor = await adminUsername(store) || 'admin';
+            const { message, messageType } = await runAction(store, req.body, actor);
+            await recordAdminAudit(store, 'trash', req.body, { message, messageType }, actor);
             return res.redirect(303, `${BASE}?` + new URLSearchParams({ done: message, type: messageType === 'error' ? 'error' : 'success' }).toString());
         }
         const items = await store.listTrash();

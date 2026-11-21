@@ -7,7 +7,7 @@ import { createPortalStore } from '../lib/portal-store.js';
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
 
 const NAMES = ['rateResource', 'getResourceRating', 'recordResourceClick', 'getResourceAnalytics',
-    'getResourceCategories', 'addResourceCategory', 'updateResourceCategory', 'setResourceCategoryActive', 'deleteResourceCategory'];
+    'getResourceCategories', 'addResourceCategory', 'updateResourceCategory', 'setResourceCategoryActive', 'deleteResourceCategory', 'reorderResourceCategories'];
 
 function setup(...results) {
     const queries = [];
@@ -18,7 +18,7 @@ function setup(...results) {
     return { store, queries, schema: () => schema, cleared: () => cleared };
 }
 
-test('the factory returns the nine functions', () => {
+test('the factory returns the ten functions', () => {
     assert.deepEqual(Object.keys(setup().store).sort(), [...NAMES].sort());
 });
 
@@ -56,8 +56,10 @@ test('analytics keep the limit between 1 and 100 and the days between 1 and 365'
 test('categories: inactive ones are hidden unless asked for', async () => {
     const hidden = setup(); await hidden.store.getResourceCategories();
     const all = setup(); await all.store.getResourceCategories({ includeInactive: true });
-    assert.match(hidden.queries[0].sql, /WHERE active = TRUE/);
-    assert.doesNotMatch(all.queries[0].sql, /WHERE active = TRUE/);
+    assert.match(hidden.queries[0].sql, /WHERE category\.active = TRUE/);
+    assert.doesNotMatch(all.queries[0].sql, /WHERE category\.active = TRUE/);
+    assert.match(all.queries[0].sql, /link_count/, 'the admin list says how many links use each category');
+    assert.doesNotMatch(hidden.queries[0].sql, /link_count/);
 });
 
 test('a new category gets a clean slug and label, a short icon, and clears the cache', async () => {
@@ -77,11 +79,14 @@ test('a category name that is too short, too long or has no letters is refused b
     assert.equal(made.cleared(), 0);
 });
 
-test('only a built-in category cannot be switched off; the answer is true when one row changed', async () => {
+test('every category, built in or not, can be switched off; the answer is true when one row changed', async () => {
     const made = setup({ rowCount: 1 }, { rowCount: 0 });
-    assert.equal(await made.store.setResourceCategoryActive('notes', false), true);
-    assert.match(made.queries[0].sql, /system_category = FALSE/);
-    assert.equal(await made.store.setResourceCategoryActive('system', false), false);
+    assert.equal(await made.store.setResourceCategoryActive('lectureVideo', false), true);
+    assert.doesNotMatch(made.queries[0].sql, /system_category/);
+    assert.equal(await made.store.setResourceCategoryActive('missing', false), false);
+    assert.equal(await made.store.setResourceCategoryActive('', false), false, 'no slug: nothing is asked');
+    assert.equal(await made.store.setResourceCategoryActive('x', 'no'), false, 'a flag that is not true or false: nothing is asked');
+    assert.equal(made.queries.length, 2);
     assert.equal(made.cleared(), 2);
 });
 
@@ -97,10 +102,12 @@ test('the real store still offers all eight, the store no longer defines them, a
     assert.ok((baseline['lib/portal-store.js'] ?? 800) < 2996);
 });
 
-test('a category is deleted only when it is custom and no link uses it', async () => {
+test('a category is deleted only when no link uses it (built in or not), and the deletion is remembered', async () => {
     const made = setup({ rowCount: 1, rows: [{ slug: 'x' }] }, { rowCount: 0, rows: [] });
     assert.equal(await made.store.deleteResourceCategory('x'), true);
-    assert.match(made.queries[0].sql, /system_category = FALSE/);
+    assert.doesNotMatch(made.queries[0].sql, /system_category/);
+    assert.match(made.queries[0].sql, /INSERT INTO portal_removed_categories/);
+    assert.match(made.queries[0].sql, /INSERT INTO portal_trash/);
     assert.match(made.queries[0].sql, /NOT EXISTS \(SELECT 1 FROM portal_resources/);
     assert.equal(await made.store.deleteResourceCategory('lectureNotes'), false);
     assert.equal(made.cleared(), 2);

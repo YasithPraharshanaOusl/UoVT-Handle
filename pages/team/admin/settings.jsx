@@ -1,4 +1,6 @@
 import { adminMay, adminUsername } from '../../../lib/admin-auth.js';
+import { recordAdminAudit } from '../../../lib/admin-audit.js';
+import { readPeriod } from '../../../lib/library-period.js';
 import { adminErrorPage } from '../../../lib/admin-layout.js';
 import { DEGREE_COURSE_ACTIONS, runDegreeCourseAction } from '../../../lib/degree-course-admin.js';
 import { RENAME_ACTION, runRenameAction } from '../../../lib/organization-rename.js';
@@ -149,7 +151,8 @@ export default async function (req, res) {
                 const linkType = req.body?.linkType;
                 const linkUrl = normalizeHttpsUrl(req.body?.linkUrl);
                 const category = typeof req.body?.category === 'string' ? req.body.category : '';
-                const semester = /^[1-8]$/.test(String(req.body?.semester ?? '')) ? String(req.body.semester) : '';
+                const period = readPeriod(String(req.body?.semester ?? ''));
+                const semester = period === null ? '' : String(period); // '0' = COM, 1-8, '9' = Pre-acd (the string '0' is still a value)
                 const knownCategories = await store.getResourceCategories({ includeInactive: true });
                 if (!resourceId || !subjectTitle || !linkLabel || !['yt', 'telegram', 'drive', 'whatsapp', 'default'].includes(linkType) || !linkUrl
                     || !knownCategories.some(item => item.slug === category) || !semester) {
@@ -236,18 +239,30 @@ export default async function (req, res) {
                 const slug = typeof req.body?.slug === 'string' ? req.body.slug : '';
                 [message, messageType] = slug && await store.deleteResourceCategory(slug)
                     ? ['Document category deleted.', 'success']
-                    : ['Built-in categories, and categories that links use, cannot be deleted. Hide the category instead.', 'error'];
+                    : ['This category still has links, so it cannot be deleted. Hide it instead, or move or delete its links first.', 'error'];
             } else if (action === 'toggle-resource-category') {
                 const slug = typeof req.body?.slug === 'string' ? req.body.slug : '';
                 const active = parseActiveValue(req.body?.active);
                 const changed = active !== null && await store.setResourceCategoryActive(slug, active);
                 [message, messageType] = changed
                     ? [active ? 'Document category activated.' : 'Document category hidden from students.', 'success']
-                    : ['Built-in categories cannot be disabled, and this category was not changed.', 'error'];
+                    : ['This category was not changed.', 'error'];
+            } else if (action === 'reorder-resource-categories') {
+                // The Document categories page sends the whole order after a drag (fetch, `ajax=1`) and wants a short JSON answer.
+                const order = typeof req.body?.order === 'string' ? req.body.order.split(',').map(item => item.trim()).filter(Boolean) : [];
+                const saved = await store.reorderResourceCategories(order);
+                [message, messageType] = saved ? ['The order students see was saved.', 'success'] : ['The order could not be saved. Reload the page and try again.', 'error'];
+                if (req.body?.ajax === '1') {
+                    res.set('Cache-Control', 'no-store');
+                    await recordAdminAudit(store, 'settings', req.body, { message, messageType }, await adminUsername(store));
+                    return res.status(saved ? 200 : 400).json({ ok: saved, message });
+                }
             } else {
                 [message, messageType] = ['Unknown admin action.', 'error'];
             }
         }
+
+        if (req.method === 'POST') await recordAdminAudit(store, 'settings', req.body, { message, messageType }, await adminUsername(store));
 
         const filters = req.method === 'POST' ? req.body : req.query;
         const resourceSearch = typeof filters?.resourceSearch === 'string' ? filters.resourceSearch.trim().slice(0, 100) : '';

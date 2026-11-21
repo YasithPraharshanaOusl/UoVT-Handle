@@ -213,9 +213,10 @@
         if (!semesterSelect) return;
         const kept = semesterSelect.value;
         const first = semesterSelect.options[0] && semesterSelect.options[0].value === '' ? semesterSelect.options[0] : null;
-        semesterSelect.replaceChildren(...(first ? [first] : []));
+        const fixed = [...semesterSelect.options].filter(option => option.dataset.keep); // Pre-academic stays whatever the degree length is
+        semesterSelect.replaceChildren(...(first ? [first] : []), ...fixed);
         for (let value = 1; value <= total; value += 1) semesterSelect.add(new Option('Semester ' + value, String(value)));
-        semesterSelect.value = kept && Number(kept) <= total ? kept : '';
+        semesterSelect.value = kept && (Number(kept) <= total || fixed.some(option => option.value === kept)) ? kept : '';
         if (!semesterSelect.value && !first) semesterSelect.value = String(total);
     }
 

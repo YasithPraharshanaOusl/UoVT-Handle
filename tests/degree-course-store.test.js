@@ -272,8 +272,8 @@ test('the table is in lib/platform-schema.js and supabase/schema.sql with the sa
 });
 
 test('the schema version was raised in both places, so a database that is already prepared runs the new statements once', () => {
-    assert.match(read('lib/platform-schema.js'), /const PLATFORM_SCHEMA_VERSION = 'platform-schema-v25';/);
-    assert.match(read('supabase/schema.sql'), /VALUES \('platform-schema-v25'\) ON CONFLICT DO NOTHING/);
+    assert.match(read('lib/platform-schema.js'), /const PLATFORM_SCHEMA_VERSION = 'platform-schema-v27';/);
+    assert.match(read('supabase/schema.sql'), /VALUES \('platform-schema-v27'\) ON CONFLICT DO NOTHING/);
     assert.doesNotMatch(read('supabase/schema.sql'), /platform-schema-v16/);
 });
 
@@ -294,21 +294,22 @@ test('Degree handbook and Timetable are added as ordinary categories, in both sc
         assert.match(text, /\('degreeHandbook', 'Degree handbook', '▨', 70\)/, file);
         assert.match(text, /\('timetable', 'Timetable', '◷', 80\)/, file);
         assert.match(text, /SELECT seed\.slug, seed\.label, seed\.icon, seed\.sort_order, FALSE FROM \(VALUES/, file + ': not system categories');
-        assert.match(text, /WHERE NOT EXISTS \( SELECT 1 FROM public\.portal_resource_categories AS existing WHERE LOWER\(existing\.label\) = LOWER\(seed\.label\) \) ON CONFLICT \(slug\) DO NOTHING/, file);
-        for (const old of ["('lectureVideo', 'Lecture videos', '▶', 10, TRUE)", "('pastPaper', 'Past papers', '▤', 20, TRUE)",
-            "('lecturePresenNote', 'Lecture notes', '▧', 30, TRUE)", "('shortNote', 'Short notes', '▤', 40, TRUE)",
-            "('studentHandbook', 'Student handbook', '▣', 50, TRUE)", "('otherDocuments', 'Other documents', '▥', 60, TRUE)"]) {
+        assert.match(text, /WHERE NOT EXISTS \( SELECT 1 FROM public\.portal_resource_categories AS existing WHERE LOWER\(existing\.label\) = LOWER\(seed\.label\) \) AND NOT EXISTS \(SELECT 1 FROM public\.portal_removed_categories AS removed WHERE removed\.slug = seed\.slug\) ON CONFLICT \(slug\) DO NOTHING/, file + ': a deleted category does not come back');
+        assert.match(text, /SELECT seed\.slug, seed\.label, seed\.icon, seed\.sort_order, TRUE FROM \(VALUES/, file + ': the six built-in ones');
+        for (const old of ["('lectureVideo', 'Lecture videos', '▶', 10)", "('pastPaper', 'Past papers', '▤', 20)",
+            "('lecturePresenNote', 'Lecture notes', '▧', 30)", "('shortNote', 'Short notes', '▤', 40)",
+            "('studentHandbook', 'Student handbook', '▣', 50)", "('otherDocuments', 'Other documents', '▥', 60)"]) {
             assert.ok(text.includes(old), `${file} keeps ${old}`);
         }
     }
 });
 
-test('the new categories sort after the six old ones, and the admin can rename or switch them off (they are not system categories)', () => {
+test('the new categories sort after the six old ones and are ordinary categories; every category can be hidden or deleted now', () => {
     const text = flat(read('lib/platform-schema.js'));
     assert.match(text, /\('degreeHandbook', 'Degree handbook', '▨', 70\)/);
-    // setResourceCategoryActive refuses system categories; these two are inserted with system_category FALSE.
-    assert.match(read('lib/resource-meta-store.js'), /WHERE slug = \$1 AND system_category = FALSE/);
     assert.match(text, /seed\.sort_order, FALSE FROM/);
+    // Built-in categories are no longer protected from hiding or deleting (the seed remembers a deletion instead).
+    assert.doesNotMatch(read('lib/resource-meta-store.js'), /system_category = FALSE/);
 });
 
 test('the student page has a proper heading for both new categories', () => {

@@ -8,6 +8,7 @@ import { adminHead, adminTopbar, adminErrorPage } from '../../../lib/admin-layou
 import { icon } from '../../../lib/admin-ui.js';
 import { pageHeader, sectionTabs, flash, drawer } from '../../../lib/admin-sections.js';
 import { normalizeUsername } from '../../../lib/student-profile.js';
+import { periodOptions, periodLabel } from '../../../lib/library-period.js';
 
 const SCOPES = [
     ['all', 'All accounts'], ['uovt', 'UoVT'], ['other', 'Other universities'],
@@ -174,7 +175,7 @@ function renderUsersPage(users, universities, departments, filters) {
             <td data-label="Student"><button type="button" class="am-name-link" data-drawer-open="student-drawer" data-fill="${escapeHtml(JSON.stringify(fill))}">${escapeHtml(user.username)}</button>
                 <small>${escapeHtml(user.university_index_no || 'Index number not set')}</small></td>
             <td data-label="University"><span>${escapeHtml(user.university || 'Not selected')}</span><small>${escapeHtml(where)}</small></td>
-            <td data-label="Semester">${user.current_semester ? 'Semester ' + escapeHtml(String(user.current_semester)) : '—'}</td>
+            <td data-label="Semester">${user.current_semester ? escapeHtml(periodLabel(user.current_semester)) : '—'}</td>
             <td data-label="Status"><span class="am-pill ${status.cls}">${escapeHtml(status.text)}</span>${status.note ? `<small>${escapeHtml(status.note)}</small>` : ''}</td>
             <td data-label="Joined">${escapeHtml(fmtDate(user.created_at))}</td>
             <td class="am-actions-cell"><button type="button" class="admin-secondary-button" data-drawer-open="student-drawer" data-fill="${escapeHtml(JSON.stringify(fill))}">${icon('edit', 15)}<span>Edit</span></button></td>
@@ -192,7 +193,7 @@ function renderUsersPage(users, universities, departments, filters) {
             <p class="am-section-title">Study details</p>
             <div class="am-form-row">
                 <label>Index number<input name="indexNo" maxlength="40"></label>
-                <label>Current semester<select name="semester"><option value="">Keep as it is</option>${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `<option value="${n}">Semester ${n}</option>`).join('')}</select></label>
+                <label>Current semester<select name="semester"><option value="">Keep as it is</option>${periodOptions('', { common: false })}</select></label>
             </div>
             <label>Move to another department<select name="newDepartmentId">${departmentOptions(departments, null, { keep: 'Keep current department' })}</select>
                 <small>Now: <span data-fill-text="currentDepartment"></span>. The university and faculty follow the department.</small></label>
@@ -260,7 +261,7 @@ function renderUsersPage(users, universities, departments, filters) {
                     <option value="approve">Approve accounts</option><option value="delete">Delete accounts</option>
                 </select>
                 <select name="targetDepartmentId" data-bulk-extra="move" aria-label="Department">${departmentOptions(departments, null, { keep: 'Choose department…' })}</select>
-                <select name="semester" data-bulk-extra="semester" aria-label="Semester">${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `<option value="${n}">Semester ${n}</option>`).join('')}</select>
+                <select name="semester" data-bulk-extra="semester" aria-label="Semester">${periodOptions('1', { common: false })}</select>
                 <select name="blockFor" data-bulk-extra="block" aria-label="Block for how long">${BLOCK_CHOICES.filter(([value]) => value !== 'custom').map(([value, label]) => `<option value="${value}"${value === '7' ? ' selected' : ''}>${label}</option>`).join('')}</select>
                 <label class="am-confirm" data-bulk-extra="delete"><input type="checkbox" name="confirmDelete" value="yes"> Yes, delete them permanently</label>
                 <button class="admin-button" type="submit">Apply</button>

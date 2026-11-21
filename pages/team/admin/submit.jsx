@@ -1,5 +1,6 @@
 import { escapeHtml } from '../../../lib/html.js';
-import { adminMay } from '../../../lib/admin-auth.js';
+import { adminMay, adminUsername } from '../../../lib/admin-auth.js';
+import { periodOptions, readPeriod } from '../../../lib/library-period.js';
 import { adminHead, adminTopbar, adminErrorPage } from '../../../lib/admin-layout.js';
 import { pickableDegreeCourses, chosenCourseIds, renderCoursePicker } from '../../../lib/resource-audience.js';
 import { cleanIdList } from '../../../lib/resource-scope.js';
@@ -60,7 +61,7 @@ export default async function(req, res) {
                     const entry = {
                         category: categories.some(category => category.slug === row.category)
                             ? row.category : String(req.body?.defaultCategory || ''),
-                        semester: /^[1-8]$/.test(row.semester) ? row.semester : String(req.body?.defaultSemester || ''),
+                        semester: readPeriod(row.semester) !== null ? String(readPeriod(row.semester)) : String(req.body?.defaultSemester || ''),
                         title: row.title,
                         link: {
                             type: LINK_TYPES.includes(row.linkType) ? row.linkType : 'default',
@@ -69,13 +70,13 @@ export default async function(req, res) {
                         }
                     };
                     if (categories.some(category => category.slug === entry.category)
-                        && /^[1-8]$/.test(entry.semester)
+                        && readPeriod(entry.semester) !== null
                         && entry.title && entry.link.label && isValidUrl(entry.link.url)
                         && audience.ok) entries.push(entry);
                     else invalidRows.push(`Row ${index + 2}: invalid category, semester, title, label, URL, or visibility.`);
                 });
                 const result = entries.length
-                    ? await store.bulkSaveResources(entries, audience.visibility)
+                    ? await store.bulkSaveResources(entries, audience.visibility, { by: await adminUsername(store) || 'admin', role: 'import' })
                     : { imported: 0, failed: 0, errors: [] };
                 result.failed += invalidRows.length;
                 result.errors = [...invalidRows, ...(result.errors || [])].slice(0, 25);
@@ -88,7 +89,7 @@ export default async function(req, res) {
             }
             const { pageClass, semNumber, title, linkType, label, url } = req.body || {};
             const validSubmission = categories.some(category => category.slug === pageClass)
-                && /^[1-8]$/.test(String(semNumber))
+                && readPeriod(String(semNumber)) !== null
                 && typeof title === 'string' && title.trim().length > 0 && title.trim().length <= 160
                 && LINK_TYPES.includes(linkType)
                 && typeof label === 'string' && label.trim().length > 0 && label.trim().length <= 120
@@ -103,10 +104,15 @@ export default async function(req, res) {
             } else if (await store.saveResource(pageClass, String(semNumber), {
                 title: title.trim(),
                 link: { type: linkType, label: label.trim(), url: url.trim() }
-            }, audience.visibility)) {
+            }, audience.visibility, { by: await adminUsername(store) || 'admin', role: 'admin' })) {
                 message = 'Resource saved. Access was updated for the selected audience without duplicating the link.';
                 messageType = 'success';
             }
+        }
+
+        if (req.method === 'POST' && messageType === 'success') {
+            const bulk = req.body?.action === 'bulk-import';
+            await Promise.resolve(store.recordSecurityEvent?.({ eventType: 'resource_added', actor: await adminUsername(store) || 'admin', subject: bulk ? 'bulk import' : String(req.body?.title || '').slice(0, 80) || null, detail: message.slice(0, 400) }));
         }
 
         // Keep what the admin typed when a save did not go through, so nothing has to be typed twice.
@@ -115,7 +121,7 @@ export default async function(req, res) {
         const keptCourses = new Set(cleanIdList(kept.degreeCourseIds).map(String));
         const keptMode = ['public', 'course'].includes(kept.visibilityMode) && (kept.visibilityMode === 'public' || courses.length) ? kept.visibilityMode : 'selected';
         const categoryOptions = (selected) => categories.map(category => `<option value="${escapeHtml(category.slug)}"${category.slug === selected ? ' selected' : ''}>${escapeHtml(category.label)}</option>`).join('');
-        const semesterOptions = (selected) => Array.from({ length: 8 }, (_, index) => `<option value="${index + 1}"${String(index + 1) === String(selected) ? ' selected' : ''}>Semester ${index + 1}</option>`).join('');
+        const semesterOptions = selected => periodOptions(selected || '1'); // Semester 1 unless the admin picks COM (all semesters) or Pre-acd
         const linkTypeOptions = [['yt', 'YouTube playlist'], ['telegram', 'Telegram group / channel'], ['drive', 'Google Drive notes'], ['whatsapp', 'WhatsApp group'], ['default', 'Other website']]
             .map(([value, text]) => `<option value="${value}"${value === kept.linkType ? ' selected' : ''}>${text}</option>`).join('');
         // Departments grouped by faculty, so a long list is easy to scan; each group can be ticked or cleared at once.
@@ -161,7 +167,7 @@ ${adminHead('Add learning resource')}
         ${message ? `<div class="admin-alert ${messageType}" role="${messageType === 'success' ? 'status' : 'alert'}">${escapeHtml(message)}</div>` : ''}
         ${importTab ? `        <section class="admin-bulk-import" aria-labelledby="bulkTitle">
             <h2 id="bulkTitle">Import a file</h2>
-            <p>Upload a CSV or Excel file with columns: <code>category, semester, title, linkType, label, url</code>. Missing category or semester values use the defaults below. Only secure HTTPS links are accepted.</p>
+            <p>Upload a CSV or Excel file with columns: <code>category, semester, title, linkType, label, url</code>. The semester is 1 to 8, <code>COM</code> (common to all semesters) or <code>Pre-acd</code>. Missing category or semester values use the defaults below. Only secure HTTPS links are accepted.</p>
             <form method="POST" action="/team/admin/import" enctype="multipart/form-data">
                 <input type="hidden" name="action" value="bulk-import">
                 <div class="admin-step-grid">

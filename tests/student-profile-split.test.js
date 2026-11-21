@@ -57,7 +57,7 @@ test('a good profile is accepted and cleaned', () => {
         universityIndexNo: 'BST/21/001', universityId: 1, universityName: 'UoVT', facultyName: 'Engineering Technology',
         departmentName: 'BST', department: 'BST', faculty: 'Engineering Technology', departmentId: 100, degreeCourseId: null,
         degreeCustom: { awardCode: 'BTECH', awardName: 'Bachelor of Technology', isced: 6, studyMode: 'honours', years: 4, semestersPerYear: 2, fieldName: 'Software and applications development and analysis', fieldCode: '0613', title: 'Bachelor of Technology (Honours) in Software and applications development and analysis' },
-        currentSemester: 3,
+        currentSemester: 3, campusRegisteredOn: null,
         gender: 'female', dateOfBirth: '2002-05-17', telephone: '+94 77 123 4567', universityEmail: 'kasun@uovt.ac.lk'
     });
 });
@@ -69,7 +69,10 @@ test('every refusal gives its own message, in the same order as before', () => {
         [{ facultyId: '__new__', departmentId: '100' }, /Choose a campus, faculty, and department/],
         [{ universityId: '__new__', facultyId: '10', departmentId: '100' }, /Choose a campus, faculty, and department/],
         [{ universityId: '__new__', facultyId: '__new__', departmentId: '__new__', universityName: 'x', facultyName: 'Faculty', departmentName: 'Dept' }, /valid campus, faculty, and department names/],
-        [{ currentSemester: '9' }, /current semester/],
+        [{ currentSemester: '10' }, /current semester/],
+        [{ currentSemester: '0' }, /current semester/],
+        [{ campusRegisteredOn: '2999-01-01' }, /campus registration date/],
+        [{ campusRegisteredOn: 'not a date' }, /campus registration date/],
         [{ gender: 'x' }, /gender option/],
         [{ dateOfBirth: '2999-01-01' }, /valid birthday/],
         [{ telephone: '12' }, /valid telephone number/],

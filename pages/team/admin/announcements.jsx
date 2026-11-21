@@ -8,6 +8,7 @@ import { icon } from '../../../lib/admin-ui.js';
 import { pageHeader, flash, drawer, drawerButton } from '../../../lib/admin-sections.js';
 import { toolbar, listBlock, listRow } from '../../../lib/admin-org-pages.js';
 import { MAX_AUTO_DELETE_DAYS } from '../../../lib/announcement-store.js';
+import { periodOptions, periodLabel } from '../../../lib/library-period.js';
 
 const BASE = '/team/admin/announcements';
 const SEVERITY = {
@@ -55,12 +56,12 @@ export default async function(req, res) {
         const audienceHtml = `<p class="am-hint">Leave all three on "Everyone" to reach every student. Choose more than one to narrow it (for example one department in semester 3).</p>
             <label>University<select name="audienceUniversityId"><option value="">Everyone</option>${universities.map(item => `<option value="${escapeHtml(String(item.id))}">${escapeHtml(item.name)}</option>`).join('')}</select></label>
             <label>Department<select name="audienceDepartmentId"><option value="">Everyone</option>${departments.map(item => `<option value="${escapeHtml(String(item.id))}">${escapeHtml(item.name)} (${escapeHtml(item.university || '')})</option>`).join('')}</select></label>
-            <label>Semester<select name="audienceSemester"><option value="">Everyone</option>${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `<option value="${n}">Semester ${n}</option>`).join('')}</select></label>`;
+            <label>Semester<select name="audienceSemester"><option value="">Everyone</option>${periodOptions('', { common: false })}</select></label>`;
         const audienceText = item => {
             const parts = [];
             if (item.audience_university_id) parts.push(uniName.get(Number(item.audience_university_id)) || 'a deleted university');
             if (item.audience_department_id) parts.push(depName.get(Number(item.audience_department_id)) || 'a deleted department');
-            if (item.audience_semester) parts.push('Semester ' + item.audience_semester);
+            if (item.audience_semester) parts.push(periodLabel(item.audience_semester));
             return parts.join(' · ');
         };
 

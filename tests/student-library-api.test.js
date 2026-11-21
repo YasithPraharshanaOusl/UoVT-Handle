@@ -45,7 +45,7 @@ test('signed in: the library of the student\'s department and the clean pinned i
     const answer = await ask('sessionToken=good');
     assert.equal(answer.status, 200);
     assert.equal(answer.headers['Cache-Control'], 'no-store');
-    assert.deepEqual(Object.keys(answer.body), ['database', 'pinnedIds']);
+    assert.deepEqual(Object.keys(answer.body), ['database', 'pinnedIds', 'lastVisitAt']);
     assert.deepEqual(answer.body.pinnedIds, [5, 7], 'a word and a negative number are dropped');
     assert.equal(answer.body.database.lectureVideo[1][0].title, 'Maths');
     assert.deepEqual(calls.find(c => c[0] === 'database'), ['database', 2]);
@@ -123,7 +123,7 @@ function el(tag = 'div') {
         append(...c) { this.children.push(...c); }, replaceChildren(...c) { this.children = c; },
         setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute(k) { delete this.attrs[k]; },
         addEventListener(n, f) { (this.listeners[n] ||= []).push(f); },
-        classList: { toggle() {}, add() {} }, querySelectorAll: () => [], querySelector: () => null };
+        before() {}, insertBefore() {}, classList: { toggle() {}, add() {}, remove() {} }, querySelectorAll: () => [], querySelector: () => null };
     return e;
 }
 function runLibrary({ fetchImpl, stored = null }) {
@@ -139,9 +139,9 @@ function runLibrary({ fetchImpl, stored = null }) {
         sessionStorage: { getItem: k => memory.get(k) ?? null, setItem: (k, v) => memory.set(k, v), removeItem: k => memory.delete(k) },
         document: {
             getElementById: id => ({ library: root, resourceSearch: search, resourceCount: count, resourceResults: results })[id] || null,
-            querySelectorAll: sel => (sel === '[data-category]' ? [catLink] : sel === '[data-semester]' ? [semLink] : []),
+            querySelectorAll: sel => (sel === 'a[data-category]' ? [catLink] : sel === '[data-semester]' ? [semLink] : []),
             querySelector: sel => (sel === '.content-heading' ? heading : null),
-            createElement: el
+            createElement: el, body: el('body'), addEventListener() {}, contains: () => true
         },
         window: { location: { href: 'https://x.test/account/learn', assign: u => { where.assigned = u; } }, history: { pushState() {} }, addEventListener() {} }
     };

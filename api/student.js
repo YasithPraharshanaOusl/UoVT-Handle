@@ -23,12 +23,15 @@ export function registerStudentApi(app) {
                 return res.status(403).json({ error: 'Complete your profile first.', redirect: '/account/complete-profile' });
             }
             // Two independent reads, asked together.
-            const [database, pins] = await Promise.all([
+            const [database, pins, activity] = await Promise.all([
                 getLibraryDatabase(store, profile.department_id, profile.degree_course_id),
-                typeof store.getStudentPins === 'function' ? store.getStudentPins(username, profile.department_id, profile.degree_course_id) : []
+                typeof store.getStudentPins === 'function' ? store.getStudentPins(username, profile.department_id, profile.degree_course_id) : [],
+                typeof store.getStudentActivity === 'function' ? store.getStudentActivity(username).catch(() => null) : null
             ]);
             const pinnedIds = pins.map(pin => Number(pin.resource_id)).filter(id => Number.isSafeInteger(id) && id > 0);
-            return res.json({ database, pinnedIds });
+            // "New since your last visit" counts from the sign-in before this one.
+            const lastVisitAt = activity?.previous_login_at ? new Date(activity.previous_login_at).toISOString() : null;
+            return res.json({ database, pinnedIds, lastVisitAt });
         } catch (error) {
             console.error('Student library request failed:', error);
             return res.status(503).json({ error: 'The library is temporarily unavailable.' });
