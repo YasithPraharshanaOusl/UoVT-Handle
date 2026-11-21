@@ -23,6 +23,7 @@ export const API_ROUTES = [
     { group: 'Student', method: 'POST', path: '/api/student-pins', access: 'student', summary: 'Pin a resource (up to 5).', body: '{ resourceId }', answers: '201, 409 board full' },
     { group: 'Student', method: 'DELETE', path: '/api/student-pins', access: 'student', summary: 'Unpin a resource.', body: '{ resourceId }', answers: '200 { removed }' },
     { group: 'Student', method: 'POST', path: '/api/resource-click', access: 'student', summary: 'Count one open of a resource.', body: '{ resourceId }', answers: '204' },
+    { group: 'Student', method: 'POST', path: '/api/announcements/read', access: 'student', summary: 'Mark every announcement published so far as read for this student (the bell count goes to zero).', answers: '204' },
     { group: 'Student', method: 'POST', path: '/api/announcements/:id/dismiss', access: 'student', summary: 'Hide one announcement for this student.', answers: '204' },
     { group: 'Student', method: 'GET', path: '/api/birthday', access: 'student', summary: 'Is it this student\'s birthday today (own status only).', answers: '200 { today, birthday, ... }' },
     // Support chat

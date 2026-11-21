@@ -1,5 +1,6 @@
 // Student menu on the learning, settings and dashboard pages: the categories, the Pin Board and the announcements come from GET /api/student/portal. The last
 // answer is kept in sessionStorage so the menu shows at once on the next page; the fresh answer replaces it a moment later.
+// The announcements bell (#accountBell, top right of the page) shows the unread count and a list of the announcements.
 // Everything the data holds is written with textContent (never as markup). When the menu changes, the window event
 // 'uovt-menu-ready' tells library.js to read the category links again.
 (function () {
@@ -7,6 +8,7 @@
     const board = document.getElementById('menuPins');
     const notices = document.getElementById('menuNotices');
     const dashBoard = document.getElementById('dashPins');
+    const bellSlot = document.getElementById('accountBell');
     if (!list || !board) return;
     const cacheKey = list.dataset.cacheKey || 'uovt-portal-v1';
     // The semester of the address (learning page), else the student's own (the page frame gives it), else 1.
@@ -85,6 +87,136 @@
         board.replaceChildren(...parts);
     }
 
+    // ---- Announcements bell (UX-17): a bell with the number of unread announcements, a panel with the list (newest first, a "New" marker
+    // on the unread ones) and "Mark all read". The unread state is kept on the student's account (POST /api/announcements/read).
+    const SEVERITY_WORDS = { info: '', success: 'Update', warning: 'Warning', critical: 'Important' };
+    let bellParts = null;
+    let bellItems = [];
+
+    function bellIcon() {
+        const ns = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(ns, 'svg');
+        for (const [name, value] of [['viewBox', '0 0 24 24'], ['width', '20'], ['height', '20'], ['fill', 'none'], ['stroke', 'currentColor'],
+            ['stroke-width', '2'], ['stroke-linecap', 'round'], ['stroke-linejoin', 'round'], ['aria-hidden', 'true'], ['focusable', 'false']]) svg.setAttribute(name, value);
+        for (const d of ['M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9', 'M13.73 21a2 2 0 0 1-3.46 0']) {
+            const path = document.createElementNS(ns, 'path');
+            path.setAttribute('d', d);
+            svg.append(path);
+        }
+        return svg;
+    }
+
+    function ago(iso) {
+        const time = Date.parse(iso || '');
+        if (!Number.isFinite(time)) return '';
+        const seconds = Math.round((time - Date.now()) / 1000);
+        const steps = [['year', 31536000], ['month', 2592000], ['day', 86400], ['hour', 3600], ['minute', 60]];
+        try {
+            const format = new Intl.RelativeTimeFormat(document.documentElement.lang || 'en', { numeric: 'auto' });
+            for (const [unit, size] of steps) if (Math.abs(seconds) >= size) return format.format(Math.round(seconds / size), unit);
+            return format.format(0, 'second');
+        } catch (error) {
+            return new Date(time).toLocaleDateString();
+        }
+    }
+
+    function closeBell(returnFocus) {
+        if (!bellParts || bellParts.panel.hidden) return;
+        bellParts.panel.hidden = true;
+        bellParts.button.setAttribute('aria-expanded', 'false');
+        if (returnFocus) bellParts.button.focus();
+    }
+
+    function buildBell() {
+        const wrap = make('div', 'bell-wrap');
+        const button = make('button', 'bell-button');
+        button.type = 'button';
+        button.setAttribute('aria-haspopup', 'dialog');
+        button.setAttribute('aria-expanded', 'false');
+        button.setAttribute('aria-controls', 'bellPanel');
+        const count = make('span', 'bell-count');
+        count.setAttribute('aria-hidden', 'true');
+        button.append(bellIcon(), count);
+        const panel = make('section', 'bell-panel');
+        panel.id = 'bellPanel';
+        panel.hidden = true;
+        panel.setAttribute('role', 'dialog');
+        panel.setAttribute('aria-label', 'Announcements');
+        const head = make('div', 'bell-panel-head');
+        const markAll = make('button', 'bell-markall', 'Mark all read');
+        markAll.type = 'button';
+        head.append(make('h2', '', 'Announcements'), markAll);
+        const status = make('p', 'bell-status');
+        status.setAttribute('role', 'status');
+        const itemsList = make('ul', 'bell-list');
+        panel.append(head, status, itemsList);
+        wrap.append(button, panel);
+        bellSlot.replaceChildren(wrap);
+        bellParts = { wrap, button, count, panel, markAll, status, itemsList };
+
+        button.addEventListener('click', () => {
+            const opening = panel.hidden;
+            panel.hidden = !opening;
+            button.setAttribute('aria-expanded', String(opening));
+            if (opening) (markAll.disabled ? panel : markAll).focus();
+        });
+        panel.tabIndex = -1;
+        // Escape works from anywhere while the panel is open (focus may have left it, for example after the button was disabled).
+        document.addEventListener('keydown', event => { if (event.key === 'Escape' && !panel.hidden) closeBell(true); });
+        document.addEventListener('click', event => { if (!wrap.contains(event.target)) closeBell(false); });
+        wrap.addEventListener('focusout', event => { if (event.relatedTarget && !wrap.contains(event.relatedTarget)) closeBell(false); });
+        markAll.addEventListener('click', async () => {
+            markAll.disabled = true;
+            status.textContent = '';
+            try {
+                const response = await fetch('/api/announcements/read', { method: 'POST', credentials: 'same-origin' });
+                if (!response.ok) throw new Error('Announcements could not be marked as read.');
+                bellItems = bellItems.map(item => ({ ...item, unread: false }));
+                try { sessionStorage.removeItem(cacheKey); } catch (error) { /* storage blocked */ }
+                drawBell();
+            } catch (error) {
+                markAll.disabled = false;
+                status.textContent = error.message;
+            }
+        });
+    }
+
+    function drawBell() {
+        if (!bellParts) return;
+        const unread = bellItems.filter(item => item.unread).length;
+        const { button, count, markAll, itemsList } = bellParts;
+        count.textContent = unread > 9 ? '9+' : String(unread);
+        count.hidden = unread === 0;
+        button.setAttribute('aria-label', unread ? 'Announcements, ' + unread + ' unread' : 'Announcements, none unread');
+        markAll.disabled = unread === 0;
+        if (!bellItems.length) {
+            itemsList.replaceChildren(make('li', 'bell-empty', 'You are all caught up. New announcements will appear here.'));
+            return;
+        }
+        itemsList.replaceChildren(...bellItems.map(note => {
+            const item = make('li', 'bell-item is-' + note.severity + (note.unread ? ' is-unread' : ''));
+            item.dataset.announcementId = String(note.id);
+            const meta = make('p', 'bell-meta');
+            if (note.unread) meta.append(make('span', 'bell-new', 'New'));
+            const bits = [SEVERITY_WORDS[note.severity], ago(note.publishedAt)].filter(Boolean).join(' · ');
+            if (bits) meta.append(make('span', '', bits));
+            item.append(meta, make('h3', '', note.title), make('p', 'bell-message', note.message));
+            return item;
+        }));
+    }
+
+    function renderBell(announcements) {
+        if (!bellSlot) return; // a page without the bell slot
+        bellItems = announcements;
+        if (!bellParts) buildBell();
+        drawBell();
+    }
+
+    function forgetFromBell(id) {
+        bellItems = bellItems.filter(item => item.id !== id);
+        drawBell();
+    }
+
     function renderNotices(announcements, chooseDegreeCourse) {
         if (!notices) return; // pages without a notice box (settings) only get the menu and the Pin Board
         notices.replaceChildren();
@@ -116,6 +248,7 @@
                     const response = await fetch('/api/announcements/' + encodeURIComponent(note.id) + '/dismiss', { method: 'POST', credentials: 'same-origin' });
                     if (!response.ok) throw new Error('Announcement could not be dismissed.');
                     card.remove();
+                    forgetFromBell(note.id);
                     try { sessionStorage.removeItem(cacheKey); } catch (error) { /* storage blocked */ }
                 } catch (error) {
                     button.disabled = false;
@@ -133,7 +266,9 @@
         const pins = Array.isArray(answer.pins) ? answer.pins : [];
         renderPins(board, pins);
         if (dashBoard) renderPins(dashBoard, pins); // the dashboard shows the Pin Board a second time, in its main area
-        renderNotices(Array.isArray(answer.announcements) ? answer.announcements : [], answer.chooseDegreeCourse === true);
+        const announcements = Array.isArray(answer.announcements) ? answer.announcements : [];
+        renderBell(announcements.map(note => ({ ...note, unread: note.unread !== false })));
+        renderNotices(announcements, answer.chooseDegreeCourse === true);
         window.dispatchEvent(new CustomEvent('uovt-menu-ready'));
     }
 

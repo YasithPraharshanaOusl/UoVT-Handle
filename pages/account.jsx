@@ -56,6 +56,7 @@ export default async function(req, res) {
     <title>${pageTitle('Learning portal')}</title>
     <link href="/css/global.css" rel="stylesheet">
     <link href="/css/account.css" rel="stylesheet">
+    <link href="/css/account-bell.css" rel="stylesheet">
     <link href="/css/library-cards.css" rel="stylesheet">
 </head>
 <body>
@@ -63,6 +64,7 @@ export default async function(req, res) {
     <div class="main-layout">
         ${renderStudentSidebar({ active: pageClass, semester: semNumber, shell: cacheSuffix })}
         <main class="content portal-content" id="library" data-category="${escapeHtml(pageClass)}" data-semester="${semNumber}" data-cache-key="${escapeHtml('uovt-library-v4-' + String(appVersion) + '-' + String(studentProfile.username || username))}">
+            <div class="account-bell" id="accountBell"></div>
             <section class="account-hero">
                 <p class="account-eyebrow">UoVT STUDENT LEARNING PORTAL</p>
                 <h1>Learning library</h1>
@@ -556,12 +558,14 @@ async function handleDashboard(req, res, store) {
     <title>${pageTitle('My dashboard')}</title>
     <link href="/css/global.css" rel="stylesheet">
     <link href="/css/account.css" rel="stylesheet">
+    <link href="/css/account-bell.css" rel="stylesheet">
 </head>
 <body>
     <nav.comp></nav.comp>
     <div class="main-layout">
         ${renderStudentSidebar({ active: 'overview', semester, shell: keySuffix })}
         <main class="content portal-content" id="dashboard" data-cache-key="${escapeHtml('uovt-dashboard-v1-' + keySuffix)}">
+            <div class="account-bell" id="accountBell"></div>
             <section class="account-hero">
                 <p class="account-eyebrow">MY DASHBOARD</p>
                 <h1 id="dashName">Hi!</h1>
@@ -645,13 +649,13 @@ function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, session
     <meta name="robots" content="noindex">
     <title>${escapeHtml(pageTitle('Profile & settings'))}</title>
     <link href="/css/global.css" rel="stylesheet">
-    <link href="/css/account.css" rel="stylesheet"><link href="/css/degree.css" rel="stylesheet">
+    <link href="/css/account.css" rel="stylesheet"><link href="/css/account-bell.css" rel="stylesheet"><link href="/css/degree.css" rel="stylesheet">
 </head>
 <body>
     <nav.comp></nav.comp>
     <div class="main-layout settings-layout">
         ${renderStudentSidebar({ active: 'settings', semester: profile.current_semester || 1, shell: String(res.req?.app?.locals?.appVersion || 'dev') + '-' + String(profile.username || '') })}
-        <main class="content portal-content settings-content"><section class="auth-card signup-card completion-card">
+        <main class="content portal-content settings-content"><div class="account-bell" id="accountBell"></div><section class="auth-card signup-card completion-card">
         <p class="account-eyebrow">MY ACCOUNT</p>
         <h2>Profile &amp; settings</h2>
         <p class="auth-intro"><a href="/account/learn">← Learning library</a> · <a href="/account">My dashboard</a></p>

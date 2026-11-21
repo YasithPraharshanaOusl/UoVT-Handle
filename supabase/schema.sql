@@ -965,7 +965,10 @@ WHERE NOT EXISTS (
 ON CONFLICT DO NOTHING;
 -- END UoVT default list
 
-INSERT INTO public.portal_migrations (migration_id) VALUES ('platform-schema-v27') ON CONFLICT DO NOTHING;
+-- UX-17: when a student pressed "Mark all read" in the announcements bell (announcements newer than this are unread).
+ALTER TABLE public.portal_users ADD COLUMN IF NOT EXISTS announcements_read_at TIMESTAMPTZ;
+
+INSERT INTO public.portal_migrations (migration_id) VALUES ('platform-schema-v28') ON CONFLICT DO NOTHING;
 
 -- ---------------------------------------------------------------------------
 -- Session 2: student display name + editable About / Services / Contact pages.

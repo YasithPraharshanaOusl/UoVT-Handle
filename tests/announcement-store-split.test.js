@@ -6,7 +6,7 @@ import { createPortalStore } from '../lib/portal-store.js';
 
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
 
-const NAMES = ['getStudentAnnouncements', 'getAdminAnnouncements', 'createAnnouncement', 'updateAnnouncement', 'deleteAnnouncement', 'setAnnouncementActive',
+const NAMES = ['getStudentAnnouncements', 'markAnnouncementsRead', 'getAdminAnnouncements', 'createAnnouncement', 'updateAnnouncement', 'deleteAnnouncement', 'setAnnouncementActive',
     'dismissAnnouncement', 'getAnnouncementSettings', 'saveAnnouncementSettings', 'purgeOldAnnouncements', 'getStudentPins', 'pinStudentResource', 'unpinStudentResource'];
 
 function setup(...results) {

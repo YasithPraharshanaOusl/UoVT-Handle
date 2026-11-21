@@ -132,6 +132,7 @@ test('representative APIs authenticate a student and persist requests, links, an
         },
         async requestRepresentativeAccess(username) { calls.push(['request', username]); return { status: 'pending' }; },
         async getSystemSettings() { return { featureSubmissions: true }; },
+        async getResourceCategories() { return [{ slug: 'lectureVideo', label: 'Lecture videos' }]; },
         async createRepresentativeSubmissions(username, entries) {
             calls.push(['submissions', username, entries]);
             return entries;
@@ -184,7 +185,8 @@ test('representative APIs authenticate a student and persist requests, links, an
                     messages: []
                 };
             },
-            async getRepresentativeCourses() { return ['Networking']; }
+            async getRepresentativeCourses() { return ['Networking']; },
+            async getResourceCategories() { return [{ slug: 'lectureVideo', label: 'Lecture videos', icon: '▶' }]; }
         };
         const response = () => ({
             html: '',

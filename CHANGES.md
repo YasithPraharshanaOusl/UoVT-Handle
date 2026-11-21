@@ -1,3 +1,12 @@
+## Students: announcements bell (unread count, newest first, "Mark all read")
+
+- **A bell at the top right of every student page** (Learning library, Dashboard, Profile & settings) with the number of unread announcements (9+ for more). It opens a panel with the announcements, **newest first**, a **New** marker on the unread ones, the importance in words (Update, Warning, Important) and "2 days ago" style times, and a **Mark all read** button. It closes with Escape, a click outside, or Tab leaving it; on a phone the panel spans the screen width.
+- **Unread follows the student, not the browser**: "Mark all read" saves the time on the account (`portal_users.announcements_read_at`, schema step `platform-schema-v28`, also in `supabase/schema.sql`), so another device shows the same. Students who never pressed it see their current announcements as unread once.
+- The in-page announcement cards and their **Dismiss** buttons stay as they were; dismissing one also removes it from the bell.
+- New: `POST /api/announcements/read` (student, 204); `GET /api/student/portal` now gives each announcement `publishedAt` (ISO time) and `unread`.
+- Code: `lib/announcement-store.js` (`markAnnouncementsRead`, unread flag, order by publish time), `api/public.js`, `api/student.js`, `api/registry.js`, `pages/js/portal-menu.js`, `pages/css/account-bell.css` (new, theme tokens only), `pages/account.jsx`, `lib/site-phrases.js`; tests `tests/student-announcement-bell.test.js`.
+- Also fixed: two representative tests used a store without `getResourceCategories` (left over from the full add-resource form), and the admin Representatives page now survives a store without it.
+
 ## Representatives: the add-resource form now matches the admin's
 
 - **Same details as the admin form**: category (any shown category, not only Lecture videos), semester (COM, Pre-acd, 1 to 8), subject or title, link type (YouTube, Telegram, Drive, WhatsApp, other site), button label, the full https link (any site, no longer only YouTube or Drive) and who should see it. One link, or a bundle of up to 50 (a line may be `Button label | https://link`).

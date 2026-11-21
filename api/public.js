@@ -209,6 +209,22 @@ export function registerPublicApi(app) {
         }
     });
 
+    // "Mark all read" in the announcements bell: remembers the time on the student's account (so it follows them to another device).
+    app.post('/api/announcements/read', async (req, res) => {
+        res.setHeader('Cache-Control', 'no-store');
+        try {
+            const store = app.locals.portalStore;
+            const username = await studentOf(req);
+            if (!username) return signInNeeded(res);
+            await store.initialize();
+            if (typeof store.markAnnouncementsRead === 'function') await store.markAnnouncementsRead(username);
+            return res.status(204).end();
+        } catch (error) {
+            console.error('Marking announcements read failed:', error);
+            return res.status(503).json({ error: 'Announcements could not be marked as read.' });
+        }
+    });
+
     app.post('/api/announcements/:id/dismiss', async (req, res) => {
         res.setHeader('Cache-Control', 'no-store');
         try {

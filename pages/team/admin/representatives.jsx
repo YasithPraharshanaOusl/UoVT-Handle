@@ -24,7 +24,7 @@ export default async function representativeManagementPage(req, res) {
             store.listAdminRepresentativeSubmissions(),
             store.listAdminRepresentativeMessages(),
             // Hidden categories too, so a link sent for one still shows its name here.
-            store.getResourceCategories({ includeInactive: true })
+            typeof store.getResourceCategories === 'function' ? store.getResourceCategories({ includeInactive: true }) : []
         ]);
         const categoryName = slug => categories.find(category => category.slug === slug)?.label || slug || 'Lecture videos';
         // The audience the representative asked for, in words, so the admin sees exactly what approving will do.

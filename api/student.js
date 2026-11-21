@@ -8,6 +8,7 @@ import { buildDashboard } from '../lib/dashboard-stats.js';
 
 const text = value => (value === null || value === undefined ? '' : String(value));
 const SEVERITIES = new Set(['info', 'success', 'warning', 'critical']);
+const isoOrEmpty = value => { const time = value ? new Date(value) : null; return time && !Number.isNaN(time.getTime()) ? time.toISOString() : ''; };
 
 export function registerStudentApi(app) {
     // The library of the student's department and the ids of the resources the student pinned.
@@ -77,8 +78,10 @@ export function registerStudentApi(app) {
                     category: text(pin.category_label || pin.category || 'Other'),
                     icon: text(pin.category_icon || '★')
                 })),
+                // Newest first (the store sorts them). `unread` = published after the student's last "Mark all read"; `publishedAt` is an ISO time.
                 announcements: announcements.slice(0, 10).map(item => ({
-                    id: Number(item.id), severity: SEVERITIES.has(item.severity) ? item.severity : 'info', title: text(item.title), message: text(item.message)
+                    id: Number(item.id), severity: SEVERITIES.has(item.severity) ? item.severity : 'info', title: text(item.title), message: text(item.message),
+                    publishedAt: isoOrEmpty(item.published_at || item.created_at), unread: item.unread !== false
                 }))
             });
         } catch (error) {
