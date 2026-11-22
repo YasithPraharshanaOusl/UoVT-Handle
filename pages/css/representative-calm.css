@@ -90,7 +90,67 @@ details.rep-wins .rep-wins-note { margin: 12px 0 0; color: var(--rep-muted); fon
 .rep-lower-grid.is-single { grid-template-columns: minmax(0, 1fr); }
 #rep-recent:focus { outline: none; }
 
+/* ---- 7. My submissions: every link that was sent, and a way back to the ones that need changes ------------ */
+.rep-mine.is-hidden { display: none; }
+.rep-mine { display: grid; gap: 14px; padding: 4px 0 8px; }
+.rep-mine-head h2 { margin: 0; color: var(--rep-ink); font-family: "Fraunces", Georgia, serif; font-size: 20px; }
+.rep-mine-head h2:focus { outline: none; }
+.rep-mine-head p { margin: 4px 0 0; color: var(--rep-muted); font-size: 13.5px; font-weight: 700; }
+.rep-mine-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.rep-chip { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border: 1.5px solid var(--rep-line); border-radius: 999px; background: var(--rep-surface); color: var(--rep-ink); font: inherit; font-size: 13.5px; font-weight: 800; cursor: pointer; }
+.rep-chip b { min-width: 22px; padding: 1px 6px; border-radius: 999px; background: var(--rep-tint); font-size: 12px; text-align: center; }
+.rep-chip.active { border-color: var(--rep-accent-ink); background: var(--rep-tint); }
+.rep-chip:hover { border-color: var(--rep-primary); }
+.rep-chip:focus-visible, .rep-sub a:focus-visible, .rep-sub button:focus-visible, .rep-resend button:focus-visible { outline: 3px solid var(--rep-accent-ink); outline-offset: 3px; }
+.rep-sub-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.rep-sub { display: grid; gap: 6px; padding: 14px 16px; border: 1px solid var(--rep-line); border-radius: 18px; background: var(--rep-surface); }
+.rep-sub[data-status="rejected"] { border-color: color-mix(in srgb, var(--rep-pink) 60%, var(--rep-line)); }
+.rep-sub-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.rep-sub-title { min-width: 0; color: var(--rep-ink); font-size: 15px; font-weight: 900; overflow-wrap: anywhere; }
+.rep-sub-top .rep-status { flex: none; }
+.rep-sub-meta, .rep-sub-admin, .rep-sub-note { margin: 0; font-size: 13px; font-weight: 700; }
+.rep-sub-meta, .rep-sub-note { color: var(--rep-muted); }
+.rep-sub-admin { padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, var(--rep-peach) 22%, var(--rep-surface)); color: var(--rep-ink); }
+.rep-sub-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.rep-sub-actions .rep-text-button { margin-top: 0; min-height: 44px; display: inline-flex; align-items: center; }
+.rep-button.small { min-height: 44px; padding: 0 16px; font-size: 13px; }
+.rep-status.resent { background: var(--rep-tint); color: var(--rep-ink); }
+.rep-tab-badge { background: color-mix(in srgb, var(--rep-peach) 60%, var(--rep-surface)); color: var(--rep-ink); }
+.rep-resend { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 14px; padding: 12px 16px; border: 1.5px solid var(--rep-accent-ink); border-radius: 16px; background: var(--rep-tint); color: var(--rep-ink); font-size: 14px; }
+.rep-resend[hidden], .rep-dept-note[hidden] { display: none; }
+.rep-resend { scroll-margin-top: 96px; }
+.rep-resend > span:nth-child(2) { flex: 1 1 200px; min-width: 0; }
+.rep-resend small { display: block; margin-top: 2px; color: var(--rep-muted); font-size: 12.5px; font-weight: 700; overflow-wrap: anywhere; }
+.rep-resend .rep-text-button { margin-top: 0; min-height: 44px; }
+.rep-resend-icon { font-size: 20px; }
+
+.rep-form .rep-course-choices[hidden] { display: none; }
+
+/* ---- 8. The bell: unread count, newest first, "Mark all read" ----------------------------------------- */
+.rep-notification-button { position: relative; }
+.rep-bell-count { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; display: grid; place-items: center; padding: 0 5px; box-sizing: border-box; border: 2px solid var(--rep-surface); border-radius: 999px; background: var(--rep-accent-ink); color: var(--rep-surface); font-size: 11px; font-weight: 900; line-height: 1; }
+.rep-bell-count[hidden], .rep-notifications-head .rep-text-button[hidden], .rep-notification-empty[hidden] { display: none; }
+.rep-notifications-head > strong { margin-right: auto; }
+.rep-notifications-head .rep-text-button { margin: 0; min-height: 44px; padding: 0 6px; font-family: "Nunito", system-ui, sans-serif; font-size: 13px; }
+.rep-notifications-close { min-width: 44px; min-height: 44px; }
+.rep-notifications-list { max-height: min(420px, 60vh); overflow-y: auto; }
+.rep-update { display: flex; align-items: center; gap: 11px; min-height: 56px; padding: 12px 8px; border-bottom: 1px solid var(--rep-line); border-radius: 12px; color: var(--rep-ink); text-decoration: none; }
+.rep-update:last-child { border-bottom: 0; }
+.rep-update:hover { background: var(--rep-surface-soft); }
+.rep-update:focus-visible, .rep-notifications-close:focus-visible, .rep-notifications-head .rep-text-button:focus-visible { outline: 3px solid var(--rep-accent-ink); outline-offset: -3px; }
+.rep-update.is-unread { background: color-mix(in srgb, var(--rep-tint) 70%, var(--rep-surface)); }
+.rep-update-text { min-width: 0; flex: 1; }
+.rep-update-text strong, .rep-update-text small, .rep-update-text time { display: block; }
+.rep-update-text strong { color: var(--rep-ink); font-size: 13px; }
+.rep-update:not(.is-unread) .rep-update-text strong { font-weight: 700; }
+.rep-update-text small { margin-top: 3px; color: var(--rep-muted); font-size: 12px; overflow-wrap: anywhere; }
+.rep-update-text time { margin-top: 3px; color: var(--rep-muted); font-size: 11.5px; font-weight: 800; }
+.rep-update-dot { width: 10px; height: 10px; flex: none; border-radius: 50%; background: var(--rep-accent-ink); }
+.rep-notification-empty { margin: 0; padding: 20px 10px; color: var(--rep-muted); font-size: 13px; font-weight: 700; text-align: center; }
+
 @media (max-width: 640px) {
+    /* On a phone the updates sit under the top bar and use the screen's width, instead of hanging off the bell. */
+    .rep-notifications { position: fixed; top: 76px; right: 15px; left: 15px; width: auto; max-width: none; }
     .rep-form .rep-step { padding: 14px; border-radius: 18px; }
     .rep-form .rep-course-choices { margin-left: 0; grid-template-columns: 1fr; }
     .rep-form .rep-choice { min-height: 58px; }

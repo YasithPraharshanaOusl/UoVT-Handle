@@ -2,7 +2,24 @@
         const screens = [...document.querySelectorAll('[data-screen]')];
         // One saved draft per form on this device. It lives out here because the submit handler clears it after a send.
         const draftKey = form => 'rep-draft-' + form.dataset.form;
-        const show = (name, { scroll = true } = {}) => {
+        // The screens are one page, so the browser says nothing when one changes. A person who chose a screen lands on its heading, and a
+        // screen reader hears its name; the page title follows too. (A screen opened by a reload or a shared link keeps focus where it is.)
+        const navLabel = name => {
+            const link = document.querySelector(`.rep-nav [data-view="${name}"]`);
+            return link ? [...link.childNodes].filter(node => node.nodeType === 3).map(node => node.textContent).join('').trim() : '';
+        };
+        const announceScreen = (target, name) => {
+            const label = navLabel(name);
+            if (label) {
+                const tail = document.title.split(' · ').slice(1).join(' · ');
+                document.title = tail ? `${label} · ${tail}` : label;
+                const live = document.querySelector('[data-screen-announce]');
+                if (live) live.textContent = label;
+            }
+            const heading = target.querySelector('h1');
+            if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
+        };
+        const show = (name, { scroll = true, focus = scroll } = {}) => {
             const target = screens.find(screen => screen.dataset.screen === name);
             if (!target) return;
             screens.forEach(screen => screen.classList.toggle('is-active', screen === target));
@@ -12,6 +29,7 @@
             const bell = document.querySelector('.rep-notification-button'), panel = document.querySelector('.rep-notifications');
             if (bell && panel) { bell.setAttribute('aria-expanded', 'false'); panel.hidden = true; }
             if (name === 'chat') markChatRead();
+            if (focus) announceScreen(target, name);
             document.querySelectorAll('[data-view]').forEach(link => {
                 if (link.matches('.rep-nav a, .rep-mobile-tabs a')) {
                     const selected = link.dataset.view === name;
@@ -21,20 +39,28 @@
                 }
             });
         };
+        // The Add resources screen has three tabs: One link, Many links, and the list of what was already sent.
+        const setMode = name => {
+            document.querySelectorAll('[data-send-mode]').forEach(tab => {
+                const selected = tab.dataset.sendMode === name;
+                tab.classList.toggle('active', selected);
+                tab.setAttribute('aria-selected', String(selected));
+            });
+            document.querySelectorAll('[data-form="single"], [data-form="bulk"]').forEach(form => form.classList.toggle('is-hidden', form.dataset.form !== name));
+            document.querySelector('[data-mine]')?.classList.toggle('is-hidden', name !== 'mine');
+            // "Sending for <department>" describes where a new link goes; the list of old links does not need it.
+            const scope = document.querySelector('.rep-dept-note');
+            if (scope) scope.hidden = name === 'mine';
+        };
+        // The list script (representative-submissions.js) loads the list when it is told that the tab was opened.
+        const openMine = (filter = 'all') => { setMode('mine'); document.dispatchEvent(new CustomEvent('rep:open-mine', { detail: { filter } })); };
         document.addEventListener('click', event => {
             const view = event.target.closest('[data-view]');
-            if (view) { event.preventDefault(); show(view.dataset.view); }
+            if (view) { event.preventDefault(); show(view.dataset.view); if (view.dataset.sendOpen === 'mine') openMine(view.dataset.mineStart || 'all'); }
             const requestAccess = event.target.closest('[data-request-access]');
             if (requestAccess) submitRepresentativeRequest(requestAccess);
             const mode = event.target.closest('[data-send-mode]');
-            if (mode) {
-                document.querySelectorAll('[data-send-mode]').forEach(tab => {
-                    const selected = tab === mode;
-                    tab.classList.toggle('active', selected);
-                    tab.setAttribute('aria-selected', String(selected));
-                });
-                document.querySelectorAll('[data-form="single"], [data-form="bulk"]').forEach(form => form.classList.toggle('is-hidden', form.dataset.form !== mode.dataset.sendMode));
-            }
+            if (mode) { if (mode.dataset.sendMode === 'mine') openMine('all'); else setMode(mode.dataset.sendMode); }
         });
         // The degree-course list belongs to the "selected degree courses" choice only: it is shown, and its boxes are sent, just then.
         function syncAudience(form) {
@@ -56,6 +82,7 @@
             const data = Object.fromEntries(formData.entries());
             data.degreeCourseIds = formData.getAll('degreeCourseIds');
             const body = form.dataset.form === 'bulk' ? { ...data, mode: 'bulk' } : data;
+            if (form.dataset.resendOf) body.resendOf = Number(form.dataset.resendOf);
             submit.disabled = true;
             notice.textContent = 'Sending for review…';
             notice.classList.add('visible');
@@ -67,6 +94,8 @@
                 notice.textContent = '';
                 try { localStorage.removeItem(draftKey(form)); } catch { /* storage blocked: nothing was saved either */ }
                 launchCelebration();
+                // A link sent again comes back to the list, so the old one visibly moves to "Sent again" (the reload fetches fresh counts).
+                if (body.resendOf) { try { sessionStorage.setItem('rep-after-send', 'mine'); } catch { /* the page then reopens the form */ } }
                 window.setTimeout(() => window.location.reload(), 1800);
             } catch (error) {
                 notice.textContent = error.message;
@@ -188,6 +217,31 @@
             notificationButton.setAttribute('aria-expanded', 'false');
             notifications.hidden = true;
             notificationButton.focus();
+        });
+        // "Mark all read" is saved on the account, so the count is gone on every device, not just in this tab.
+        const readButton = document.querySelector('[data-bell-read]');
+        readButton?.addEventListener('click', async () => {
+            const status = document.querySelector('[data-bell-status]');
+            readButton.disabled = true;
+            try {
+                await fetch('/api/representative/updates/read', { method: 'POST', cache: 'no-store', credentials: 'same-origin', headers: { Accept: 'application/json' } })
+                    .then(response => { if (!response.ok) throw new Error(); });
+            } catch {
+                readButton.disabled = false;
+                if (status) status.textContent = 'The updates could not be marked as read. Please try again.';
+                return;
+            }
+            notifications.querySelectorAll('.rep-update.is-unread').forEach(item => {
+                item.classList.remove('is-unread');
+                item.querySelectorAll('.rep-update-dot, .sr-only').forEach(node => node.remove());
+            });
+            const count = document.querySelector('[data-bell-count]');
+            if (count) count.hidden = true;
+            notificationButton.setAttribute('aria-label', 'Notifications');
+            readButton.hidden = true;
+            readButton.disabled = false;
+            if (status) status.textContent = 'All updates are marked as read.';
+            notifications.querySelector('.rep-notifications-close')?.focus();
         });
         document.addEventListener('keydown', event => {
             if (event.key !== 'Escape' || !notificationButton || notifications.hidden) return;
@@ -321,6 +375,7 @@
             });
             form.addEventListener('reset', () => {
                 localStorage.removeItem(draftKey(form));
+                clearResend();
                 setTimeout(() => {
                     form.querySelectorAll('[data-success-state]').forEach(item => { item.hidden = true; });
                     form.querySelectorAll('[data-form-notice]').forEach(item => { item.textContent = ''; item.classList.remove('visible'); });
@@ -330,6 +385,39 @@
             });
         });
         updateVideoPreview();
+
+        // "Send again" on a link that needed changes: the One link form opens with everything the representative sent before, and the
+        // link is the first thing to look at. Only the form's data attribute remembers which link this replaces (a saved draft must not).
+        const resendBox = singleForm.querySelector('[data-resend]');
+        function clearResend() {
+            delete singleForm.dataset.resendOf;
+            if (resendBox) resendBox.hidden = true;
+        }
+        document.addEventListener('rep:send-again', event => {
+            const item = event.detail || {};
+            setMode('single');
+            singleForm.reset();
+            const set = (name, value) => { const field = singleForm.elements[name]; if (field && value !== undefined && value !== null) field.value = String(value); };
+            set('category', item.category); set('semester', item.semester); set('course', item.course);
+            set('title', item.title); set('note', item.note);
+            videoUrl.value = item.url || '';
+            videoUrl.dispatchEvent(new Event('input', { bubbles: true }));
+            if (item.linkType && typeSelect) { typeSelect.value = item.linkType; typeSelect.dispatchEvent(new Event('change', { bubbles: true })); }
+            const mode = ['own', 'courses', 'public'].includes(item.audienceMode) ? item.audienceMode : 'own';
+            singleForm.querySelectorAll('input[name="audienceMode"]').forEach(radio => { radio.checked = radio.value === mode; });
+            singleForm.querySelectorAll('input[name="degreeCourseIds"]').forEach(box => { box.checked = (item.degreeCourseIds || []).includes(Number(box.value)); });
+            syncAudience(singleForm);
+            singleForm.dispatchEvent(new Event('input', { bubbles: true }));
+            singleForm.dataset.resendOf = String(item.id);
+            if (resendBox) {
+                resendBox.hidden = false;
+                resendBox.querySelector('[data-resend-title]').textContent = item.title || 'your link';
+                resendBox.querySelector('[data-resend-note]').textContent = item.adminNote ? 'Admin note: ' + item.adminNote : 'Check the link, then send it again.';
+            }
+            (resendBox || singleForm).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+            videoUrl.focus({ preventScroll: true });
+        });
+        singleForm.querySelector('[data-resend-cancel]')?.addEventListener('click', () => singleForm.reset());
         }
 
         const bulkResults = document.querySelector('[data-bulk-results]');
@@ -393,22 +481,6 @@
             meta.append(time);
             message.textContent = messageData.body;
             bubble.append(meta, message);
-            if (!mine) {
-                const reactions = document.createElement('div');
-                reactions.className = 'rep-reactions';
-                for (const [label, emoji] of [['React with a heart', '♡'], ['React with a smile', '☺']]) {
-                    const button = document.createElement('button');
-                    button.type = 'button';
-                    button.setAttribute('aria-label', label);
-                    button.setAttribute('aria-pressed', 'false');
-                    button.append(document.createTextNode(emoji + ' '));
-                    const count = document.createElement('span');
-                    count.textContent = '0';
-                    button.append(count);
-                    reactions.append(button);
-                }
-                bubble.append(reactions);
-            }
             row.append(bubble);
             if (mine) {
                 const seen = document.createElement('span');
@@ -433,14 +505,6 @@
             form.elements.message.value = button.dataset.quickReply;
             form.requestSubmit();
         }));
-        document.addEventListener('click', event => {
-            const button = event.target.closest('.rep-reactions button');
-            if (!button) return;
-            const pressed = button.getAttribute('aria-pressed') === 'true';
-            button.setAttribute('aria-pressed', String(!pressed));
-            const count = button.querySelector('span');
-            count.textContent = String(Math.max(0, Number(count.textContent) + (pressed ? -1 : 1)));
-        });
 
         const submissionTable = document.querySelector('.rep-table');
         const emptySubmissions = document.querySelector('.rep-empty-state');
@@ -494,4 +558,7 @@
         // A reload, or a link ending in #send or #chat, opens that screen.
         const startScreen = decodeURIComponent(location.hash.slice(1));
         if (startScreen && startScreen !== 'dashboard') show(startScreen, { scroll: false });
+        try {
+            if (sessionStorage.getItem('rep-after-send') === 'mine') { sessionStorage.removeItem('rep-after-send'); show('send', { scroll: false }); openMine('all'); }
+        } catch { /* no session storage: the form simply opens as usual */ }
     })();

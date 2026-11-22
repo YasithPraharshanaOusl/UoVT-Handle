@@ -1,3 +1,13 @@
+## Representative panel, part 2: my submissions, a bell that counts, calmer sign-in
+
+- **My submissions** is the third tab of Add resources: every link sent, newest first, with *All / Under review / Needs changes / Published* and their counts, 20 at a time, the admin's note, and **Send again** which opens the One link form filled in. Sending again marks the old link "Sent again" (new column `resent_at`).
+- **Admin chat** no longer shows reactions that were never saved, a "•••" button that did nothing and a one-item conversations list.
+- **The bell** shows how many updates are unread, newest first (link published, link needs changes, message from the admin team), and **Mark all read** is saved on the account (new column `updates_read_at`), so it stays read on every device. On a phone it uses the screen's width.
+- **Changing screen** moves focus to the new screen's heading, announces it to a screen reader and updates the page title.
+- **Sign-in, sign-up and Request access** use the calm look from a new token-only `representative-auth.css` (the old story panel was painted like the site sidebar; the "Show" password button was unstyled). `representative.css` is 713 lines (was 859).
+- Schema step v29: `portal_representative_submissions.resent_at`, `portal_representative_requests.updates_read_at` (both optional, `IF NOT EXISTS`). New `GET /api/representative/submissions` and `POST /api/representative/updates/read`.
+- **Fixed in this zip:** the previous zip left out every `.png` (icons were missing); this one has them.
+
 ## Representatives: calmer workspace, the "Who should see it?" choice fixed, clearer submissions
 
 - **Bug fixed (seen in a real screenshot):** in "Add learning resources" the choices under "Who should see it?" were drawn as huge circles. The text-box rules (`.rep-form input`, full width and 47 px tall, and `.rep-form label > input`, a whole row) also caught the radio buttons and checkboxes. They are now small custom controls inside **choice cards** (the chosen card is marked, the keyboard focus ring is clear), and the text-box polish skips radios and checkboxes.

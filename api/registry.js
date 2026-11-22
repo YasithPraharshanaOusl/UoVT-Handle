@@ -39,7 +39,9 @@ export const API_ROUTES = [
     // Representative
     { group: 'Representative', method: 'GET', path: '/api/representative/me', access: 'student', summary: 'The representative workspace of the signed-in student.', answers: '200 JSON, 401' },
     { group: 'Representative', method: 'POST', path: '/api/representative/request', access: 'student', summary: 'Ask for representative access.', answers: '200, 202 pending' },
-    { group: 'Representative', method: 'POST', path: '/api/representative/submissions', access: 'representative', summary: 'Send department video links.', body: '{ title, course, semester, url } or { mode: "bulk", links, course, semester }', answers: '201' },
+    { group: 'Representative', method: 'POST', path: '/api/representative/submissions', access: 'representative', summary: 'Send department video links.', body: '{ title, course, semester, url, resendOf? } or { mode: "bulk", links, course, semester }; resendOf = the id of a link that needed changes', answers: '201' },
+    { group: 'Representative', method: 'GET', path: '/api/representative/submissions', access: 'representative', summary: 'My submissions: every link the representative sent, newest first (?status=all|pending|rejected|approved, ?before=id).', answers: '200 { submissions, counts, nextBefore }, 401, 403' },
+    { group: 'Representative', method: 'POST', path: '/api/representative/updates/read', access: 'representative', summary: 'The bell\'s "Mark all read": every update up to now counts as read, saved on the representative\'s account.', answers: '204' },
     { group: 'Representative', method: 'GET', path: '/api/representative/messages', access: 'representative', summary: 'Chat with the admin (?after=id).', answers: '200 { messages }' },
     { group: 'Representative', method: 'POST', path: '/api/representative/messages', access: 'representative', summary: 'Send a message to the admin.', body: '{ message }', answers: '201' },
     // Admin

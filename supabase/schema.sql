@@ -637,6 +637,10 @@ ALTER TABLE public.portal_users
     ADD COLUMN IF NOT EXISTS degree_course_id BIGINT REFERENCES public.portal_degree_courses(id) ON DELETE RESTRICT;
 ALTER TABLE public.portal_representative_requests
     ADD COLUMN IF NOT EXISTS degree_course_id BIGINT REFERENCES public.portal_degree_courses(id) ON DELETE RESTRICT;
+
+-- The bell's "Mark all read": updates older than this are read, on every device.
+ALTER TABLE public.portal_representative_requests
+    ADD COLUMN IF NOT EXISTS updates_read_at TIMESTAMPTZ;
 ALTER TABLE public.portal_representative_submissions
     ADD COLUMN IF NOT EXISTS degree_course_id BIGINT REFERENCES public.portal_degree_courses(id) ON DELETE RESTRICT;
 -- Same details as an admin's "Add learning resource" form, so the admin can publish a submission exactly as sent.
@@ -644,7 +648,9 @@ ALTER TABLE public.portal_representative_submissions
     ADD COLUMN IF NOT EXISTS category TEXT NOT NULL DEFAULT 'lectureVideo',
     ADD COLUMN IF NOT EXISTS link_type TEXT,
     ADD COLUMN IF NOT EXISTS audience_mode TEXT NOT NULL DEFAULT 'own',
-    ADD COLUMN IF NOT EXISTS audience_course_ids BIGINT[] NOT NULL DEFAULT '{}';
+    ADD COLUMN IF NOT EXISTS audience_course_ids BIGINT[] NOT NULL DEFAULT '{}',
+    -- Set on a rejected link when the representative sends it again ("Send again"): it no longer counts as needing changes.
+    ADD COLUMN IF NOT EXISTS resent_at TIMESTAMPTZ;
 DO $$
 DECLARE old RECORD;
 BEGIN
@@ -968,7 +974,7 @@ ON CONFLICT DO NOTHING;
 -- UX-17: when a student pressed "Mark all read" in the announcements bell (announcements newer than this are unread).
 ALTER TABLE public.portal_users ADD COLUMN IF NOT EXISTS announcements_read_at TIMESTAMPTZ;
 
-INSERT INTO public.portal_migrations (migration_id) VALUES ('platform-schema-v28') ON CONFLICT DO NOTHING;
+INSERT INTO public.portal_migrations (migration_id) VALUES ('platform-schema-v29') ON CONFLICT DO NOTHING;
 
 -- ---------------------------------------------------------------------------
 -- Session 2: student display name + editable About / Services / Contact pages.

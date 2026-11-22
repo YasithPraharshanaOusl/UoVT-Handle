@@ -33,13 +33,13 @@ test('landmarks: both navigations are labelled, and nothing inside <main> is a l
     assert.match(layout, /<nav class="rep-nav" aria-label="Workspace sections">/);
     assert.match(layout, /<nav class="rep-mobile-tabs" aria-label="Main navigation">/);
     assert.doesNotMatch(ui, /<\/?aside\b/, 'an aside inside <main> is not a top-level landmark (axe: landmark-complementary-is-top-level)');
-    assert.equal((ui.match(/<section class="rep-panel rep-chat-list" aria-labelledby="rep-chat-list-title">/g) || []).length, 1);
-    assert.equal((ui.match(/id="rep-chat-list-title"/g) || []).length, 1);
+    // The one-item "Your conversations" panel was removed (R-07), so the chat screen has no second panel to label.
+    assert.doesNotMatch(ui, /rep-chat-list/);
     assert.match(ui, /<div class="rep-send-aside">/);
 });
 
 test('the converted panels keep their theme rule (it used to say aside.rep-panel)', () => {
-    assert.match(css, /html\[data-theme\] \.rep-body \.rep-quick-panel, html\[data-theme\] \.rep-body \.rep-chat-list \{ background: var\(--rep-surface\)/);
+    assert.match(css, /html\[data-theme\] \.rep-body \.rep-quick-panel \{ background: var\(--rep-surface\)/);
     assert.match(css, /html\[data-theme\] \.rep-body \.rep-send-aside \{ background: transparent;/);
     assert.doesNotMatch(css, /aside\.rep-(?:panel|send-aside)/);
 });

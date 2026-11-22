@@ -14,10 +14,12 @@ export default async function representativeLoginPage(req, res) {
         }
 
         const signup = req.query?.mode === 'signup';
-        const loginMarkup = LoginForm()
+        // The student form's submit button takes the workspace's button look (the form itself is the shared student component).
+        const workspaceButton = markup => markup.replace('<button type="submit">', '<button type="submit" class="rep-button primary">');
+        const loginMarkup = workspaceButton(LoginForm())
             .replace('action="/account/login"', 'action="/account/login?next=%2Fteam%2Frepresentative"')
             .replace('href="/account/signup"', 'href="/team/representative/login?mode=signup"');
-        const signupMarkup = SignupForm().replace('href="/account/login"', 'href="/team/representative/login"');
+        const signupMarkup = workspaceButton(SignupForm()).replace('href="/account/login"', 'href="/team/representative/login"');
         const title = signup ? 'Create your student account' : 'Welcome back';
         const intro = signup
             ? 'Create your student account first. Once you are signed in, you can request representative access for your department.'
@@ -37,6 +39,7 @@ export default async function representativeLoginPage(req, res) {
     <link href="/css/global.css" rel="stylesheet">
     <link href="/css/account.css" rel="stylesheet">
     <link href="/css/representative.css" rel="stylesheet">
+    <link href="/css/representative-auth.css" rel="stylesheet">
 </head>
 <body class="rep-body rep-auth-page">
     <a class="rep-skip" href="#auth-main">Skip to sign in</a>

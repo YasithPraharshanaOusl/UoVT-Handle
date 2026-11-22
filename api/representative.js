@@ -1,6 +1,6 @@
 import { adminMay, adminUsername } from '../lib/admin-auth.js';
 import { parseId, cleanString as cleanTextStrict } from '../lib/api-validate.js';
-import { readPeriod } from '../lib/library-period.js';
+import { readPeriod, periodLabel } from '../lib/library-period.js';
 import { LINK_TYPES, AUDIENCES, departmentCourseChoices } from '../lib/representative-form.js';
 
 const SESSION_COOKIE = 'sessionToken';
@@ -115,6 +115,22 @@ export function parseRepresentativeSubmissions(body = {}, context = null) {
     return parsed.error ? parsed : { entries: [parsed.value] };
 }
 
+const STATUS_WORDS = { pending: 'Under review', approved: 'Published', rejected: 'Needs changes', resent: 'Sent again' };
+
+// One submission as the page needs it: the raw values for "Send again" and the words for the list.
+export function submissionView(row, categories = []) {
+    const status = row.status === 'rejected' && row.resent_at ? 'resent' : row.status;
+    const categoryLabel = categories.find(category => category.slug === row.category)?.label || '';
+    return {
+        id: Number(row.id), title: row.title, course: row.course, semester: row.semester, semesterLabel: periodLabel(row.semester),
+        category: row.category, categoryLabel, linkType: row.link_type || '', url: row.link_url, note: row.note || '',
+        audienceMode: row.audience_mode, degreeCourseIds: (row.audience_course_ids || []).map(Number),
+        status, statusLabel: STATUS_WORDS[status] || STATUS_WORDS.pending,
+        adminNote: status === 'rejected' ? (String(row.admin_note || '').trim().slice(0, 500) || 'Please check the link and send it again.') : '',
+        createdAt: row.created_at, reviewedAt: row.reviewed_at || null
+    };
+}
+
 export function registerRepresentativeApi(app) {
     const store = app.locals.portalStore;
     const security = app.locals.security;
@@ -189,11 +205,48 @@ export function registerRepresentativeApi(app) {
             };
             const parsed = parseRepresentativeSubmissions(req.body, context);
             if (parsed.error) return res.status(400).json({ error: parsed.error });
-            const saved = await store.createRepresentativeSubmissions(student.username, parsed.entries);
+            const resendOf = parseId(req.body?.resendOf);
+            const saved = await store.createRepresentativeSubmissions(student.username, parsed.entries, { resendOf });
             if (!saved) return res.status(403).json({ error: 'An admin must approve your representative request before you can send links.' });
             return res.status(201).json({ submissions: saved });
         } catch (error) {
             return errorResponse(res, error, 'Your links could not be saved. Please try again.');
+        }
+    });
+
+    // The full "My submissions" list with display-ready words (period, category, status), a filter and a page at a time.
+    app.get('/api/representative/submissions', async (req, res) => {
+        res.set('Cache-Control', 'no-store');
+        try {
+            const student = await getStudent(req);
+            if (!student) return res.status(401).json({ error: 'Sign in to see your submissions.' });
+            await store.initialize();
+            const request = await store.getRepresentativeRequest(student.username);
+            if (request?.status !== 'approved') return res.status(403).json({ error: 'An admin must approve your representative request first.' });
+            const status = ['all', 'pending', 'rejected', 'approved'].includes(req.query.status) ? req.query.status : 'all';
+            const [result, categories] = await Promise.all([
+                store.listRepresentativeSubmissions(student.username, { status, before: parseId(req.query.before) || 0, limit: 20 }),
+                store.getResourceCategories({ includeInactive: true })
+            ]);
+            return res.json({ status, counts: result.counts, nextBefore: result.nextBefore, submissions: result.submissions.map(row => submissionView(row, categories)) });
+        } catch (error) {
+            return errorResponse(res, error, 'Your submissions could not be loaded. Please try again.');
+        }
+    });
+
+    // The bell's "Mark all read". The time is kept on the account, so the count stays at zero on every device.
+    app.post('/api/representative/updates/read', async (req, res) => {
+        res.set('Cache-Control', 'no-store');
+        try {
+            if (!await security.rateLimit(req, res, 'representative-updates-read', 30, 60)) return;
+            const student = await getStudent(req);
+            if (!student) return res.status(401).json({ error: 'Sign in to clear your notifications.' });
+            await store.initialize();
+            const readAt = await store.markRepresentativeUpdatesRead(student.username);
+            if (!readAt) return res.status(403).json({ error: 'An admin must approve your representative request first.' });
+            return res.status(204).end();
+        } catch (error) {
+            return errorResponse(res, error, 'Your notifications could not be updated. Please try again.');
         }
     });
 

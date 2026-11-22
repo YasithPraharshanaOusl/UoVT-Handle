@@ -114,9 +114,9 @@ test('the default rows in schema.sql are exactly what the seed file produces, an
     assert.ok(start > 0 && end > start, 'marker lines present');
     assert.equal(sql.slice(start, end + SEED_SQL_END.length), uovtSeedBlock(), 'run: node scripts/build-uovt-seed-sql.js');
     assert.equal(sql.split(SEED_SQL_BEGIN).length, 2, 'one block only');
-    assert.ok(start < sql.indexOf("VALUES ('platform-schema-v28')"), 'before the migration is recorded');
+    assert.ok(start < sql.indexOf("VALUES ('platform-schema-v29')"), 'before the migration is recorded');
     assert.match(read('lib/platform-schema.js'), /for \(const statement of uovtSeedStatements\(\)\) await client\.query\(statement\)/);
-    assert.match(read('lib/platform-schema.js'), /platform-schema-v28/);
+    assert.match(read('lib/platform-schema.js'), /platform-schema-v29/);
 });
 
 test('the seed SQL only adds: no update, no delete, every statement guarded by a name check', () => {

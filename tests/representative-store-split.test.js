@@ -10,7 +10,8 @@ const NAMES = [
     'requestRepresentativeAccess', 'getRepresentativeRequest', 'getRepresentativeDashboard', 'getRepresentativeCourses',
     'createRepresentativeSubmissions', 'listRepresentativeMessages', 'addRepresentativeMessage', 'getAdminRepresentativeRequests',
     'listAdminRepresentativeSubmissions', 'reviewRepresentativeRequest', 'getAdminRepresentativeMessages', 'getRepresentativeSubmission',
-    'reviewRepresentativeSubmission', 'listAdminRepresentativeMessages'
+    'reviewRepresentativeSubmission', 'listAdminRepresentativeMessages',
+    'listRepresentativeSubmissions', 'markRepresentativeUpdatesRead'
 ];
 
 function fakeDeps(queries) {
@@ -19,7 +20,7 @@ function fakeDeps(queries) {
     return { deps: { getPool: () => pool, ensurePlatformSchema: async () => { schemaChecks++; }, saveResourceInTransaction: async () => ({}), clearMemo: () => {} }, schemaChecks: () => schemaChecks };
 }
 
-test('the factory returns exactly the fourteen representative functions', () => {
+test('the factory returns exactly the sixteen representative functions', () => {
     const { deps } = fakeDeps([]);
     const store = createRepresentativeStore(deps);
     assert.deepEqual(Object.keys(store).sort(), [...NAMES].sort());

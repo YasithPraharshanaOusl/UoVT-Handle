@@ -2056,15 +2056,50 @@ New file `pages/css/representative-calm.css` (tokens only; follows every theme a
 
 **Seen in a real browser (headless Chromium with the real CSS, JS and markup, no database):** dashboard and add-resource screen at 1280 px, the add-resource screen at 390 px and in Dark. The first run showed the problems fixed under R-05 and a hard-to-read step number in Dark (the number now uses the tint and accent-ink pair). **Not seen:** a real sign-in with a database; the other nine themes (Rose, Lavender, Eye care, Sepia, Ocean, Forest, Sunset, Night, Light) — the file reads only `--rep-*` tokens, so they should follow.
 
-**Part 2 (not built yet, easiest first):**
+**Part 2** was built on 2026-11-22; see the next section (R-06 … R-10 are all ✅).
 
-| Item | Built | What it is |
+#### Version 96 — slice (2026-11-22): the representative panel, part 2 of 2 — DONE
+
+You said: *"meke 1/2 krala thiynne, ithiri 1/2 thama"*. All five items that were left are built, with the same numbers. Schema step is now **v29** (two optional columns, both `ADD COLUMN IF NOT EXISTS`, run on a real Postgres 16).
+
+| Item | Built | What changed |
 |---|---|---|
-| R-06 | ☐ | **A full "My submissions" list** on the Add resources screen (filter: all / under review / needs changes / published; today only the 10 latest are on the dashboard) and **"Send again"** on a link that needs changes (opens the form filled with its details). Needs one read route (`GET /api/representative/submissions`) in the registry. |
-| R-07 | ☐ | **Admin chat honesty:** the ♡ ☺ reactions are never saved (the counts reset on reload) and the "•••" button and the one-item "Your conversations" list do nothing; remove them or make them real. |
-| R-08 | ☐ | **Bell like the student bell:** unread count, newest first, "Mark all read" saved on the account (today it only shows the latest two items). |
-| R-09 | ☐ | **Screen change moves focus** to the new screen's heading and says it (keyboard / screen reader); today the focus stays on the old link. |
-| R-10 | ☐ | **Request-access page and sign-in page get the calm look**, and `representative.css` (859 lines, the limit is 850) is split so the size test passes. |
+| R-06 | ✅ | **"My submissions" is a third tab on Add resources**: every link the representative sent, newest first, filters *All / Under review / Needs changes / Published* with their counts, 20 at a time with **Show more**, the admin's note on a link that needs changes, and **Open link**. **Send again** on a "Needs changes" link opens the One link form filled with everything sent before and a banner saying which link it replaces; sending marks the old one **Sent again** (`portal_representative_submissions.resent_at`, only once, only if it was rejected, only by its owner) and it leaves the bell and the "needs you" count. New `GET /api/representative/submissions` (`status`, `before`, `limit`; 401/403 for a non-representative), `lib/representative-store.js › listRepresentativeSubmissions`, `api/representative.js › submissionView`, `pages/js/representative-submissions.js` (rows built with `textContent`, never `innerHTML`). The dashboard's "Link needs changes" item and the bell open this tab on the right filter. |
+| R-07 | ✅ | **Admin chat is honest.** The ♡ ☺ reactions (never saved), the "•••" button and the one-item "Your conversations" list are gone; the chat is one panel, with its CSS and script removed. |
+| R-08 | ✅ | **The bell works like the student bell.** Unread **count** on the bell (`9+` at most) and in its label ("Notifications, 3 unread"); items **newest first**: link published, link needs changes, message from the admin team; unread ones are marked; **Mark all read** is saved on the account (`portal_representative_requests.updates_read_at`, `POST /api/representative/updates/read`), so it stays read on the phone and the laptop. Pure rules in `lib/representative-updates.js` (tested without a database). On a phone the list sits under the top bar and uses the screen's width instead of hanging off the bell (it was wider than the screen). |
+| R-09 | ✅ | **A screen change is heard.** Choosing Dashboard / Add resources / Admin chat moves focus to that screen's heading, a polite live region says its name, and the page title follows. A screen opened by a reload or a shared link does not steal focus. |
+| R-10 | ✅ | **Sign-in, sign-up and "Request access" use the calm look** from one new token-only stylesheet, `pages/css/representative-auth.css` (no raw colour; every tone and Dark follow). Found and fixed on the way: the story panel was painted like the site sidebar (a flat blue box, worse in Dark), the "Show" password button was an unstyled browser button (the student rules are scoped to `.auth-card`), the submit button did not match the workspace, and the sign-up rows had no spacing. `representative.css` went **859 → 713 lines** (dead quote card, old audience rules, calendar, reactions, chat list, and the moved auth rules); its entry left the file-size baseline. |
+
+**Seen in a real browser (Chromium, real Postgres 16, a test representative with 26 submissions):** the whole of R-06 (filters and counts, Show more 20 → 26, Send again fills the form and the link field gets focus, the send is accepted, the page returns to the list and the old link is "Sent again", no horizontal scroll at 390 px), R-08 (count, order, an item opens the right filter, Mark all read, still read on a second browser, a new admin message counts 1), R-09 (focus, announcement, title, keyboard, deep link) and R-10 (sign-in, sign-up and request access in light, Dark and at 390 px). Google Fonts are blocked in that sandbox, so the headings were seen in the fallback serif.
+
+**Tests:** 1086 run, 1079 pass, 4 skipped. The three that fail were failing before and are not from this work: the old release-log file (358), the CI workflow (451) and the `.nvmrc` / audit script / Dependabot file (690). New file `tests/representative-part2.test.js` (9 tests); five older tests were updated because the thing they checked was deliberately removed or moved (the one-item chat list, the "needs changes" item now opening the list, the store's function list, the `.rep-auth-*` rules).
+
+**Decisions I took (tell me if you want them different):**
+1. *Mark all read* is one time stamp for the whole bell, not one per update.
+2. A link that was **sent again** is no longer listed in the bell or counted as "needs changes".
+3. The bell is correct when the page loads; it does not count a message that arrives while the page is open (the chat screen has its own live count).
+4. The "Sent again" link is only recorded, not copied: the representative sends a *new* submission and the old one is kept for the admin's history.
+
+**Found but not done:** the sign-in inputs in Dark use the site's very dark field colour, not a `--rep-*` token (works, a little heavier than the card). The Google fonts link was added to the request-access page, which never loaded it.
+
+#### Version 96 — slice (2026-11-22, later): new requests, written down before they are built
+
+Nine messages arrived while part 2 was being built. They are listed here with the numbers **N-01 … N-12** so nothing is lost; none is built yet. The order is a suggestion (small and safe first, risky last). Tell me "next" and I start with N-01.
+
+| # | Your request (2026-11-22) | Status | How it will be built |
+|---|---|---|---|
+| N-01 | **Who uploaded a lecture video, and for which batch.** Add resource / representative forms get an optional *Batch* box (e.g. 20/21, 24); the student's link card shows the batch in small text, and the **ⓘ** details open a full "uploaded by … for batch …" panel. | ☐ | Optional `batch` text column on `portal_resources` and on representative submissions (copied on approval); shown on the card, in the ⓘ panel and in the admin list. No new table. |
+| N-02 | **Admin Resource links: after the category "Lecture videos" is chosen, a Batch filter appears** (only the batches that exist: 2021, 22, 23, 24 …). | ☐ | Needs N-01 first (the column). One query for the distinct batches of that category; the filter keeps the other filters. |
+| N-03 | **Admin Resource links filters by university, faculty, department, degree, semester and category** (screenshot 1), faculty quickly narrowing department. | ☐ | Extends the filter form that already has search / who sees it; dependent selects; uses the degree-course scope from Version 95. |
+| N-04 | **Add degree: detect the degree fields automatically** from the course name (award, kind, years, semesters, name) with a *Kind of degree* select; when it cannot be detected (e.g. "Hons"), open the year / semester boxes for manual entry. | ☐ | A pure parser in `lib/` (testable), the form pre-fills and marks what it guessed. |
+| N-05 | **Broken-link repair flow.** A student/representative's report becomes a ticket; the admin sees *where the link is set* (degree / department / faculty / public); buttons **Fixed**, **Reviewing** and **Ignore**; each sends the reporter a notification (fixed / being checked / not a fault, like a rejection). A **Reports** tab in the admin panel gathers them (N-06). | ☐ | New small table of link reports with status and reporter; notification rows in the student bell; audit events. |
+| N-06 | Admin **Reports** tab (for N-05). | ☐ | Part of N-05. |
+| N-07 | **Student settings: who may change department** — toggle *Allowed / Approve required / Block* (page `team/admin/student-settings`). | ☐ | Setting key + student settings API check; "approve required" creates a request the admin approves. |
+| N-08 | **Sign-up policy toggle** — *Allowed / Temporary allowed / Approve required / Block*; *Temporary allowed* lasts a number of days or hours, then the admin's approval notice is shown. | ☐ | Settings keys with an end time (like the support-chat pause); a pending-approval state. |
+| N-09 | **Account page access toggle** — *Allowed / Temporary allowed / Block*, like the developer's system block. | ☐ | Same mechanism as N-08. |
+| N-10 | **Sign-up: e-mail suggestion from the index number.** `BST/20/B1/18` → `bst20b118@uovt.ac.lk`; a plain number like `20456879` → `20456879@uovt.ac.lk`; shown as a small suggestion under the e-mail box (like a mail app), **only when the chosen campus is UoVT**. | ☐ | Pure function in `lib/` + a few lines in the sign-up script; no server change. |
+| N-11 | **Profile & settings navigation** (`Profile details / Password & security / Account controls`) redesigned: attractive, user friendly, professional. | ☐ | Replace the three blue blocks with a calm segmented tab bar (icons, active state, keyboard arrows, mobile scroll); CSS + a little markup. |
+| N-12 | **Admin Resource links category / batch filter** also lets the admin *edit* by batch (the reason for N-02). | ☐ | Falls out of N-02. |
 
 #### Version 96 — what was already carried over from before
 

@@ -43,7 +43,7 @@ export default async function representativePage(req, res) {
         });
         return res.send(RepresentativeLayout({
             children, rep, dashboard: workspace.dashboard || {}, submissions: workspace.submissions,
-            messages: workspace.messages, active: 'dashboard'
+            messages: workspace.messages, updatesReadAt: workspace.request?.updates_read_at ?? null, active: 'dashboard'
         }));
     } catch (error) {
         console.error('Representative workspace page failed:', error);

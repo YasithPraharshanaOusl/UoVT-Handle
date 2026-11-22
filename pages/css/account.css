@@ -594,27 +594,10 @@
     box-shadow: 0 22px 48px rgba(29, 78, 216, 0.18);
 }
 
-.dash-stat,
-.dash-profile-card,
-.dash-profile-card > div:last-child {
-    min-width: 0;
-}
-
-.dash-stat {
-    overflow: hidden;
-}
-
-.dash-stat-label,
-.dash-stat small,
-.dash-profile-card p,
-.dash-profile-card a {
-    overflow-wrap: anywhere;
-}
-
-.dash-stat small {
-    display: block;
-    max-width: 100%;
-}
+.dash-stat, .dash-profile-card, .dash-profile-card > div:last-child { min-width: 0; }
+.dash-stat { overflow: hidden; }
+.dash-stat-label, .dash-stat small, .dash-profile-card p, .dash-profile-card a { overflow-wrap: anywhere; }
+.dash-stat small { display: block; max-width: 100%; }
 
 /* Compact: a short banner (about 90 px on a phone) so the semester tabs and the resources show without scrolling. */
 .account-hero .account-eyebrow {
