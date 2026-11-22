@@ -7,6 +7,7 @@ export default function Footer() {
             <small class="footer-built-by">Built by a UoVT student, for UoVT students. <span lang="si">UoVT සිසුවෙකු විසින්, UoVT සිසුන් වෙනුවෙන්.</span></small>
             <nav class="footer-links" aria-label="Footer navigation">
                 <a href="https://uovt.ac.lk">UoVT</a>
+                <a href="/Team">Team</a>
                 <a href="/privacy">Privacy</a>
                 <a href="/terms">Terms</a>
                 <a href="/contact">Contact</a>
