@@ -12,7 +12,7 @@ export default function SignupForm() {
                 </div>
                 <div class="form-group">
                     <label for="universityIndexNo">University index number</label>
-                    <input type="text" id="universityIndexNo" name="universityIndexNo" minlength="3" maxlength="32" placeholder="e.g. BST/20/B1/18" autocomplete="off" autocapitalize="characters" aria-describedby="index-help" required>
+                    <input type="text" id="universityIndexNo" name="universityIndexNo" minlength="3" maxlength="32" placeholder="e.g. BST/20/B1/XX" autocomplete="off" autocapitalize="characters" aria-describedby="index-help" required>
                     <small id="index-help" class="field-help">Exactly as printed on your student ID.</small>
                 </div>
                 <fieldset class="organization-selectors" data-organization-form>
