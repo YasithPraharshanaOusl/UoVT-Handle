@@ -857,3 +857,193 @@ html[data-theme="dark"] .rep-auth-component .auth-switch, html[data-theme="dark"
 .rep-choice small { display: block; color: var(--rep-muted); font-size: 12px; font-weight: 600; }
 .rep-course-choices { display: grid; gap: 6px; max-height: 220px; margin: 0 0 4px 26px; overflow: auto; }
 .rep-course-choices[hidden] { display: none; }
+
+
+
+/* ==========================================
+   CUSTOM RADIO BUTTONS
+   Representative Workspace
+========================================== */
+
+.rep-audience {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 16px;
+    border: 1px solid var(--rep-line);
+    border-radius: 18px;
+    background: var(--rep-surface-soft);
+}
+
+.rep-audience legend {
+    padding: 0 7px;
+    color: var(--rep-ink);
+    font-size: 13px;
+    font-weight: 800;
+}
+
+/* Individual radio option */
+
+.rep-choice {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    padding: 15px 16px;
+    min-height: 68px;
+
+    border: 1px solid transparent;
+    border-radius: 13px;
+
+    background: transparent;
+    color: var(--rep-ink);
+
+    font-size: 14px;
+    font-weight: 800;
+
+    cursor: pointer;
+
+    transition:
+        background-color .2s ease,
+        border-color .2s ease,
+        box-shadow .2s ease,
+        transform .2s ease;
+}
+
+/* Hide default radio appearance */
+
+.rep-choice input[type="radio"] {
+    appearance: none;
+    -webkit-appearance: none;
+
+    flex: 0 0 21px;
+    width: 21px;
+    height: 21px;
+
+    margin: 0;
+
+    border: 2px solid var(--rep-muted);
+    border-radius: 50%;
+
+    background: transparent;
+
+    cursor: pointer;
+
+    display: grid;
+    place-items: center;
+
+    transition:
+        border-color .2s ease,
+        background-color .2s ease,
+        box-shadow .2s ease;
+}
+
+/* Inner circle */
+
+.rep-choice input[type="radio"]::before {
+    content: "";
+
+    width: 9px;
+    height: 9px;
+
+    border-radius: 50%;
+
+    background: #ffffff;
+
+    transform: scale(0);
+
+    transition: transform .18s ease;
+}
+
+/* Selected radio */
+
+.rep-choice input[type="radio"]:checked {
+    border-color: #B66AD2;
+    background: #B66AD2;
+    box-shadow: 0 0 0 4px rgba(182, 106, 210, .13);
+}
+
+.rep-choice input[type="radio"]:checked::before {
+    transform: scale(1);
+}
+
+/* Selected option card */
+
+.rep-choice:has(input[type="radio"]:checked) {
+    border-color: rgba(182, 106, 210, .65);
+
+    background: rgba(182, 106, 210, .09);
+
+    box-shadow:
+        0 4px 14px rgba(182, 106, 210, .07);
+}
+
+/* Hover */
+
+.rep-choice:hover {
+    background: rgba(182, 106, 210, .06);
+    border-color: rgba(182, 106, 210, .3);
+}
+
+.rep-choice:has(input[type="radio"]:checked):hover {
+    background: rgba(182, 106, 210, .13);
+}
+
+/* Keyboard accessibility */
+
+.rep-choice input[type="radio"]:focus-visible {
+    outline: 3px solid rgba(182, 106, 210, .35);
+    outline-offset: 4px;
+}
+
+/* Text */
+
+.rep-choice > span {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    line-height: 1.5;
+}
+
+.rep-choice small {
+    display: block;
+    margin-top: 3px;
+
+    color: var(--rep-muted);
+
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+/* Mobile */
+
+@media (max-width: 600px) {
+    .rep-audience {
+        padding: 12px;
+        gap: 8px;
+    }
+
+    .rep-choice {
+        padding: 13px 12px;
+        min-height: 64px;
+        gap: 10px;
+    }
+
+    .rep-choice input[type="radio"] {
+        flex-basis: 20px;
+        width: 20px;
+        height: 20px;
+    }
+}
+
+/* Reduced motion accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+    .rep-choice,
+    .rep-choice input[type="radio"],
+    .rep-choice input[type="radio"]::before {
+        transition: none;
+    }
+}

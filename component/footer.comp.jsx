@@ -9,7 +9,7 @@ export default function Footer() {
                 <a href="https://uovt.ac.lk">UoVT</a>
                 <a href="/Team">Team</a>
                 <a href="/privacy">Privacy</a>
-                <a href="/terms">Terms</a>
+                <a href="/terms">terms</a>
                 <a href="/contact">Contact</a>
                 <a href="/status">Status</a>
             </nav>
