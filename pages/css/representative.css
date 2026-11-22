@@ -849,29 +849,17 @@ html[data-theme="dark"] .rep-auth-component .auth-switch, html[data-theme="dark"
     .rep-auth-component form > button { transition: none; }
 }
 
-/* Who should see a link: the representative's own scope, selected degree courses of the department, or all students (admin decides). */
-.rep-audience { display: grid; gap: 8px; margin: 0; padding: 14px; border: 1px solid var(--rep-line); border-radius: 16px; background: var(--rep-surface-soft); }
-.rep-audience legend { padding: 0 6px; color: var(--rep-ink); font-size: 13px; font-weight: 800; }
-.rep-choice { display: flex; align-items: flex-start; gap: 10px; color: var(--rep-ink); font-size: 14px; font-weight: 700; cursor: pointer; }
-.rep-choice input { margin-top: 3px; accent-color: var(--rep-primary); }
-.rep-choice small { display: block; color: var(--rep-muted); font-size: 12px; font-weight: 600; }
-.rep-course-choices { display: grid; gap: 6px; max-height: 220px; margin: 0 0 4px 26px; overflow: auto; }
-.rep-course-choices[hidden] { display: none; }
-
-
-
-/* ==========================================
-   CUSTOM RADIO BUTTONS
-   Representative Workspace
-========================================== */
-
+/* ==========================================================
+   AUDIENCE SELECTION — CUSTOM RADIO CARDS
+   Who should see a link: own degree course or all students.
+========================================================== */
 .rep-audience {
     display: grid;
-    gap: 10px;
+    gap: 9px;
     margin: 0;
-    padding: 16px;
+    padding: 15px;
     border: 1px solid var(--rep-line);
-    border-radius: 18px;
+    border-radius: 17px;
     background: var(--rep-surface-soft);
 }
 
@@ -882,153 +870,118 @@ html[data-theme="dark"] .rep-auth-component .auth-switch, html[data-theme="dark"
     font-weight: 800;
 }
 
-/* Individual radio option */
-
 .rep-choice {
     position: relative;
     display: flex;
     align-items: center;
     gap: 12px;
-
-    padding: 15px 16px;
+    min-width: 0;
     min-height: 68px;
-
+    padding: 13px 15px;
     border: 1px solid transparent;
     border-radius: 13px;
-
     background: transparent;
     color: var(--rep-ink);
-
     font-size: 14px;
     font-weight: 800;
-
+    line-height: 1.45;
     cursor: pointer;
-
-    transition:
-        background-color .2s ease,
-        border-color .2s ease,
-        box-shadow .2s ease,
-        transform .2s ease;
+    transition: background-color .2s ease, border-color .2s ease, box-shadow .2s ease;
 }
 
-/* Hide default radio appearance */
+.rep-choice > span {
+    display: block;
+    flex: 1;
+    min-width: 0;
+}
 
 .rep-choice input[type="radio"] {
     appearance: none;
     -webkit-appearance: none;
-
+    display: grid;
     flex: 0 0 21px;
+    place-items: center;
     width: 21px;
     height: 21px;
-
     margin: 0;
-
     border: 2px solid var(--rep-muted);
     border-radius: 50%;
-
     background: transparent;
-
     cursor: pointer;
-
-    display: grid;
-    place-items: center;
-
-    transition:
-        border-color .2s ease,
-        background-color .2s ease,
-        box-shadow .2s ease;
+    transition: border-color .2s ease, background-color .2s ease, box-shadow .2s ease;
 }
 
-/* Inner circle */
-
 .rep-choice input[type="radio"]::before {
-    content: "";
-
     width: 9px;
     height: 9px;
-
     border-radius: 50%;
-
-    background: #ffffff;
-
+    background: #fff;
+    content: "";
     transform: scale(0);
-
     transition: transform .18s ease;
 }
 
-/* Selected radio */
-
 .rep-choice input[type="radio"]:checked {
-    border-color: #B66AD2;
-    background: #B66AD2;
-    box-shadow: 0 0 0 4px rgba(182, 106, 210, .13);
+    border-color: var(--rep-ring-a, #B66AD2);
+    background: var(--rep-ring-a, #B66AD2);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--rep-ring-a, #B66AD2) 16%, transparent);
 }
 
 .rep-choice input[type="radio"]:checked::before {
     transform: scale(1);
 }
 
-/* Selected option card */
-
 .rep-choice:has(input[type="radio"]:checked) {
-    border-color: rgba(182, 106, 210, .65);
-
-    background: rgba(182, 106, 210, .09);
-
-    box-shadow:
-        0 4px 14px rgba(182, 106, 210, .07);
+    border-color: color-mix(in srgb, var(--rep-ring-a, #B66AD2) 65%, var(--rep-line));
+    background: color-mix(in srgb, var(--rep-ring-a, #B66AD2) 10%, var(--rep-surface));
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--rep-ring-a, #B66AD2) 9%, transparent);
 }
 
-/* Hover */
-
 .rep-choice:hover {
-    background: rgba(182, 106, 210, .06);
-    border-color: rgba(182, 106, 210, .3);
+    border-color: color-mix(in srgb, var(--rep-ring-a, #B66AD2) 35%, var(--rep-line));
+    background: color-mix(in srgb, var(--rep-ring-a, #B66AD2) 6%, var(--rep-surface));
 }
 
 .rep-choice:has(input[type="radio"]:checked):hover {
-    background: rgba(182, 106, 210, .13);
+    background: color-mix(in srgb, var(--rep-ring-a, #B66AD2) 13%, var(--rep-surface));
 }
-
-/* Keyboard accessibility */
 
 .rep-choice input[type="radio"]:focus-visible {
-    outline: 3px solid rgba(182, 106, 210, .35);
+    outline: 3px solid color-mix(in srgb, var(--rep-ring-a, #B66AD2) 38%, transparent);
     outline-offset: 4px;
-}
-
-/* Text */
-
-.rep-choice > span {
-    display: block;
-    flex: 1;
-    min-width: 0;
-    line-height: 1.5;
 }
 
 .rep-choice small {
     display: block;
     margin-top: 3px;
-
     color: var(--rep-muted);
-
     font-size: 12px;
     font-weight: 600;
     line-height: 1.5;
 }
 
-/* Mobile */
+.rep-course-choices {
+    display: grid;
+    gap: 6px;
+    max-height: 220px;
+    margin: 0 0 4px 26px;
+    overflow: auto;
+}
+
+.rep-course-choices[hidden] {
+    display: none;
+}
 
 @media (max-width: 600px) {
     .rep-audience {
-        padding: 12px;
         gap: 8px;
+        padding: 12px;
     }
 
     .rep-choice {
-        padding: 13px 12px;
         min-height: 64px;
         gap: 10px;
+        padding: 12px;
     }
 
     .rep-choice input[type="radio"] {
@@ -1037,8 +990,6 @@ html[data-theme="dark"] .rep-auth-component .auth-switch, html[data-theme="dark"
         height: 20px;
     }
 }
-
-/* Reduced motion accessibility */
 
 @media (prefers-reduced-motion: reduce) {
     .rep-choice,
