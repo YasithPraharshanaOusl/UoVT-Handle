@@ -114,7 +114,7 @@ export default function SignupForm() {
                 </div>
                 <h3 class="form-section-title">Sign-in details</h3>
                 <div class="form-group form-group-wide">
-                    <label for="universityEmail">Email address</label>
+                    <label for="universityEmail">University Email address</label>
                     <input type="email" id="universityEmail" name="universityEmail" maxlength="254" placeholder="you@uovt.com" autocomplete="email" aria-describedby="email-help" required>
                     <small id="email-help" class="field-help">We send your verification link here, and use it if you forget your password.</small>
                 </div>
