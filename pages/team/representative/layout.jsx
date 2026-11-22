@@ -53,7 +53,7 @@ export default function RepresentativeLayout({
     <title>${escapeHtml(pageTitle(item(active)?.label || 'Dashboard', { space: 'representative' }))}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link href="/css/global.css" rel="stylesheet"><link href="/css/representative.css" rel="stylesheet">
+    <link href="/css/global.css" rel="stylesheet"><link href="/css/representative.css" rel="stylesheet"><link href="/css/representative-calm.css" rel="stylesheet">
 </head>
 <body class="rep-body">
     <a class="rep-skip" href="#rep-main">Skip to content</a>
@@ -64,7 +64,7 @@ export default function RepresentativeLayout({
             <p class="rep-nav-label">YOUR WORKSPACE</p>
             <nav class="rep-nav" aria-label="Workspace sections">${navigation}</nav>
             <div class="rep-sidebar-bottom">
-                <div class="rep-dept-mini"><span class="rep-dept-icon">${escapeHtml(departmentMark)}</span><span><small>${degreeCourse ? 'YOUR DEGREE COURSE' : 'YOUR DEPARTMENT'}</small><strong>${escapeHtml(scopeName)}</strong></span></div>
+                <div class="rep-dept-mini"><span class="rep-dept-icon">${escapeHtml(departmentMark)}</span><span><small>${degreeCourse ? 'YOUR DEGREE COURSE' : 'YOUR DEPARTMENT'}</small><strong title="${escapeHtml(scopeName)}">${escapeHtml(scopeName)}</strong></span></div>
                 <a class="rep-account-link" href="/account"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 20a6.5 6.5 0 0 1 13 0m-1-12.5 1.2-1.2m-13.4 0 1.2 1.2M12 2.5v1.7"/></svg>Student account</a>
                 <a class="rep-back-link" href="/team">← &nbsp;Team workspaces</a>
                 <p class="rep-sidebar-note">A little progress adds up <span aria-hidden="true">✦</span></p>

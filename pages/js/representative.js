@@ -135,19 +135,23 @@
             }
         }
 
+        // One calm note a day. It does not change by itself: text that moves on its own is hard to read and cannot be paused.
         const quotes = [
             'Small steps every day lead to lovely things.',
             'Your kindness makes learning feel more connected.',
             'A little knowledge shared can go a long way.',
             'You are helping someone feel a little less alone in learning.'
         ];
-        let quoteIndex = Math.floor(Date.now() / 86400000) % quotes.length;
         const quoteElement = document.querySelector('[data-quote]');
-        const updateQuote = () => { quoteElement.textContent = quotes[quoteIndex++ % quotes.length]; };
-        if (quoteElement) {
-            quoteElement.textContent = quotes[quoteIndex];
-            if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(updateQuote, 12000);
-        }
+        if (quoteElement) quoteElement.textContent = quotes[Math.floor(Date.now() / 86400000) % quotes.length];
+        // A button with data-jump scrolls to a block on the same screen (for example the list of submissions).
+        document.addEventListener('click', event => {
+            const jump = event.target.closest('[data-jump]');
+            const target = jump && document.getElementById(jump.dataset.jump);
+            if (!target) return;
+            target.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+            target.focus({ preventScroll: true });
+        });
         const now = new Date();
         const hour = now.getHours();
         const greeting = document.querySelector('[data-greeting]');

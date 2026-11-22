@@ -1,6 +1,6 @@
 # UoVT Student Learning Space Handle — Improvement Plan (Revision 2)
 
-> Status: **Plan + build log.** The plan itself changes no code; the code is built in versions, easiest items first — see *Build progress* below for what is already done (marked ✅ / ◐ in the tables). Versions 1 to 95 are done; Version 96 (the 17-point experience set) is in progress (UX-17 and UX-16 done on 2026-11-21).
+> Status: **Plan + build log.** The plan itself changes no code; the code is built in versions, easiest items first — see *Build progress* below for what is already done (marked ✅ / ◐ in the tables). Versions 1 to 95 are done; Version 96 (the 17-point experience set) is in progress (UX-17 and UX-16 done on 2026-11-21; the representative panel part 1 of 2 on 2026-11-21, later).
 > Written: 2026-11-09 · Based on a read-through of the code in this zip (v2.0.0), the existing `ARCHITECTURE.md`, `README.md`, `ROADMAP_STATUS.md`, `CHANGES.md`, `UoVT-UPDATE-REPORT.md`, a clean `npm test` run (114 pass, 1 skipped) and a real Chromium scan (Playwright) of the pages that render without a database.
 > Brand spelling used everywhere in this plan: **UoVT** (capital U, lowercase o, capital V, capital T).
 
@@ -2039,6 +2039,32 @@ You asked for all of these **as one set, in one version**, and for them to be wr
 - ✅ **UX-16** (see the table). Test suite three times in a row: **1059 pass, 7 fail, 4 skipped**; the 7 are the same checks that already failed against the uploaded zip (icon files and manifest x3, `.nvmrc` / CI / Dependabot x2, `UoVT-UPDATE-REPORT.md` still present, the 800-line limit: `account.css` 1332 vs baseline 1321 and `representative.css` 859 vs 850).
 - **Left for you to check:** the facts on the two pages are read from the code, but a person should read them once; the wording about the developer and about what an admin can do is the part to confirm. The "Last updated" date is one line in `lib/legal-text.js`.
 - **Next, easiest first:** UX-12 (subject cards with image) → UX-05 with DEG-06 → UX-06 → UX-04 / UX-09 → UX-01 / UX-07 / UX-11. Still waiting for your answer: should old students in a department that now has exactly one degree be moved onto it silently (recommended yes)?
+
+#### Version 96 — slice (2026-11-21, later still): the representative panel, part 1 of 2 (look and the add-resource form)
+
+You asked: make the representative's UI beautiful, fix the UX problems well, and build as much of the panel as possible; then (free-tier budget) only **half** of it now, with the zip. The half that is built is the part that was visibly broken or most used; the other half is listed under *Part 2*, so the next version starts from these ticks.
+
+| Item | Built | What changed |
+|---|---|---|
+| R-01 | ✅ | **The "Who should see it?" bug (your screenshot).** The choices were drawn as huge circles: `.rep-form input` (full width, 47 px tall) and `.rep-form label > input` (a whole row) also caught every radio button and checkbox. Now small custom controls in **choice cards** (chosen card marked, clear keyboard focus ring, 58 px tall on a phone); the text-box polish skips radios and checkboxes. The degree-course boxes are a grid of small cards. |
+| R-02 | ✅ | **Both forms (One link, Many links) are three steps:** 1 What is it? · 2 The link · 3 Who should see it? (+ note). Each step is a labelled group; field names, ids, the saved draft and the link preview are untouched. The Send / Clear bar stays in view in a long form; on a phone it is full-width, Send first, above the bottom tabs. |
+| R-03 | ✅ | **Dashboard starts with "What needs you today":** new admin messages (opens the chat), links that need changes (jumps to the list), links under review (information only: nothing to do), or "You are all caught up". The big rotating quote card is a one-line daily note that **does not change by itself** (moving text cannot be paused); the empty "This week" placeholder is removed; the little wins fold away (`<details>`, "0 of 3 earned"). |
+| R-04 | ✅ | **Submissions say what to do.** "Needs changes" has its own chip (it used to look exactly like "Under review") and shows the **admin's note** (or "Please check the link and send it again."); the note is escaped. |
+| R-05 | ✅ | **Tidier edges (found in the screenshots).** The submissions table keeps the status column in view (a long subject pushed it out: "Need…", "Unde…"); the top bar and the sidebar degree-course name no longer wrap into 3 to 5 lines (one line with an ellipsis, 3 lines at most, full name in a tooltip). |
+
+New file `pages/css/representative-calm.css` (tokens only; follows every theme and Dark; 2.7 KB gzip; the Representative total is about 37.6 KB of the 40 KB budget, so the test's old "around 35.3 KB" ceiling became "under 38 KB"). Changed: `component/rep-ui.js`, `pages/js/representative.js` (no quote timer, `data-jump`), `pages/team/representative/layout.jsx` (one `<link>`, a tooltip). Docs: `CHANGES.md`, `ARCHITECTURE.md`. Tests: `tests/representative-calm.test.js` (7).
+
+**Seen in a real browser (headless Chromium with the real CSS, JS and markup, no database):** dashboard and add-resource screen at 1280 px, the add-resource screen at 390 px and in Dark. The first run showed the problems fixed under R-05 and a hard-to-read step number in Dark (the number now uses the tint and accent-ink pair). **Not seen:** a real sign-in with a database; the other nine themes (Rose, Lavender, Eye care, Sepia, Ocean, Forest, Sunset, Night, Light) — the file reads only `--rep-*` tokens, so they should follow.
+
+**Part 2 (not built yet, easiest first):**
+
+| Item | Built | What it is |
+|---|---|---|
+| R-06 | ☐ | **A full "My submissions" list** on the Add resources screen (filter: all / under review / needs changes / published; today only the 10 latest are on the dashboard) and **"Send again"** on a link that needs changes (opens the form filled with its details). Needs one read route (`GET /api/representative/submissions`) in the registry. |
+| R-07 | ☐ | **Admin chat honesty:** the ♡ ☺ reactions are never saved (the counts reset on reload) and the "•••" button and the one-item "Your conversations" list do nothing; remove them or make them real. |
+| R-08 | ☐ | **Bell like the student bell:** unread count, newest first, "Mark all read" saved on the account (today it only shows the latest two items). |
+| R-09 | ☐ | **Screen change moves focus** to the new screen's heading and says it (keyboard / screen reader); today the focus stays on the old link. |
+| R-10 | ☐ | **Request-access page and sign-in page get the calm look**, and `representative.css` (859 lines, the limit is 850) is split so the size test passes. |
 
 #### Version 96 — what was already carried over from before
 

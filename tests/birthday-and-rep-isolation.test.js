@@ -92,7 +92,7 @@ test('all workspaces including representative pass the 40 KB gzip CSS budget (SP
     assert.ok(supportGzip < 40 * 1024, `Support CSS: ${(supportGzip / 1024).toFixed(1)} KB`);
 
     // 6. Representative: 35.3 KB (now strictly below 40 KB after removing admin.css)
-    const repGzip = injectedGzip + gzipSize('global.css') + gzipSize('representative.css');
+    const repGzip = injectedGzip + gzipSize('global.css') + gzipSize('representative.css') + gzipSize('representative-calm.css');
     assert.ok(repGzip < 40 * 1024, `Representative CSS exceeded 40 KB: ${(repGzip / 1024).toFixed(1)} KB`);
-    assert.ok(repGzip / 1024 < 36, `Representative CSS should be around 35.3 KB, got ${(repGzip / 1024).toFixed(1)} KB`);
+    assert.ok(repGzip / 1024 < 38, `Representative CSS should stay under 38 KB (it was 35.3 KB before the calm layer), got ${(repGzip / 1024).toFixed(1)} KB`);
 });

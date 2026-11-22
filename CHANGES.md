@@ -1,3 +1,12 @@
+## Representatives: calmer workspace, the "Who should see it?" choice fixed, clearer submissions
+
+- **Bug fixed (seen in a real screenshot):** in "Add learning resources" the choices under "Who should see it?" were drawn as huge circles. The text-box rules (`.rep-form input`, full width and 47 px tall, and `.rep-form label > input`, a whole row) also caught the radio buttons and checkboxes. They are now small custom controls inside **choice cards** (the chosen card is marked, the keyboard focus ring is clear), and the text-box polish skips radios and checkboxes.
+- **Both forms are three steps:** 1 What is it? (category, semester, subject) · 2 The link (link type, button label, address, preview) · 3 Who should see it? (+ note). Field names, ids and the draft saving are unchanged. The action bar stays in view while the form is long (on a phone it sits above the bottom tabs).
+- **Dashboard:** it starts with **What needs you today**: new admin messages, links that need changes (jumps to the list), links under review (information only), or "You are all caught up". The empty "This week" placeholder is removed, the little wins are folded away, the daily note no longer changes by itself every 12 seconds (text that moves cannot be paused).
+- **Submissions say what to do:** "Needs changes" has its own chip (before it looked like "Under review") and shows the admin's note, or "Please check the link and send it again." The status column keeps its room (a long subject used to push the status out of sight).
+- **Tidier edges:** the top bar and the degree-course name in the sidebar keep to one or three lines instead of wrapping into many.
+- New `pages/css/representative-calm.css` (tokens only, no raw colour; every theme and Dark follow it); Representative CSS is now about 37 KB of the 40 KB budget. Tests: `tests/representative-calm.test.js` (7).
+
 ## Privacy Notice and Terms of use rewritten for what the site stores now
 
 - Both pages now cover the degree course (picked or described), what is recorded while using the library (sign-in times, pins, opened links, announcements read), who can see what (students, admins, developer, representatives see only totals, support staff), representatives, the support chat, passwords, the session cookie (24 hours, 30 days on a trusted device), the two-year device cookie (only keyed hashes stored, no readable IP address), browser storage, emails, outside services (Supabase, MongoDB Atlas, Google Fonts, YouTube thumbnails), and what a student can do (deactivate, delete).

@@ -1,0 +1,105 @@
+/* Representative workspace: calm layer.
+   Loaded after representative.css. It only reads the workspace's own --rep-* tokens (no raw colour),
+   so every theme, tone and Dark follow it. Contents: the radio / checkbox fix, the three steps of the
+   add-resource form, "Who should see it?" as choice cards, the "What needs you" strip, status chips
+   that say why, and the folded "little wins". */
+
+/* ---- 1. The radio / checkbox fix ------------------------------------------------------------------
+   `.rep-form input` styles every text box (full width, 47 px tall, big radius) and `.rep-form label > input`
+   gives it a whole row. A radio inside a choice card caught both rules and became a huge circle. */
+.rep-form .rep-choice { position: relative; display: flex; flex-wrap: nowrap; align-items: center; gap: 12px; min-height: 56px; padding: 12px 16px; border: 1.5px solid var(--rep-line); border-radius: 16px; background: var(--rep-surface); color: var(--rep-ink); font-size: 14px; font-weight: 800; line-height: 1.35; cursor: pointer; transition: border-color .2s ease, background-color .2s ease, box-shadow .2s ease; }
+.rep-form .rep-choice > span { min-width: 0; flex: 1 1 auto; }
+.rep-form .rep-choice > input[type="radio"], .rep-form .rep-choice > input[type="checkbox"] { flex: 0 0 22px; width: 22px; min-width: 22px; height: 22px; min-height: 22px; margin: 0; padding: 0; appearance: none; -webkit-appearance: none; border: 2px solid var(--rep-muted); border-radius: 50%; background: var(--rep-surface); box-shadow: none; color: inherit; cursor: pointer; transition: border-color .2s ease, background .2s ease; }
+.rep-form .rep-choice > input[type="checkbox"] { border-radius: 7px; }
+/* A ticked box is a filled square with a ring, like the radio's dot: it reads as "chosen" without a glyph that could look like a minus. */
+.rep-form .rep-choice > input[type="radio"]:checked, .rep-form .rep-choice > input[type="checkbox"]:checked { border-color: var(--rep-accent-ink); background: var(--rep-accent-ink); box-shadow: inset 0 0 0 4px var(--rep-surface); }
+.rep-form .rep-choice > input:focus-visible { outline: 3px solid var(--rep-accent-ink); outline-offset: 3px; box-shadow: none; }
+.rep-form .rep-choice:hover { border-color: var(--rep-primary); background: var(--rep-surface-soft); }
+.rep-form .rep-choice:has(input:checked) { border-color: var(--rep-accent-ink); background: var(--rep-tint); box-shadow: var(--rep-shadow-small); }
+.rep-form .rep-choice small { display: block; margin-top: 2px; color: var(--rep-muted); font-size: 12.5px; font-weight: 700; }
+
+/* ---- 2. "Who should see it?" ----------------------------------------------------------------------- */
+.rep-form .rep-audience { min-width: 0; display: grid; gap: 10px; margin: 0; padding: 0; border: 0; background: none; }
+.rep-form .rep-audience legend { float: left; width: 100%; margin: 0 0 10px; padding: 0; color: var(--rep-ink); font-size: 13px; font-weight: 900; }
+.rep-form .rep-audience legend + * { clear: both; }
+.rep-step .rep-audience legend { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.rep-form .rep-course-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; max-height: 240px; margin: 0 0 2px 34px; padding: 2px; overflow: auto; }
+.rep-form .rep-course-choices .rep-choice { min-height: 46px; padding: 9px 13px; border-radius: 14px; font-size: 13px; }
+
+/* ---- 3. The three steps of the add-resource form ---------------------------------------------------- */
+.rep-form .rep-step { display: grid; gap: 14px; padding: 18px; border: 1px solid var(--rep-line); border-radius: 20px; background: var(--rep-surface); }
+.rep-step-head { display: flex; align-items: center; gap: 12px; }
+.rep-step-head > b { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border: 1.5px solid var(--rep-accent-ink); border-radius: 50%; background: var(--rep-tint); color: var(--rep-accent-ink); font-size: 14px; font-weight: 900; }
+.rep-step-head strong { display: block; color: var(--rep-ink); font-size: 15px; font-weight: 900; }
+.rep-step-head small { display: block; margin-top: 1px; color: var(--rep-muted); font-size: 13px; font-weight: 700; }
+.rep-form { gap: 14px; }
+.rep-form input:not([type="radio"]):not([type="checkbox"]), .rep-form select, .rep-form textarea { min-height: 48px; font-size: 15px; }
+.rep-form input:not([type="radio"]):not([type="checkbox"]):focus, .rep-form select:focus, .rep-form textarea:focus { border-color: var(--rep-accent-ink); box-shadow: 0 0 0 3px color-mix(in srgb, var(--rep-primary) 28%, transparent); }
+.rep-form .rep-hint, .rep-form .rep-optional { color: var(--rep-muted); font-size: 12.5px; font-weight: 700; }
+.rep-form .rep-form-actions { position: sticky; bottom: 0; z-index: 2; margin: 0 -4px; padding: 20px 4px 4px; border-top: 0; background: linear-gradient(to bottom, transparent, var(--rep-surface) 55%); }
+.rep-form .rep-form-actions .rep-button { min-height: 48px; }
+
+/* ---- 4. "What needs you" (the dashboard's first block) ----------------------------------------------- */
+.rep-focus { display: grid; gap: 12px; margin: 0 0 22px; padding: 18px 20px; border: 1px solid var(--rep-line); border-radius: var(--rep-radius); background: var(--rep-surface); box-shadow: var(--rep-shadow-small); }
+.rep-focus > h2 { margin: 0; color: var(--rep-ink); font-family: "Fraunces", Georgia, serif; font-size: 18px; }
+.rep-focus-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.rep-focus-item { width: 100%; min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 11px 14px; border: 1.5px solid var(--rep-line); border-radius: 16px; background: var(--rep-surface-soft); color: var(--rep-ink); font: inherit; font-size: 14px; font-weight: 800; line-height: 1.35; text-align: left; }
+button.rep-focus-item { cursor: pointer; transition: border-color .2s ease, transform .2s ease; }
+button.rep-focus-item:hover { border-color: var(--rep-accent-ink); transform: translateY(-1px); }
+button.rep-focus-item:focus-visible { outline: 3px solid var(--rep-accent-ink); outline-offset: 3px; }
+.rep-focus-item > b { min-width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--rep-tint); color: var(--rep-ink); font-size: 14px; }
+.rep-focus-item.is-action > b { background: color-mix(in srgb, var(--rep-peach) 55%, var(--rep-surface)); }
+.rep-focus-item > span { min-width: 0; flex: 1; }
+.rep-focus-item small { display: block; color: var(--rep-muted); font-size: 12.5px; font-weight: 700; }
+.rep-focus-item > i { flex: none; color: var(--rep-accent-ink); font-style: normal; font-weight: 900; }
+.rep-focus-clear { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0; color: var(--rep-ink); font-size: 14px; font-weight: 800; }
+.rep-daily-note { margin: 8px 0 0; color: var(--rep-muted); font-family: "Fraunces", Georgia, serif; font-size: 15px; font-style: italic; }
+
+/* ---- 5. Status chips that say what to do, and the admin's note ---------------------------------------- */
+.rep-status.pending { background: color-mix(in srgb, var(--rep-peach) 26%, var(--rep-surface)); color: var(--rep-ink); }
+.rep-status.rejected { background: color-mix(in srgb, var(--rep-pink) 24%, var(--rep-surface)); color: var(--rep-ink); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--rep-pink) 60%, transparent); }
+.rep-course-name .rep-note-line { max-width: 34ch; margin-top: 3px; color: var(--rep-ink); font-weight: 700; white-space: normal; }
+
+/* The title column wraps and the status column keeps its room (before, a long subject pushed the status out of sight). */
+.rep-table { table-layout: fixed; }
+.rep-table th:nth-child(2) { width: 112px; }
+.rep-table th:nth-child(3) { width: 156px; }
+.rep-table td:first-child { min-width: 0; white-space: normal; }
+.rep-course-name { min-width: 0; }
+.rep-course-name strong, .rep-course-name small { white-space: normal; overflow-wrap: anywhere; }
+.rep-course-name strong { max-width: none; }
+
+/* The top bar and the sidebar keep to one tidy line each, however long the degree course is called. */
+.rep-topbar-actions { flex: none; }
+.rep-breadcrumb { min-width: 0; flex: 1 1 auto; }
+.rep-breadcrumb > span, .rep-semester, .rep-user-button > span { white-space: nowrap; }
+.rep-breadcrumb strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rep-dept-mini > span:last-child { min-width: 0; }
+.rep-dept-mini strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; }
+
+/* ---- 6. Little wins, folded away until you want them ------------------------------------------------- */
+details.rep-wins > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; list-style: none; cursor: pointer; }
+details.rep-wins > summary::-webkit-details-marker { display: none; }
+details.rep-wins > summary::after { content: "+"; width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--rep-tint); color: var(--rep-ink); font-size: 20px; font-weight: 900; }
+details.rep-wins[open] > summary::after { content: "−"; }
+details.rep-wins > summary:focus-visible { outline: 3px solid var(--rep-accent-ink); outline-offset: 4px; border-radius: 12px; }
+.rep-wins-title { color: var(--rep-ink); font-family: "Fraunces", Georgia, serif; font-size: 18px; font-weight: 600; }
+.rep-wins-count { margin-left: auto; color: var(--rep-muted); font-size: 13px; font-weight: 800; }
+details.rep-wins .rep-badge-list { margin-top: 14px; }
+details.rep-wins .rep-wins-note { margin: 12px 0 0; color: var(--rep-muted); font-size: 13px; font-weight: 700; }
+.rep-lower-grid.is-single { grid-template-columns: minmax(0, 1fr); }
+#rep-recent:focus { outline: none; }
+
+@media (max-width: 640px) {
+    .rep-form .rep-step { padding: 14px; border-radius: 18px; }
+    .rep-form .rep-course-choices { margin-left: 0; grid-template-columns: 1fr; }
+    .rep-form .rep-choice { min-height: 58px; }
+    .rep-form .rep-form-actions { bottom: 72px; flex-direction: column-reverse; }
+    .rep-form .rep-form-actions .rep-button { width: 100%; justify-content: center; }
+    .rep-focus { padding: 14px; }
+    .rep-focus-list { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .rep-form .rep-choice, button.rep-focus-item { transition: none; }
+    button.rep-focus-item:hover { transform: none; }
+}
