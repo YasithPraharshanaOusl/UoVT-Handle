@@ -948,10 +948,7 @@ html[data-tone="forest"] .subject-card,
 html[data-tone="sunset"] .subject-card { border-color: var(--t-border); box-shadow: 0 12px 30px var(--t-glow); }
 html[data-tone="ocean"] .auth-card button,
 html[data-tone="forest"] .auth-card button,
-html[data-tone="sunset"] .auth-card button,
-html[data-tone="ocean"] .settings-tab.is-active,
-html[data-tone="forest"] .settings-tab.is-active,
-html[data-tone="sunset"] .settings-tab.is-active { background: var(--t-accent); }
+html[data-tone="sunset"] .auth-card button { background: var(--t-accent); }
 
 /* The same palette follows users into authenticated workspaces. */
 html[data-tone="ocean"] body:has(.admin-topbar),
@@ -1055,7 +1052,6 @@ html[data-tone="sepia"] .portal-sidebar ul li a:hover, html[data-tone="sepia"] .
     border-color: var(--t-border); background: var(--t-soft); color: var(--t-accent-dark);
 }
 html[data-tone="eyecare"] .auth-card button, html[data-tone="sepia"] .auth-card button { background: var(--t-accent); }
-html[data-tone="eyecare"] .settings-tab.is-active, html[data-tone="sepia"] .settings-tab.is-active { background: var(--t-accent); }
 html[data-tone="eyecare"] .form-group input, html[data-tone="eyecare"] .form-group select,
 html[data-tone="eyecare"] .resource-tools input, html[data-tone="sepia"] .form-group input,
 html[data-tone="sepia"] .form-group select, html[data-tone="sepia"] .resource-tools input { border-color: var(--t-border); background: #fffdf7; color: var(--t-text); }
@@ -1096,11 +1092,7 @@ html[data-tone="sepia"] .semester-tabs,
 html[data-tone="rose"] .resource-tools,
 html[data-tone="lavender"] .resource-tools,
 html[data-tone="eyecare"] .resource-tools,
-html[data-tone="sepia"] .resource-tools,
-html[data-tone="rose"] .settings-tabs,
-html[data-tone="lavender"] .settings-tabs,
-html[data-tone="eyecare"] .settings-tabs,
-html[data-tone="sepia"] .settings-tabs {
+html[data-tone="sepia"] .resource-tools {
     border-color: var(--t-border);
     background: color-mix(in srgb, var(--t-surface) 78%, var(--t-soft));
 }
@@ -1115,11 +1107,7 @@ html[data-tone="sepia"] .content {
 html[data-tone="rose"] .semester-tab,
 html[data-tone="lavender"] .semester-tab,
 html[data-tone="eyecare"] .semester-tab,
-html[data-tone="sepia"] .semester-tab,
-html[data-tone="rose"] .settings-tab,
-html[data-tone="lavender"] .settings-tab,
-html[data-tone="eyecare"] .settings-tab,
-html[data-tone="sepia"] .settings-tab {
+html[data-tone="sepia"] .semester-tab {
     border-color: var(--t-border);
     background: var(--theme-control-bg);
     color: var(--t-muted);
@@ -1128,11 +1116,7 @@ html[data-tone="sepia"] .settings-tab {
 html[data-tone="rose"] .semester-tab:hover,
 html[data-tone="lavender"] .semester-tab:hover,
 html[data-tone="eyecare"] .semester-tab:hover,
-html[data-tone="sepia"] .semester-tab:hover,
-html[data-tone="rose"] .settings-tab:hover,
-html[data-tone="lavender"] .settings-tab:hover,
-html[data-tone="eyecare"] .settings-tab:hover,
-html[data-tone="sepia"] .settings-tab:hover {
+html[data-tone="sepia"] .semester-tab:hover {
     border-color: var(--t-accent);
     background: var(--theme-control-hover);
     color: var(--t-accent-dark);
@@ -1141,11 +1125,7 @@ html[data-tone="sepia"] .settings-tab:hover {
 html[data-tone="rose"] .semester-tab.active,
 html[data-tone="lavender"] .semester-tab.active,
 html[data-tone="eyecare"] .semester-tab.active,
-html[data-tone="sepia"] .semester-tab.active,
-html[data-tone="rose"] .settings-tab.is-active,
-html[data-tone="lavender"] .settings-tab.is-active,
-html[data-tone="eyecare"] .settings-tab.is-active,
-html[data-tone="sepia"] .settings-tab.is-active {
+html[data-tone="sepia"] .semester-tab.active {
     border-color: var(--t-accent);
     background: var(--t-accent);
     color: var(--t-on-accent);

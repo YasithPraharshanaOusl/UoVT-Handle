@@ -1,3 +1,11 @@
+## Profile & settings: calmer tab bar (N-11)
+
+- The three blue blocks (Profile details / Password & security / Account controls) are now an underline tab bar: an icon, a title and a short hint on each tab, a coloured underline on the active one, red for "Account controls".
+- Colours come from the theme tokens, so it follows light, dark and every tone (rose, lavender, ocean, forest, sunset, eye-care, sepia). The old per-theme rules that painted the tabs as filled blocks were removed from `theme.css` and `styles.css`.
+- Phone width: one scrolling row (hints hidden), the active tab is scrolled into view. Arrow keys / Home / End and the `?tab=` link work as before (same `data-settings-tab` markup).
+- `ULLMS-UPDATE-REPORT.md` removed again (it was merged into this file; a test expects it gone). `account.css` raw-colour baseline lowered 151 → 148.
+- Not done yet from the same list: N-03, N-04, N-05/06, N-07/08/09 (see `plan.md`).
+
 ## About and Services: hide, show, add and delete parts
 
 - Admin > Site pages: every part of About and Services has a **Hide / Show** button, and so does every card and step. A hidden part keeps its text and can be shown again.

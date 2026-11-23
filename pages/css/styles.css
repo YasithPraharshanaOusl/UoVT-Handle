@@ -7,12 +7,12 @@
    - Every accent used as TEXT comes from --st-link (4.5:1 or better on white and on Sepia paper), and white button text from --st-primary. */
 html[data-style] body { font-family: var(--st-body); }
 html[data-style] h1, html[data-style] h2, html[data-style] h3, html[data-style] .logo, html[data-style] .sidebar-title, html[data-style] .student-auth-story-copy h1 { font-family: var(--st-display); }
-html[data-style] .auth-card button, html[data-style] .account-logout button, html[data-style] .semester-tab.active, html[data-style] .settings-tab.is-active, html[data-style] .dash-profile-avatar { background: var(--st-primary); border-color: var(--st-primary); color: var(--st-on-primary); }
+html[data-style] .auth-card button, html[data-style] .account-logout button, html[data-style] .semester-tab.active, html[data-style] .dash-profile-avatar { background: var(--st-primary); border-color: var(--st-primary); color: var(--st-on-primary); }
 html[data-style] .auth-card button:hover, html[data-style] .account-logout button:hover { background: var(--st-deep); border-color: var(--st-deep); }
 html[data-style] .trust-device-option input, html[data-style] .terms-consent input { accent-color: var(--st-primary); }
 html[data-style] .form-group input:focus, html[data-style] .form-group select:focus { border-color: var(--st-primary); }
 html[data-style] .auth-card, html[data-style] .subject-card, html[data-style] .dash-panel, html[data-style] .dash-profile-card, html[data-style] .portal-sidebar, html[data-style] .account-hero, html[data-style] .student-auth-story { border-radius: var(--st-radius); }
-html[data-style] .auth-card button, html[data-style] .account-logout button, html[data-style] .semester-tab, html[data-style] .settings-tab, html[data-style] .form-group input, html[data-style] .form-group select { border-radius: var(--st-btn); }
+html[data-style] .auth-card button, html[data-style] .account-logout button, html[data-style] .semester-tab, html[data-style] .form-group input, html[data-style] .form-group select { border-radius: var(--st-btn); }
 html[data-style] .site-preference-trigger { background: linear-gradient(145deg, var(--st-primary), var(--st-deep)); }
 html[data-style] .student-auth-story { background: radial-gradient(circle at 97% 4%, color-mix(in srgb, var(--st-spark) 22%, transparent), transparent 19rem), var(--st-story); }
 html[data-style] .student-auth-brand-mark, html[data-style] .student-auth-pill i { background: var(--st-spark); }

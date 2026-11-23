@@ -684,9 +684,9 @@ function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, session
         <h2>Profile &amp; settings</h2>
         <p class="auth-intro"><a href="/account/learn">← Learning library</a> · <a href="/account">My dashboard</a></p>
         <nav class="settings-tabs" role="tablist" aria-label="Settings sections">
-            <button type="button" class="settings-tab is-active" role="tab" id="settings-tab-profile" data-settings-tab="profile" aria-controls="settings-panel-profile" aria-selected="true" tabindex="0">Profile details</button>
-            <button type="button" class="settings-tab" role="tab" id="settings-tab-security" data-settings-tab="security" aria-controls="settings-panel-security" aria-selected="false" tabindex="-1">Password &amp; security</button>
-            <button type="button" class="settings-tab" role="tab" id="settings-tab-danger" data-settings-tab="danger" aria-controls="settings-panel-danger" aria-selected="false" tabindex="-1">Account controls</button>
+            <button type="button" class="settings-tab is-active" role="tab" id="settings-tab-profile" data-settings-tab="profile" aria-controls="settings-panel-profile" aria-selected="true" tabindex="0"><span class="settings-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.9-3.7 3.9-5.6 7.5-5.6s6.6 1.9 7.5 5.6"/></svg></span><span class="settings-tab-text"><span class="settings-tab-label">Profile details</span><span class="settings-tab-hint">Name, degree, contact</span></span></button>
+            <button type="button" class="settings-tab" role="tab" id="settings-tab-security" data-settings-tab="security" aria-controls="settings-panel-security" aria-selected="false" tabindex="-1"><span class="settings-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2.4"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg></span><span class="settings-tab-text"><span class="settings-tab-label">Password &amp; security</span><span class="settings-tab-hint">Sign-in and devices</span></span></button>
+            <button type="button" class="settings-tab settings-tab-caution" role="tab" id="settings-tab-danger" data-settings-tab="danger" aria-controls="settings-panel-danger" aria-selected="false" tabindex="-1"><span class="settings-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h9M18 7h1M5 17h1M10 17h9"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></span><span class="settings-tab-text"><span class="settings-tab-label">Account controls</span><span class="settings-tab-hint">Sign out or delete</span></span></button>
         </nav>
         ${saved === 'profile' ? notice('Your details were saved.', 'ok') : ''}
         ${notice(error, 'error')}
@@ -852,6 +852,7 @@ function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, session
                 panel.hidden = !active;
             });
             if (moveFocus) tab.focus();
+            if (tab.scrollIntoView) tab.scrollIntoView({ block: 'nearest', inline: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
         }
         settingsTabs.forEach((tab, index) => {
             tab.addEventListener('click', () => activateSettingsTab(tab));
