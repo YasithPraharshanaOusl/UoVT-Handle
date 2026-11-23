@@ -938,7 +938,7 @@ html[data-tone="sepia"] .home-button.secondary {
 .info-story-text + .info-story-text { margin-top: 28px; padding-top: 24px; border-top: 1px solid rgba(100, 116, 139, .3); }
 .info-story-text p + p, .info-story-text p { margin-block: 0 12px; }
 .info-story-text[lang="si"] { font-family: "Noto Sans Sinhala", "Iskoola Pota", "Nirmala UI", sans-serif; line-height: 1.8; }
-
+.info-custom .info-cta-links { margin-top: 18px; } .services-custom .info-text-link { display: inline-block; margin-top: 12px; }
 /* Story language switch (shown only when JavaScript runs; without it both languages are on the page) */
 .info-story-switch { display: inline-flex; gap: 6px; margin: 4px 0 18px; padding: 4px; border: 1px solid rgba(100, 116, 139, .4); border-radius: 999px; }
 .info-story-switch[hidden], .info-story-text[hidden] { display: none; }

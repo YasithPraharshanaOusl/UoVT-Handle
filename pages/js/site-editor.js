@@ -36,6 +36,25 @@
     form.addEventListener('submit', () => form.querySelectorAll('[data-list]').forEach(renumber));
 })();
 
+// Hide / Show buttons: flip the saved true / false value, the wording, and dim the part that is hidden (its text is kept).
+(function () {
+    const form = document.querySelector('[data-site-form]');
+    if (!form) return;
+    form.addEventListener('click', event => {
+        const button = event.target.closest('[data-toggle]');
+        if (!button) return;
+        const scope = button.closest('[data-toggle-scope]');
+        const input = scope && scope.querySelector('input[type="hidden"]');
+        if (!input) return;
+        const on = input.value !== 'true';
+        input.value = on ? 'true' : 'false';
+        scope.querySelector('[data-toggle-state]').textContent = on ? 'Shown on the page' : 'Hidden from the page';
+        button.textContent = (on ? 'Hide ' : 'Show ') + (button.dataset.what || 'this');
+        const box = scope.closest('[data-toggle-box]');
+        if (box) box.classList.toggle('is-off', !on);
+    });
+})();
+
 // Text areas grow to fit their text, so long paragraphs are never cut off (they stop growing at 360px and then scroll).
 (function () {
     function fit(box) {

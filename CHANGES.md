@@ -1,6 +1,14 @@
-## Rebrand: ULLMS (University Learning Link Management Space)
+## About and Services: hide, show, add and delete parts
 
-- The project is now **ULLMS** (long name **University Learning Link Management Space**) everywhere: page titles, headings, e-mails, the install manifest, the footer, the About, legal and API texts, the package name, the docs and the file names.
+- Admin > Site pages: every part of About and Services has a **Hide / Show** button, and so does every card and step. A hidden part keeps its text and can be shown again.
+- **Extra sections:** the admin adds up to 8 sections of their own (small heading, title, text, optional button) to About or Services, reorders, hides or deletes them. They appear just above the bottom box.
+- The top banner stays (it holds the page's main title). Content saved earlier shows everything as before.
+- Address boxes that accept a site path (`/page`) no longer use the browser's https-only check.
+- The long name is now **University Learning Links Management Space** (the short name ULLMS is unchanged).
+
+## Rebrand: ULLMS (University Learning Links Management Space)
+
+- The project is now **ULLMS** (long name **University Learning Links Management Space**) everywhere: page titles, headings, e-mails, the install manifest, the footer, the About, legal and API texts, the package name, the docs and the file names.
 - No page, link or default now points to one university. The sentences saying that a student built the project, and that it is not an official university site, stay.
 - **Home university:** the flag column on `portal_universities` is now `is_home`. `supabase/schema.sql` renames the old column once, and so does the app on its first start (schema step v32), so older databases keep their data. A new database starts with one university called "Home University"; an older database keeps its own and the admin can rename it. The users filter uses `home` for it.
 - **Starter list:** the default faculties, departments and degrees are now "the starter list" (`lib/starter-degree-seed.js`, `scripts/build-starter-seed-sql.js`, the admin button "Load the starter list"). Edit the list to match your own university.

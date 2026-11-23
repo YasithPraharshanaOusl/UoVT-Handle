@@ -1275,7 +1275,7 @@ function renderAuthPage(res, componentName, errorMessage = '', messageType = 'er
     <nav.comp></nav.comp>
     ${isStudentAuthPage ? `<main class="student-auth-layout">
         <aside class="student-auth-story" aria-label="About the student learning hub">
-            <div class="student-auth-story-top"><a href="/" class="student-auth-brand"><span class="student-auth-brand-mark" aria-hidden="true">U</span><span>ULLMS <small>LEARNING LINK</small></span></a><span class="student-auth-pill"><i></i> YOUR CAMPUS, CONNECTED</span></div>
+            <div class="student-auth-story-top"><a href="/" class="student-auth-brand"><span class="student-auth-brand-mark" aria-hidden="true">U</span><span>ULLMS <small>LEARNING LINKS</small></span></a><span class="student-auth-pill"><i></i> YOUR CAMPUS, CONNECTED</span></div>
             <div class="student-auth-story-copy"><span class="student-auth-kicker">${componentName === 'signup' ? 'A FRESH START FOR YOUR STUDIES' : 'YOUR STUDY SPACE IS WAITING'}</span><h1>${authHeading}</h1><p>${authDescription}</p>
                 <ul class="student-auth-benefits">
                     <li><span aria-hidden="true">↗</span><span><strong>Find it faster</strong><small>Explore resources for your courses and semester.</small></span></li>
@@ -1292,7 +1292,7 @@ function renderAuthPage(res, componentName, errorMessage = '', messageType = 'er
         </aside>
         <section class="student-auth-form-side" aria-label="${componentName === 'signup' ? 'Create a student account' : 'Student sign in'}">
             <div class="auth-card student-auth-card${componentName === 'signup' ? ' signup-card' : ''}">
-                <div class="student-auth-card-brand"><span class="student-auth-brand-mark" aria-hidden="true">U</span><span>ULLMS <small>LEARNING LINK</small></span></div>
+                <div class="student-auth-card-brand"><span class="student-auth-brand-mark" aria-hidden="true">U</span><span>ULLMS <small>LEARNING LINKS</small></span></div>
                 <p class="student-auth-form-kicker">${componentName === 'signup' ? 'JOIN YOUR LEARNING COMMUNITY' : 'STUDENT ACCOUNT'}</p>
                 ${errorMarkup}${appealMarkup}
                 ${formMarkup}

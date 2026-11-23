@@ -20,6 +20,13 @@
 .site-row-head button { border: 1px solid #cbd5e1; background: #fff; border-radius: 8px; padding: 5px 10px; cursor: pointer; font: inherit; color: #334e68; }
 .site-row-head .site-remove { color: #b42318; border-color: #f2b8b5; }
 .site-row-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: var(--sp-3); align-items: start; }
+.site-section-bar { margin: 0 0 14px; }
+.site-note { margin: 0 0 var(--sp-3); font-size: 14px; opacity: .8; }
+.site-toggle { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.site-toggle-state { font-size: 13px; font-weight: 700; }
+.site-toggle-button { border: 1px solid currentColor; background: transparent; color: inherit; border-radius: var(--r-sm); padding: 5px var(--sp-3); cursor: pointer; font: inherit; font-weight: 700; }
+.site-toggle-button:hover, .site-toggle-button:focus-visible { text-decoration: underline; }
+.site-section.is-off > .site-fields, .site-section.is-off > .site-list, .site-row.is-off .site-row-fields { opacity: .55; }
 .site-actions { display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: center; }
 .site-actions .admin-button { width: auto; padding: 11px 22px; }
 .site-reset { margin-top: 26px; }

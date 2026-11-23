@@ -1,4 +1,4 @@
-// Brand lint. The product is ULLMS (University Learning Link Management Space).
+// Brand lint. The product is ULLMS (University Learning Links Management Space).
 //   1. Spelling: written ULLMS (all capitals). An all-lowercase "ullms" is allowed because it is part of web addresses and names in code
 //      (ullms-theme, ullmsTheme, ullms_support). Any other capital-letter pattern of the word on its own is reported.
 //   2. The old name must not come back: any "uovt" (in any letter case) is reported, except

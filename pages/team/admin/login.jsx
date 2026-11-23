@@ -103,7 +103,7 @@ function renderLogin(res, errorMessage = '', basePath = '/team/admin', username 
 <body>
     <main class="admin-auth-container">
         <section class="admin-auth-card">
-            <p class="admin-eyebrow">${escapeHtml(getUiConfig().brand)} Learning Link</p>
+            <p class="admin-eyebrow">${escapeHtml(getUiConfig().brand)} Learning Links</p>
             <h1>${panelLabel} login</h1>
             ${errorMarkup}
             <form action="${basePath}/login" method="POST">

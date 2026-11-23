@@ -7,21 +7,26 @@ import { SITE_KEYS, DEFAULTS, ICONS, CATEGORIES, cleanContent, withDefaults } fr
 
 const TITLES = { about: 'About page', services: 'Services page', contact: 'Contact page' };
 
-// What each page lets the admin edit. type: text | area | url | yesno. `rows` = a list the admin can add to / remove from.
+// What each page lets the admin edit. type: text | area | url | link | yesno. `rows` = a list the admin can add to / remove from.
+// `show` = the saved on/off flag of that part of the page (the Hide / Show button). The top banner has none: it holds the page's main title.
+const EXTRA = { title: 'Extra sections (your own)', note: 'Add your own parts to this page. They appear in this order, just above the bottom box. Each one has a title, optional text and an optional button.', fields: [], rows: 'blocks' };
+
 const SCHEMA = {
     about: [
         { title: 'Top of the page', fields: [['eyebrow', 'Small heading'], ['heroTitle', 'Main title'], ['heroText', 'Intro text', 'area'], ['heroButton', 'Button text']] },
-        { title: 'Why it exists', fields: [['whyEyebrow', 'Small heading'], ['whyTitle', 'Title'], ['whyText', 'Text', 'area']] },
-        { title: 'Our story (English and Sinhala)', fields: [['storyEyebrow', 'Small heading'], ['storyTitleEn', 'English title'], ['storyEn', 'English text', 'area'], ['storyTitleSi', 'Sinhala title'], ['storySi', 'Sinhala text', 'area']] },
-        { title: 'Notice box', fields: [['noticeTitle', 'Title'], ['noticeText', 'Text', 'area'], ['noticeLinkLabel', 'Link words inside the text (must appear in the text exactly)'], ['noticeLinkUrl', 'Link address (https://...)', 'url']] },
-        { title: 'How to use it', fields: [['stepsEyebrow', 'Small heading'], ['stepsTitle', 'Title']], rows: 'steps' },
-        { title: 'Bottom box', fields: [['ctaTitle', 'Title'], ['ctaText', 'Text', 'area'], ['ctaButton', 'Button text'], ['ctaLink', 'Contact link text']] }
+        { title: 'Why it exists', show: 'showWhy', fields: [['whyEyebrow', 'Small heading'], ['whyTitle', 'Title'], ['whyText', 'Text', 'area']] },
+        { title: 'Our story (English and Sinhala)', show: 'showStory', fields: [['storyEyebrow', 'Small heading'], ['storyTitleEn', 'English title'], ['storyEn', 'English text', 'area'], ['storyTitleSi', 'Sinhala title'], ['storySi', 'Sinhala text', 'area']] },
+        { title: 'Notice box', show: 'showNotice', fields: [['noticeTitle', 'Title'], ['noticeText', 'Text', 'area'], ['noticeLinkLabel', 'Link words inside the text (must appear in the text exactly)'], ['noticeLinkUrl', 'Link address (https://...)', 'url']] },
+        { title: 'How to use it', show: 'showSteps', fields: [['stepsEyebrow', 'Small heading'], ['stepsTitle', 'Title']], rows: 'steps' },
+        EXTRA,
+        { title: 'Bottom box', show: 'showCta', fields: [['ctaTitle', 'Title'], ['ctaText', 'Text', 'area'], ['ctaButton', 'Button text'], ['ctaLink', 'Contact link text']] }
     ],
     services: [
         { title: 'Top of the page', fields: [['eyebrow', 'Small heading'], ['heroTitle', 'Main title'], ['heroText', 'Intro text', 'area'], ['heroButton', 'Button text'], ['heroNote', 'Small note under the button']] },
-        { title: 'Service cards', fields: [['listEyebrow', 'Small heading'], ['listTitle', 'Title'], ['listText', 'Text', 'area'], ['showCounts', 'Show “N resources available” on library cards', 'yesno'], ['accessNote', 'Note under the cards', 'area']], rows: 'items' },
-        { title: 'Steps', fields: [['stepsEyebrow', 'Small heading'], ['stepsTitle', 'Title']], rows: 'steps' },
-        { title: 'Bottom box', fields: [['ctaEyebrow', 'Small heading'], ['ctaTitle', 'Title'], ['ctaText', 'Text', 'area'], ['ctaButton', 'Button text']] }
+        { title: 'Service cards', show: 'showCards', fields: [['listEyebrow', 'Small heading'], ['listTitle', 'Title'], ['listText', 'Text', 'area'], ['showCounts', 'Show “N resources available” on library cards', 'yesno'], ['accessNote', 'Note under the cards', 'area']], rows: 'items' },
+        { title: 'Steps', show: 'showSteps', fields: [['stepsEyebrow', 'Small heading'], ['stepsTitle', 'Title']], rows: 'steps' },
+        EXTRA,
+        { title: 'Bottom box', show: 'showCta', fields: [['ctaEyebrow', 'Small heading'], ['ctaTitle', 'Title'], ['ctaText', 'Text', 'area'], ['ctaButton', 'Button text']] }
     ],
     contact: [
         { title: 'Top of the page', fields: [['eyebrow', 'Small heading'], ['heroTitle', 'Main title'], ['heroText', 'Intro text', 'area']] },
@@ -31,8 +36,12 @@ const SCHEMA = {
 };
 
 const ROWS = {
-    steps: { label: 'Steps', add: 'Add step', fields: [['title', 'Title'], ['text', 'Text', 'area']] },
-    links: { label: 'Links', add: 'Add link', fields: [['label', 'Link text'], ['url', 'Address (https://... or /page)', 'url']] },
+    steps: { label: 'Steps', add: 'Add step', fields: [['enabled', 'Show on page', 'yesno'], ['title', 'Title'], ['text', 'Text', 'area']] },
+    links: { label: 'Links', add: 'Add link', fields: [['label', 'Link text'], ['url', 'Address (https://... or /page)', 'link']] },
+    blocks: {
+        label: 'Extra sections', add: 'Add a section',
+        fields: [['enabled', 'Show on page', 'yesno'], ['eyebrow', 'Small heading'], ['title', 'Title'], ['text', 'Text', 'area'], ['buttonText', 'Button text (optional)'], ['buttonUrl', 'Button address (https://... or /page)', 'link']]
+    },
     items: {
         label: 'Cards', add: 'Add card',
         fields: [
@@ -40,7 +49,7 @@ const ROWS = {
             ['icon', 'Icon', 'select', Object.entries(ICONS).map(([value, icon]) => [value, `${icon.char} ${icon.label}`])],
             ['label', 'Small label'], ['title', 'Title'], ['text', 'Description', 'area'], ['linkText', 'Link text'],
             ['category', 'Opens', 'select', [...Object.entries(CATEGORIES).map(([value, item]) => [value, `Student library: ${item.label}`]), ['custom', 'Another address (below)']]],
-            ['url', 'Address when “Another address” is chosen', 'url']
+            ['url', 'Address when “Another address” is chosen (https://... or /page)', 'link']
         ]
     }
 };
@@ -52,16 +61,25 @@ function control(name, def, value) {
     if (type === 'area') input = `<textarea id="${id}" name="${e(name)}" rows="3" maxlength="1500">${e(value)}</textarea>`;
     else if (type === 'yesno') input = `<select id="${id}" name="${e(name)}"><option value="true"${value !== false ? ' selected' : ''}>Yes</option><option value="false"${value === false ? ' selected' : ''}>No</option></select>`;
     else if (type === 'select') input = `<select id="${id}" name="${e(name)}">${options.map(([v, l]) => `<option value="${e(v)}"${v === value ? ' selected' : ''}>${e(l)}</option>`).join('')}</select>`;
+    else if (type === 'link') input = `<input id="${id}" name="${e(name)}" type="text" inputmode="url" autocapitalize="off" spellcheck="false" maxlength="300" value="${e(value)}">`;
     else input = `<input id="${id}" name="${e(name)}" type="${type === 'url' ? 'url' : 'text'}" maxlength="${type === 'url' ? 300 : 160}" value="${e(value)}">`;
     return `<label class="site-field" for="${id}"><span>${e(label)}</span>${input}</label>`;
 }
 
+// The Hide / Show button. The saved value sits in a hidden box (true / false); pages/js/site-editor.js flips it.
+function toggle(name, on, what) {
+    return `<span class="site-toggle" data-toggle-scope><input type="hidden" name="${e(name)}" value="${on ? 'true' : 'false'}"><span class="site-toggle-state" role="status" data-toggle-state>${on ? 'Shown on the page' : 'Hidden from the page'}</span><button type="button" class="site-toggle-button" data-toggle data-what="${e(what)}">${on ? 'Hide' : 'Show'} ${e(what)}</button></span>`;
+}
+
 function rowMarkup(listKey, index, row) {
     const def = ROWS[listKey];
-    return `<li class="site-row" data-row>
+    const hasSwitch = def.fields.some(field => field[0] === 'enabled');
+    const on = row?.enabled !== false;
+    const fields = def.fields.filter(field => field[0] !== 'enabled');
+    return `<li class="site-row${on ? '' : ' is-off'}" data-row data-toggle-box>
         <div class="site-row-head"><strong data-row-number></strong>
-            <span><button type="button" data-move="-1" aria-label="Move up">↑</button><button type="button" data-move="1" aria-label="Move down">↓</button><button type="button" data-remove class="site-remove">Remove</button></span></div>
-        <div class="site-row-fields">${def.fields.map(field => control(`c[${listKey}][${index}][${field[0]}]`, field, row?.[field[0]] ?? (field[0] === 'enabled' ? true : ''))).join('')}</div>
+            <span>${hasSwitch ? toggle(`c[${listKey}][${index}][enabled]`, on, 'this') : ''}<button type="button" data-move="-1" aria-label="Move up">↑</button><button type="button" data-move="1" aria-label="Move down">↓</button><button type="button" data-remove class="site-remove">Remove</button></span></div>
+        <div class="site-row-fields">${fields.map(field => control(`c[${listKey}][${index}][${field[0]}]`, field, row?.[field[0]] ?? '')).join('')}</div>
     </li>`;
 }
 
@@ -77,11 +95,16 @@ function listMarkup(listKey, rows) {
 }
 
 function editor(key, content) {
-    const sections = SCHEMA[key].map(section => `
-        <fieldset class="site-section"><legend>${e(section.title)}</legend>
-            <div class="site-fields">${section.fields.map(field => control(`c[${field[0]}]`, field, content[field[0]])).join('')}</div>
-            ${section.rows ? listMarkup(section.rows, content[section.rows]) : ''}
-        </fieldset>`).join('');
+    const sections = SCHEMA[key].map(section => {
+        const on = !section.show || content[section.show] !== false;
+        return `
+        <fieldset class="site-section${on ? '' : ' is-off'}"${section.show ? ' data-toggle-box' : ''}><legend>${e(section.title)}</legend>
+            ${section.show ? `<div class="site-section-bar">${toggle(`c[${section.show}]`, on, 'this part')}</div>` : ''}
+            ${section.note ? `<p class="site-note">${e(section.note)}</p>` : ''}
+            ${section.fields.length ? `<div class="site-fields">${section.fields.map(field => control(`c[${field[0]}]`, field, content[field[0]])).join('')}</div>` : ''}
+            ${section.rows ? listMarkup(section.rows, content[section.rows] || []) : ''}
+        </fieldset>`;
+    }).join('');
     return `<form class="site-form" method="POST" action="/team/admin/site" data-site-form>
         <input type="hidden" name="action" value="save"><input type="hidden" name="page" value="${key}">
         ${sections}
@@ -132,7 +155,7 @@ ${adminHead('Site pages')}
     ${adminTopbar('site')}
     <main id="admin-main" tabindex="-1" class="admin-container">
         <h1>Site pages</h1>
-        <p class="admin-page-intro">Edit what visitors read on the About, Services and Contact pages. Add, remove or reorder cards, steps and links. The Services cards (and the library links inside them) are built automatically from this list.</p>
+        <p class="admin-page-intro">Edit what visitors read on the About, Services and Contact pages. On About and Services, every part (and every card or step) has a Hide / Show button, and you can add your own sections or delete cards, steps and links. A hidden part keeps its text, so you can show it again later. The Services cards (and the library links inside them) are built automatically from this list.</p>
         <nav class="admin-subnav" aria-label="Site pages">${tabs}</nav>
         ${banner ? `<div class="admin-alert success" role="status">${e(banner)}</div>` : ''}
         ${editor(key, content)}

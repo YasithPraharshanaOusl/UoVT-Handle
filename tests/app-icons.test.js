@@ -15,7 +15,7 @@ function pngSize(file) {
 }
 
 test('manifest has the name, scope and the three icons an install prompt needs', () => {
-    assert.equal(manifest.name, 'University Learning Link Management Space');
+    assert.equal(manifest.name, 'University Learning Links Management Space');
     assert.equal(manifest.short_name, 'ULLMS');
     assert.equal(manifest.display, 'standalone');
     assert.equal(manifest.scope, '/');

@@ -1,4 +1,4 @@
-# ULLMS — University Learning Link Management Space
+# ULLMS — University Learning Links Management Space
 
 A small, server-rendered student resource portal built with Node.js, Express, plain HTML templates and CSS. It does not use React or Next.js. The `.jsx` files contain ordinary JavaScript functions and HTML template strings, so you can edit the page text and layout directly.
 
@@ -6,9 +6,9 @@ A small, server-rendered student resource portal built with Node.js, Express, pl
 
 ## Why this exists
 
-ULLMS (University Learning Link Management Space) began with one student recording his lectures so he and his friends could watch them again. The recordings moved from Google Drive to unlisted YouTube playlists and a Blogger site, and then to this website, so that any department can share lecture video links, past papers and important links with its own students. The full story, in English and Sinhala, is on the site's About page and can be edited in Admin, Site pages.
+ULLMS (University Learning Links Management Space) began with one student recording his lectures so he and his friends could watch them again. The recordings moved from Google Drive to unlisted YouTube playlists and a Blogger site, and then to this website, so that any department can share lecture video links, past papers and important links with its own students. The full story, in English and Sinhala, is on the site's About page and can be edited in Admin, Site pages.
 
-**Brand rule:** the product is written **ULLMS** (all capitals; long name *University Learning Link Management Space*) in every title, text and document. Stored keys that start with `ullms-` are code names and stay as they are.
+**Brand rule:** the product is written **ULLMS** (all capitals; long name *University Learning Links Management Space*) in every title, text and document. Stored keys that start with `ullms-` are code names and stay as they are.
 
 **Faculties and departments:** the list for the database (4 faculties, 18 departments, with the older department names kept as search words) is in section 17 and Appendix A of [`plan.md`](./plan.md).
 
