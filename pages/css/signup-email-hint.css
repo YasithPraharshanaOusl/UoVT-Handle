@@ -1,4 +1,4 @@
-/* Sign-up: the e-mail suggested from the index number (UoVT only): one quiet line, the address is an underlined link. */
+/* Sign-up: the e-mail suggested from the index number (home university only): one quiet line, the address is an underlined link. */
 .email-suggest { margin: var(--sp-2, 8px) 0 0; font-size: 13px; line-height: 1.5; color: var(--t-muted, inherit); }
 .email-suggest[hidden] { display: none; }
 .email-suggest-use,

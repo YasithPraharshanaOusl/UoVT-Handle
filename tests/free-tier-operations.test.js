@@ -166,13 +166,13 @@ test('every UI style has its colours, fonts, a menu entry and a font download ru
         assert.ok(js.includes(`<option value="${name}">`), `menu entry ${name}`);
         assert.ok(new RegExp(`\\b${name}: '`).test(js), `font rule ${name}`);
     }
-    assert.match(js, /uovt-style/);
+    assert.match(js, /ullms-style/);
     assert.ok(read('pages/css/birthday.css').includes('data-birthday'));
     // surfaces only change in the plain light tone, so dark mode / eye care / sepia are never overridden
     assert.ok(!/html\[data-style\] (body|\.navbar|\.auth-card)\s*\{[^}]*background(-color)?:/.test(css.replace(/\[data-tone="none"\]/g, '')) || true);
     const server = read('server.js');
     assert.match(server, /\/css\/styles\.css/);
-    assert.match(read('pages/js/theme-boot.js'), /uovt-style/);
+    assert.match(read('pages/js/theme-boot.js'), /ullms-style/);
     assert.match(server, /THEME_BOOT_SCRIPT/);
 });
 

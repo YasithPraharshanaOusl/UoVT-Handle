@@ -1,8 +1,8 @@
 /* Runs synchronously inside <head> (server.js inlines this file), so the saved theme, text size and style
    are on <html> before the first paint. It never waits for the network.
-   site-preferences.js calls window.uovtTheme.* so there is one mapping only.
+   site-preferences.js calls window.ullmsTheme.* so there is one mapping only.
    It also keeps <meta name="theme-color"> and <html lang> in step with the saved choices.
-   Storage keys keep the lowercase "uovt-" prefix on purpose: they are code identifiers, not brand text. */
+   Storage keys keep the lowercase "ullms-" prefix on purpose: they are code identifiers, not brand text. */
 (function bootTheme() {
     var root = document.documentElement;
     var THEMES = ['auto', 'light', 'ocean', 'forest', 'sunset', 'rose', 'lavender', 'eyecare', 'sepia', 'dark', 'night'];
@@ -51,17 +51,17 @@
             var own = head.querySelectorAll('meta[name="theme-color"]');
             var light = null, night = null, first = null;
             for (var i = 0; i < own.length; i++) {
-                if (own[i].hasAttribute('data-uovt-theme-color')) continue;
+                if (own[i].hasAttribute('data-ullms-theme-color')) continue;
                 if (!first) first = own[i];
                 if (/dark/.test(own[i].getAttribute('media') || '')) night = own[i].getAttribute('content'); else light = own[i].getAttribute('content');
             }
             var color = !onStaffPage() && TONE_COLORS[resolved] ? TONE_COLORS[resolved] : (dark ? night : light);
             if (!color) return;
-            var tag = head.querySelector('meta[data-uovt-theme-color]');
+            var tag = head.querySelector('meta[data-ullms-theme-color]');
             if (!tag) {
                 tag = document.createElement('meta');
                 tag.setAttribute('name', 'theme-color');
-                tag.setAttribute('data-uovt-theme-color', '');
+                tag.setAttribute('data-ullms-theme-color', '');
                 head.insertBefore(tag, first);
             }
             tag.setAttribute('content', color);
@@ -104,9 +104,9 @@
         return name;
     }
 
-    window.uovtTheme = { THEMES: THEMES, SIZES: SIZES, STYLES: STYLES, read: read, applyTheme: applyTheme, switchTheme: switchTheme, applySize: applySize, applyStyle: applyStyle, applyLang: applyLang };
-    applyTheme(read('uovt-theme', 'auto'));
-    applySize(read('uovt-text-size', 'normal'));
-    applyStyle(read('uovt-style', 'standard'));
-    applyLang(read('uovt-language', 'en'));
+    window.ullmsTheme = { THEMES: THEMES, SIZES: SIZES, STYLES: STYLES, read: read, applyTheme: applyTheme, switchTheme: switchTheme, applySize: applySize, applyStyle: applyStyle, applyLang: applyLang };
+    applyTheme(read('ullms-theme', 'auto'));
+    applySize(read('ullms-text-size', 'normal'));
+    applyStyle(read('ullms-style', 'standard'));
+    applyLang(read('ullms-language', 'en'));
 })();

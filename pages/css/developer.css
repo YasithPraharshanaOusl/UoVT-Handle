@@ -1,5 +1,5 @@
 /* ==========================================================================
-   UoVT Student Learning Space Handle — Developer console
+   ULLMS — Developer console
    Standalone stylesheet (does not need admin.css or global.css).
    Every rule lives under .dev-body so the site-wide theme.css cannot restyle it by accident.
    Dark mode follows the site's own toggle (html[data-theme="dark"]).

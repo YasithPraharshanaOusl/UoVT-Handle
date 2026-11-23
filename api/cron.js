@@ -25,7 +25,7 @@ export function registerCronApi(app) {
                 return res.json({ ok: true, bytes, stored: false, mode: 'too-large' });
             }
             if (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN) {
-                await app.locals.portalStore.redisCommand('SET', 'uovt:scheduled-backup:last', payload, 'EX', 604800);
+                await app.locals.portalStore.redisCommand('SET', 'ullms:scheduled-backup:last', payload, 'EX', 604800);
             }
             await app.locals.portalStore.recordSecurityEvent({ eventType: 'scheduled_backup_completed', actor: 'vercel-cron', detail: 'Scheduled database backup completed.' });
             return res.json({ ok: true, bytes, stored: Boolean(process.env.UPSTASH_REDIS_REST_URL) });

@@ -137,8 +137,8 @@ test('translator: language list is fetched once, saved locale is checked against
     const translator = read('pages/js/site-translator.js');
     assert.match(translator, /if \(listLoaded\) return listLoaded;/);
     assert.match(translator, /if \(!locales\.includes\(locale\)\) locale = 'en';/);
-    assert.match(translator, /if \(window\.uovtTranslator\) return;/);
-    assert.match(translator, /window\.uovtTranslator = \{ loadLanguages, setLocale, attachPanel \}/);
+    assert.match(translator, /if \(window\.ullmsTranslator\) return;/);
+    assert.match(translator, /window\.ullmsTranslator = \{ loadLanguages, setLocale, attachPanel \}/);
 });
 
 // ---------- development files ----------

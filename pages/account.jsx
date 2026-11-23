@@ -66,10 +66,10 @@ export default async function(req, res) {
     <nav.comp></nav.comp>
     <div class="main-layout">
         ${renderStudentSidebar({ active: pageClass, semester: semNumber, shell: cacheSuffix })}
-        <main class="content portal-content" id="library" data-category="${escapeHtml(pageClass)}" data-semester="${semNumber}" data-cache-key="${escapeHtml('uovt-library-v4-' + String(appVersion) + '-' + String(studentProfile.username || username))}">
+        <main class="content portal-content" id="library" data-category="${escapeHtml(pageClass)}" data-semester="${semNumber}" data-cache-key="${escapeHtml('ullms-library-v4-' + String(appVersion) + '-' + String(studentProfile.username || username))}">
             <div class="account-bell" id="accountBell"></div>
             <section class="account-hero">
-                <p class="account-eyebrow">UoVT STUDENT LEARNING PORTAL</p>
+                <p class="account-eyebrow">ULLMS STUDENT LEARNING PORTAL</p>
                 <h1>Learning library</h1>
                 <p>Choose a collection and semester to explore your study resources.</p>
             </section>
@@ -588,7 +588,7 @@ async function handleDashboard(req, res, store) {
     <nav.comp></nav.comp>
     <div class="main-layout">
         ${renderStudentSidebar({ active: 'overview', semester, shell: keySuffix })}
-        <main class="content portal-content" id="dashboard" data-cache-key="${escapeHtml('uovt-dashboard-v1-' + keySuffix)}">
+        <main class="content portal-content" id="dashboard" data-cache-key="${escapeHtml('ullms-dashboard-v1-' + keySuffix)}">
             <div class="account-bell" id="accountBell"></div>
             <section class="account-hero">
                 <p class="account-eyebrow">MY DASHBOARD</p>
@@ -634,7 +634,7 @@ function renderStudentSidebar({ active = 'overview', semester = '1', shell = '' 
         </ul>
         <details class="sidebar-library" open>
             <summary><span aria-hidden="true">▤</span> Learning library</summary>
-            <ul id="menuCategories" data-semester="${safeSemester}" data-cache-key="${escapeHtml('uovt-portal-v1-' + shell)}"></ul>
+            <ul id="menuCategories" data-semester="${safeSemester}" data-cache-key="${escapeHtml('ullms-portal-v1-' + shell)}"></ul>
         </details>
         <section class="pin-board pin-board-compact" id="menuPins" data-pin-board></section>
         <p class="sidebar-eyebrow sidebar-eyebrow-spaced">MY ACCOUNT</p>
@@ -1150,7 +1150,7 @@ function renderAuthPage(res, componentName, errorMessage = '', messageType = 'er
         ? `<p class="verification-resend auth-appeal-link" style="margin:-4px 0 14px;font-weight:700"><a href="/account/appeal?username=${encodeURIComponent(options.appealUsername)}">Ask for a review of this block</a></p>`
         : '';
     const loginScript = componentName === 'login'
-        ? `<script>${options.loggedOut ? `try { Object.keys(sessionStorage).filter(key => key.startsWith('uovt-')).forEach(key => sessionStorage.removeItem(key)); localStorage.setItem('uovt-logout', String(Date.now())); } catch (error) { console.error('Session cache cleanup failed:', error); }` : ''}
+        ? `<script>${options.loggedOut ? `try { Object.keys(sessionStorage).filter(key => key.startsWith('ullms-')).forEach(key => sessionStorage.removeItem(key)); localStorage.setItem('ullms-logout', String(Date.now())); } catch (error) { console.error('Session cache cleanup failed:', error); }` : ''}
         document.addEventListener('submit', async event => {
             const form = event.target.closest('.auth-card form[action="/account/login"], .auth-card form[action="/account/resend-verification"]');
             if (!form) return;
@@ -1275,7 +1275,7 @@ function renderAuthPage(res, componentName, errorMessage = '', messageType = 'er
     <nav.comp></nav.comp>
     ${isStudentAuthPage ? `<main class="student-auth-layout">
         <aside class="student-auth-story" aria-label="About the student learning hub">
-            <div class="student-auth-story-top"><a href="/" class="student-auth-brand"><span class="student-auth-brand-mark" aria-hidden="true">U</span><span>UoVT <small>LEARNING SPACE</small></span></a><span class="student-auth-pill"><i></i> YOUR CAMPUS, CONNECTED</span></div>
+            <div class="student-auth-story-top"><a href="/" class="student-auth-brand"><span class="student-auth-brand-mark" aria-hidden="true">U</span><span>ULLMS <small>LEARNING LINK</small></span></a><span class="student-auth-pill"><i></i> YOUR CAMPUS, CONNECTED</span></div>
             <div class="student-auth-story-copy"><span class="student-auth-kicker">${componentName === 'signup' ? 'A FRESH START FOR YOUR STUDIES' : 'YOUR STUDY SPACE IS WAITING'}</span><h1>${authHeading}</h1><p>${authDescription}</p>
                 <ul class="student-auth-benefits">
                     <li><span aria-hidden="true">↗</span><span><strong>Find it faster</strong><small>Explore resources for your courses and semester.</small></span></li>
@@ -1292,7 +1292,7 @@ function renderAuthPage(res, componentName, errorMessage = '', messageType = 'er
         </aside>
         <section class="student-auth-form-side" aria-label="${componentName === 'signup' ? 'Create a student account' : 'Student sign in'}">
             <div class="auth-card student-auth-card${componentName === 'signup' ? ' signup-card' : ''}">
-                <div class="student-auth-card-brand"><span class="student-auth-brand-mark" aria-hidden="true">U</span><span>UoVT <small>LEARNING SPACE</small></span></div>
+                <div class="student-auth-card-brand"><span class="student-auth-brand-mark" aria-hidden="true">U</span><span>ULLMS <small>LEARNING LINK</small></span></div>
                 <p class="student-auth-form-kicker">${componentName === 'signup' ? 'JOIN YOUR LEARNING COMMUNITY' : 'STUDENT ACCOUNT'}</p>
                 ${errorMarkup}${appealMarkup}
                 ${formMarkup}

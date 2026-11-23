@@ -1,6 +1,16 @@
+## Rebrand: ULLMS (University Learning Link Management Space)
+
+- The project is now **ULLMS** (long name **University Learning Link Management Space**) everywhere: page titles, headings, e-mails, the install manifest, the footer, the About, legal and API texts, the package name, the docs and the file names.
+- No page, link or default now points to one university. The sentences saying that a student built the project, and that it is not an official university site, stay.
+- **Home university:** the flag column on `portal_universities` is now `is_home`. `supabase/schema.sql` renames the old column once, and so does the app on its first start (schema step v32), so older databases keep their data. A new database starts with one university called "Home University"; an older database keeps its own and the admin can rename it. The users filter uses `home` for it.
+- **Starter list:** the default faculties, departments and degrees are now "the starter list" (`lib/starter-degree-seed.js`, `scripts/build-starter-seed-sql.js`, the admin button "Load the starter list"). Edit the list to match your own university.
+- **Sign-up e-mail suggestion** now uses the new setting `HOME_EMAIL_DOMAIN` (empty = no suggestion).
+- Stored keys now start with `ullms-` (visitors choose their theme and language once more). The default MongoDB database name is `ullms_support`, the backup marker in Redis starts with `ullms:`, and the default public address is `https://ullms.ypcs.com.lk` (set `PUBLIC_BASE_URL` to change it).
+- `scripts/check-brand.js` now checks the ULLMS spelling and that the old name does not come back.
+
 ## Sign-up and password reset: a personal recovery e-mail next to the university e-mail
 
-- **Sign-up** now asks for the **University e-mail address** first (the UoVT suggestion from the index number is kept; the sentence under the box follows what the site can really send) and then a separate **Recovery e-mail (personal)** box with a notice: use a personal e-mail you check often, it must be different from the university e-mail, and the password reset link is sent there. The recovery e-mail is compulsory at sign-up.
+- **Sign-up** now asks for the **University e-mail address** first (the ULLMS suggestion from the index number is kept; the sentence under the box follows what the site can really send) and then a separate **Recovery e-mail (personal)** box with a notice: use a personal e-mail you check often, it must be different from the university e-mail, and the password reset link is sent there. The recovery e-mail is compulsory at sign-up.
 - **Forgot password:** the student still types the university e-mail. If the account has a recovery e-mail the one-time link goes there (the mail says so), otherwise to the university e-mail as before. The page answer stays the same for every address, so it never shows whether an account exists or what the recovery address is.
 - **Settings > Password & security:** a new **Recovery e-mail** form to add, change or remove it. It needs the current password and is limited to 10 tries an hour. Older accounts have no recovery e-mail until they add one; saving the profile never touches it.
 - Schema step v31: `portal_users.recovery_email` (TEXT, optional, `IF NOT EXISTS`). New `lib/recovery-email.js`; `findUserByUniversityEmail` and `getStudentProfile` return the column, new store function `updateRecoveryEmail`. The privacy notice (date 23 November 2026) and the translator phrase list describe the new field.
@@ -18,10 +28,10 @@
 
 ## Sign-up: the campus e-mail is suggested from the index number
 
-- Under the **Email address** box one quiet line appears, like the address suggestions in Gmail: `Suggested: bst20b118@uovt.ac.lk` (from `BST/20/B1/18`) or `20456879@uovt.ac.lk` (from `20456879`). The address is an underlined link; pressing it fills the e-mail box. Capital letters, slashes and hyphens are removed.
-- **Only for the UoVT campus.** It shows once the campus is chosen and an index number is typed, goes away if another campus is chosen, and is never filled by itself. Once the box holds the suggestion the line hides; a different address typed later brings it back.
-- New `pages/js/signup-email-hint.js` (the rule is also offered as `window.uovtEmailFromIndex`) and `pages/css/signup-email-hint.css` (tokens only, loaded on the sign-up page only). The campus list marks the home university option (`data-uovt`) from the existing `is_uovt` flag; no server or database change.
-- Tests: `tests/signup-email-hint.test.js`. Chromium: shows after UoVT, hides for Peradeniya, fills on press, mobile width.
+- Under the **Email address** box one quiet line appears, like the address suggestions in Gmail: `Suggested: bst20b118@university.example` (from `BST/20/B1/18`) or `20456879@university.example` (from `20456879`). The address is an underlined link; pressing it fills the e-mail box. Capital letters, slashes and hyphens are removed.
+- **Only for the home campus.** It shows once the campus is chosen and an index number is typed, goes away if another campus is chosen, and is never filled by itself. Once the box holds the suggestion the line hides; a different address typed later brings it back.
+- New `pages/js/signup-email-hint.js` (the rule is also offered as `window.ullmsEmailFromIndex`) and `pages/css/signup-email-hint.css` (tokens only, loaded on the sign-up page only). The campus list marks the home university option (`data-home`) from the existing `is_home` flag; no server or database change.
+- Tests: `tests/signup-email-hint.test.js`. Chromium: shows after ULLMS, hides for Peradeniya, fills on press, mobile width.
 
 ## Batch on resource links, and a Category + Batch filter in the admin list
 
@@ -63,7 +73,7 @@
 - **A link that was sent showed "draftKey is not defined"**, no thank-you and a live button, so it could be sent twice. The send now clears the saved draft, keeps the button off until the page reloads, and a refused send keeps the draft.
 - **Admin messages were marked read by the page itself** (when the dashboard opened and on every 15 s refresh). They are now marked read only when the chat screen is open (`GET /api/representative/messages?read=1`); the unread number and the menu dot clear at that moment.
 - **Long chats arrived out of order**: the page loaded only the last 6 messages and the refresh added the older ones at the bottom. It now loads the last 100 and places each message by its number.
-- The old name "Student Hub Admin" is now "UoVT Admin" (old stored messages are shown with the new name).
+- The old name "Student Hub Admin" is now "ULLMS Admin" (old stored messages are shown with the new name).
 - Enter no longer sends while a Sinhala (or other) input method is still composing; a screen opens at the top and can be opened from `#send` or `#chat`; Escape closes the notifications; the request-access page is `noindex`.
 - Tests: `tests/representative-panel-fixes.test.js`, `tests/legal-pages.test.js`.
 
@@ -158,13 +168,13 @@
 - **Admin shell:** the extra white sheet around cards is gone, sidebar items are denser and each page has its own icon, links styled as buttons no longer underline.
 - Tests: `admin-today-strip` wording updated; colour baseline `account.css` 155 -> 151; size baseline `account.css` 1355 -> 1328.
 
-## UoVT degree list and degree names that change
+## ULLMS degree list and degree names that change
 
-- **"Load the UoVT list"** (admin, Manage departments): adds the degrees of the UoVT faculty / department / degree PDF to the departments with the same names (UoVT departments only). It adds only what is missing, so pressing it twice, or after a rename, makes no copy. Departments it cannot find are listed by name; nothing is made up. Each degree gets its award, years (4, 2 semesters a year) and its ISCED-F 2013 code. The list is one file: `lib/uovt-degree-seed.js`.
+- **"Load the starter list"** (admin, Manage departments): adds the degrees of the ULLMS faculty / department / degree PDF to the departments with the same names (ULLMS departments only). It adds only what is missing, so pressing it twice, or after a rename, makes no copy. Departments it cannot find are listed by name; nothing is made up. Each degree gets its award, years (4, 2 semesters a year) and its ISCED-F 2013 code. The list is one file: `lib/starter-degree-seed.js`.
 - **Degree names can change without moving any past paper.** A degree keeps one row for its whole life, and papers, notes, representatives and students point at the row, not at the name. A rename or an extension of the name keeps the old name on the row (`previous_names`, at most 10; the admin form has a "Former names" box). The sign-up list shows "— formerly ...", and the loader treats a former name as the same degree.
 - **New award:** BET, Bachelor of Engineering Technology (ISCED 2011 level 6). The Faculty of Engineering Technology degrees are listed under it; the PDF's "Bachelor of Technology in ..." is kept as their former name.
-- **Default rows in the database.** `supabase/schema.sql` (and the app's own schema step) now also inserts the UoVT faculties, departments and degree courses of the list, so a new database starts with them. Only what is missing is added, matched by name (a leading "Faculty of" / "Department of", case, spacing and "&" / "and" do not matter, and a former degree name counts); nothing is updated or deleted. The SQL is generated from `lib/uovt-degree-seed.js` by `node scripts/build-uovt-seed-sql.js`, and a test fails when the copy in `schema.sql` differs. The older default rows (a department named like its faculty, and `BST`) are left as they were.
-- **Database:** one more idempotent column step (`previous_names TEXT[]`), in `lib/platform-schema.js` and `supabase/schema.sql`; `schema.sql` ran twice on PostgreSQL 16 without an error, and the loader, a rename and a second load were run against it. **Tests:** `tests/degree-names-and-uovt-seed.test.js` (9).
+- **Default rows in the database.** `supabase/schema.sql` (and the app's own schema step) now also inserts the ULLMS faculties, departments and degree courses of the list, so a new database starts with them. Only what is missing is added, matched by name (a leading "Faculty of" / "Department of", case, spacing and "&" / "and" do not matter, and a former degree name counts); nothing is updated or deleted. The SQL is generated from `lib/starter-degree-seed.js` by `node scripts/build-starter-seed-sql.js`, and a test fails when the copy in `schema.sql` differs. The older default rows (a department named like its faculty, and `BST`) are left as they were.
+- **Database:** one more idempotent column step (`previous_names TEXT[]`), in `lib/platform-schema.js` and `supabase/schema.sql`; `schema.sql` ran twice on PostgreSQL 16 without an error, and the loader, a rename and a second load were run against it. **Tests:** `tests/degree-names-and-starter-seed.test.js` (9).
 
 ---
 
@@ -246,7 +256,7 @@
 ## Degree courses: the groundwork (no screen yet)
 
 - **Study periods as one number line.** New `lib/study-period.js`: a year has two semesters, so year = ceil(semester / 2); a 4-year Honours degree has 8 semesters, a 3-year degree 6. Helpers name a period ("Semester 3", "Year 2 (semesters 3–4)", "Whole degree programme") and say which periods a student in semester S sees (this semester, this year, the whole programme). Input is strict, and a bad duration falls back to 4 years so no semester is ever hidden by mistake.
-- **Degree courses under a department.** New table `portal_degree_courses` and `lib/degree-course-store.js` (list, add, rename, years, turn off; nothing is deleted). **A department with no active course is its own single course**, so UoVT needs no data and no new question; a second course is only added where a department really has different degrees. The sign-up will ask for a degree course only when a department has two or more.
+- **Degree courses under a department.** New table `portal_degree_courses` and `lib/degree-course-store.js` (list, add, rename, years, turn off; nothing is deleted). **A department with no active course is its own single course**, so ULLMS needs no data and no new question; a second course is only added where a department really has different degrees. The sign-up will ask for a degree course only when a department has two or more.
 - **A department that still has degree courses cannot be deleted** (the admin gets the same "no" as for a department with students, not a database error).
 - **Two new collections for students:** *Degree handbook* and *Timetable*. They are ordinary categories (the admin can rename or switch them off in Settings), they sort after the six old ones, and a category the admin already made with the same name is not duplicated. Each has a proper heading on the student page.
 - **Database:** the schema version is raised, so a database that is already prepared runs the new statements once. Row Level Security is on for the new table. `supabase/schema.sql` and the start-up schema say the same.
@@ -286,7 +296,7 @@
 
 - **New stylesheet `admin-calm.css`**, loaded last on every admin page. The admin pages are quieter and roomier: a soft wash of the theme colour at the top of the page, a light sidebar (the heavy dark block is gone) where the open page is a soft pill, rounder cards with soft shadows, larger numbers, pill buttons, softer notices, a slightly larger base text size and a calm 320 ms fade-in of the page.
 - **Every colour is a theme token.** The older admin palette (`--admin-bg`, `--admin-text`, ...) now points at the tokens, so the admin pages follow Light, Dark, Night and every tone (Rose, Lavender, Eye care, Sepia, Ocean, Forest, Sunset) and stay inside the contrast contract. The file has no raw hex colour; motion uses the duration tokens, so reduced motion switches it off; focus rings use the focus token.
-- **Overview opens with a welcome block:** "Administrator · UoVT", a greeting by the hour of the person's own clock (Good morning / afternoon / evening) and one calm sentence. No numbers are invented; the figures below stay as they were.
+- **Overview opens with a welcome block:** "Administrator · ULLMS", a greeting by the hour of the person's own clock (Good morning / afternoon / evening) and one calm sentence. No numbers are invented; the figures below stay as they were.
 - **Size:** the new file is 1.6 KB gzip; the admin pages are 35.4 KB of the 40 KB budget. The support pages do not load it (38.5 KB, unchanged).
 - **Tests:** new `tests/admin-calm-workspace.test.js` (10 tests): link order, no raw colours, old palette on the tokens, allowed text-on-surface pairs, button pair, motion and focus tokens, welcome block, size budget.
 
@@ -377,14 +387,14 @@
 
 - **Cross-fade between pages (`pages/css/loading.css`).** `@view-transition { navigation: auto; }` with a 0.18 s fade, only inside `prefers-reduced-motion: no-preference`. Browsers without cross-document view transitions load the next page as before. Checked in Chromium: a transition runs on the next page with normal motion and none with reduced motion.
 - **Prefetch on hover (`lib/speculation.js`, `server.js`).** Student and public pages carry one `speculationrules` script: `prefetch`, eagerness `moderate` (only when the pointer rests on or presses a link). Skipped: `/api/*`, anything with `logout`, `signout`, `export`, `download` or `backup` in the path, every `/team/*` address, and links marked `download`, `nofollow` or `target="_blank"`. Staff pages never get the tag (opening a conversation page marks messages as seen). The report-only CSP allows `'inline-speculation-rules'`. Checked in Chromium: of seven links only the normal one (with its query) was fetched.
-- **Back / Forward keep the scroll place (`pages/js/scroll-memory.js`).** The student library and dashboard draw from the API after the page loads, so the browser restored the scroll position before the content existed and Back landed at the top. The position is kept in `sessionStorage` (`uovt-scroll-v1:<address>`, so sign-out clears it with the other `uovt-` keys) and put back after each drawing, only on Back / Forward. Checked in Chromium on a page that draws 400 ms late: 1800 px before, 1800 px after Back, 0 on a fresh visit.
+- **Back / Forward keep the scroll place (`pages/js/scroll-memory.js`).** The student library and dashboard draw from the API after the page loads, so the browser restored the scroll position before the content existed and Back landed at the top. The position is kept in `sessionStorage` (`ullms-scroll-v1:<address>`, so sign-out clears it with the other `ullms-` keys) and put back after each drawing, only on Back / Forward. Checked in Chromium on a page that draws 400 ms late: 1800 px before, 1800 px after Back, 0 on a fresh visit.
 - **Support inbox empty states (`lib/inbox-empty.js`).** Instead of "Nothing here right now." each filter has its own line in English and Sinhala ("Inbox zero — nice work."), and a search that finds nothing shows the words (escaped) it looked for. The Sinhala lines are a first draft for a Sinhala speaker to read.
 - **One permission table (`lib/permissions.js`).** Five roles, 13 capabilities; `can`, `isAllowed`, `rolesFor`. `req.team.allow(res, ...)` now takes a capability name (an array of roles still works). The bot switch, staff management, escalation review, chat export and the admin / developer chat clear now ask the table; the answers are the same as before (all admin-only).
-- **Tests:** four new files, 25 tests: `permissions.test.js` (every role × capability), `inbox-empty-state.test.js`, `scroll-memory.test.js`, `prefetch-and-page-transition.test.js` (rules as data, the real server's student and staff pages). Whole suite: 706 tests, 702 pass, 3 fail, 1 skipped; the 3 failures are the same as before this change (the zip has no `.github/` folder and still holds `UoVT-UPDATE-REPORT.md`).
+- **Tests:** four new files, 25 tests: `permissions.test.js` (every role × capability), `inbox-empty-state.test.js`, `scroll-memory.test.js`, `prefetch-and-page-transition.test.js` (rules as data, the real server's student and staff pages). Whole suite: 706 tests, 702 pass, 3 fail, 1 skipped; the 3 failures are the same as before this change (the zip has no `.github/` folder and still holds `ULLMS-UPDATE-REPORT.md`).
 
 ## Signing out clears the kept copies: one place, tested
 
-- The copies the student pages keep in `sessionStorage` (library, menu, dashboard) are removed on sign-out by `pages/js/app-runtime.js`, which every page loads: it removes every key that starts with `uovt-`, on the logout form of this tab and on the logout event from another tab, then goes to sign-in. All three kept keys start with `uovt-`.
+- The copies the student pages keep in `sessionStorage` (library, menu, dashboard) are removed on sign-out by `pages/js/app-runtime.js`, which every page loads: it removes every key that starts with `ullms-`, on the logout form of this tab and on the logout event from another tab, then goes to sign-in. All three kept keys start with `ullms-`.
 - Removed the second, duplicate logout listener from `pages/js/library.js`.
 - **Tests:** `tests/student-logout-clears-kept-copies.test.js` (3): every kept key has the prefix and nothing goes to `localStorage`; `app-runtime.js` clears them on both logout paths and leaves other keys; `library.js` has no listener of its own.
 
@@ -406,7 +416,7 @@
 ## The learning page is a frame: the menu comes from the API
 
 - **`/account/learn` no longer reads the database for the menu.** The three reads (categories, Pin Board, announcements) are gone from the page; it sends the frame (sidebar shell, notice box, semester tabs, search box) and two scripts. New `pages/js/portal-menu.js` asks `GET /api/student/portal`, shows a kept copy from `sessionStorage` at once and replaces it with the fresh answer, and draws everything with `textContent`; a pin link that is not `https` goes nowhere; dismissing a notice drops the kept copy.
-- **`pages/js/library.js`** reads the category links again whenever they are needed, takes menu clicks from the menu list, listens for the `uovt-menu-ready` event, and falls back to the first category when the one in the address is not in the menu. The address category is only checked for its shape on the server.
+- **`pages/js/library.js`** reads the category links again whenever they are needed, takes menu clicks from the menu list, listens for the `ullms-menu-ready` event, and falls back to the first category when the one in the address is not in the menu. The address category is only checked for its shape on the server.
 - The dashboard and the settings page still draw their own menu on the server (same function, `shell` off).
 - **Tests:** `tests/student-menu-script.test.js` (6).
 
@@ -545,7 +555,7 @@
 
 - **`lib/organization-admin-store.js`:** the twelve admin queries for universities, faculties and departments (three lists, add, switch on/off, delete) moved out of `lib/portal-store.js` **unchanged**, built by `createOrganizationAdminStore({ getPool })`. The request review (`reviewOrganizationRequest`) was left in the store on purpose: it uses a database transaction and the organization helpers. The store unpacks the result into the same names, so the code that clears the cache after a change, and the API list, did not change.
 - **`portal-store.js`** is 166 lines shorter (2,710 to 2,544); its limit in `tests/file-size-baseline.json` was lowered.
-- **Tests:** new `tests/organization-admin-store-split.test.js` (7): the exact function list, the three lists return rows with UoVT first, an add is true only when a row was added and the parent must be active, UoVT can never be switched off or deleted, a university / faculty / department still in use is not deleted, the last active faculty or department cannot be switched off (switching on is always allowed), the real store still offers all twelve, and the lowered limit.
+- **Tests:** new `tests/organization-admin-store-split.test.js` (7): the exact function list, the three lists return rows with ULLMS first, an add is true only when a row was added and the parent must be active, ULLMS can never be switched off or deleted, a university / faculty / department still in use is not deleted, the last active faculty or department cannot be switched off (switching on is always allowed), the real store still offers all twelve, and the lowered limit.
 
 ## Translator and site-language queries moved to their own file
 
@@ -619,7 +629,7 @@
 ## Sign out in one click, chat tab count, page-arrival announcement, loading screen on shared tokens
 
 - **Admin sign out:** the button in the admin top bar signs out in one step and the sign-in page says "You have been signed out." (a status line, not an alert). The `?signedout=1` flag only chooses that sentence; it grants nothing (a signed-in admin who opens it still goes to the dashboard). The old confirm page stays as the no-JavaScript fallback.
-- **Support chat tab title:** on the staff conversation page, messages from a student or guest that arrive while the tab is hidden show as `(2) Chat … · Support · UoVT`. Staff replies and internal notes are not counted; the number clears when the tab is visible again. (The student chat panel does not poll while hidden, to save database reads, so it has no count.)
+- **Support chat tab title:** on the staff conversation page, messages from a student or guest that arrive while the tab is hidden show as `(2) Chat … · Support · ULLMS`. Staff replies and internal notes are not counted; the number clears when the tab is visible again. (The student chat panel does not poll while hidden, to save database reads, so it has no count.)
 - **Page arrival:** after a click or a form, the next page announces "Loaded: <page title>" in a polite status line and the focus moves to the main area (without scrolling). A first visit, a reload, back/forward, a page that already placed the focus and an address with a `#hash` are left alone. If storage is blocked nothing is announced and nothing breaks.
 - **Loading screen on the shared tokens:** spacing, radii, shadow and fade time in `loading.css` now read `--sp-*`, `--r-*`, `--elev-3`, `--dur-base` and `--ease`. Looks the same (a few gaps moved onto the 4 px scale). The z-index (5000) and the two looping animations stay as written on purpose.
 - **Tests:** new `tests/signout-chat-title-arrival-tokens.test.js` (14).
@@ -671,7 +681,7 @@
 
 ## Brand spelling lint, theme lists in the documents
 
-- **`node scripts/check-brand.js`:** fails on a wrong spelling of the brand name (it must be written exactly as in the brand rule in the README) in code, pages and documents. Lowercase `uovt` in addresses and code names is allowed. `npm test` runs it.
+- **`node scripts/check-brand.js`:** fails on a wrong spelling of the brand name (it must be written exactly as in the brand rule in the README) in code, pages and documents. Lowercase `ullms` in addresses and code names is allowed. `npm test` runs it.
 - **`README.md`:** the theme sentence now names Night and the five page styles. Tests keep `README.md`, `ARCHITECTURE.md` and `docs/DESIGN-SYSTEM.md` in line with `tokens.css` and `theme-boot.js`.
 
 ## Live check card, session table, no-dead-files guard
@@ -680,12 +690,12 @@
 - **`ARCHITECTURE.md`:** one table of sign-in sessions (cookie name, path, lifetime for student, admin, support staff, developer). `tests/session-table.test.js` fails if the table and the code disagree.
 - **`tests/no-unused-files.test.js`:** fails when a file in `lib/`, `component/`, `pages/js/` or `pages/css/` is used by nothing. Nothing was unused today.
 
-This is the one release log. The older `UoVT-UPDATE-REPORT.md` was merged into the end of this file (section "Earlier updates"); nothing was dropped.
+This is the one release log. The older `ULLMS-UPDATE-REPORT.md` was merged into the end of this file (section "Earlier updates"); nothing was dropped.
 
 ## Deep health check, one release log, `.env.example` check
 
 - **`/team/develop/health`** (browser) and **`/healthz?deep=1`** (tools that send the developer cookie; the cookie is only sent under `/team/develop`): asks Postgres, MongoDB and Redis one small question each, at the same time, and shows how long each took (`ok`, `slow` from 1.5 s, `down` with a short code, or `off` when the service is not set up). It needs the developer session, so a stranger cannot make the databases work. Plain `/healthz` is unchanged: free, no database, `{"ok":true}`. Only Postgres being down makes the whole answer `503`; MongoDB and Redis are optional. The answer never contains a connection string, token or raw error text. Each question is cut off after 4 s. Code: `lib/health.js`, `server.js`.
-- **One release log (DOC-05):** `UoVT-UPDATE-REPORT.md` is merged into this file and removed; `ROADMAP_STATUS.md` points here and has a Session 4 section.
+- **One release log (DOC-05):** `ULLMS-UPDATE-REPORT.md` is merged into this file and removed; `ROADMAP_STATUS.md` points here and has a Session 4 section.
 - **`.env.example` (IMP-06):** now lists every name in `lib/config.js` (it was missing the e-mail settings, `DEV_EMAIL`, `MONGODB_DB_NAME`, `APP_BASE_URL`, `CONTACT_EMAIL`, `SECURITY_HASH_SECRET`, `SENTRY_DSN` and `SUPABASE_DB_CA_CERT_FILE`). A test fails when a setting is added to `config.js` and not to the file, or when a real value is put into it.
 - **Tests:** `tests/health-and-env-example.test.js`.
 
@@ -694,7 +704,7 @@ This is the one release log. The older `UoVT-UPDATE-REPORT.md` was merged into t
 ## Runbook, README story, sample settings file
 
 - **`docs/RUNBOOK.md`:** where each part runs, the settings, deploy, the 5-minute check after a deploy, roll back, cold-start check, the two cron jobs, what the backups do not cover, the monthly restore drill and a first-look table for failures. It says plainly that `/healthz` does not test any database.
-- **`README.md`:** short story of why the site exists, the UoVT brand rule, where the faculty and department list is, the support capacity targets, links to the other documents.
+- **`README.md`:** short story of why the site exists, the ULLMS brand rule, where the faculty and department list is, the support capacity targets, links to the other documents.
 - **`.env.example`:** the setting names with empty values (the README already linked to it, but the file was missing).
 - **`tests/runbook-and-readme.test.js`:** the runbook names every cron path in `vercel.json` and every backed-up table; README links point to files that exist.
 
@@ -739,7 +749,7 @@ This is the one release log. The older `UoVT-UPDATE-REPORT.md` was merged into t
 
 ## Smooth theme switching
 
-- Choosing a theme in the display panel now fades the colours (220 ms) instead of jumping. `theme-boot.js` has `uovtTheme.switchTheme()`: it puts the class `theme-changing` on `<html>` for 260 ms and `theme.css` transitions only colour properties (background, text, border, fill, stroke, shadow) while the class is there, so nothing moves. A new choice restarts the timer and the class always ends. Page load, Auto and "reduce motion" never use it (no fade-in flash).
+- Choosing a theme in the display panel now fades the colours (220 ms) instead of jumping. `theme-boot.js` has `ullmsTheme.switchTheme()`: it puts the class `theme-changing` on `<html>` for 260 ms and `theme.css` transitions only colour properties (background, text, border, fill, stroke, shadow) while the class is there, so nothing moves. A new choice restarts the timer and the class always ends. Page load, Auto and "reduce motion" never use it (no fade-in flash).
 - Tests: `tests/smooth-theme-switch.test.js` (6 tests).
 
 ---
@@ -946,7 +956,7 @@ The sandbox had no network, so `npm install` was impossible: the new tests for c
 
 # Session 1 (earlier)
 
-Name: **UoVT Student Learning Space Handle** (short: **Student Learning Space**).
+Name: **ULLMS** (short: **ULLMS**).
 
 ## Done in this session
 **Name** — new name in titles, nav, footer text, e-mails, admin/developer layout, README, package.json (`lib/config.js` holds `APP_NAME` / `APP_SHORT_NAME`).
@@ -955,7 +965,7 @@ Name: **UoVT Student Learning Space Handle** (short: **Student Learning Space**)
 - `lib/mail-service.js`: `isConfigured()`; `SMTP_PASS` accepted as well as `SMTP_PASSWORD`.
 - Sign-up no longer fails when SMTP is missing. If an admin asked for e-mail verification but mail is off, the new account is created and **waits for admin approval** instead (`effectiveSettings()` in `pages/account.jsx`, `requireApproval` in `createUser`).
 - Developer sign-in: the e-mailed code is used only when `DEV_EMAIL` is set **and** SMTP works. If SMTP is missing or sending fails, sign-in falls back to username + password + `DEV_VERIFY_TOKEN` (the challenge is marked in the database; a blank code is accepted only for such a challenge).
-- E-mail address is **required** on the sign-up form and any domain is accepted (UoVT students and other campuses). Wording changed from "university email" to "email address".
+- E-mail address is **required** on the sign-up form and any domain is accepted (ULLMS students and other campuses). Wording changed from "university email" to "email address".
 
 **Config (P0, I25, S16)**
 - `lib/config.js`: required vs optional variables, trims stray spaces in variable names (`SUPABASE_HOST =`), warns about half-configured SMTP / developer / Redis, `envReport()` lists names only.
@@ -1006,11 +1016,11 @@ Tests for the loading and backup policies are included. `npm test` requires the 
 
 ---
 
-## Earlier updates (formerly `UoVT-UPDATE-REPORT.md`)
+## Earlier updates (formerly `ULLMS-UPDATE-REPORT.md`)
 
-### UoVT Student Learning Space Handle — Update Report
+### ULLMS — Update Report
 
-Base (latest): your `UoVT-Handle-api-split.zip` (API split, MongoDB chat, staff sign-up with approval and account limit). Result: 58 tests pass (1 needs MongoDB and is skipped), plus a page-by-page comparison and a PostgreSQL run described in Update 4.
+Base (latest): your `ULLMS-api-split.zip` (API split, MongoDB chat, staff sign-up with approval and account limit). Result: 58 tests pass (1 needs MongoDB and is skipped), plus a page-by-page comparison and a PostgreSQL run described in Update 4.
 
 #### 1. Done in this update
 
@@ -1072,7 +1082,7 @@ Base (latest): your `UoVT-Handle-api-split.zip` (API split, MongoDB chat, staff 
 
 **Files touched:** `lib/team.js`, `pages/js/team-chat.js`, `pages/js/site-preferences.js`, `pages/css/team.css`, `pages/css/theme.css`, `pages/sw.js`. New: `pages/js/team-ui.js`, `pages/js/team-inbox.js`.
 
-**Update 2b — fixes after the screenshots from the live site (uovt.ypcs.com.lk)**
+**Update 2b — fixes after the screenshots from the live site (ullms.ypcs.com.lk)**
 - **Root cause of the broken support pages:** the pages used CSS classes that had no styles anywhere (`.admin-topnav`, `.admin-table`, `.admin-table-wrap`, `.admin-button.secondary`, and labels/inputs inside `.admin-form`). That is why the top menu ran together ("InboxDashboardBot…"), the search box collapsed beside a full-width button, form fields sat in one line, tables lost their layout and Edit/Delete buttons stacked. All of these now have proper styles in `team.css` (pill-style menu with an active state, stacked labels with full-width fields, real tables, outlined secondary buttons, red outline for delete/close actions).
 - **Empty left gap:** `admin.css` pushes every page after the top bar 280 px to the right for the admin sidebar. Support pages have no sidebar, so the content was off-centre. Fixed (centred, max 1100 px).
 - **Service worker error** (`Failed to convert value to 'Response'` on `/team/support/bot`): when a request failed and nothing was cached, the worker answered with nothing. Now `/team/*` and `/api/*` are never intercepted (always straight to the network), and any other failed request gets a proper offline response. Cache name bumped to `v3`.
@@ -1157,7 +1167,7 @@ Goal: a beginner can open **one small file per screen** and change it, instead o
 
 #### 1g. Update 7 — Fixes from the full audit report (6 Nov 2026) and the footer button overlap
 
-Source: `UoVT-Handle-Full-Audit-Report.md`. Each finding was checked in the code first; all the items below were confirmed and fixed. Result: **58 tests pass**, plus a run against a real PostgreSQL 16 and a Chromium check.
+Source: `ULLMS-Full-Audit-Report.md`. Each finding was checked in the code first; all the items below were confirmed and fixed. Result: **58 tests pass**, plus a run against a real PostgreSQL 16 and a Chromium check.
 
 **Security**
 1. **Student lock-out abuse (High).** Five wrong passwords now *pause* the account for `AUTO_LOCK_MINUTES` (default 15) and it unlocks by itself. Locks set by an admin never expire. Automatic device blocks expire after `AUTO_BLOCK_HOURS` (default 2); manual blocks stay.
@@ -1194,7 +1204,7 @@ Source: `UoVT-Handle-Full-Audit-Report.md`. Each finding was checked in the code
 - Redis/Upstash caching layer (B-04) and shared (cross-server) rate limits; in-memory settings cache only.
 - Realtime push (WebSocket/SSE); chat uses short polling.
 - E-mail notification when staff reply to a guest (mail stays optional; nothing sent today).
-- TV / big-screen mode, audit-log viewer, bulk approve, favourites/search, developer UI rework, service-worker/manifest rework (B-06), and the remaining items in `UoVT-Handle-IMPROVEMENT-PLAN.md` not listed in section 1.
+- TV / big-screen mode, audit-log viewer, bulk approve, favourites/search, developer UI rework, service-worker/manifest rework (B-06), and the remaining items in `ULLMS-IMPROVEMENT-PLAN.md` not listed in section 1.
 - Browser visual check of the support pages and chat box (still not done in a real browser; see section 1b); please look at them on mobile and in dark theme.
 - CSP is report-only: not enforced yet.
 
@@ -1306,10 +1316,10 @@ Status after Update 5. P = priority (1 do soon, 2 later, 3 when needed). "You" m
 10. **Order of work that wastes least:** secrets rotation and real-browser checks first (free, you do them), then CSP, shared rate limits, tests, then new features.
 11. **Keep AI away from things you can do in a dashboard:** Vercel env vars, Supabase SQL, Mongo Atlas users and IP list.
 12. **Ready prompt you can copy:**
-   > Project: UoVT-Handle (zip attached). Task: do item 6.5 (saved reply variables) only. Touch only the support files that must change. Keep the .jsx-without-React style and my beginner-friendly comments. Return only changed files + a 5-line change list + what I should test. No full report, no extra features.
+   > Project: ULLMS (zip attached). Task: do item 6.5 (saved reply variables) only. Touch only the support files that must change. Keep the .jsx-without-React style and my beginner-friendly comments. Return only changed files + a 5-line change list + what I should test. No full report, no extra features.
 
 #### 9. System guide (what this project is, in one page)
-**What it is.** A student learning portal for UoVT: students sign up, browse resources, use a pin board and a chat; admins manage students and site pages; developers watch the system; support staff answer chats.
+**What it is.** A student learning portal for ULLMS: students sign up, browse resources, use a pin board and a chat; admins manage students and site pages; developers watch the system; support staff answer chats.
 
 **Parts and where data lives**
 - **Supabase (Postgres):** students, resources, sessions, settings, support staff accounts, security events.

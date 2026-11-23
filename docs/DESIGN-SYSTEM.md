@@ -1,6 +1,6 @@
-# UoVT design system
+# ULLMS design system
 
-How colours, themes and templates work in the UoVT Student Learning Space Handle. Brand spelling everywhere: **UoVT**.
+How colours, themes and templates work in ULLMS. Brand spelling everywhere: **ULLMS**.
 
 ## 1. The three switches on `<html>`
 

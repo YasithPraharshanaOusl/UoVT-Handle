@@ -1,6 +1,6 @@
-# UoVT runbook
+# ULLMS runbook
 
-Deploy, check, roll back, back up and restore the UoVT Student Learning Space Handle. Written from the code (`vercel.json`, `api/cron.js`, `lib/backup-policy.js`, `server.js`). Lines marked **Confirm** depend on your accounts: fill them in once.
+Deploy, check, roll back, back up and restore ULLMS. Written from the code (`vercel.json`, `api/cron.js`, `lib/backup-policy.js`, `server.js`). Lines marked **Confirm** depend on your accounts: fill them in once.
 
 ## 1. Where things run
 
@@ -92,7 +92,7 @@ Check the result in Vercel, Logs.
 | Themed maintenance page | Admin, Settings, Maintenance | Maintenance mode is on |
 | Chat does not answer | Atlas dashboard, then `/api/support/poll` in Logs | MongoDB unreachable or quota full |
 | A page is slow only the first time | Section 6 | Cold start or distant region |
-| Old look after a release | Hard reload; DevTools, Application, Cache Storage shows one `uovt-shell-…` cache | Browser kept an old cache |
+| Old look after a release | Hard reload; DevTools, Application, Cache Storage shows one `ullms-shell-…` cache | Browser kept an old cache |
 | Locked out of admin | Wait for the lock timer on the sign-in page, or fix `ADMIN_USERNAME` / `ADMIN_PASSWORD` in Vercel and redeploy | Too many wrong passwords |
 
 Every error page carries a **Reference** (request id). It equals the `X-Request-Id` response header and starts the matching log lines, so ask a student for a screenshot and search the logs for that id.

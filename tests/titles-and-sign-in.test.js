@@ -1,4 +1,4 @@
-// Tests for: the one page-title rule, the UoVT spelling, and sign-in pages that still work when the database is down.
+// Tests for: the one page-title rule, the ULLMS spelling, and sign-in pages that still work when the database is down.
 // Run with:  npm test      (no database needed)
 import test from 'node:test';
 import { createStaffCredentials } from '../lib/staff-credentials.js';
@@ -24,31 +24,31 @@ function sourceFiles(dir, wanted = /\.(js|jsx|md|json|css|webmanifest)$/) {
 }
 
 test('pageTitle puts the page first, then the space, then the brand', () => {
-    assert.equal(pageTitle('Privacy'), 'Privacy · UoVT');
-    assert.equal(pageTitle('Login', { space: 'admin' }), 'Login · Admin · UoVT');
-    assert.equal(pageTitle('Inbox', { space: 'support' }), 'Inbox · Support · UoVT');
-    assert.equal(pageTitle('Overview', { space: 'developer' }), 'Overview · Developer · UoVT');
-    assert.equal(pageTitle('Dashboard', { space: 'representative' }), 'Dashboard · Representative · UoVT');
-    assert.equal(pageTitle('', { space: 'admin' }), 'Admin · UoVT');
+    assert.equal(pageTitle('Privacy'), 'Privacy · ULLMS');
+    assert.equal(pageTitle('Login', { space: 'admin' }), 'Login · Admin · ULLMS');
+    assert.equal(pageTitle('Inbox', { space: 'support' }), 'Inbox · Support · ULLMS');
+    assert.equal(pageTitle('Overview', { space: 'developer' }), 'Overview · Developer · ULLMS');
+    assert.equal(pageTitle('Dashboard', { space: 'representative' }), 'Dashboard · Representative · ULLMS');
+    assert.equal(pageTitle('', { space: 'admin' }), 'Admin · ULLMS');
 });
 
 test('pageTitle keeps tabs short, tidy and on-brand', () => {
     const long = pageTitle('A very long page name that would push the brand out of the browser tab completely', { space: 'admin' });
     assert.ok(long.length <= 60, long);
-    assert.ok(long.endsWith('Admin · UoVT'), long);
-    assert.equal(pageTitle('  Two   spaces \n here '), 'Two spaces here · UoVT');
-    assert.equal(pageTitle('Anything', { space: 'not-a-space' }), 'Anything · UoVT');
+    assert.ok(long.endsWith('Admin · ULLMS'), long);
+    assert.equal(pageTitle('  Two   spaces \n here '), 'Two spaces here · ULLMS');
+    assert.equal(pageTitle('Anything', { space: 'not-a-space' }), 'Anything · ULLMS');
     assert.equal(pageTitle('Privacy', { env: { APP_BRAND: 'Example' } }), 'Privacy · Example');
-    assert.equal(getUiConfig({}).brand, 'UoVT');
+    assert.equal(getUiConfig({}).brand, 'ULLMS');
 });
 
-test('the university name is spelled UoVT everywhere (storage keys like uovt-theme are code, not brand text)', () => {
+test('the product name is spelled ULLMS everywhere (storage keys like ullms-theme are code, not brand text)', () => {
     const bad = [];
     for (const file of sourceFiles(root)) {
         if (file.includes(`${path.sep}tests${path.sep}`) || file.endsWith('plan.md')) continue;
         const text = fs.readFileSync(file, 'utf8');
-        for (const match of text.matchAll(/\bu[o]v[t]\b/gi)) {
-            if (match[0] === 'UoVT' || match[0] === 'uovt') continue;
+        for (const match of text.matchAll(/\bu[l]{2}ms\b/gi)) {
+            if (match[0] === 'ULLMS' || match[0] === 'ullms') continue;
             bad.push(`${path.relative(root, file)}: ${match[0]}`);
         }
     }
@@ -121,7 +121,7 @@ test('developer sign-in shows its form (not a bare 500) when the database is unr
     assert.match(out.html, /name="username"/);
     assert.match(out.html, /name="password"/);
     assert.match(out.html, /href="\/healthz"/);
-    assert.match(out.html, /<title>Login · Developer · UoVT<\/title>/);
+    assert.match(out.html, /<title>Login · Developer · ULLMS<\/title>/);
 }));
 
 test('developer sign-in refuses a real attempt while the database is down, and never accepts it', () => withDeveloperEnv(async () => {
@@ -143,7 +143,7 @@ test('developer log out still signs the person out when the database is unreacha
 }));
 
 // ---------- admin sign-in ----------
-test('a wrong admin password keeps the typed username and uses the UoVT name', async () => {
+test('a wrong admin password keeps the typed username and uses the ULLMS name', async () => {
     const keep = { u: process.env.ADMIN_USERNAME, p: process.env.ADMIN_PASSWORD };
     process.env.ADMIN_USERNAME = 'boss';
     process.env.ADMIN_PASSWORD = 'the-right-password';
@@ -168,8 +168,8 @@ test('a wrong admin password keeps the typed username and uses the UoVT name', a
         assert.equal(out.status, 401);
         assert.match(out.html, /value="bo&quot;ss&lt;x&gt;"/);
         assert.doesNotMatch(out.html, /wrong/);
-        assert.match(out.html, /<title>Login · Admin · UoVT<\/title>/);
-        assert.match(out.html, /UoVT Student Learning Space/);
+        assert.match(out.html, /<title>Login · Admin · ULLMS<\/title>/);
+        assert.match(out.html, /ULLMS/);
     } finally {
         if (keep.u === undefined) delete process.env.ADMIN_USERNAME; else process.env.ADMIN_USERNAME = keep.u;
         if (keep.p === undefined) delete process.env.ADMIN_PASSWORD; else process.env.ADMIN_PASSWORD = keep.p;

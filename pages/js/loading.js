@@ -16,7 +16,7 @@
     const retryButton = screen ? screen.querySelector('[data-loading-retry]') : null;
     const cancelButton = screen ? screen.querySelector('[data-loading-cancel]') : null;
     const progress = screen ? screen.querySelector('i') : null;
-    const ARRIVAL_KEY = 'uovt-arrived';
+    const ARRIVAL_KEY = 'ullms-arrived';
     let delayTimer;
     let slowTimer;
     let hideTimer;

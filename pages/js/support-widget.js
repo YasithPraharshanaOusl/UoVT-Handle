@@ -56,7 +56,7 @@
         bot: 'Chatting with the assistant.', waiting_staff: 'Waiting for the support team. You can leave this page open.', open: 'The support team is on this chat.',
         waiting_student: 'The team replied. Your answer is welcome below.', escalated: 'Passed to an admin. We will reply here.', closed: 'This chat has ended.'
     };
-    try { const saved = sessionStorage.getItem('uovt-support-email'); if (saved) supportEmail.value = saved; } catch { /* storage blocked */ }
+    try { const saved = sessionStorage.getItem('ullms-support-email'); if (saved) supportEmail.value = saved; } catch { /* storage blocked */ }
 
     function setSupportMessage(message) { supportMessage.textContent = message; }
 
@@ -212,7 +212,7 @@
             if (!response.ok) { setSupportMessage(data.error || 'Could not send. Please try again.'); if (data.needEmail) supportEmail.focus(); return; }
             supportInput.value = '';
             support.idle = 0;
-            try { if (supportEmail.value) sessionStorage.setItem('uovt-support-email', supportEmail.value.trim()); } catch { /* storage blocked */ }
+            try { if (supportEmail.value) sessionStorage.setItem('ullms-support-email', supportEmail.value.trim()); } catch { /* storage blocked */ }
             pollSupport();
         } catch { setSupportMessage('Could not send. Check your connection.'); }
         finally { supportInput.disabled = false; supportSend.disabled = false; supportInput.focus(); }

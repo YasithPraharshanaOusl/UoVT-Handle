@@ -212,8 +212,8 @@ function bootPage({ saved = {}, pathname = '/', hour = 12, tags } = {}) {
             return this.children.filter(node => node.attrs.name === 'theme-color');
         },
         querySelector(selector) {
-            assert.equal(selector, 'meta[data-uovt-theme-color]');
-            return this.children.find(node => 'data-uovt-theme-color' in node.attrs) || null;
+            assert.equal(selector, 'meta[data-ullms-theme-color]');
+            return this.children.find(node => 'data-ullms-theme-color' in node.attrs) || null;
         },
         insertBefore(node, before) { const at = before ? this.children.indexOf(before) : this.children.length; this.children.splice(at, 0, node); }
     };
@@ -227,7 +227,7 @@ function bootPage({ saved = {}, pathname = '/', hour = 12, tags } = {}) {
         window: {}
     };
     vm.runInNewContext(read('pages/js/theme-boot.js'), context);
-    return { head, root: root_, api: context.window.uovtTheme };
+    return { head, root: root_, api: context.window.ullmsTheme };
 }
 function makeMeta(attrs) {
     const node = { attrs: { ...attrs } };
@@ -236,23 +236,23 @@ function makeMeta(attrs) {
     node.hasAttribute = name => name in node.attrs;
     return node;
 }
-const override = head => head.children.filter(node => 'data-uovt-theme-color' in node.attrs);
+const override = head => head.children.filter(node => 'data-ullms-theme-color' in node.attrs);
 
 test('theme-color: light and dark use the colours the server wrote for this page', () => {
-    let page = bootPage({ saved: { 'uovt-theme': 'light' } });
+    let page = bootPage({ saved: { 'ullms-theme': 'light' } });
     assert.equal(override(page.head).length, 1);
     assert.equal(override(page.head)[0].attrs.content, '#f8fafc');
     assert.equal(page.head.children[0], override(page.head)[0], 'placed before the page\'s own tags so it wins');
-    page = bootPage({ saved: { 'uovt-theme': 'dark' } });
+    page = bootPage({ saved: { 'ullms-theme': 'dark' } });
     assert.equal(override(page.head)[0].attrs.content, '#0f1420', 'dark chosen on a light phone still gets the dark bar');
-    page = bootPage({ saved: { 'uovt-theme': 'night' } });
+    page = bootPage({ saved: { 'ullms-theme': 'night' } });
     assert.equal(override(page.head)[0].attrs.content, '#0f1420');
 });
 
 test('theme-color: every tone theme has its own bar colour on student and public pages', () => {
     const expected = { rose: '#fff6f9', lavender: '#f9f6ff', eyecare: '#fffaf0', sepia: '#f4ecd8', ocean: '#f0f9ff', forest: '#f4fbf6', sunset: '#fffaf5' };
     for (const [theme, color] of Object.entries(expected)) {
-        assert.equal(override(bootPage({ saved: { 'uovt-theme': theme }, pathname: '/account' }).head)[0].attrs.content, color, theme);
+        assert.equal(override(bootPage({ saved: { 'ullms-theme': theme }, pathname: '/account' }).head)[0].attrs.content, color, theme);
     }
     // Auto at 17:00 resolves to Eye care
     assert.equal(override(bootPage({ saved: {}, hour: 17 }).head)[0].attrs.content, '#fffaf0');
@@ -262,12 +262,12 @@ test('theme-color: every tone theme has its own bar colour on student and public
 });
 
 test('theme-color: staff pages keep their own colours; applying again changes the one tag, never adds another', () => {
-    const staff = bootPage({ saved: { 'uovt-theme': 'rose' }, pathname: '/team/admin/login', tags: [
+    const staff = bootPage({ saved: { 'ullms-theme': 'rose' }, pathname: '/team/admin/login', tags: [
         { name: 'theme-color', content: '#f4f6fb', media: '(prefers-color-scheme: light)' },
         { name: 'theme-color', content: '#0c1322', media: '(prefers-color-scheme: dark)' }
     ] });
     assert.equal(override(staff.head)[0].attrs.content, '#f4f6fb');
-    const page = bootPage({ saved: { 'uovt-theme': 'rose' } });
+    const page = bootPage({ saved: { 'ullms-theme': 'rose' } });
     page.api.applyTheme('dark');
     page.api.applyTheme('sepia');
     page.api.applyTheme('light');
@@ -277,7 +277,7 @@ test('theme-color: staff pages keep their own colours; applying again changes th
 });
 
 test('theme-color: a page with no theme-color tags is left alone, and a broken head never stops the theme', () => {
-    const none = bootPage({ saved: { 'uovt-theme': 'dark' }, tags: [] });
+    const none = bootPage({ saved: { 'ullms-theme': 'dark' }, tags: [] });
     assert.equal(override(none.head).length, 0);
     assert.equal(none.root.dataset.theme, 'dark');
     const context = { document: { documentElement: { dataset: {}, style: {} }, head: { querySelectorAll() { throw new Error('boom'); } } }, localStorage: { getItem: () => 'rose' }, window: {} };
@@ -286,13 +286,13 @@ test('theme-color: a page with no theme-color tags is left alone, and a broken h
 });
 
 test('lang follows the saved language before first paint, only on pages that translate', () => {
-    assert.equal(bootPage({ saved: { 'uovt-language': 'si' }, pathname: '/about' }).root.lang, 'si');
-    assert.equal(bootPage({ saved: { 'uovt-language': 'ta' }, pathname: '/' }).root.lang, 'ta');
+    assert.equal(bootPage({ saved: { 'ullms-language': 'si' }, pathname: '/about' }).root.lang, 'si');
+    assert.equal(bootPage({ saved: { 'ullms-language': 'ta' }, pathname: '/' }).root.lang, 'ta');
     assert.equal(bootPage({ saved: {}, pathname: '/' }).root.lang, 'en');
-    assert.equal(bootPage({ saved: { 'uovt-language': 'pt-BR' }, pathname: '/' }).root.lang, 'pt-BR');
-    assert.equal(bootPage({ saved: { 'uovt-language': '"><script>' }, pathname: '/' }).root.lang, 'en', 'a hostile saved value is dropped');
-    assert.equal(bootPage({ saved: { 'uovt-language': 'si' }, pathname: '/team/support/index' }).root.lang, undefined, 'staff pages are not translated: they keep the lang the page wrote');
-    assert.equal(bootPage({ saved: { 'uovt-language': 'si' }, pathname: '/team/representative' }).root.lang, 'si');
+    assert.equal(bootPage({ saved: { 'ullms-language': 'pt-BR' }, pathname: '/' }).root.lang, 'pt-BR');
+    assert.equal(bootPage({ saved: { 'ullms-language': '"><script>' }, pathname: '/' }).root.lang, 'en', 'a hostile saved value is dropped');
+    assert.equal(bootPage({ saved: { 'ullms-language': 'si' }, pathname: '/team/support/index' }).root.lang, undefined, 'staff pages are not translated: they keep the lang the page wrote');
+    assert.equal(bootPage({ saved: { 'ullms-language': 'si' }, pathname: '/team/representative' }).root.lang, 'si');
 });
 
 test('theme-boot.js and server.js agree on which pages are staff pages', () => {

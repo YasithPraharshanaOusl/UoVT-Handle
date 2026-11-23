@@ -28,7 +28,7 @@ export function registerPublicApi(app) {
                 faculty: department.faculty,
                 university: department.university,
                 universityId: department.university_id,
-                isUovt: department.is_uovt
+                isHome: department.is_home
             })));
         } catch (error) {
             console.error('Department list request failed:', error);

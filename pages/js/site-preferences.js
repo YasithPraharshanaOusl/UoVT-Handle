@@ -1,10 +1,10 @@
 (function initializeSitePreferences() {
     const translationDisabledOnPage = window.location.pathname === '/team/admin/translator';
     const storage = {
-        locale: 'uovt-language',
-        theme: 'uovt-theme',
-        style: 'uovt-style',
-        size: 'uovt-text-size'
+        locale: 'ullms-language',
+        theme: 'ullms-theme',
+        style: 'ullms-style',
+        size: 'ullms-text-size'
     };
     const style = document.documentElement;
     const controls = document.createElement('div');
@@ -117,7 +117,7 @@
     scrollTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
 
     // One mapping for theme, size and style lives in theme-boot.js (it also runs in <head> before first paint).
-    const boot = window.uovtTheme;
+    const boot = window.ullmsTheme;
     // Web fonts are only downloaded for the style the person picked (see pages/css/styles.css).
     const STYLE_FONTS = {
         classic: 'Libre+Baskerville:wght@400;700&family=Source+Sans+3:wght@400;600;700',
@@ -157,12 +157,12 @@
     // ---- Translator: loaded only when the saved language is not English or the panel is opened (pages/js/site-translator.js) ----
     let translatorRequest = null;
     function loadTranslator() {
-        if (window.uovtTranslator) return Promise.resolve(window.uovtTranslator);
+        if (window.ullmsTranslator) return Promise.resolve(window.ullmsTranslator);
         if (translatorRequest) return translatorRequest;
         translatorRequest = new Promise((resolve, reject) => {
             const script = document.createElement('script');
             script.src = '/js/site-translator.js?v=' + versionQuery();
-            script.addEventListener('load', () => resolve(window.uovtTranslator));
+            script.addEventListener('load', () => resolve(window.ullmsTranslator));
             script.addEventListener('error', () => { script.remove(); reject(new Error('Translator could not be loaded.')); });
             document.body.append(script);
         }).catch(error => { translatorRequest = null; throw error; }); // the next try may succeed
@@ -226,7 +226,7 @@
         trigger.setAttribute('aria-expanded', String(open));
         panel.hidden = !open;
         controls.classList.toggle('is-open', open);
-        if (open && !(window.uovtTranslator && language.options.length > 1)) connectLanguageList();
+        if (open && !(window.ullmsTranslator && language.options.length > 1)) connectLanguageList();
     });
     document.addEventListener('pointerdown', event => {
         if (panel && !controls.contains(event.target) && !panel.hidden) closePanel();

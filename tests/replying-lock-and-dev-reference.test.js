@@ -106,7 +106,7 @@ test('developer "access temporarily unavailable" page shows the request id (and 
             await new Promise(resolve => requestContext({ id: 'req12345abcd' }, res, async () => { await auth.require({ method, headers: {} }, res); resolve(); }));
             assert.equal(out.status, 503, method);
             assert.ok(out.html.includes('Reference: req12345abcd'), method);
-            assert.match(out.html, /<title>Access temporarily unavailable · Developer · UoVT<\/title>/, method);
+            assert.match(out.html, /<title>Access temporarily unavailable · Developer · ULLMS<\/title>/, method);
         }
     } finally {
         for (const key of ['DEV_USERNAME', 'DEV_PASSWORD', 'DEV_VERIFY_TOKEN', 'DEV_EMAIL']) { if (key in keep) process.env[key] = keep[key]; else delete process.env[key]; }

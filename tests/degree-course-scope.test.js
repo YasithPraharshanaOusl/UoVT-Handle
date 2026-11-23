@@ -1,6 +1,6 @@
 // Tests for: degree courses on students, resources and representatives (who sees a resource, the sign-up question, one
 // representative per degree course). Run with:  npm test      (no database needed; the real-database check is in
-// tests/postgres-degree-scope.test.js and runs only when UOVT_TEST_DATABASE_URL is set)
+// tests/postgres-degree-scope.test.js and runs only when ULLMS_TEST_DATABASE_URL is set)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -80,9 +80,9 @@ test('saving an audience replaces every scope row of the resource: delete first,
 // ------------------------------------------------------------ the admin picker
 
 const departments = [
-    { id: 1, name: 'BST', faculty: 'Technology', university: 'UoVT' },
-    { id: 2, name: 'ICT', faculty: 'Technology', university: 'UoVT' },
-    { id: 3, name: 'Old', faculty: 'Technology', university: 'UoVT', active: false }
+    { id: 1, name: 'BST', faculty: 'Technology', university: 'ULLMS' },
+    { id: 2, name: 'ICT', faculty: 'Technology', university: 'ULLMS' },
+    { id: 3, name: 'Old', faculty: 'Technology', university: 'ULLMS', active: false }
 ];
 const courseRows = [
     { id: 11, department_id: 1, name: 'Food Tech', code: 'FT', sort_order: 2, active: true },
@@ -122,14 +122,14 @@ test('the course picker is grouped by department, escapes every name and ticks w
 // ------------------------------------------------------------ the sign-up question
 
 const options = {
-    universities: [{ id: 1, name: 'UoVT' }],
+    universities: [{ id: 1, name: 'ULLMS' }],
     faculties: [{ id: 10, university_id: 1, name: 'Technology' }],
     departments: [{ id: 100, faculty_id: 10, name: 'BST' }, { id: 101, faculty_id: 10, name: 'ICT' }],
     degreeCourses: [{ id: 5, name: 'Bio Systems', department_id: 100 }, { id: 6, name: 'Food Tech', department_id: 100 }]
 };
 const good = {
     degreeAward: 'BTECH', degreeMode: 'honours', degreeYears: '4', degreeSemesters: '2', degreeField: '0613', universityIndexNo: 'bst/21/001', universityId: '1', facultyId: '10', departmentId: '100', currentSemester: '3',
-    gender: 'female', dateOfBirth: '2002-05-17', telephone: '+94 77 123 4567', universityEmail: 'kasun@uovt.ac.lk', termsAccepted: 'yes'
+    gender: 'female', dateOfBirth: '2002-05-17', telephone: '+94 77 123 4567', universityEmail: 'kasun@university.example', termsAccepted: 'yes'
 };
 
 test('a department with several degree courses needs one of its own, or a described degree; the choice is kept as a number', () => {

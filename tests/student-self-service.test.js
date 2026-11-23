@@ -20,7 +20,7 @@ function harness(overrides = {}) {
         getSystemSettings: async () => ({ emailVerificationRequired: false, requireAdminApproval: false }),
         getStudentProfile: async () => ({
             username: 'nimal', display_name: 'Nimal', university_index_no: 'ET2024001', department: 'BST', faculty: 'Engineering Technology',
-            university: 'UoVT', university_id: 1, department_id: 2, current_semester: 2, gender: 'male', date_of_birth: '2003-01-01',
+            university: 'ULLMS', university_id: 1, department_id: 2, current_semester: 2, gender: 'male', date_of_birth: '2003-01-01',
             university_email: 'n@example.com', terms_accepted_at: '2026-01-01', telephone: null
         }),
         getStudentActivity: async () => ({ created_at: new Date(Date.now() - 10 * 86400000), previous_login_at: null, login_count: 3 }),

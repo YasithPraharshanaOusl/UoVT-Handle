@@ -29,9 +29,9 @@ test('names are trimmed, spaces collapsed, and bad names refused', () => {
 });
 
 test('a chosen active department is returned without creating a request', async () => {
-    const client = fakeClient({ rowCount: 1, rows: [{ university_id: 1, university_name: 'UoVT', faculty_id: 2, faculty_name: 'Technology', department_id: 3, department_name: 'ICT' }] });
+    const client = fakeClient({ rowCount: 1, rows: [{ university_id: 1, university_name: 'ULLMS', faculty_id: 2, faculty_name: 'Technology', department_id: 3, department_name: 'ICT' }] });
     const result = await resolveOrganization(client, { universityId: 1, departmentId: 3 }, 'sam');
-    assert.deepEqual(result, { universityId: 1, universityName: 'UoVT', facultyName: 'Technology', departmentId: 3, departmentName: 'ICT', degreeCourseId: null, requestId: null });
+    assert.deepEqual(result, { universityId: 1, universityName: 'ULLMS', facultyName: 'Technology', departmentId: 3, departmentName: 'ICT', degreeCourseId: null, requestId: null });
     assert.equal(client.calls.length, 1);
     assert.deepEqual(client.calls[0].params, [1, 3]);
 });
@@ -41,11 +41,11 @@ test('a chosen department that is no longer active is refused', async () => {
 });
 
 test('typed names that already exist are matched; unknown names become one pending request', async () => {
-    const found = fakeClient({ rowCount: 1, rows: [{ university_id: 1, university_name: 'UoVT', faculty_name: 'Technology', department_id: 3, department_name: 'ICT' }] });
-    const matched = await resolveOrganization(found, { universityName: ' UoVT ', facultyName: 'Technology', departmentName: 'ICT' }, 'sam');
+    const found = fakeClient({ rowCount: 1, rows: [{ university_id: 1, university_name: 'ULLMS', faculty_name: 'Technology', department_id: 3, department_name: 'ICT' }] });
+    const matched = await resolveOrganization(found, { universityName: ' ULLMS ', facultyName: 'Technology', departmentName: 'ICT' }, 'sam');
     assert.equal(matched.departmentId, 3);
     assert.equal(matched.requestId, null);
-    assert.deepEqual(found.calls[0].params, ['UoVT', 'Technology', 'ICT']);
+    assert.deepEqual(found.calls[0].params, ['ULLMS', 'Technology', 'ICT']);
 
     const unknown = fakeClient({ rowCount: 0, rows: [] }, { rowCount: 1, rows: [{ id: 77 }] });
     const pending = await resolveOrganization(unknown, { universityName: 'New Uni', facultyName: 'New Faculty', departmentName: 'New Dept' }, 'sam');
@@ -55,13 +55,13 @@ test('typed names that already exist are matched; unknown names become one pendi
 
 test('a missing or invalid name is a TypeError, and nothing is asked of the database', async () => {
     const client = fakeClient();
-    await assert.rejects(() => resolveOrganization(client, { universityName: 'UoVT', facultyName: '', departmentName: 'ICT' }, 'sam'), TypeError);
+    await assert.rejects(() => resolveOrganization(client, { universityName: 'ULLMS', facultyName: '', departmentName: 'ICT' }, 'sam'), TypeError);
     assert.equal(client.calls.length, 0);
 });
 
 test('approving creates the university, then re-activates and returns its id', async () => {
     const client = fakeClient({ rowCount: 1 }, { rowCount: 1, rows: [{ id: 5 }] }, { rowCount: 1 });
-    const id = await getOrCreateOrganizationId(client, 'portal_universities', null, 'UoVT');
+    const id = await getOrCreateOrganizationId(client, 'portal_universities', null, 'ULLMS');
     assert.equal(id, 5);
     assert.equal(client.calls.length, 3);
     assert.match(client.calls[2].sql, /SET active = TRUE/);

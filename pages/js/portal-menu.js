@@ -2,7 +2,7 @@
 // answer is kept in sessionStorage so the menu shows at once on the next page; the fresh answer replaces it a moment later.
 // The announcements bell (#accountBell, top right of the page) shows the unread count and a list of the announcements.
 // Everything the data holds is written with textContent (never as markup). When the menu changes, the window event
-// 'uovt-menu-ready' tells library.js to read the category links again.
+// 'ullms-menu-ready' tells library.js to read the category links again.
 (function () {
     const list = document.getElementById('menuCategories');
     const board = document.getElementById('menuPins');
@@ -10,7 +10,7 @@
     const dashBoard = document.getElementById('dashPins');
     const bellSlot = document.getElementById('accountBell');
     if (!list || !board) return;
-    const cacheKey = list.dataset.cacheKey || 'uovt-portal-v1';
+    const cacheKey = list.dataset.cacheKey || 'ullms-portal-v1';
     // The semester of the address (learning page), else the student's own (the page frame gives it), else 1.
     const semester = () => {
         const value = new URL(window.location.href).searchParams.get('semNumber');
@@ -269,7 +269,7 @@
         const announcements = Array.isArray(answer.announcements) ? answer.announcements : [];
         renderBell(announcements.map(note => ({ ...note, unread: note.unread !== false })));
         renderNotices(announcements, answer.chooseDegreeCourse === true);
-        window.dispatchEvent(new CustomEvent('uovt-menu-ready'));
+        window.dispatchEvent(new CustomEvent('ullms-menu-ready'));
     }
 
     try {

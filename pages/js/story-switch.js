@@ -1,5 +1,5 @@
 // About page: a two-button switch for the founder story. Without JavaScript both languages stay on the page (English first);
-// with it, the language saved in the site settings ('uovt-language') is shown and the buttons change it.
+// with it, the language saved in the site settings ('ullms-language') is shown and the buttons change it.
 (function () {
     function init() {
     var box = document.querySelector('.info-story');
@@ -15,7 +15,7 @@
     }
 
     var saved = 'en';
-    try { saved = localStorage.getItem('uovt-language') === 'si' ? 'si' : 'en'; } catch (error) { /* blocked storage: English */ }
+    try { saved = localStorage.getItem('ullms-language') === 'si' ? 'si' : 'en'; } catch (error) { /* blocked storage: English */ }
     for (var k = 0; k < buttons.length; k++) {
         buttons[k].addEventListener('click', function () { show(this.getAttribute('data-story-lang')); });
     }

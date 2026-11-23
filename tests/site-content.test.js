@@ -30,7 +30,7 @@ test('config warns when the Supabase CA variable is missing or unreadable', () =
 });
 
 test('links must be https (or a site path where allowed)', () => {
-    assert.equal(safeUrl('https://uovt.ac.lk'), 'https://uovt.ac.lk');
+    assert.equal(safeUrl('https://example.edu'), 'https://example.edu');
     assert.equal(safeUrl('javascript:alert(1)'), '');
     assert.equal(safeUrl('http://insecure.example'), '');
     assert.equal(safeUrl('//evil.example'), '');

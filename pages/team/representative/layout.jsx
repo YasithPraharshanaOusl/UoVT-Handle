@@ -61,7 +61,7 @@ export default function RepresentativeLayout({
     <a class="rep-skip" href="#rep-main">Skip to content</a>
     <div class="rep-layout">
         <aside class="rep-sidebar" aria-label="Representative navigation">
-            <a class="rep-brand" href="/team"><span class="rep-brand-mark">U</span><span>UoVT <small>Learning Space</small></span></a>
+            <a class="rep-brand" href="/team"><span class="rep-brand-mark">U</span><span>ULLMS <small>Learning Link</small></span></a>
             <div class="rep-profile"><span class="rep-avatar">${escapeHtml(initials)}</span><span><strong>${escapeHtml(name)}</strong><small>Department representative</small></span></div>
             <p class="rep-nav-label">YOUR WORKSPACE</p>
             <nav class="rep-nav" aria-label="Workspace sections">${navigation}</nav>

@@ -1,6 +1,6 @@
 // Runs the support chat against a REAL MongoDB. Skipped unless MONGODB_TEST_URI is set, e.g.
 //   MONGODB_TEST_URI=mongodb://127.0.0.1:27017 npm test
-// It uses a throw-away database (uovt_test_<time>) and deletes it at the end.
+// It uses a throw-away database (ullms_test_<time>) and deletes it at the end.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -9,7 +9,7 @@ const skip = uri ? false : 'set MONGODB_TEST_URI to run the MongoDB support chat
 
 test('support chat on MongoDB', { skip }, async t => {
     process.env.MONGODB_CONNECTION_STRING = uri;
-    process.env.MONGODB_DB_NAME = `uovt_test_${Date.now()}`;
+    process.env.MONGODB_DB_NAME = `ullms_test_${Date.now()}`;
     const { getMongoDb, closeMongo } = await import('../lib/mongo.js');
     const { createSupportStore, SEED_KB } = await import('../lib/support-store.js');
     const support = createSupportStore({}); // the chat never touches the Supabase store

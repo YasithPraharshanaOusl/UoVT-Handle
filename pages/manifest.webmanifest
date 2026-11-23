@@ -1,7 +1,7 @@
 {
   "id": "/account",
-  "name": "UoVT Student Learning Space",
-  "short_name": "UoVT Learning",
+  "name": "University Learning Link Management Space",
+  "short_name": "ULLMS",
   "description": "Student learning resources and portal tools.",
   "lang": "en",
   "start_url": "/account",

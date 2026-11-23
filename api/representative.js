@@ -376,7 +376,7 @@ export function registerRepresentativeApi(app) {
         try {
             if (!await adminMay(req, store, 'admin.representatives.manage')) return res.status(401).json({ error: 'Admin authentication is required.' });
             const message = await store.addRepresentativeMessage(
-                req.params.username, 'admin', (await adminUsername(req.app.locals.portalStore) || 'UoVT Admin'), req.body?.message
+                req.params.username, 'admin', (await adminUsername(req.app.locals.portalStore) || 'ULLMS Admin'), req.body?.message
             );
             if (!message) return res.status(400).json({ error: 'Messages must be 1–1,000 characters and the representative must be approved.' });
             return res.status(201).json({ message });

@@ -1,4 +1,6 @@
 export default function SignupForm() {
+    // Optional: the home university's e-mail domain (HOME_EMAIL_DOMAIN, e.g. university.edu). Used only for the suggestion under the e-mail box.
+    const homeDomain = String(process.env.HOME_EMAIL_DOMAIN || '').trim().toLowerCase().replace(/[^a-z0-9.-]/g, '');
     return `
         <h2>Create account</h2>
         <p class="auth-intro">Create your student account to access learning resources. Your information stays private and is used only to run this student project.</p>
@@ -116,8 +118,8 @@ export default function SignupForm() {
                 <div class="form-group form-group-wide">
                     <label for="universityEmail">University e-mail address</label>
                     <input type="email" id="universityEmail" name="universityEmail" maxlength="254" placeholder="name@university.ac.lk" autocomplete="email" aria-describedby="email-help" required>
-                    <small id="email-help" class="field-help" data-email-help>Please enter your correct university e-mail address. UoVT students: your index number followed by @uovt.ac.lk.</small>
-                    <p class="email-suggest" data-email-suggest role="status" aria-live="polite" hidden>Suggested: <button type="button" class="email-suggest-use" data-email-suggest-use></button></p>
+                    <small id="email-help" class="field-help" data-email-help>Please enter your correct university e-mail address.</small>
+                    <p class="email-suggest" data-email-suggest data-domain="${homeDomain}" role="status" aria-live="polite" hidden>Suggested: <button type="button" class="email-suggest-use" data-email-suggest-use></button></p>
                 </div>
                 <div class="form-group form-group-wide">
                     <label for="recoveryEmail">Recovery e-mail (personal)</label>

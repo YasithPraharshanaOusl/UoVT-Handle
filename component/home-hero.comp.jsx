@@ -4,7 +4,7 @@ export default function HomeHero() {
             <div class="home-hero-content">
                 <p class="home-eyebrow">A STUDENT-FRIENDLY LEARNING SPACE</p>
                 <h1>Make every semester easier.</h1>
-                <p>Find lecture videos, past papers and notes for your UoVT studies, all in one organised place.</p>
+                <p>Find lecture videos, past papers and notes for your studies, all in one organised place.</p>
                 <div class="home-actions">
                     <a class="home-button primary" href="/account">Explore learning resources</a>
                     <a class="home-button secondary" href="/account/signup">Create a free account</a>

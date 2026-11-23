@@ -350,7 +350,7 @@
         data.universities.forEach(item => {
             const option = new Option(item.name, item.id);
             // The sign-up e-mail suggestion (signup-email-hint.js) is only for the home university.
-            if (item.is_uovt) option.dataset.uovt = '1';
+            if (item.is_home) option.dataset.home = '1';
             university.add(option);
         });
         university.add(new Option('Not listed — request admin approval', '__new__'));

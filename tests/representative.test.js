@@ -173,13 +173,13 @@ test('representative APIs authenticate a student and persist requests, links, an
                 return {
                     username: 'riya', display_name: 'Riya Perera', department_id: 7,
                     department: 'Information Technology', faculty: 'Technology',
-                    university: 'University of Vocational Technology (UoVT)', gender: 'female'
+                    university: 'Home University', gender: 'female'
                 };
             },
             async initialize() {},
             async getRepresentativeDashboard() {
                 return {
-                    request: { status: 'approved', department: 'Information Technology', faculty: 'Technology', university: 'University of Vocational Technology (UoVT)' },
+                    request: { status: 'approved', department: 'Information Technology', faculty: 'Technology', university: 'Home University' },
                     dashboard: { student_count: 9, video_count: 4, representative_video_count: 2, pending_count: 1, unread_count: 0, monthly_videos: 1, students_helped: 3 },
                     submissions: [],
                     messages: []

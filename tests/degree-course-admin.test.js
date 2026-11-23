@@ -104,7 +104,7 @@ test('a database error never reaches the page: one calm sentence, the error goes
         assert.equal(logged.length, 1);
     } finally { console.error = original; }
     assert.equal((await runDegreeCourseAction(fakeStore(), { action: 'something-else' })).message, 'Unknown degree course action.');
-    assert.deepEqual([...DEGREE_COURSE_ACTIONS], ['add-degree-course', 'update-degree-course', 'toggle-degree-course', 'delete-degree-course', 'load-uovt-degrees']);
+    assert.deepEqual([...DEGREE_COURSE_ACTIONS], ['add-degree-course', 'update-degree-course', 'toggle-degree-course', 'delete-degree-course', 'load-starter-degrees']);
 });
 
 test('summary and labels: no list by default (students describe their own), counts, turned-off ones, years with their semesters', () => {

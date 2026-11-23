@@ -17,7 +17,7 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 
 test('maintenance and database-down pages are themed, show the request id and escape the admin message (IMP-10)', () => {
     const maintenance = renderErrorPage(503, 'abcd1234ef', { kind: 'maintenance', message: '<b>Back at 5</b>' });
-    assert.match(maintenance, /<title>[^<]*UoVT<\/title>/);
+    assert.match(maintenance, /<title>[^<]*ULLMS<\/title>/);
     assert.ok(maintenance.includes('We will be back soon.') && maintenance.includes('Try again'));
     assert.ok(maintenance.includes('&lt;b&gt;Back at 5&lt;/b&gt;') && !maintenance.includes('<b>Back at 5'));
     assert.ok(maintenance.includes('Reference: abcd1234ef') && maintenance.includes('var(--t-accent'));
@@ -27,7 +27,7 @@ test('maintenance and database-down pages are themed, show the request id and es
     const server = read('server.js') + read('lib/maintenance-gate.js');
     assert.match(server, /kind: 'maintenance'/);
     assert.match(server, /kind: 'database'/);
-    assert.ok(!server.includes('Student Learning Space is temporarily unavailable. Please try again later.'), 'no bare-text 503 left');
+    assert.ok(!server.includes('ULLMS is temporarily unavailable. Please try again later.'), 'no bare-text 503 left');
 });
 
 test('every log line of a request carries its id, and JSON errors carry it too (IMP-14)', async () => {
@@ -98,8 +98,8 @@ test('the story has a language switch that starts from the saved language and wo
 
 test('footer carries the credit line in both languages (STY-04)', () => {
     const footer = read('component/footer.comp.jsx');
-    assert.ok(footer.includes('Built by a UoVT student, for UoVT students.'));
-    assert.ok(footer.includes('lang="si"') && footer.includes('UoVT සිසුවෙකු විසින්, UoVT සිසුන් වෙනුවෙන්'));
+    assert.ok(footer.includes('Built by a UoVT student, for fellow students.'));
+    assert.ok(footer.includes('lang="si"') && footer.includes('UoVT සිසුවෙකු විසින්, සෙසු සිසුන් වෙනුවෙන්'));
 });
 
 test('admin sign-in counts the lock down and enables the button at the end (BUG-20, ADM-02)', () => {
@@ -118,7 +118,7 @@ test('service worker: network first for pages, CSS and JS, cache first for fonts
     assert.match(sw, /networkFirst\(event\.request\)/);
     assert.match(sw, /request\.mode === 'navigate'\) return offlinePage\(\)/);
     assert.ok(sw.includes("startsWith('/team')") && sw.includes("startsWith('/api/')"), 'staff pages and APIs are never intercepted');
-    assert.ok(sw.includes('uovt-theme') && sw.includes('prefers-color-scheme:dark'));
+    assert.ok(sw.includes('ullms-theme') && sw.includes('prefers-color-scheme:dark'));
     assert.ok(sw.includes(`<title>${pageTitle('Offline').replace('\u00b7', '\\u00b7')}</title>`), 'offline title matches pageTitle()');
     // Run it with a fake worker scope to prove the three behaviours.
     const handlers = {};

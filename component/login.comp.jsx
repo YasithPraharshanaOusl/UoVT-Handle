@@ -23,7 +23,7 @@ export default function LoginForm() {
             </label>
             <button type="submit">Log in</button>
         </form>
-        <p class="auth-switch">New to UoVT Learning Space? <a href="/account/signup">Create an account</a></p>
+        <p class="auth-switch">New to ULLMS? <a href="/account/signup">Create an account</a></p>
         <script src="/js/auth-form.js" defer></script>
     `;
 }

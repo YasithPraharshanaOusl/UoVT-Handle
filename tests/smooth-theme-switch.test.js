@@ -25,11 +25,11 @@ function page({ reduce = false, saved = {}, noMatchMedia = false } = {}) {
     };
     vm.runInNewContext(read('pages/js/theme-boot.js'), context);
     const finish = () => { for (const [id, t] of [...timers]) { timers.delete(id); t.fn(); } };
-    return { html, classes, api: context.window.uovtTheme, timers, finish };
+    return { html, classes, api: context.window.ullmsTheme, timers, finish };
 }
 
 test('page load never uses the fade (no flash on the first frame)', () => {
-    const p = page({ saved: { 'uovt-theme': 'dark' } });
+    const p = page({ saved: { 'ullms-theme': 'dark' } });
     assert.equal(p.html.dataset.theme, 'dark');
     assert.equal(p.classes.has('theme-changing'), false);
     assert.equal(p.timers.size, 0);

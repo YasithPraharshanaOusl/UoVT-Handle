@@ -54,7 +54,7 @@ test('a new database is prepared in one transaction: lock, tables, phrases, inde
     const sql = names(made.statements);
     assert.match(sql[0], /SELECT to_regclass/);
     assert.equal(sql[1], 'BEGIN');
-    assert.match(sql[2], /pg_advisory_xact_lock\(hashtext\('uovt-handle-platform-settings-v1'\)\)/);
+    assert.match(sql[2], /pg_advisory_xact_lock\(hashtext\('ullms-platform-settings-v1'\)\)/);
     assert.equal(sql.at(-1), 'COMMIT');
     assert.equal(sql.filter(s => s === 'BEGIN').length, 1);
     assert.ok(!sql.includes('ROLLBACK'));

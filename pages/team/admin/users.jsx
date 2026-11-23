@@ -11,7 +11,7 @@ import { normalizeUsername } from '../../../lib/student-profile.js';
 import { periodOptions, periodLabel } from '../../../lib/library-period.js';
 
 const SCOPES = [
-    ['all', 'All accounts'], ['uovt', 'UoVT'], ['other', 'Other universities'],
+    ['all', 'All accounts'], ['home', 'Home university'], ['other', 'Other universities'],
     ['locked', 'Locked'], ['blocked', 'Blocked'], ['appeals', 'Review requests'], ['approval-pending', 'Awaiting approval'], ['disabled', 'Disabled'], ['pending', 'Campus pending']
 ];
 const PAGE_SIZES = [25, 50, 100];

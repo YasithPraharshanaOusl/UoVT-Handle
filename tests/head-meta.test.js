@@ -12,7 +12,7 @@ const count = (html, pattern) => (html.match(pattern) || []).length;
 
 test('every public page gets one description, one canonical, Open Graph and Twitter tags', () => {
     for (const route of Object.keys(PUBLIC_PAGES)) {
-        const html = buildHeadMeta({ pathname: route, title: 'Page · UoVT', head: '<title>Page · UoVT</title>', env: {} });
+        const html = buildHeadMeta({ pathname: route, title: 'Page · ULLMS', head: '<title>Page · ULLMS</title>', env: {} });
         assert.equal(count(html, /name="description"/g), 1, route);
         assert.equal(count(html, /rel="canonical"/g), 1, route);
         assert.equal(count(html, /property="og:title"/g), 1, route);
@@ -61,7 +61,7 @@ test('titles are escaped and each space has its own bar colour', () => {
 });
 
 test('readTitle reads the page title back and decodes entities', () => {
-    assert.equal(readTitle('<head><title>About &amp; Story · UoVT</title></head>'), 'About & Story · UoVT');
+    assert.equal(readTitle('<head><title>About &amp; Story · ULLMS</title></head>'), 'About & Story · ULLMS');
     assert.equal(readTitle('<head></head>'), '');
 });
 

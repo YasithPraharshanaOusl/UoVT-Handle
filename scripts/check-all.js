@@ -15,7 +15,7 @@ function testFiles() {
 }
 
 export const STEPS = [
-    { name: 'Brand spelling (UoVT)', cmd: process.execPath, args: ['scripts/check-brand.js'], quick: true },
+    { name: 'Brand spelling (ULLMS)', cmd: process.execPath, args: ['scripts/check-brand.js'], quick: true },
     { name: 'Theme contrast', cmd: process.execPath, args: ['scripts/check-theme-contrast.js'], quick: true },
     { name: 'Tests', cmd: process.execPath, args: ['--test', ...testFiles()], quick: false }
 ];

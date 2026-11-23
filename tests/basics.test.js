@@ -35,7 +35,7 @@ test('ui config supports rebranding the complete workspace', () => {
     }), {
         appName: 'Example System',
         shortName: 'Example',
-        brand: 'UoVT',
+        brand: 'ULLMS',
         mark: 'EX',
         adminLabel: 'Control panel',
         developerLabel: 'Engineering'

@@ -33,7 +33,7 @@ export default async function(req, res) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
-    <meta name="description" content="Every address of the UoVT Student Learning Space API, who may call it and what it answers.">
+    <meta name="description" content="Every address of the ULLMS API, who may call it and what it answers.">
     <title>${pageTitle('API')}</title>
     <link href="/css/global.css" rel="stylesheet">
     <link href="/css/content.css" rel="stylesheet">
@@ -57,7 +57,7 @@ export default async function(req, res) {
     <main class="info-page">
         <section class="info-hero info-hero-compact">
             <p class="info-eyebrow">API</p>
-            <h1>The UoVT API</h1>
+            <h1>The ULLMS API</h1>
             <p>Every address below answers JSON. Send <code>Accept: application/json</code> (or add <code>?format=json</code> to this address) to get this list as JSON.</p>
         </section>
         <div class="info-content">

@@ -4,7 +4,7 @@
 (function () {
     const root = document.getElementById('library');
     if (!root) return;
-    const cacheKey = root.dataset.cacheKey || 'uovt-library-v4';
+    const cacheKey = root.dataset.cacheKey || 'ullms-library-v4';
     const searchInput = document.getElementById('resourceSearch');
     const resultCount = document.getElementById('resourceCount');
     const results = document.getElementById('resourceResults');
@@ -26,7 +26,7 @@
     let loaded = false;
     let shownText = '';
 
-    // Signing out (here or in another tab) clears every 'uovt-' key and goes to sign-in: app-runtime.js does that on every page.
+    // Signing out (here or in another tab) clears every 'ullms-' key and goes to sign-in: app-runtime.js does that on every page.
 
     function showMessage(text) {
         const message = document.createElement('div');
@@ -78,7 +78,7 @@
     const NEWS_DAYS = 30; // "since your last visit" never reaches back further than this
     const SORTS = [['az', 'A to Z'], ['helpful', 'Most helpful'], ['newest', 'Newest first']];
     const view = { sort: 'az', onlyNew: false };
-    try { const kept = sessionStorage.getItem('uovt-library-sort'); if (SORTS.some(item => item[0] === kept)) view.sort = kept; } catch (error) { /* storage blocked */ }
+    try { const kept = sessionStorage.getItem('ullms-library-sort'); if (SORTS.some(item => item[0] === kept)) view.sort = kept; } catch (error) { /* storage blocked */ }
     const addedTime = link => { const time = Date.parse(link.addedAt || ''); return Number.isFinite(time) ? time : 0; };
     const isNewLink = link => addedTime(link) > Date.now() - NEW_DAYS * DAY;
     const isNewSinceVisit = link => lastVisitAt > 0 && addedTime(link) > Math.max(lastVisitAt, Date.now() - NEWS_DAYS * DAY);
@@ -113,7 +113,7 @@
         for (const [value, name] of SORTS) { const option = document.createElement('option'); option.value = value; option.textContent = name; option.selected = value === view.sort; select.append(option); }
         select.addEventListener('change', () => {
             view.sort = select.value;
-            try { sessionStorage.setItem('uovt-library-sort', view.sort); } catch (error) { /* storage blocked */ }
+            try { sessionStorage.setItem('ullms-library-sort', view.sort); } catch (error) { /* storage blocked */ }
             renderResources();
         });
         label.append(select);
@@ -501,7 +501,7 @@
         state.category = link.dataset.category;
         renderSelection();
     });
-    window.addEventListener('uovt-menu-ready', () => renderSelection(false));
+    window.addEventListener('ullms-menu-ready', () => renderSelection(false));
     semesterLinks.forEach(link => link.addEventListener('click', event => {
         event.preventDefault();
         state.semester = link.dataset.semester;
@@ -532,7 +532,7 @@
         console.error('Learning library cache unavailable:', error);
     }
     renderSelection(false);
-    if (window.uovtScroll) window.uovtScroll.restore();
+    if (window.ullmsScroll) window.ullmsScroll.restore();
 
     fetch('/api/student/library', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
         .then(response => {
@@ -549,7 +549,7 @@
             shownText = text;
             try { sessionStorage.setItem(cacheKey, text); } catch (error) { /* storage blocked: the page still works */ }
             renderResources();
-            if (window.uovtScroll) window.uovtScroll.restore();
+            if (window.ullmsScroll) window.ullmsScroll.restore();
         })
         .catch(error => {
             console.error('Learning library could not be loaded:', error);

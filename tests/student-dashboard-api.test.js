@@ -10,7 +10,7 @@ import { API_ROUTES } from '../api/registry.js';
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
 const PROFILE = {
     username: 'nimal', display_name: 'Nimal', university_index_no: 'ET2024001', department: 'BST', faculty: 'Engineering Technology',
-    university: 'UoVT', university_id: 1, department_id: 2, current_semester: 2, gender: 'male', date_of_birth: '2003-01-01',
+    university: 'ULLMS', university_id: 1, department_id: 2, current_semester: 2, gender: 'male', date_of_birth: '2003-01-01',
     university_email: 'n@example.com', terms_accepted_at: '2026-01-01', telephone: null
 };
 const DATABASE = { lectureVideo: { 2: [{ title: 'Maths', links: [{ label: 'a' }, { label: 'b' }] }], 3: [{ title: 'X', links: [] }, { title: 'Y', links: [] }] }, notes: {} };
@@ -85,7 +85,7 @@ function el(tag = 'div') {
 const texts = node => [node.textContent, ...(node.children || []).flatMap(texts)].filter(x => typeof x === 'string' && x);
 const tick = () => new Promise(resolve => setTimeout(resolve, 30));
 const ANSWER = {
-    name: '<b>Nimal</b>', semester: '2', department: 'BST', faculty: 'Eng', university: 'UoVT',
+    name: '<b>Nimal</b>', semester: '2', department: 'BST', faculty: 'Eng', university: 'ULLMS',
     stats: { memberDays: 1, memberSince: '1 Nov 2026', loginCount: 1, lastLogin: '', subjectsThisSemester: 1, linksThisSemester: 2, profilePercent: 100 },
     categories: [{ slug: 'lecture Video', label: 'Lectures', icon: '▶', subjects: 1, links: 2 }],
     bySemester: [{ semester: 1, subjects: 0 }, { semester: 2, subjects: 4 }]
@@ -93,8 +93,8 @@ const ANSWER = {
 function runDashboard({ fetchImpl, stored = null }) {
     const ids = ['dashName', 'dashSubtitle', 'dashProfile', 'dashStats', 'dashLibraryTitle', 'dashCategories', 'dashBars'];
     const nodes = Object.fromEntries(ids.map(id => [id, el()]));
-    const root = el('main'); root.dataset.cacheKey = 'uovt-dashboard-v1-x-nimal';
-    const memory = new Map(stored ? [['uovt-dashboard-v1-x-nimal', stored]] : []);
+    const root = el('main'); root.dataset.cacheKey = 'ullms-dashboard-v1-x-nimal';
+    const memory = new Map(stored ? [['ullms-dashboard-v1-x-nimal', stored]] : []);
     const where = { assigned: null };
     const sandbox = {
         console: { error() {} }, Object, Array, Math, JSON, String, Number, Promise, encodeURIComponent, Error, fetch: fetchImpl,
@@ -111,7 +111,7 @@ test('dashboard script: draws the numbers as text, keeps a copy, bars and links 
     const { nodes, memory } = runDashboard({ fetchImpl: good });
     await tick();
     assert.equal(nodes.dashName.textContent, 'Hi, <b>Nimal</b>!');
-    assert.equal(nodes.dashSubtitle.textContent, 'Semester 2 · BST · UoVT');
+    assert.equal(nodes.dashSubtitle.textContent, 'Semester 2 · BST · ULLMS');
     assert.ok(texts(nodes.dashStats).includes('Total sign-ins') && texts(nodes.dashStats).includes('100%'));
     assert.ok(texts(nodes.dashStats).includes('1 day'));
     const link = nodes.dashCategories.children[0];
@@ -121,7 +121,7 @@ test('dashboard script: draws the numbers as text, keeps a copy, bars and links 
     assert.equal(rows[1].className, 'is-current');
     assert.equal(rows[1].children[1].children[0].style.width, '100%');
     assert.equal(rows[0].children[1].children[0].style.width, '0%');
-    assert.equal(JSON.parse(memory.get('uovt-dashboard-v1-x-nimal')).name, '<b>Nimal</b>');
+    assert.equal(JSON.parse(memory.get('ullms-dashboard-v1-x-nimal')).name, '<b>Nimal</b>');
 });
 
 test('dashboard script: a kept copy at once; 401 and 403 move the student on; offline keeps the copy', async () => {

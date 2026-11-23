@@ -70,7 +70,7 @@ test('the admin layout signs out with one POST button (no confirm page in betwee
 });
 
 // ---------- TTL-07: unread count in the staff chat tab title ----------
-function chatSetup({ title = 'Chat 12 · Support · UoVT', hidden = true } = {}) {
+function chatSetup({ title = 'Chat 12 · Support · ULLMS', hidden = true } = {}) {
     const timers = [];
     const nodes = [];
     const listeners = {};
@@ -117,39 +117,39 @@ const bubble = (id, who, extra = '') => `<div class="team-msg from-${who}${extra
 test('new student and guest messages in a hidden tab show as "(n) Title"; staff replies and notes are not counted', async () => {
     const { doc, runPoll } = chatSetup({ hidden: true });
     await runPoll({ html: bubble(6, 'student') + bubble(7, 'staff') + bubble(8, 'student', ' internal') + bubble(9, 'guest'), last: 9 });
-    assert.equal(doc.title, '(2) Chat 12 · Support · UoVT');
+    assert.equal(doc.title, '(2) Chat 12 · Support · ULLMS');
 });
 
 test('the count keeps growing while the tab stays hidden and is cleared when the tab is visible again', async () => {
     const { doc, runPoll, listeners } = chatSetup({ hidden: true });
     await runPoll({ html: bubble(6, 'student'), last: 6 });
-    assert.equal(doc.title, '(1) Chat 12 · Support · UoVT');
+    assert.equal(doc.title, '(1) Chat 12 · Support · ULLMS');
     await runPoll({ html: bubble(7, 'student') + bubble(8, 'student'), last: 8 });
-    assert.equal(doc.title, '(3) Chat 12 · Support · UoVT');
+    assert.equal(doc.title, '(3) Chat 12 · Support · ULLMS');
     doc.hidden = false;
     listeners.visibilitychange.forEach((fn) => fn());
-    assert.equal(doc.title, 'Chat 12 · Support · UoVT');
+    assert.equal(doc.title, 'Chat 12 · Support · ULLMS');
 });
 
 test('a visible tab never gets a count, and a repeated message is not counted twice', async () => {
     const visible = chatSetup({ hidden: false });
     await visible.runPoll({ html: bubble(6, 'student'), last: 6 });
-    assert.equal(visible.doc.title, 'Chat 12 · Support · UoVT');
+    assert.equal(visible.doc.title, 'Chat 12 · Support · ULLMS');
     const hidden = chatSetup({ hidden: true });
     await hidden.runPoll({ html: bubble(6, 'student'), last: 6 });
     await hidden.runPoll({ html: bubble(6, 'student'), last: 6 });
-    assert.equal(hidden.doc.title, '(1) Chat 12 · Support · UoVT');
+    assert.equal(hidden.doc.title, '(1) Chat 12 · Support · ULLMS');
 });
 
 // ---------- LOAD-09: announcement and focus on arrival ----------
 function arrivalSetup({ flag = false, active = 'body', hash = '', main = true, storage = true } = {}) {
     let clock = 0; let nextId = 1; let timers = [];
-    const store = new Map(flag ? [['uovt-arrived', '1']] : []);
+    const store = new Map(flag ? [['ullms-arrived', '1']] : []);
     const attrs = () => { const m = new Map(); return { set: (k, v) => m.set(k, String(v)), get: (k) => m.get(k), has: (k) => m.has(k), m }; };
     const body = { ...attrs(), appended: [], classList: { add() {}, remove() {}, contains: () => false }, setAttribute(k, v) { this.set(k, v); }, removeAttribute() {}, appendChild(n) { this.appended.push(n); n.parentNode = this; }, removeChild(n) { n.parentNode = null; } };
     const mainEl = { ...attrs(), focused: 0, setAttribute(k, v) { this.set(k, v); }, hasAttribute(k) { return this.has(k); }, focus(opts) { this.focused += 1; this.focusOptions = opts; } };
     const doc = {
-        body, title: 'Dashboard · Student · UoVT', documentElement: {}, listeners: {},
+        body, title: 'Dashboard · Student · ULLMS', documentElement: {}, listeners: {},
         activeElement: active === 'body' ? body : { tag: 'input' },
         getElementById: () => null, querySelectorAll: () => [],
         querySelector: () => (main ? mainEl : null),
@@ -179,7 +179,7 @@ function arrivalSetup({ flag = false, active = 'body', hash = '', main = true, s
 
 test('arriving after a click: a polite status says "Loaded: <title>" and the focus moves to the main area without scrolling', () => {
     const t = arrivalSetup({ flag: true });
-    assert.equal(t.store.has('uovt-arrived'), false, 'the flag is used once');
+    assert.equal(t.store.has('ullms-arrived'), false, 'the flag is used once');
     assert.equal(t.body.appended.length, 1);
     const live = t.body.appended[0];
     assert.equal(live.className, 'arrival-status');
@@ -187,7 +187,7 @@ test('arriving after a click: a polite status says "Loaded: <title>" and the foc
     assert.equal(live.m.get('aria-live'), 'polite');
     assert.equal(live.children.length, 0, 'text is added a moment later so a screen reader notices the change');
     t.advance(100);
-    assert.equal(live.children.map((c) => c.textContent).join(''), 'Loaded: Dashboard · Student · UoVT');
+    assert.equal(live.children.map((c) => c.textContent).join(''), 'Loaded: Dashboard · Student · ULLMS');
     assert.equal(t.mainEl.focused, 1);
     assert.equal(t.mainEl.get('tabindex'), '-1');
     assert.equal(t.mainEl.has('data-arrival-focus'), true);
@@ -216,21 +216,21 @@ test('a click or a form sets the flag; a cancelled navigation clears it; blocked
     const t = arrivalSetup();
     const link = { href: 'https://x.test/account/settings', target: '', hasAttribute: () => false };
     t.doc.listeners.click.forEach((fn) => fn({ target: { closest: () => link }, defaultPrevented: false, button: 0 }));
-    assert.equal(t.store.get('uovt-arrived'), '1');
+    assert.equal(t.store.get('ullms-arrived'), '1');
     // Another script handles the click: nothing arrives, so the flag goes away.
     const t2 = arrivalSetup();
     t2.doc.listeners.click.forEach((fn) => fn({ target: { closest: () => link }, defaultPrevented: true, button: 0 }));
     t2.advance(1);
-    assert.equal(t2.store.has('uovt-arrived'), false);
+    assert.equal(t2.store.has('ullms-arrived'), false);
     // No sessionStorage at all (private mode, blocked): the script still loads and shows nothing.
     assert.doesNotThrow(() => arrivalSetup({ flag: true, storage: false }));
 });
 
 test('a page that comes back from the back/forward cache is not announced again', () => {
     const t = arrivalSetup();
-    t.store.set('uovt-arrived', '1');
+    t.store.set('ullms-arrived', '1');
     t.win.listeners.pageshow.forEach((fn) => fn({ persisted: true }));
-    assert.equal(t.store.has('uovt-arrived'), false);
+    assert.equal(t.store.has('ullms-arrived'), false);
 });
 
 test('the status line and the main-area focus have their own styles in loading.css (no ring on a non-control)', () => {

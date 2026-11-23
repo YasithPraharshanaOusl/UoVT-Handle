@@ -4,7 +4,7 @@
 (function () {
     const root = document.getElementById('dashboard');
     if (!root) return;
-    const cacheKey = root.dataset.cacheKey || 'uovt-dashboard-v1';
+    const cacheKey = root.dataset.cacheKey || 'ullms-dashboard-v1';
     const nodes = ['dashName', 'dashSubtitle', 'dashProfile', 'dashStats', 'dashLibraryTitle', 'dashCategories', 'dashBars']
         .reduce((all, id) => { all[id] = document.getElementById(id); return all; }, {});
     if (Object.values(nodes).some(node => !node)) return;
@@ -75,7 +75,7 @@
 
     try {
         const kept = sessionStorage.getItem(cacheKey);
-        if (kept) { shownText = kept; render(JSON.parse(kept)); if (window.uovtScroll) window.uovtScroll.restore(); }
+        if (kept) { shownText = kept; render(JSON.parse(kept)); if (window.ullmsScroll) window.ullmsScroll.restore(); }
     } catch (error) {
         console.error('Dashboard cache unavailable:', error);
     }
@@ -93,7 +93,7 @@
             if (text === shownText) return;
             shownText = text;
             render(answer);
-            if (window.uovtScroll) window.uovtScroll.restore();
+            if (window.ullmsScroll) window.ullmsScroll.restore();
             try { sessionStorage.setItem(cacheKey, text); } catch (error) { /* storage blocked: the page still works */ }
         })
         .catch(error => console.error('The dashboard could not be loaded:', error));

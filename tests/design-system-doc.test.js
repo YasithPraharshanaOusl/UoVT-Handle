@@ -23,8 +23,8 @@ test('every theme block of tokens.css is named in the document', () => {
     assert.deepEqual(missing, []);
 });
 
-test('the document uses the UoVT spelling and carries no version label', () => {
-    assert.ok(!/UOVt|UOVT|UovT|UoVt/.test(doc));
+test('the document uses the ULLMS spelling and carries no version label', () => {
+    assert.ok(!/Ullms|ULLms|UlLMS|ULLMs/.test(doc));
     assert.ok(!/Version \d+/.test(doc));
 });
 

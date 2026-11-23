@@ -57,7 +57,7 @@ test('a new database: one transaction with lock, table, unique index, session ty
     await made.schema.ensure();
     const sql = made.clientQueries.map(q => q.sql);
     assert.equal(sql[0], 'BEGIN');
-    assert.match(sql[1], /pg_advisory_xact_lock\(hashtext\('uovt-handle-support-schema-v1'\)\)/);
+    assert.match(sql[1], /pg_advisory_xact_lock\(hashtext\('ullms-support-schema-v1'\)\)/);
     assert.match(sql[2], /^CREATE TABLE IF NOT EXISTS public\.portal_staff/);
     assert.match(sql[2], /role IN \('admin', 'developer', 'support'\)/);
     assert.match(sql[3], /^CREATE UNIQUE INDEX IF NOT EXISTS portal_staff_username_unique ON public\.portal_staff \(LOWER\(username\)\)/);

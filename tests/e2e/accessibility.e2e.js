@@ -44,7 +44,7 @@ test('browser accessibility: every page, both sizes, both themes', { skip: tools
         for (const theme of THEMES) {
             const context = await browser.newContext({ viewport: { width: viewport.width, height: viewport.height }, colorScheme: theme });
             // the site reads this saved choice before the first paint (pages/js/theme-boot.js)
-            await context.addInitScript((value) => { try { localStorage.setItem('uovt-theme', value); } catch { /* blocked storage is fine */ } }, theme);
+            await context.addInitScript((value) => { try { localStorage.setItem('ullms-theme', value); } catch { /* blocked storage is fine */ } }, theme);
             for (const route of ROUTES) {
                 await t.test(`${route} · ${viewport.name} · ${theme}`, async () => {
                     const page = await context.newPage();
@@ -52,7 +52,7 @@ test('browser accessibility: every page, both sizes, both themes', { skip: tools
                         const response = await page.goto(baseUrl + route, { waitUntil: 'networkidle' });
                         assert.ok(response && response.status() < 500 || route.startsWith('/team/develop'), `${route} answered ${response && response.status()}`);
                         // basics a person notices first
-                        assert.match(await page.title(), /UoVT/, 'the tab title names UoVT');
+                        assert.match(await page.title(), /ULLMS/, 'the tab title names ULLMS');
                         assert.equal(await page.locator('h1').count() <= 1, true, 'at most one h1');
                         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true, 'no sideways scrolling');
                         // axe-core

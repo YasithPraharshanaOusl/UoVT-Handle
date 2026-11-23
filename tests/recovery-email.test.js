@@ -11,14 +11,14 @@ const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8'
 const escapeHtml = text => String(text).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
 const options = {
-    universities: [{ id: 1, name: 'UoVT' }],
+    universities: [{ id: 1, name: 'ULLMS' }],
     faculties: [{ id: 10, university_id: 1, name: 'Technology' }],
     departments: [{ id: 100, faculty_id: 10, name: 'BST' }],
     degreeCourses: [{ id: 5, name: 'Bio Systems', department_id: 100 }]
 };
 const good = {
     universityIndexNo: 'bst/21/001', universityId: '1', facultyId: '10', departmentId: '100', degreeCourseId: '5', currentSemester: '3',
-    gender: 'female', dateOfBirth: '2002-05-17', universityEmail: 'kasun@uovt.ac.lk', termsAccepted: 'yes'
+    gender: 'female', dateOfBirth: '2002-05-17', universityEmail: 'kasun@university.example', termsAccepted: 'yes'
 };
 
 test('the recovery e-mail is cleaned like an address, empty stays empty, rubbish is refused', () => {
@@ -32,23 +32,23 @@ test('the recovery e-mail is cleaned like an address, empty stays empty, rubbish
 });
 
 test('a recovery e-mail must be a real address that differs from the university e-mail', () => {
-    assert.equal(checkRecoveryEmail('me@gmail.com', 'kasun@uovt.ac.lk', true), '');
-    assert.match(checkRecoveryEmail('kasun@uovt.ac.lk', 'kasun@uovt.ac.lk', true), /different, personal e-mail/);
-    assert.match(checkRecoveryEmail(null, 'kasun@uovt.ac.lk', true), /valid personal recovery e-mail address\.$/);
-    assert.match(checkRecoveryEmail(null, 'kasun@uovt.ac.lk', false), /or leave it blank/);
-    assert.match(checkRecoveryEmail('', 'kasun@uovt.ac.lk', true), /Enter your personal recovery e-mail/);
-    assert.equal(checkRecoveryEmail('', 'kasun@uovt.ac.lk', false), '');
+    assert.equal(checkRecoveryEmail('me@gmail.com', 'kasun@university.example', true), '');
+    assert.match(checkRecoveryEmail('kasun@university.example', 'kasun@university.example', true), /different, personal e-mail/);
+    assert.match(checkRecoveryEmail(null, 'kasun@university.example', true), /valid personal recovery e-mail address\.$/);
+    assert.match(checkRecoveryEmail(null, 'kasun@university.example', false), /or leave it blank/);
+    assert.match(checkRecoveryEmail('', 'kasun@university.example', true), /Enter your personal recovery e-mail/);
+    assert.equal(checkRecoveryEmail('', 'kasun@university.example', false), '');
 });
 
 test('sign-up needs the recovery e-mail; it is stored lower-case next to the university e-mail', () => {
     const strict = { requireRecovery: true };
     assert.match(validateStudentProfile(good, options, strict).error, /Enter your personal recovery e-mail/);
-    assert.match(validateStudentProfile({ ...good, recoveryEmail: 'KASUN@uovt.ac.lk' }, options, strict).error, /different, personal e-mail/);
+    assert.match(validateStudentProfile({ ...good, recoveryEmail: 'KASUN@university.example' }, options, strict).error, /different, personal e-mail/);
     assert.match(validateStudentProfile({ ...good, recoveryEmail: 'nope' }, options, strict).error, /valid personal recovery e-mail/);
     const ok = validateStudentProfile({ ...good, recoveryEmail: ' Kasun.Home@Gmail.com ' }, options, strict);
     assert.equal(ok.error, undefined);
     assert.equal(ok.profile.recoveryEmail, 'kasun.home@gmail.com');
-    assert.equal(ok.profile.universityEmail, 'kasun@uovt.ac.lk');
+    assert.equal(ok.profile.universityEmail, 'kasun@university.example');
 });
 
 test('the university e-mail error no longer talks about password recovery', () => {
@@ -72,16 +72,16 @@ function fakeStore(updated = true) {
 
 test('settings: the current password is checked first, nothing is saved without it', async () => {
     const { store, calls } = fakeStore();
-    const out = await changeRecoveryEmail({ store, username: 'kasun', universityEmail: 'kasun@uovt.ac.lk', body: { recoveryEmail: 'me@gmail.com' }, passwordOk: false });
+    const out = await changeRecoveryEmail({ store, username: 'kasun', universityEmail: 'kasun@university.example', body: { recoveryEmail: 'me@gmail.com' }, passwordOk: false });
     assert.deepEqual(out, { error: 'The current password is not correct.' });
     assert.equal(calls.length, 0);
 });
 
 test('settings: a good address is saved cleaned, the university e-mail is refused, a blank removes it', async () => {
     const { store, calls } = fakeStore();
-    const base = { store, username: 'kasun', universityEmail: 'Kasun@UoVT.ac.lk', passwordOk: true };
+    const base = { store, username: 'kasun', universityEmail: 'Kasun@University.EXAMPLE', passwordOk: true };
     assert.deepEqual(await changeRecoveryEmail({ ...base, body: { recoveryEmail: ' Me@Gmail.com ' } }), { saved: true });
-    assert.match((await changeRecoveryEmail({ ...base, body: { recoveryEmail: 'kasun@uovt.ac.lk' } })).error, /different, personal e-mail/);
+    assert.match((await changeRecoveryEmail({ ...base, body: { recoveryEmail: 'kasun@university.example' } })).error, /different, personal e-mail/);
     assert.match((await changeRecoveryEmail({ ...base, body: { recoveryEmail: 'bad' } })).error, /or leave it blank/);
     assert.deepEqual(await changeRecoveryEmail({ ...base, body: { recoveryEmail: '' } }), { saved: true });
     assert.deepEqual(calls, [['kasun', 'me@gmail.com'], ['kasun', '']]);
@@ -122,7 +122,7 @@ test('the store: reset lookup and profile carry recovery_email; the update chang
     assert.match(source, /recovery_email = CASE WHEN \$22::boolean THEN \$23 ELSE recovery_email END/);
 });
 
-test('schema v31 adds the nullable column in the code and in supabase/schema.sql', () => {
+test('schema v32 adds the nullable column in the code and in supabase/schema.sql', () => {
     for (const file of ['lib/platform-schema.js', 'supabase/schema.sql']) {
         assert.match(read(file), /ALTER TABLE public\.portal_users ADD COLUMN IF NOT EXISTS recovery_email TEXT;/, file);
     }
@@ -153,7 +153,7 @@ test('the server-filled sign-up sentences speak of the university e-mail and no 
     }
     const markup = read('component/signup.comp.jsx');
     assert.match(fillEmailHelp(markup, 'plain'), /data-email-help>Please enter your correct university e-mail address\./);
-    assert.match(markup, /@uovt\.ac\.lk\.<\/small>/);
+    assert.match(markup, /university e-mail address\.<\/small>/);
 });
 
 test('the reset mail says when it went to the recovery address; the privacy notice describes the new field', () => {

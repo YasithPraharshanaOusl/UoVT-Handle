@@ -17,7 +17,7 @@ test('the error page uses the admin shell, one main area and the calm layer', ()
     assert.match(html, /<main id="admin-main" tabindex="-1" class="admin-container admin-error-state">/);
     assert.match(html, /href="\/css\/admin-calm\.css"/);
     assert.match(html, /href="\/team\/admin\/users" class="active" aria-current="page"/);
-    assert.match(html, /<title>[^<]*Something went wrong[^<]*UoVT[^<]*<\/title>/);
+    assert.match(html, /<title>[^<]*Something went wrong[^<]*ULLMS[^<]*<\/title>/);
 });
 
 test('it says what happened in plain words, offers Try again and a way back, and shows the reference', () => {

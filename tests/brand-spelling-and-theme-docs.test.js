@@ -8,16 +8,16 @@ import { findBrandProblems } from '../scripts/check-brand.js';
 
 const read = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
 
-test('UoVT is spelled right everywhere in the project', () => {
+test('ULLMS is spelled right and the old name is gone everywhere in the project', () => {
     assert.deepEqual(findBrandProblems(), []);
 });
 
-test('the lint catches wrong spellings and lets code names through', () => {
+test('the lint catches wrong spellings and the old name, and lets code names and the authorship line through', () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'brand-'));
     mkdirSync(path.join(dir, 'pages'));
-    writeFileSync(path.join(dir, 'pages', 'a.jsx'), 'Welcome to UOVT\nUovt Handle\nUoVt\nUoVT ok\nuovt.ypcs.com.lk uovtTheme is_uovt uovt_support\n');
+    writeFileSync(path.join(dir, 'pages', 'a.jsx'), 'Welcome to Ullms\nULLMS Handle ok\nULLms\nullms.example ullmsTheme is_home ullms_support\nOld name: UoVT Handle\nBuilt by a UoVT student, for fellow students\nis_uovt\n');
     const found = findBrandProblems(dir).map(item => `${item.line}:${item.found}`);
-    assert.deepEqual(found, ['1:UOVT', '2:Uovt', '3:UoVt']);
+    assert.deepEqual(found, ['1:Ullms', '3:ULLms', '5:UoVT', '7:uovt']);
 });
 
 const tones = [...read('pages/css/tokens.css').matchAll(/data-tone="([a-z]+)"/g)].map(m => m[1]);

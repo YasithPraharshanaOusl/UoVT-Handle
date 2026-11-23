@@ -1,4 +1,4 @@
-# Roadmap status (UoVT_roadmap.pdf, 56 items) — after session 1
+# Roadmap status (the roadmap, 56 items) — after session 1
 
 Legend: DONE · PARTIAL · TODO
 

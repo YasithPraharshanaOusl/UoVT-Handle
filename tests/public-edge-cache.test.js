@@ -88,9 +88,9 @@ test('server.js: cacheable pages skip the device cookie, everyone else keeps the
 
 test('birthday still works on a cached page: files load lazily from the browser key', () => {
     const src = read('server.js');
-    assert.match(src, /localStorage\.getItem\('uovt-birthday'\)/);
+    assert.match(src, /localStorage\.getItem\('ullms-birthday'\)/);
     assert.match(src, /\/js\/birthday\.js/);
-    assert.match(read('pages/js/birthday.js'), /const KEY = 'uovt-birthday'/);
+    assert.match(read('pages/js/birthday.js'), /const KEY = 'ullms-birthday'/);
 });
 
 test('staff and private pages stay no-store (back/forward cache trade-off, BUG-31)', () => {

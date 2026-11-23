@@ -103,7 +103,7 @@ export default async function storagePage(req, res) {
         const [db, mongo, backup, events] = await Promise.all([
             settle(() => store.getStorageReport()),
             mongoConfigured && support ? settle(() => support.getStorageReport()) : { error: 'not-configured' },
-            redisConfigured ? settle(() => store.redisCommand('STRLEN', 'uovt:scheduled-backup:last')) : { error: 'not-configured' },
+            redisConfigured ? settle(() => store.redisCommand('STRLEN', 'ullms:scheduled-backup:last')) : { error: 'not-configured' },
             settle(() => store.getSecurityEvents(100))
         ]);
         const lastRun = (events.value || []).find(event => event.event_type === 'maintenance_completed');

@@ -10,7 +10,7 @@ import { clearLibraryCache } from '../lib/library-data.js';
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
 const PROFILE = {
     username: 'nimal', display_name: 'Nimal', university_index_no: 'ET2024001', department: 'BST', faculty: 'Engineering Technology',
-    university: 'UoVT', university_id: 1, department_id: 2, current_semester: 2, gender: 'male', date_of_birth: '2003-01-01',
+    university: 'ULLMS', university_id: 1, department_id: 2, current_semester: 2, gender: 'male', date_of_birth: '2003-01-01',
     university_email: 'n@example.com', terms_accepted_at: '2026-01-01', telephone: null
 };
 function build(extra = {}, { mail = false } = {}) {
@@ -127,11 +127,11 @@ function el(tag = 'div') {
     return e;
 }
 function runLibrary({ fetchImpl, stored = null }) {
-    const root = el('main'); root.dataset = { category: 'lectureVideo', semester: '1', cacheKey: 'uovt-library-v4-x-nimal' };
+    const root = el('main'); root.dataset = { category: 'lectureVideo', semester: '1', cacheKey: 'ullms-library-v4-x-nimal' };
     const search = el('input'), count = el('p'), results = el('div'), heading = el('div');
     const catLink = el('a'); catLink.dataset = { category: 'lectureVideo', label: 'Lecture videos' };
     const semLink = el('a'); semLink.dataset = { semester: '1' };
-    const memory = new Map(stored ? [['uovt-library-v4-x-nimal', stored]] : []);
+    const memory = new Map(stored ? [['ullms-library-v4-x-nimal', stored]] : []);
     const where = { assigned: null };
     const sandbox = {
         console: { error() {} }, Object, Array, Set, JSON, String, Number, Promise, URL, encodeURIComponent, Error,
@@ -160,7 +160,7 @@ test('library script: shows "Loading…" first, then the subjects from the API a
     const all = texts(results);
     assert.ok(all.includes('<b>Maths</b>'), 'a subject title is shown as text, not markup');
     assert.ok(all.includes('Semester 1 subjects'));
-    assert.equal(JSON.parse(memory.get('uovt-library-v4-x-nimal')).pinnedIds[0], 5);
+    assert.equal(JSON.parse(memory.get('ullms-library-v4-x-nimal')).pinnedIds[0], 5);
     assert.equal(heading.children[0].textContent, 'Lecture videos');
     assert.equal(heading.children[1].textContent, 'Browse your lecture videos in one place.');
 });

@@ -132,7 +132,7 @@ test('the story shows its five steps as a numbered list in both languages (STY-0
     const items = html.match(/<li><span class="info-journey-n"/g) || [];
     assert.equal(items.length, 5);
     assert.ok(html.includes('<ol class="info-journey" aria-label="How it grew">'));
-    assert.ok(html.includes('Recordings on Google Drive') && html.includes('The UoVT Handle website'));
+    assert.ok(html.includes('Recordings on Google Drive') && html.includes('The ULLMS website'));
     assert.ok(/<small lang="si">[\u0D80-\u0DFF]/.test(html), 'Sinhala lines carry lang="si"');
     assert.ok(!/<script/.test(html));
     assert.match(read('pages/css/content.css'), /\.info-journey \{/);

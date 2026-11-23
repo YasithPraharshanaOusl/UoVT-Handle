@@ -38,7 +38,7 @@ export function registerApi(app, { renderPage } = {}) {
     app.get(['/api', '/api/'], async (req, res, next) => {
         res.setHeader('Cache-Control', 'no-store');
         const wantsJson = req.query.format === 'json' || !renderPage || req.accepts(['html', 'json']) === 'json';
-        if (wantsJson) return res.json({ name: 'UoVT Student Learning Space API', routes: API_ROUTES.map(({ group, method, path, access, summary, body, answers }) => ({ group, method, path, access, summary, body: body || null, answers })) });
+        if (wantsJson) return res.json({ name: 'ULLMS API', routes: API_ROUTES.map(({ group, method, path, access, summary, body, answers }) => ({ group, method, path, access, summary, body: body || null, answers })) });
         return renderPage('api/index', req, res, next);
     });
 

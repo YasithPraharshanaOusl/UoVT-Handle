@@ -1,4 +1,4 @@
-# UoVT Student Learning Space Handle
+# ULLMS — University Learning Link Management Space
 
 A small, server-rendered student resource portal built with Node.js, Express, plain HTML templates and CSS. It does not use React or Next.js. The `.jsx` files contain ordinary JavaScript functions and HTML template strings, so you can edit the page text and layout directly.
 
@@ -6,9 +6,9 @@ A small, server-rendered student resource portal built with Node.js, Express, pl
 
 ## Why this exists
 
-UoVT Student Learning Space Handle began with one UoVT student recording his lectures so he and his friends could watch them again. The recordings moved from Google Drive to unlisted YouTube playlists and a Blogger site, and then to this website, so that any department can share lecture video links, past papers and important links with its own students. The full story, in English and Sinhala, is on the site's About page and can be edited in Admin, Site pages.
+ULLMS (University Learning Link Management Space) began with one student recording his lectures so he and his friends could watch them again. The recordings moved from Google Drive to unlisted YouTube playlists and a Blogger site, and then to this website, so that any department can share lecture video links, past papers and important links with its own students. The full story, in English and Sinhala, is on the site's About page and can be edited in Admin, Site pages.
 
-**Brand rule:** the university is written **UoVT** (capital U, small o, capital V, capital T) in every title, text and document. Stored keys that start with `uovt-` are code names and stay as they are.
+**Brand rule:** the product is written **ULLMS** (all capitals; long name *University Learning Link Management Space*) in every title, text and document. Stored keys that start with `ullms-` are code names and stay as they are.
 
 **Faculties and departments:** the list for the database (4 faculties, 18 departments, with the older department names kept as search words) is in section 17 and Appendix A of [`plan.md`](./plan.md).
 
@@ -36,10 +36,10 @@ UoVT Student Learning Space Handle began with one UoVT student recording his lec
 
    ```
    MONGODB_CONNECTION_STRING=mongodb+srv://USER:PASSWORD@cluster.xxxxx.mongodb.net/?retryWrites=true&w=majority
-   MONGODB_DB_NAME=uovt_support
+   MONGODB_DB_NAME=ullms_support
    ```
 
-   `MONGODB_DB_NAME` is optional (default `uovt_support`). In Atlas open **Network Access** and allow `0.0.0.0/0` (Vercel has no fixed IP address). Indexes and the starting bot answers are created automatically the first time the chat is used; to prepare the database by hand run `npm run setup:support-db`. When a student asks for a person in the support chat, an open escalation ticket is saved in MongoDB and listed at **Support → Escalations**. Admins can review the student, chat reason and timestamp, then send an answer to mark the ticket answered. After a chat with a staff reply is closed, the student can submit one 1–5 star support rating; the aggregate is shown on the support dashboard separately from bot-answer feedback. The layout is in `mongodb/support-chat-schema.js`.
+   `MONGODB_DB_NAME` is optional (default `ullms_support`; if your support chats already live in a database with another name, set `MONGODB_DB_NAME` to that name). In Atlas open **Network Access** and allow `0.0.0.0/0` (Vercel has no fixed IP address). Indexes and the starting bot answers are created automatically the first time the chat is used; to prepare the database by hand run `npm run setup:support-db`. When a student asks for a person in the support chat, an open escalation ticket is saved in MongoDB and listed at **Support → Escalations**. Admins can review the student, chat reason and timestamp, then send an answer to mark the ticket answered. After a chat with a staff reply is closed, the student can submit one 1–5 star support rating; the aggregate is shown on the support dashboard separately from bot-answer feedback. The layout is in `mongodb/support-chat-schema.js`.
 5. In Supabase, open **SQL Editor**, paste the contents of [`supabase/schema.sql`](./supabase/schema.sql), and run it once to create the tables.
 6. Start the website with `npm run dev`, then open `http://localhost:5000`.
 
@@ -53,7 +53,7 @@ Email verification is required by default for new sign-ups. Configure SMTP using
 
 To enable **Forgot your password?**, use the same SMTP configuration. Reset links expire after 30 minutes, can only be used once, and are stored as hashes. Never use a request's Host header to build verification or password reset links.
 
-Run the updated [`supabase/schema.sql`](./supabase/schema.sql) in Supabase SQL Editor (it also turns on Row Level Security so the public Supabase API cannot read your tables, and repairs older databases that are missing columns) to add profile fields, the password-reset table, the university/faculty/department hierarchy, resource visibility and link activation to an existing database. You can run the schema again safely when you install later updates. Existing users keep their account and password; their existing departments are placed under UoVT and their records are retained. The UoVT BST department is stored under Engineering Technology, not as a separate faculty. On their next visit to the library, students whose organization details are incomplete are asked to finish their profile and accept the current Terms and Conditions before continuing.
+Run the updated [`supabase/schema.sql`](./supabase/schema.sql) in Supabase SQL Editor (it also turns on Row Level Security so the public Supabase API cannot read your tables, and repairs older databases that are missing columns) to add profile fields, the password-reset table, the university/faculty/department hierarchy, resource visibility and link activation to an existing database. You can run the schema again safely when you install later updates. An older database keeps its data: the home-university flag column is renamed once (schema.sql does it, and so does the app on its first start). Existing users keep their account and password; their existing departments are placed under the home university and their records are retained. The BST department is stored under Engineering Technology, not as a separate faculty. On their next visit to the library, students whose organization details are incomplete are asked to finish their profile and accept the current Terms and Conditions before continuing.
 
 The app also applies a small, additive migration for email verification and developer settings when first needed. Existing accounts are marked verified so they retain access; new accounts begin unverified. The database connection must be allowed to add a column and create tables. You should still run the full schema above when upgrading an older database to install the other features.
 
@@ -70,7 +70,7 @@ If it says the **Supabase connection certificate needs setting up**, copy your d
 ## Add a learning resource
 
 1. Sign in with the admin username and password from `.env.local` at `/team/admin/login`. The admin home page is `/team/admin/dashboard`; its enrollment charts refresh automatically.
-2. Open **Universities & settings** to manage organizations and review pending campus requests. UoVT is already available. Students can also request a missing campus, faculty or department during signup; approve a request to match/create its organization entries and unlock the related student profiles.
+2. Open **Universities & settings** to manage organizations and review pending campus requests. A home university is already set up (it is called “Home University” on a new database; rename it in the admin settings). Students can also request a missing campus, faculty or department during signup; approve a request to match/create its organization entries and unlock the related student profiles.
 3. Use **Add resource**, choose a category and semester, then enter the subject, button label and a complete `https://` link.
 4. Links default to **Selected departments**. You can assign one link to multiple departments, or choose **Public** to show it to every signed-in student, including students from other universities.
    The student library loads the signed-in student's resource list once per page visit; changing its category or semester switches locally in the browser without another server request.
@@ -79,7 +79,7 @@ If it says the **Supabase connection certificate needs setting up**, copy your d
 7. Universities, faculties and departments can be deactivated without losing accounts or links. Deleting an organization is blocked while it is still referenced, to prevent accidental data loss.
 8. Use **Translator** to enable the languages approved by the admin and add or update phrase translations. Choose a target language, search or filter for phrases that need work, and page through the results. English remains the default and cannot be disabled.
 
-Resources already in Supabase when the updated schema is run, and resources imported later from the old Redis `portal_database`, are assigned to the **BST** department by default. The migration keeps existing profile and resource records and places existing UoVT faculties under the seeded UoVT university. Create other universities in the admin settings before adding their faculties and departments.
+Resources already in Supabase when the updated schema is run, and resources imported later from the old Redis `portal_database`, are assigned to the **BST** department by default. The migration keeps existing profile and resource records and places existing faculties under the home university. Create other universities in the admin settings before adding their faculties and departments.
 
 ## Where to edit things
 
@@ -120,7 +120,9 @@ The files inside [`component/`](./component/) are small, reusable HTML sections.
 
 To create a new shared section, add `component/my-section.comp.jsx`, export a default function, and place `<my-section.comp></my-section.comp>` in a page. Keep user-provided values escaped with `escapeHtml()`; do not put passwords or other secrets in components.
 
-To publish a project contact email, optionally add `CONTACT_EMAIL=your-project-email@example.com` to `.env.local` and your hosting provider's private environment settings. Without this setting, the contact page clearly says that no project contact email has been published; it does not invent an address or claim to be UoVT support.
+To publish a project contact email, optionally add `CONTACT_EMAIL=your-project-email@example.com` to `.env.local` and your hosting provider's private environment settings. Without this setting, the contact page clearly says that no project contact email has been published; it does not invent an address or claim to be university support.
+
+To switch on the sign-up e-mail suggestion (the index number turned into `indexnumber@your-university-domain`, shown only when the home university is chosen), set `HOME_EMAIL_DOMAIN=university.edu` the same way. Without it nothing is suggested.
 
 ### Reuse this as a different web system
 

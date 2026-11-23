@@ -34,8 +34,8 @@ test('without the address, Playwright or axe-core the tests are skipped with a r
 
 test('the file reads the real saved-theme key and checks both sizes and both themes', () => {
     const boot = read('pages/js/theme-boot.js');
-    assert.match(boot, /read\('uovt-theme'/);
-    assert.match(e2e, /localStorage\.setItem\('uovt-theme', value\)/);
+    assert.match(boot, /read\('ullms-theme'/);
+    assert.match(e2e, /localStorage\.setItem\('ullms-theme', value\)/);
     assert.match(e2e, /THEMES = \['light', 'dark'\]/);
     assert.match(e2e, /width: 1280, height: 800/);
     assert.match(e2e, /width: 390, height: 844/);

@@ -19,7 +19,7 @@ async function run(action, { method = 'GET', body = {}, query = {}, store: extra
         findUser: async () => ({ username: 'nimal', emailVerified: true }),
         getStudentProfile: async () => ({
             username: 'nimal', display_name: 'Nimal', university_index_no: 'ET2024001', department: 'BST', faculty: 'Engineering Technology',
-            university: 'UoVT', university_id: 1, department_id: 2, current_semester: 2, gender: 'male', date_of_birth: '2003-01-01',
+            university: 'ULLMS', university_id: 1, department_id: 2, current_semester: 2, gender: 'male', date_of_birth: '2003-01-01',
             university_email: 'n@example.com', terms_accepted_at: '2026-01-01', telephone: null
         }),
         getResourceCategories: slow('categories', [{ slug: 'lectureVideo', label: 'Lecture videos', icon: '▶' }]),

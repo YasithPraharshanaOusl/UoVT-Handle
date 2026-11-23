@@ -22,11 +22,11 @@ function boot(saved = {}, hour = 12, { storageThrows = false } = {}) {
         window: {}
     };
     vm.runInNewContext(read('pages/js/theme-boot.js'), context);
-    return { dataset, style: root_.style, api: context.window.uovtTheme };
+    return { dataset, style: root_.style, api: context.window.ullmsTheme };
 }
 
 test('boot script applies saved theme, size and style on the first frame', () => {
-    const { dataset, style } = boot({ 'uovt-theme': 'dark', 'uovt-text-size': 'large', 'uovt-style': 'modern' });
+    const { dataset, style } = boot({ 'ullms-theme': 'dark', 'ullms-text-size': 'large', 'ullms-style': 'modern' });
     assert.equal(dataset.theme, 'dark');
     assert.equal(dataset.textSize, 'large');
     assert.equal(dataset.style, 'modern');
@@ -38,20 +38,20 @@ test('boot script survives blocked storage and unknown values', () => {
     assert.equal(blocked.dataset.theme, 'light');
     assert.equal(blocked.dataset.textSize, 'normal');
     assert.equal(blocked.dataset.style, undefined);
-    const odd = boot({ 'uovt-theme': '<script>', 'uovt-style': 'x', 'uovt-text-size': 'huge' });
+    const odd = boot({ 'ullms-theme': '<script>', 'ullms-style': 'x', 'ullms-text-size': 'huge' });
     assert.equal(odd.dataset.theme, 'light');
     assert.equal(odd.dataset.textSize, 'normal');
 });
 
 test('Eye care gets its own palette tone plus the separate warm layer (BUG-01)', () => {
-    const eye = boot({ 'uovt-theme': 'eyecare' });
+    const eye = boot({ 'ullms-theme': 'eyecare' });
     assert.equal(eye.dataset.theme, 'light');
     assert.equal(eye.dataset.tone, 'eyecare');
     assert.equal(eye.dataset.warmth, 'warm');
-    const night = boot({ 'uovt-theme': 'night' });
+    const night = boot({ 'ullms-theme': 'night' });
     assert.equal(night.dataset.theme, 'dark');
     assert.equal(night.dataset.warmth, 'warm');
-    const rose = boot({ 'uovt-theme': 'rose' });
+    const rose = boot({ 'ullms-theme': 'rose' });
     assert.equal(rose.dataset.tone, 'rose');
     assert.equal(rose.dataset.warmth, undefined);
     const css = read('pages/css/theme.css');

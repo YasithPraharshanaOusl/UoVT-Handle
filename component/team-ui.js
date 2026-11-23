@@ -67,7 +67,7 @@ export function Page({ title, staff = null, active = '', body, head = '' }) {
 <meta name="robots" content="noindex, nofollow"><title>${e(pageTitle(title, { space: 'support' }))}</title>
 <link href="/css/global.css" rel="stylesheet"><link href="/css/admin.css" rel="stylesheet"><link href="/css/admin-polish.css" rel="stylesheet"><link href="/css/team.css" rel="stylesheet"><link href="/css/admin-a11y.css" rel="stylesheet">${head}<script src="/js/team-ui.js" defer></script></head>
 <body><a class="team-skip" href="#main">Skip to content</a><header class="admin-topbar"><div class="admin-topbar-inner">
-<a class="admin-brand" href="/team/support"><span class="admin-brand-mark" aria-hidden="true">S</span><span>Student Learning Space <small>Support Team</small></span></a>
+<a class="admin-brand" href="/team/support"><span class="admin-brand-mark" aria-hidden="true">U</span><span>ULLMS <small>Support Team</small></span></a>
 ${staff ? `<nav class="admin-topnav" aria-label="Support pages">${links.map(([href, id, label]) => `<a href="${href}"${id === active ? ' class="active" aria-current="page"' : ''}>${label}</a>`).join('')}</nav>
 <div class="admin-topbar-actions"><span class="team-who">${staff.name === staff.role ? e(staff.role) : e(staff.name) + ' · ' + e(staff.role)}</span>
 ${can(staff.role, 'admin.dashboard.use') ? '<a class="admin-view-site" href="/team/admin/dashboard">Admin</a>' : ''}

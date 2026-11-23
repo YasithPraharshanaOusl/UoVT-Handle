@@ -42,7 +42,7 @@ for (const [path, statuses, noindex] of PAGES) {
         assert.ok(statuses.includes(response.status), `${path} answered ${response.status}`);
         const html = await response.text();
         assert.match(response.headers.get('content-type') || '', /text\/html/);
-        assert.match(html, /<title>[^<]*UoVT[^<]*<\/title>/, 'one title with the brand');
+        assert.match(html, /<title>[^<]*ULLMS[^<]*<\/title>/, 'one title with the brand');
         assert.equal((html.match(/<title>/g) || []).length, 1, 'exactly one <title>');
         assert.ok(response.headers.get('x-request-id'), 'request id header');
         if (noindex) assert.match(response.headers.get('x-robots-tag') || '', /noindex/);
@@ -103,7 +103,7 @@ test('/status answers 200 even with no database, says "Not working" for the acco
     assert.ok(response.headers.get('x-request-id'));
     const html = await response.text();
     assert.equal((html.match(/<title>/g) || []).length, 1);
-    assert.match(html, /<title>[^<]*UoVT[^<]*<\/title>/);
+    assert.match(html, /<title>[^<]*ULLMS[^<]*<\/title>/);
     assert.match(html, /Not working/);
     assert.ok(!/postgres|supabase|mongo|redis|ECONN|connection string/i.test(html));
 });

@@ -6,6 +6,6 @@ export default async function (req, res) {
     if (req.method !== 'POST') return res.redirect(303, '/team/support/dashboard');
     const data = await support.exportAll();
     await store.recordSecurityEvent({ eventType: 'support_chat_exported', actor: staff.name, detail: `${data.counts.conversations} chats, ${data.counts.messages} messages downloaded.` });
-    res.set({ 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': `attachment; filename="uovt-support-chats-${new Date().toISOString().slice(0, 10)}.json"` });
+    res.set({ 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': `attachment; filename="ullms-support-chats-${new Date().toISOString().slice(0, 10)}.json"` });
     res.send(JSON.stringify(data, null, 2));
 }

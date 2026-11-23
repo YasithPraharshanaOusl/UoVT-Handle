@@ -24,7 +24,7 @@ test('the runbook lists the backed-up tables and says healthz does not test a da
 
 test('the README has the story, the brand rule and links to the documents that exist', () => {
     const readme = read('README.md');
-    assert.match(readme, /\*\*UoVT\*\*/);
+    assert.match(readme, /\*\*ULLMS\*\*/);
     // links to dot-files (the .env.example sample) are not checked: that sample is not shipped in the zip
     for (const link of readme.match(/\]\(\.\/[^.][^)]*\)/g)) {
         const file = link.slice(3, -1);
@@ -36,6 +36,6 @@ test('the runbook and README carry no version label and no wrong brand spelling'
     for (const f of ['docs/RUNBOOK.md', 'README.md']) {
         const text = read(f);
         assert.ok(!/Version \d+/.test(text), f);
-        assert.ok(!/UOVt|UOVT|UovT|UoVt/.test(text), f);
+        assert.ok(!/Ullms|ULLms|UlLMS|ULLMs/.test(text), f);
     }
 });

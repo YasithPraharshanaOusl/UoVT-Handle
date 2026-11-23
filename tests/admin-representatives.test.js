@@ -109,7 +109,7 @@ test('representative management keeps its workflows addressable from dashboard l
             return [{
                 display_name: 'Nila Student', username: 'nila', university_email: 'nila@example.edu',
                 assigned_department: 'Information Technology', assigned_faculty: 'Technology',
-                assigned_university: 'University of Vocational Technology', student_count: 24, status: 'pending'
+                assigned_university: 'Home University', student_count: 24, status: 'pending'
             }];
         },
         async listAdminRepresentativeSubmissions() {

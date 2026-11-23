@@ -50,7 +50,7 @@ test('repeated probes block the device and jail cookie-less visitors from that a
 
 test('cross-site form posts are refused, same-site ones pass', () => {
     const { isSameSiteRequest } = createSecurity({});
-    const host = 'uovt.example.lk';
+    const host = 'ullms.example.lk';
     assert.equal(isSameSiteRequest({ host, origin: `https://${host}` }), true);
     assert.equal(isSameSiteRequest({ host, origin: 'https://evil.example' }), false);
     assert.equal(isSameSiteRequest({ host, origin: 'null' }), false);

@@ -126,9 +126,9 @@ app.use((req, res, next) => {
         const earlyStyle = THEME_BOOT_SCRIPT;
         const wantsBirthday = /(?:^|;\s*)sessionToken=/.test(req.headers.cookie || '') && !/^\/team(?:\/|$)/.test(req.path);
         // A page the CDN may keep is the same for everybody, so it cannot know who is signed in. Instead a tiny script loads the
-        // birthday files only in a browser that has already shown the birthday check (birthday.js leaves the 'uovt-birthday' key).
+        // birthday files only in a browser that has already shown the birthday check (birthday.js leaves the 'ullms-birthday' key).
         const lazyBirthday = !wantsBirthday && res.locals && res.locals.edgeCached === true;
-        const lazyBirthdayScript = lazyBirthday ? `<script>try{if(localStorage.getItem('uovt-birthday')){var l=document.createElement('link');l.rel='stylesheet';l.href='/css/birthday.css';document.head.appendChild(l);var s=document.createElement('script');s.src='/js/birthday.js';s.defer=true;document.body.appendChild(s);}}catch(e){}</script>` : '';
+        const lazyBirthdayScript = lazyBirthday ? `<script>try{if(localStorage.getItem('ullms-birthday')){var l=document.createElement('link');l.rel='stylesheet';l.href='/css/birthday.css';document.head.appendChild(l);var s=document.createElement('script');s.src='/js/birthday.js';s.defer=true;document.body.appendChild(s);}}catch(e){}</script>` : '';
         const head = earlyStyle + '<link rel="stylesheet" href="/css/tokens.css"><link rel="stylesheet" href="/css/theme.css"><link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/loading.css"><link rel="stylesheet" href="/css/print.css" media="print">' + (wantsBirthday ? '<link rel="stylesheet" href="/css/birthday.css">' : '');
         const loadingScreen = `<div id="app-loading-screen" class="app-loading-screen is-hidden" role="status" aria-live="polite"><div class="app-loading-card"><span class="app-loading-mark" aria-hidden="true">${escapeHtml(UI_CONFIG.mark)}</span><strong>${escapeHtml(UI_CONFIG.appName)}</strong><span>Loading your workspace…</span><i aria-hidden="true"></i><p class="app-loading-note" data-loading-note hidden></p><div class="app-loading-actions" data-loading-actions hidden><button type="button" class="app-loading-btn" data-loading-retry>Retry</button><button type="button" class="app-loading-btn is-quiet" data-loading-cancel>Cancel</button></div></div></div>`;
         const scripts = `<script>document.documentElement.dataset.appVersion=${JSON.stringify(String(app.locals.appVersion || 'dev'))};</script><link rel="manifest" href="/manifest.webmanifest?v=${encodeURIComponent(String(app.locals.appVersion || 'dev'))}"><script src="/js/site-preferences.js" defer></script><script src="/js/app-runtime.js?v=${encodeURIComponent(String(app.locals.appVersion || 'dev'))}" defer></script><script src="/js/loading.js" defer></script><script src="/js/scroll-memory.js" defer></script>${SPECULATION_RULES_TAG}${wantsBirthday ? '<script src="/js/birthday.js" defer></script>' : ''}${lazyBirthdayScript}`;
@@ -219,7 +219,7 @@ app.locals.statusChecker = createStatusChecker({
 });
 
 app.get('/sitemap.xml', async (req, res) => {
-    const baseUrl = String(process.env.PUBLIC_BASE_URL || 'https://uovt.ypcs.com.lk').replace(/\/+$/, '');
+    const baseUrl = String(process.env.PUBLIC_BASE_URL || 'https://ullms.ypcs.com.lk').replace(/\/+$/, '');
     const entries = [
         { path: '/', changefreq: 'weekly', priority: '1.0' },
         { path: '/about', changefreq: 'monthly', priority: '0.8' },

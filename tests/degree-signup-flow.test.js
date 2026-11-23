@@ -39,13 +39,13 @@ test('a typed name that is already in a list is stored in the list spelling, so 
 });
 
 const options = {
-    universities: [{ id: 1, name: 'UoVT' }], faculties: [{ id: 10, university_id: 1, name: 'Technology' }],
+    universities: [{ id: 1, name: 'ULLMS' }], faculties: [{ id: 10, university_id: 1, name: 'Technology' }],
     departments: [{ id: 100, faculty_id: 10, name: 'BST' }, { id: 101, faculty_id: 10, name: 'ICT' }], degreeCourses: [],
     degreeFieldNames: [{ department_id: 100, name: 'Food Processing Technology' }]
 };
 const form = {
     degreeAward: 'BTECH', degreeMode: 'honours', degreeField: 'Food Processing Technology', universityIndexNo: 'bst/21/001', universityId: '1', facultyId: '10', departmentId: '100',
-    currentSemester: '3', gender: 'female', dateOfBirth: '2002-05-17', universityEmail: 'kasun@uovt.ac.lk', termsAccepted: 'yes'
+    currentSemester: '3', gender: 'female', dateOfBirth: '2002-05-17', universityEmail: 'kasun@university.example', termsAccepted: 'yes'
 };
 
 test('the sign-up accepts no years for Honours, and a name earlier students of the same department typed', () => {

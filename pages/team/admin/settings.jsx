@@ -74,7 +74,7 @@ export default async function (req, res) {
                 } else if (await store.setUniversityActive(id, active)) {
                     [message, messageType] = [active ? 'University reactivated.' : 'University deactivated. Its accounts and content were kept.', 'success'];
                 } else {
-                    [message, messageType] = ['The UoVT university cannot be deactivated.', 'error'];
+                    [message, messageType] = ['The home university cannot be deactivated.', 'error'];
                 }
             } else if (action === 'delete-university') {
                 const id = parsePositiveId(req.body?.id);
@@ -83,7 +83,7 @@ export default async function (req, res) {
                 } else if (await store.deleteUniversity(id)) {
                     [message, messageType] = ['Unused university deleted.', 'success'];
                 } else {
-                    [message, messageType] = ['The UoVT university or a university with faculties or users cannot be deleted. Move them first.', 'error'];
+                    [message, messageType] = ['The home university or a university with faculties or users cannot be deleted. Move them first.', 'error'];
                 }
             } else if (action === 'add-faculty') {
                 const name = normalizeName(req.body?.name);

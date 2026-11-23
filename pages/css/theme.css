@@ -867,7 +867,7 @@ html[data-theme="dark"] .admin-users-summary a {
 }
 
 
-/* ---------- Eye-care themes + text size (Student Learning Space) ---------- */
+/* ---------- Eye-care themes + text size (ULLMS) ---------- */
 /* Warmth (Eye care and Night): a soft amber layer that removes blue light. It sits on top of the page, never blocks clicks. */
 html[data-warmth="warm"] body::after,
 html[data-tone="sepia"] body::after {

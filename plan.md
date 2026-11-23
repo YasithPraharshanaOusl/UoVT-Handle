@@ -1,14 +1,14 @@
-# UoVT Student Learning Space Handle — Improvement Plan (Revision 2)
+# ULLMS — Improvement Plan (Revision 2)
 
 > Status: **Plan + build log.** The plan itself changes no code; the code is built in versions, easiest items first — see *Build progress* below for what is already done (marked ✅ / ◐ in the tables). Versions 1 to 95 are done; Version 96 (the 17-point experience set) is in progress (UX-17 and UX-16 done on 2026-11-21; the representative panel part 1 of 2 on 2026-11-21, later).
-> Written: 2026-11-09 · Based on a read-through of the code in this zip (v2.0.0), the existing `ARCHITECTURE.md`, `README.md`, `ROADMAP_STATUS.md`, `CHANGES.md`, `UoVT-UPDATE-REPORT.md`, a clean `npm test` run (114 pass, 1 skipped) and a real Chromium scan (Playwright) of the pages that render without a database.
-> Brand spelling used everywhere in this plan: **UoVT** (capital U, lowercase o, capital V, capital T).
+> Written: 2026-11-09 · Based on a read-through of the code in this zip (v2.0.0), the existing `ARCHITECTURE.md`, `README.md`, `ROADMAP_STATUS.md`, `CHANGES.md`, `ULLMS-UPDATE-REPORT.md`, a clean `npm test` run (114 pass, 1 skipped) and a real Chromium scan (Playwright) of the pages that render without a database.
+> Brand: the project is **ULLMS** (University Learning Link Management Space). It was renamed from its earlier name, and the text below was renamed with it (rows that describe old spelling fixes now read oddly; they are history).
 
 > **Revision 2 · 2026-11-09** — expanded after a second audit: full read of the zip again, a clean `npm test` (114 pass, 1 skipped), a local server run, and a real Chromium scan (1280×800 and 390×844) of `/team`, `/team/admin/login`, `/team/support/login`, `/team/support/signup` and `/team/representative/login`. The developer login could not be shown (it returns a bare 500 without a database, see BUG-19).
-> **What is new in Revision 2:** 21 new bugs (BUG-17…BUG-37) · redesign plans for the **Admin** (§18), **Developer** (§19) and **Support agent** (§20) workspaces, including their sign-in pages · a **speed plan with budgets** (§21) · a shared **UX design language** with measured contrast ratios (§22) · the **founder story** in Sinhala + English (§23, Appendix B) that was in your first brief but missing from Revision 1 · **every UoVT faculty and department, ready for the database** (§17, Appendix A — the SQL was run twice on a real Postgres engine to prove it is idempotent) · re-sequenced delivery phases (§15) · corrected documentation section (§14).
+> **What is new in Revision 2:** 21 new bugs (BUG-17…BUG-37) · redesign plans for the **Admin** (§18), **Developer** (§19) and **Support agent** (§20) workspaces, including their sign-in pages · a **speed plan with budgets** (§21) · a shared **UX design language** with measured contrast ratios (§22) · the **founder story** in Sinhala + English (§23, Appendix B) that was in your first brief but missing from Revision 1 · **every ULLMS faculty and department, ready for the database** (§17, Appendix A — the SQL was run twice on a real Postgres engine to prove it is idempotent) · re-sequenced delivery phases (§15) · corrected documentation section (§14).
 > **One correction to Revision 1:** §14 said the `.md` files in the zip had already been updated to the planned state. I checked: they had not (no "Planned" markers, no Session-4 entry). That work is now an explicit task (DOC-01…DOC-05).
 
-> **Added 2026-11-11 (Revision 3 note):** a new request is planned in **§25 Degree courses, handbooks, timetables and who sees what (DEG-xx)**: the content upload takes a degree course handbook and semester or year timetables; any material can be set by semester, by year or for the whole degree programme, and shown inside a department, a faculty, the whole university or common; a department can have one degree course (UoVT today) or several. Built so far: DEG-01 to DEG-05, DEG-09 and DEG-16 (representatives per degree course), with parts of DEG-07 and DEG-11 (Versions 92, 93 and 95); DEG-06 (the period columns) is next (*Version 96 — NEXT*).
+> **Added 2026-11-11 (Revision 3 note):** a new request is planned in **§25 Degree courses, handbooks, timetables and who sees what (DEG-xx)**: the content upload takes a degree course handbook and semester or year timetables; any material can be set by semester, by year or for the whole degree programme, and shown inside a department, a faculty, the whole university or common; a department can have one degree course (ULLMS today) or several. Built so far: DEG-01 to DEG-05, DEG-09 and DEG-16 (representatives per degree course), with parts of DEG-07 and DEG-11 (Versions 92, 93 and 95); DEG-06 (the period columns) is next (*Version 96 — NEXT*).
 
 > **Added 2026-11-11 (Revision 4 note):** a second new request is planned in **§26 Admin controls: people, support chat and the system (CTL-xx)**: the admin can block, unblock, remove, permanently remove and reset any student, representative or support member; pause or block the whole system and the support chat for a time; block and unblock the support chat for one student; every list gets create / read / update / delete / delete all with a data export; and the admin never has to go into the support workspace, because everything meant for the admin sits in the admin panel. Built so far: CTL-01 (Version 94); CTL-02 onward is next (*Version 96 — NEXT*).
 
@@ -30,8 +30,8 @@
 
 | Item | What changed | Where |
 |---|---|---|
-| ✅ BUG-05, ✅ TTL-02 | Every wrong spelling (`UOVt`, `UOVT`) and the mixed product name "Student Hub / Student Learning Hub" is now **UoVT** / "Student Learning Space" (titles, admin sign-in eyebrow, representative logo and footers, birthday message). | `pages/account.jsx`, `pages/team/admin/login.jsx`, `pages/team/representative/*`, `component/rep-ui.js`, `pages/js/birthday.js` |
-| ✅ TTL-01 | New `pageTitle(page, { space })` → `Page · Space · UoVT` (≤ 60 characters, page first). New setting `APP_BRAND` (default `UoVT`). | `lib/ui-config.js` |
+| ✅ BUG-05, ✅ TTL-02 | Every wrong spelling (`ULLMS`, `ULLMS`) and the mixed product name "Student Hub / Student Learning Hub" is now **ULLMS** / "ULLMS" (titles, admin sign-in eyebrow, representative logo and footers, birthday message). | `pages/account.jsx`, `pages/team/admin/login.jsx`, `pages/team/representative/*`, `component/rep-ui.js`, `pages/js/birthday.js` |
+| ✅ TTL-01 | New `pageTitle(page, { space })` → `Page · Space · ULLMS` (≤ 60 characters, page first). New setting `APP_BRAND` (default `ULLMS`). | `lib/ui-config.js` |
 | ✅ BUG-18, ✅ BUG-06 | All 33 `<title>` tags now use the helper: support, admin, developer, `/team` hub, representative, student pages, public pages, 404, maintenance, "access blocked", developer error pages. Generic titles ("Team workspace", "Logout", "404 - Not Found") are gone. | `component/team-ui.js`, `lib/admin-layout.js`, `lib/developer-ui.js`, `lib/developer-auth.js`, `lib/security.js`, `server.js`, `pages/**` |
 | ✅ TTL-08, ✅ DOC-01 | `ARCHITECTURE.md` has a *Conventions* section (brand rule, title rule, sign-in-without-database rule) and a *Planned changes* table with a status per row. | `ARCHITECTURE.md` |
 | ✅ BUG-19 | Developer sign-in now draws its form when the database is down (page shows "cannot reach its database", Retry and a `/healthz` link, status 503). A real sign-in attempt is **refused** (503) while the database is down, never accepted. Log out works without the database. | `lib/developer-auth.js` |
@@ -39,14 +39,14 @@
 | ✅ BUG-10, ◐ IMP-04 | Empty `dashbord.jsx` deleted; `/team/support/dashbord` answers 301 → `/team/support/dashboard`. Left: the unused legacy Redis import. | `lib/team.js` |
 | ◐ BUG-32 | Service worker no longer fails to install when `/` is not a 2xx page; it pre-caches only static files, each one on its own. Left: cache version per deploy, network-first CSS/JS (BUG-14, LOAD-16). | `pages/sw.js` |
 | ◐ IMP-14 | Every response has an `X-Request-Id` header and `req.id`. Left: put it in log lines, error pages and API error bodies. | `server.js` |
-| ◐ TTL-03, ◐ TTL-05 | Titles come from one helper so each page has one title containing "UoVT" and the `·` separator. Left: crawler check of every route (TST-01) and titles in the chosen language. | — |
+| ◐ TTL-03, ◐ TTL-05 | Titles come from one helper so each page has one title containing "ULLMS" and the `·` separator. Left: crawler check of every route (TST-01) and titles in the chosen language. | — |
 | ◐ SPA-16, ◐ BUG-37 | `dashbord.jsx` removed and the title pattern applied. Left: the shared staff shell; the other `.md` files (DOC-02…05). | — |
 
 **Tests:** `tests/titles-and-sign-in.test.js` (10 new tests: title rule, brand spelling lint over every source and `.md` file, no hand-written `<title>`, developer sign-in with the database down, admin username kept, service worker, old support address). Whole suite: **124 pass, 1 skipped, 0 fail** (was 114 pass, 1 skipped).
 
 **Not verified yet (next session, on a machine with the database or staging):**
 1. Open `/team/admin/login`, `/team/support/login`, `/team/develop/login` (also with the database off), `/team` and `/team/representative/login` in a real browser and read each tab title and the text.
-2. Route crawl (TST-01): one `<title>`, containing "UoVT", on every route.
+2. Route crawl (TST-01): one `<title>`, containing "ULLMS", on every route.
 3. In this sandbox the packages `pg`, `mongodb`, `nodemailer` and `express` are not installed and there is no network, so four test files could only run with throw-away stub packages (removed afterwards) and the server was never started. `node --check server.js` passes.
 
 **Found but not done in Version 1:**
@@ -82,7 +82,7 @@
 | ✅ STY-01 | **Our story** section on the About page, English and Sinhala, text from Appendix B. Each language block has its own `lang` (`en`, `si`); Sinhala uses a Sinhala font stack and a taller line height. The five fields are editable in Admin → Site pages ("Our story (English and Sinhala)") and are cleaned on save (limit 3,000 characters each). Left (STY-02…06): show the chosen language first with a switch, the five-step picture, footer line, social preview, optional photo. | `lib/site-content.js`, `pages/team/admin/site.jsx`, `pages/css/content.css` |
 | ◐ IMP-10, ◐ IMP-14 | One themed page for **404, 500 and 503** (`renderErrorPage`): theme colours, dark support, Try again button (500/503), Back to home, and **Reference: request id**. **404 and 500 use it now**; a page error is logged as `[request id] Server Error…`. Left: the 503, maintenance and database-down pages still use their old pages; the id in every other log line and in API error bodies. | `lib/error-pages.js`, `server.js` |
 | ◐ BUG-20 | Admin sign-in: **Show/Hide password** button and a **Caps Lock** hint (`role="status"`), with dark-theme styles. Left: lock countdown, shared layout (ADM-01/02/04). | `pages/team/admin/login.jsx`, `pages/css/admin.css` |
-| ◐ BUG-14, ◐ BUG-32 | Service-worker cache is named per deploy (`uovt-shell-<deploy id>`, from the `?v=` the page already sends) and old caches are deleted on activate, so an old stylesheet cannot survive a release. Left: network-first for CSS/JS (LOAD-16). | `pages/sw.js` |
+| ◐ BUG-14, ◐ BUG-32 | Service-worker cache is named per deploy (`ullms-shell-<deploy id>`, from the `?v=` the page already sends) and old caches are deleted on activate, so an old stylesheet cannot survive a release. Left: network-first for CSS/JS (LOAD-16). | `pages/sw.js` |
 
 **Tests:** new `tests/story-and-errors.test.js` (6 tests, **6 pass**): story in both languages with `lang` attributes, editor fields, error page (themed, request id shown, hostile id dropped, unknown status safe), server uses the pages, sign-in helpers, per-deploy cache. Runnable here: `story-and-errors` 6/6, `theme-and-loading` 9/9, `team-ui` 7/7, `hacker-trap` 5/5 = **27 pass, 0 fail**. The other files still need `npm install` (same as Version 2).
 
@@ -92,7 +92,7 @@
 3. A **Sinhala speaker must read the Sinhala story and the founder's name** (draft from your brief; Question 11 in §16).
 4. Open a missing page (`/nothing`): 404 page in light and dark with a Reference id that matches the `X-Request-Id` header.
 5. Admin sign-in: Show/Hide works; the Caps Lock hint shows with Caps Lock on and hides on blur.
-6. After a deploy, DevTools → Application → Cache Storage shows only one `uovt-shell-…` cache.
+6. After a deploy, DevTools → Application → Cache Storage shows only one `ullms-shell-…` cache.
 
 **Found but not done in Version 3:**
 - A site that already saved About content keeps working: the new fields fall back to the defaults, so the story appears without an edit.
@@ -102,8 +102,8 @@
 
 | Item | What changed | Where |
 |---|---|---|
-| ✅ STY-02 | **Story language switch.** The About page has two buttons (English / සිංහල). With JavaScript the language saved in the site settings (`uovt-language`) is shown and the buttons change it; blocked storage falls back to English. **Without JavaScript both stories stay on the page, English first** (the switch is `hidden` until the script runs). The script is a static file, so the page body still carries no `<script>` tag (the escaping test needs that). Buttons are 44 px, with a visible focus ring and theme colours. | `pages/js/story-switch.js`, `pages/about.jsx`, `lib/site-content.js`, `pages/css/content.css` |
-| ◐ STY-04 | Footer line on every page that has the footer: "Built by a UoVT student, for UoVT students." plus the Sinhala line (`lang="si"`, Sinhala font). Left: the same line on the sign-in pages' brand panel (comes with ADM-01). | `component/footer.comp.jsx`, `pages/css/global.css` |
+| ✅ STY-02 | **Story language switch.** The About page has two buttons (English / සිංහල). With JavaScript the language saved in the site settings (`ullms-language`) is shown and the buttons change it; blocked storage falls back to English. **Without JavaScript both stories stay on the page, English first** (the switch is `hidden` until the script runs). The script is a static file, so the page body still carries no `<script>` tag (the escaping test needs that). Buttons are 44 px, with a visible focus ring and theme colours. | `pages/js/story-switch.js`, `pages/about.jsx`, `lib/site-content.js`, `pages/css/content.css` |
+| ◐ STY-04 | Footer line on every page that has the footer: "Built by a UoVT student, for fellow students." plus the Sinhala line (`lang="si"`, Sinhala font). Left: the same line on the sign-in pages' brand panel (comes with ADM-01). | `component/footer.comp.jsx`, `pages/css/global.css` |
 | ✅ IMP-10 (503 part) | **Maintenance** and **database unreachable** now use the same themed page as 404/500 (theme colours, dark support, Try again, Back to home, Reference id, `Retry-After` header). The admin's maintenance text is escaped. The old bare-text 503 is gone. | `lib/error-pages.js`, `server.js` |
 | ✅ IMP-14 (logs and API) | New `lib/request-context.js`: every `console.error` / `console.warn` written while a request runs starts with `[request id]`, and every JSON error body with status 500 or more gets `requestId`. Success bodies and arrays are untouched. | `lib/request-context.js`, `server.js` |
 | ✅ LOAD-16, ✅ BUG-14, ✅ BUG-32 | Service worker: **network first** for pages, CSS and JS (the cache is only the fallback); **cache first** for fonts and images; a page opened offline shows a small **themed offline page** (follows the saved theme, works without any other file). `/team/*` and `/api/*` are never intercepted. Cache is still named per deploy. | `pages/sw.js` |
@@ -135,7 +135,7 @@
 | ◐ BUG-22 | **Taking a colleague's chat** needs a confirmation: the button becomes "Take over from <name>" with a confirm question, the server refuses without `confirm=1`, and an internal note "X took over this chat from Y" is left. A closed chat cannot be taken. Left: ownership by **staff id** instead of the display name, transfer with a note, "is replying" soft lock (SPA-07, in the support workspace version). | `pages/team/support/conversation.jsx` |
 | ✅ IMP-10 (rest) | The last plain-text 5xx replies (developer settings, account limit, notifications, admin sign-in, support workspace) use the themed error page with the request id; the caller's short sentence is escaped. A test fails if a plain-text 5xx reply comes back. | `lib/error-pages.js`, `server.js`, `lib/team.js`, `pages/team/admin/login.jsx` |
 | ◐ TTL-04 (part) | `/team`, `/account`, `/api` and `/healthz` answer with `X-Robots-Tag: noindex, nofollow`; public pages are not touched (tested on 13 paths, including look-alikes such as `/teammates`). Left: `<meta name="description">`, `<meta name="theme-color">`, canonical and Open Graph from the helper. | `server.js` |
-| ✅ STY-03 | The five steps of the story (Google Drive → Word document → unlisted YouTube playlists → Blogger site → UoVT Handle) as a numbered list with theme colours and a Sinhala line each; vertical on phones, five columns from 900 px. Built as HTML/CSS, not SVG: it wraps and translates better at 320 px. The Sinhala labels are my draft. | `lib/site-content.js`, `pages/css/content.css` |
+| ✅ STY-03 | The five steps of the story (Google Drive → Word document → unlisted YouTube playlists → Blogger site → ULLMS) as a numbered list with theme colours and a Sinhala line each; vertical on phones, five columns from 900 px. Built as HTML/CSS, not SVG: it wraps and translates better at 320 px. The Sinhala labels are my draft. | `lib/site-content.js`, `pages/css/content.css` |
 | ◐ ADM-02 | Admin sign-in puts the cursor in the first field that needs typing (username, or the password after a wrong password). The error already uses `role="alert"`. | `pages/team/admin/login.jsx` |
 
 **Docs:** `ARCHITECTURE.md` updated (noindex rule, support ownership rules, error pages).
@@ -350,7 +350,7 @@
 
 | Item | What changed | Where |
 |---|---|---|
-| ✅ SPD-06 | **Six public pages can be cached by the CDN.** Home, About, Services, Contact, Privacy, Terms: no session cookie → `public, max-age=0, s-maxage=60, stale-while-revalidate=300` and no device cookie (so the CDN may keep it). Any of `sessionToken`, `staffSessionToken`, `adminSessionToken`, `devSessionToken`, `devChallenge` → `private, no-cache` and the normal device check. **Checked first:** none of the six pages holds per-visitor text (the home page reads announcements for everybody). **One catch found and fixed:** the birthday files were added by the server only when a session cookie was present, so a cached page would have lost the birthday greeting for signed-in students; a 300-byte script now loads them when the browser already has the `uovt-birthday` key. | `lib/public-cache.js` (new), `pages/index|about|services|contact|privacy|terms.jsx`, `server.js`, `lib/site-content.js` |
+| ✅ SPD-06 | **Six public pages can be cached by the CDN.** Home, About, Services, Contact, Privacy, Terms: no session cookie → `public, max-age=0, s-maxage=60, stale-while-revalidate=300` and no device cookie (so the CDN may keep it). Any of `sessionToken`, `staffSessionToken`, `adminSessionToken`, `devSessionToken`, `devChallenge` → `private, no-cache` and the normal device check. **Checked first:** none of the six pages holds per-visitor text (the home page reads announcements for everybody). **One catch found and fixed:** the birthday files were added by the server only when a session cookie was present, so a cached page would have lost the birthday greeting for signed-in students; a 300-byte script now loads them when the browser already has the `ullms-birthday` key. | `lib/public-cache.js` (new), `pages/index|about|services|contact|privacy|terms.jsx`, `server.js`, `lib/site-content.js` |
 | ◐ SPD-14 / BUG-31 (read only, **decision for you**) | **Headers read:** every `/team/*` page and the student `/account` pages send `no-store` (set in `server.js`, `lib/team.js`, `pages/account.jsx`). That blocks the back/forward cache in Safari and Firefox. I did **not** change it: with `private, no-cache` the Back button after sign-out would show the old admin/support/student page on a shared university computer until a re-check runs, and each role needs its own re-check endpoint (only the representative one exists). The public pages are already bfcache friendly. A test now locks the current rule. | — |
 | ◐ SPD-12 (read only) | **List pages read.** Admin student list: already paged on the server (25 per page, up to 100). **`getAdminResources` (admin Settings page): loads every resource with its department names in one query, no paging — this is the one that needs paging first.** Student learning page: loads the whole department list once (memoised, one query) and filters by category/semester in the browser; fine at 1,000 rows (about 150 KB), revisit if it grows past a few thousand. Admin student search has `LIMIT 1000` and no page links. | — |
 
@@ -435,7 +435,7 @@
 
 | Item | What changed | Where |
 |---|---|---|
-| ✅ THM-05 (without View Transitions) | **A chosen theme fades instead of jumping.** New `uovtTheme.switchTheme(theme)` puts `theme-changing` on `<html>` for 260 ms; while it is there `theme.css` transitions only `background-color, color, border-color, fill, stroke, box-shadow` over one shared token `--t-fade` (220 ms). Layout properties are never animated, so nothing moves. A second choice restarts the timer; the class always ends. **Not used** on page load, for Auto, or when the system asks for reduced motion (then no class at all, and the CSS has its own `transition: none`). Only the display-panel change handler uses it. The optional View Transitions cross-fade was **not** done (browser support is uneven and the colour fade already works everywhere). | `pages/js/theme-boot.js`, `pages/js/site-preferences.js`, `pages/css/theme.css` |
+| ✅ THM-05 (without View Transitions) | **A chosen theme fades instead of jumping.** New `ullmsTheme.switchTheme(theme)` puts `theme-changing` on `<html>` for 260 ms; while it is there `theme.css` transitions only `background-color, color, border-color, fill, stroke, box-shadow` over one shared token `--t-fade` (220 ms). Layout properties are never animated, so nothing moves. A second choice restarts the timer; the class always ends. **Not used** on page load, for Auto, or when the system asks for reduced motion (then no class at all, and the CSS has its own `transition: none`). Only the display-panel change handler uses it. The optional View Transitions cross-fade was **not** done (browser support is uneven and the colour fade already works everywhere). | `pages/js/theme-boot.js`, `pages/js/site-preferences.js`, `pages/css/theme.css` |
 
 **Docs:** `ARCHITECTURE.md`, `CHANGES.md`.
 
@@ -555,7 +555,7 @@
 | Item | What changed | Where |
 |---|---|---|
 | ◐ DOC-03 | **`docs/RUNBOOK.md`** written from the code: where each part runs, settings, deploy, a 5-minute check after every deploy, roll back, cold-start check, the two cron jobs and how to run one by hand, what the backups do **not** cover (the support chat), the monthly restore drill with a log table, a "what students see → first look" table, quotas. **Left:** the lines marked *Confirm* (Vercel plan, the four regions, which older deployments your plan can roll back to) need you. | `docs/RUNBOOK.md` |
-| ✅ DOC-04 | **`README.md`**: "Why this exists" (short story), the UoVT brand rule, the faculty and department list location (§17 and Appendix A of this file), the support capacity targets (SUP-20), links to the other documents. | `README.md` |
+| ✅ DOC-04 | **`README.md`**: "Why this exists" (short story), the ULLMS brand rule, the faculty and department list location (§17 and Appendix A of this file), the support capacity targets (SUP-20), links to the other documents. | `README.md` |
 | ✅ DOC-01 (folder rows) | `ARCHITECTURE.md` has rows for `docs/DESIGN-SYSTEM.md` and `docs/RUNBOOK.md`. | `ARCHITECTURE.md` |
 | ◐ IMP-06 | **`.env.example`** added (names only, empty values). The README already linked to it but the file was missing. Left: a check in `npm test` that every setting `lib/config.js` reads is listed. | `.env.example` |
 
@@ -573,7 +573,7 @@
 | Item | What changed | Where |
 |---|---|---|
 | ◐ SUP-33 / NFR-13 (health part) | **`/team/develop/health`** and **`/healthz?deep=1`** (same code): asks Postgres, MongoDB and Redis one small question each, at the same time, and returns `ok` / `slow` (1.5 s or more) / `down` (with a short code) / `off` (not set up) and the time in ms. **Needs the developer session** (no session: 401, checked on a local server). The developer cookie is only sent under `/team/develop`, so a browser uses `/team/develop/health`; `/healthz?deep=1` is for tools that send the cookie themselves. Plain `/healthz` is unchanged: free, no database. Only Postgres being down gives `503`; Mongo and Redis are optional. Each question is cut off after 4 s. The answer never holds a connection string, token or raw error text (tested). **Left:** structured logs with error grouping (NFR-13) and a Mongo connection-reuse check (SUP-33). | `lib/health.js`, `server.js` |
-| ✅ DOC-05 | **One release log.** `UoVT-UPDATE-REPORT.md` is merged into `CHANGES.md` (new title "Release log", the whole report sits under "Earlier updates", headings moved down two levels, nothing dropped) and the report file is removed. `ROADMAP_STATUS.md` points to `CHANGES.md` and has a **Session 4** section. | `CHANGES.md`, `ROADMAP_STATUS.md` |
+| ✅ DOC-05 | **One release log.** `ULLMS-UPDATE-REPORT.md` is merged into `CHANGES.md` (new title "Release log", the whole report sits under "Earlier updates", headings moved down two levels, nothing dropped) and the report file is removed. `ROADMAP_STATUS.md` points to `CHANGES.md` and has a **Session 4** section. | `CHANGES.md`, `ROADMAP_STATUS.md` |
 | ✅ IMP-07 | Same work as DOC-05 (one release log). | — |
 | ✅ IMP-06 | **`.env.example` is checked by `npm test`**: every name in `REQUIRED_ENV` and `OPTIONAL_ENV` of `lib/config.js` must be in the file, and the file may hold names only (empty or a plain number after `=`). The file was missing 11 names (the SMTP settings, `DEV_EMAIL`, `MONGODB_DB_NAME`, `APP_BASE_URL`, `CONTACT_EMAIL`, `SECURITY_HASH_SECRET`, `SENTRY_DSN`, `SUPABASE_DB_CA_CERT_FILE`); they are added. | `.env.example`, `tests/health-and-env-example.test.js` |
 | ◐ BUG-37 | Documentation claim: `CHANGES.md`, `ROADMAP_STATUS.md` and `ARCHITECTURE.md` now have the Version 25 entries. **Left:** DOC-03 *Confirm* lines. | docs |
@@ -610,7 +610,7 @@
 
 | Item | What changed | Where |
 |---|---|---|
-| ◐ IMP-05 (brand lint) | **`node scripts/check-brand.js`**: fails on any wrong capital-letter pattern of the name (all capitals, first letter only, and so on) in `pages/`, `component/`, `lib/`, `public/`, `api/`, `scripts/`, `supabase/`, `mongodb/`, `docs/` and the main `.md` files. All-lowercase `uovt` stays allowed (web address, `uovt_support`, `uovtTheme`). Today: 110 correct `UoVT`, 0 wrong. A test runs it on the whole project and on a made-up folder with wrong spellings. **Left of IMP-05:** the route crawler and the seed-data generator. | `scripts/check-brand.js`, `tests/brand-spelling-and-theme-docs.test.js` |
+| ◐ IMP-05 (brand lint) | **`node scripts/check-brand.js`**: fails on any wrong capital-letter pattern of the name (all capitals, first letter only, and so on) in `pages/`, `component/`, `lib/`, `public/`, `api/`, `scripts/`, `supabase/`, `mongodb/`, `docs/` and the main `.md` files. All-lowercase `ullms` stays allowed (web address, `ullms_support`, `ullmsTheme`). Today: 110 correct `ULLMS`, 0 wrong. A test runs it on the whole project and on a made-up folder with wrong spellings. **Left of IMP-05:** the route crawler and the seed-data generator. | `scripts/check-brand.js`, `tests/brand-spelling-and-theme-docs.test.js` |
 | ✅ BUG-16 | **Docs drift fixed and pinned.** `README.md` now names Night and the five page styles (it listed nine themes and no style choice). Tests: `ARCHITECTURE.md` names every tone in `tokens.css` and the four `data-*` switches; `README.md` names all ten themes; `docs/DESIGN-SYSTEM.md` has all ten names that `theme-boot.js` offers. | `README.md`, tests |
 
 **Docs:** `README.md`, `CHANGES.md`, `ROADMAP_STATUS.md`. **Tests:** new `tests/brand-spelling-and-theme-docs.test.js` (6). **Whole suite run here: 281 pass, 1 skipped, 0 fail.**
@@ -770,7 +770,7 @@
 | Item | What changed | Where |
 |---|---|---|
 | ◐ ADM-04 | **One-click sign out, with a message.** The Log out button in the admin top bar was already one POST; after it the sign-in page now says **"You have been signed out."** (a `role="status"` line, green, not an alert). The `?signedout=1` flag only picks the sentence and grants nothing (a signed-in admin who opens it still goes to the dashboard; any other value shows nothing). The old confirm page stays as the no-JavaScript fallback. Left: the sign-in and confirm pages are still hand-written HTML documents, not the shared layout (needs ADM-01). | `pages/team/admin/login.jsx` |
-| ◐ TTL-07 | **Unread count in the tab title of the staff chat.** On the conversation page, messages from a student or guest that arrive while the tab is hidden show as `(2) Chat … · Support · UoVT`. Staff replies and internal notes are not counted, a repeated message is not counted twice, and the number is cleared when the tab is visible again. (The inbox already showed the waiting count.) Left: the **student** chat panel has no count, because by design it does not poll while the tab is hidden (that saves database reads on the free plan); a count there would need a hidden-tab poll, so it is your decision. | `pages/js/team-chat.js` |
+| ◐ TTL-07 | **Unread count in the tab title of the staff chat.** On the conversation page, messages from a student or guest that arrive while the tab is hidden show as `(2) Chat … · Support · ULLMS`. Staff replies and internal notes are not counted, a repeated message is not counted twice, and the number is cleared when the tab is visible again. (The inbox already showed the waiting count.) Left: the **student** chat panel has no count, because by design it does not poll while the tab is hidden (that saves database reads on the free plan); a count there would need a hidden-tab poll, so it is your decision. | `pages/js/team-chat.js` |
 | ✅ LOAD-09 | **"Loaded" announcement and focus on arrival.** After a link click or a form, the next page adds a polite status line "Loaded: <page title>" (read by a screen reader, removed after 4 s) and moves the focus to the main area without scrolling, so a keyboard or screen-reader user does not start at the top again. A flag in `sessionStorage` says "this page was opened by a click". **Not** done on a first visit, a reload, back/forward (the cached page is not announced again), an address with `#hash`, or when the page already placed the focus (an `autofocus` field). A cancelled navigation clears the flag; blocked storage changes nothing. The main area shows no focus ring (it is not a control). | `pages/js/loading.js`, `pages/css/loading.css` |
 | ◐ UXD-01 (use the tokens) | **First stylesheet moved onto the spacing, radius, shadow and motion tokens: `loading.css`.** Gaps and margins use `--sp-*`, corners `--r-*`, the card shadow `--elev-3`, the fade `--dur-base` and `--ease`. A few gaps moved onto the 4 px scale (10 → 12, 6 → 8, 18 → 16) and the mark's corner 18 → 16 px; nothing else looks different. A test fails when a pixel gap, margin, padding, radius, fixed fade time or a black shadow comes back. **Kept literal on purpose:** `z-index: 5000` (`--z-loader` is 900, which would put the loader under the 1000 and 3000 layers in `global.css`) and the two looping animations. Left: the other stylesheets, the type scale. | `pages/css/loading.css`, `docs/DESIGN-SYSTEM.md` |
 
@@ -984,11 +984,11 @@
 
 **Docs:** `ARCHITECTURE.md` (folder row), `CHANGES.md`, `ROADMAP_STATUS.md`.
 
-**Tests:** new `tests/organization-admin-store-split.test.js` (7 tests, **7 pass**) against a fake database pool. The safety rules live inside the SQL text (UoVT cannot be switched off or deleted, in-use rows cannot be deleted, the last active faculty or department cannot be switched off, parents must be active), so the tests check that those guard clauses and parameters are still in the SQL that is sent. They do **not** run the SQL against a real database; that needs your database (see below). With the same throw-away stand-ins as before (`pg`, `mongodb`, `nodemailer`; not in the zip) the whole suite is **280 pass, 52 fail, 1 skipped**; the untouched zip gives 246 pass with the same 52 failing tests **by name** (checked with a diff): they start the real server or need `esbuild`, which are not installed here (no network).
+**Tests:** new `tests/organization-admin-store-split.test.js` (7 tests, **7 pass**) against a fake database pool. The safety rules live inside the SQL text (ULLMS cannot be switched off or deleted, in-use rows cannot be deleted, the last active faculty or department cannot be switched off, parents must be active), so the tests check that those guard clauses and parameters are still in the SQL that is sent. They do **not** run the SQL against a real database; that needs your database (see below). With the same throw-away stand-ins as before (`pg`, `mongodb`, `nodemailer`; not in the zip) the whole suite is **280 pass, 52 fail, 1 skipped**; the untouched zip gives 246 pass with the same 52 failing tests **by name** (checked with a diff): they start the real server or need `esbuild`, which are not installed here (no network).
 
 **Not verified yet (your machine / staging):**
 1. `npm ci && npm run check` (expected 288 pass, 0 fail, 1 skipped). The server-start tests have not run in this sandbox since Version 37, so please check they are green.
-2. With the database: Admin > Universities, faculties and departments: add one of each, switch them off and on, try to delete one that has students (it must be refused), try to switch off UoVT or the last active faculty (refused), and check the sign-up form shows the change within about a minute.
+2. With the database: Admin > Universities, faculties and departments: add one of each, switch them off and on, try to delete one that has students (it must be refused), try to switch off ULLMS or the last active faculty (refused), and check the sign-up form shows the change within about a minute.
 
 **Found but not done in Version 47:**
 - Items 1 and 2 of the old list (unknown URL while the database is down; remove the legacy Redis code) still wait for your answer.
@@ -1367,7 +1367,7 @@ Row 2 of the order table, first view. I read which of the 33 store methods the l
 | ✅ API-15 | **`GET /api/student/library`**: `{ database, pinnedIds }`. Sign-in check = the same `getSessionUsername` the account pages use (an account that still has to verify its e-mail is **not** let in; the older student routes use a weaker check, see "Found" below). No session → **401**; profile not complete → **403** with `redirect: '/account/complete-profile'`; database down → **503**; always `no-store`. The two reads (library, pins) are asked together. Pin ids are cleaned: only positive whole numbers. | `api/student.js` (new), `api/index.js`, `api/registry.js` |
 | ✅ | **`lib/library-data.js`**: the 30-second memory copy of the department's library, moved **unchanged** out of the `content` class (the class method now calls it; the dashboard still uses it). | `lib/library-data.js` (new), `pages/account.jsx` |
 | ✅ API-16 | **The learning page is a frame.** No library read, no library JSON inside the page, no inline script: `<main id="library" data-category data-semester data-cache-key>` and `<script src="/js/library.js" defer>`. The page now makes **three** reads (menu categories, pins for the pin board, announcements), asked together. | `pages/account.jsx` |
-| ✅ | **`pages/js/library.js`** (new, static): the old 150-line inline script moved over **unchanged** (search, cards, pin, rating, click calls) plus: the last answer from `sessionStorage` shows at once (key `uovt-library-v4-<app version>-<username>`; the old `v3` copies are simply not used), the fresh answer replaces it only if it differs, 401 → sign-in, 403 → complete profile, no answer and nothing shown → "The library could not be loaded. Please reload the page.", a "Loading the library…" line until the first data. The heading is built from the menu link's `data-label` with `textContent` (it was `innerHTML` before). The logout-from-another-tab clean-up is kept. | `pages/js/library.js` (new), `pages/account.jsx` (menu links got `data-label`) |
+| ✅ | **`pages/js/library.js`** (new, static): the old 150-line inline script moved over **unchanged** (search, cards, pin, rating, click calls) plus: the last answer from `sessionStorage` shows at once (key `ullms-library-v4-<app version>-<username>`; the old `v3` copies are simply not used), the fresh answer replaces it only if it differs, 401 → sign-in, 403 → complete profile, no answer and nothing shown → "The library could not be loaded. Please reload the page.", a "Loading the library…" line until the first data. The heading is built from the menu link's `data-label` with `textContent` (it was `innerHTML` before). The logout-from-another-tab clean-up is kept. | `pages/js/library.js` (new), `pages/account.jsx` (menu links got `data-label`) |
 | ✅ DOC | Rows and rule in `ARCHITECTURE.md`; `CHANGES.md`. `pages/account.jsx` is **1,649 lines** (was 1,869); limit lowered. | `ARCHITECTURE.md`, `CHANGES.md`, `tests/file-size-baseline.json` |
 
 **Tests:** new `tests/student-library-api.test.js` (10 tests, **10 pass**): the answer and its private header, pin ids cleaned (`'7'` kept, a word and `-1` dropped), department id passed on; 401 for no cookie / wrong token / an unverified e-mail (when mail works) and nothing read, and 200 without a mail service (the sign-in rule); 403 and nothing read; the two reads together, the 30-second copy, 503 not cached; one registry line; the learn page has no database call, no data and no inline script and has the `data-label`; the script in a fake page: "Loading…" first, subjects as text (`<b>` stays text), copy kept; the kept copy shown before the answer; 401 / 403 / 503 / offline; a kept copy stays when the network fails. `tests/student-pages-parallel.test.js` updated (three reads, no library read). Whole suite here: **213 pass, 80 fail** (original zip: 181 pass); the **same 80** by name fail as in the original zip (they need `express` / `esbuild`, not installed in this sandbox), no new failure. **The updated `student-pages-parallel` test and the contract test could not run here** (they need `esbuild` / `express`), so read them first when you run `npm run check`. `node --check` passes on every changed file.
@@ -1411,8 +1411,8 @@ Item 1 of the Version 69 list for the learning page. The dashboard and the setti
 | Item | What changed | Where |
 |---|---|---|
 | ✅ PAGE-01 | `/account/learn` has **no menu reads** any more (no categories, pins or announcements call). It sends the frame: sidebar shell, `#menuNotices`, semester tabs, search box, and the scripts `portal-menu.js` then `library.js`. The address category is only checked for its shape (`^[A-Za-z0-9_-]{1,40}$`). | `pages/account.jsx` |
-| ✅ JS-01 | **New `pages/js/portal-menu.js`**: asks `GET /api/student/portal`; a kept copy (`uovt-portal-v1-<app>-<user>`) is drawn at once, the fresh answer replaces it; categories, Pin Board (with its filter buttons) and notices (with Dismiss) all with `textContent`; a pin link that is not `https` becomes `#`; 401 → sign-in, 403 → complete the profile; fires the window event `uovt-menu-ready`. | `pages/js/portal-menu.js` |
-| ✅ JS-02 | `library.js` reads the category links again each time (`readMenu`), takes menu clicks from `#menuCategories`, redraws on `uovt-menu-ready`, and uses the first category when the address one is not in the menu. | `pages/js/library.js` |
+| ✅ JS-01 | **New `pages/js/portal-menu.js`**: asks `GET /api/student/portal`; a kept copy (`ullms-portal-v1-<app>-<user>`) is drawn at once, the fresh answer replaces it; categories, Pin Board (with its filter buttons) and notices (with Dismiss) all with `textContent`; a pin link that is not `https` becomes `#`; 401 → sign-in, 403 → complete the profile; fires the window event `ullms-menu-ready`. | `pages/js/portal-menu.js` |
+| ✅ JS-02 | `library.js` reads the category links again each time (`readMenu`), takes menu clicks from `#menuCategories`, redraws on `ullms-menu-ready`, and uses the first category when the address one is not in the menu. | `pages/js/library.js` |
 | ✅ DOC | `CHANGES.md` entry, `ARCHITECTURE.md` row for `portal-menu.js`. | docs |
 
 **Tests:** new `tests/student-menu-script.test.js`, 6 tests, **6 pass** (draws as text, kept copy, https-only pin link, 401/403/offline, no frame = nothing, page and script source checks). Whole suite here: **233 pass, 81 fail**; the same 81 by name fail in the original zip (need `express` / `esbuild`). `node --check` passes on `portal-menu.js`, `library.js` and `account.jsx`.
@@ -1477,7 +1477,7 @@ Item 1 of the Version 72 list. **Correction of the Version 72 note:** the kept c
 | Item | What changed | Where |
 |---|---|---|
 | ✅ LOGOUT-01 | The duplicate logout listener is removed from `library.js`; `app-runtime.js` is the one place. | `pages/js/library.js` |
-| ✅ TEST | New `tests/student-logout-clears-kept-copies.test.js` (3 tests, **3 pass**): the three kept keys (`uovt-library-v4-…`, `uovt-portal-v1-…`, `uovt-dashboard-v1-…`) all carry the `uovt-` prefix and no student script uses `localStorage`; `app-runtime.js` removes every `uovt-` key on the logout form and on the cross-tab event and goes to `/account/login`, other keys stay; `library.js` has no listener of its own. | `tests/` |
+| ✅ TEST | New `tests/student-logout-clears-kept-copies.test.js` (3 tests, **3 pass**): the three kept keys (`ullms-library-v4-…`, `ullms-portal-v1-…`, `ullms-dashboard-v1-…`) all carry the `ullms-` prefix and no student script uses `localStorage`; `app-runtime.js` removes every `ullms-` key on the logout form and on the cross-tab event and goes to `/account/login`, other keys stay; `library.js` has no listener of its own. | `tests/` |
 | ✅ DOC | `CHANGES.md` entry. | docs |
 
 **Tests:** whole suite with the sandbox's real `esbuild`: **418 tests, 349 pass, 68 fail**; the original zip measured the same way: **the same 68 by name**. `node --check` passes on `library.js`.
@@ -1497,12 +1497,12 @@ Version 73 said the plan only waited for your decisions. Those are still open (s
 |---|---|---|
 | ◐ LOAD-10 | **Cross-fade between pages**: `@view-transition { navigation: auto; }` + a 0.18 s fade, only inside `prefers-reduced-motion: no-preference`. Left: names for the persistent elements (nav bar, support button) so they stay still during the fade. | `pages/css/loading.css` |
 | ✅ LOAD-12 | **Prefetch on hover**: one `speculationrules` script (`prefetch`, eagerness `moderate`) on student and public pages. Skipped: `/api/*`, `logout`, `signout`, `export`, `download`, `backup`, every `/team/*` address, and links with `download`, `nofollow` or `target="_blank"`. Staff pages never get it (opening a conversation page marks messages as seen). CSP report-only now allows `'inline-speculation-rules'`. | `lib/speculation.js` (new), `server.js` |
-| ✅ LOAD-17 | **Back / Forward keep the scroll place** on pages that draw from the API (library, dashboard). `window.uovtScroll.restore()` is called after each drawing; only on Back / Forward; key `uovt-scroll-v1:<address>` in `sessionStorage` (sign-out clears it with the other `uovt-` keys). | `pages/js/scroll-memory.js` (new), `library.js`, `dashboard.js`, `server.js` |
+| ✅ LOAD-17 | **Back / Forward keep the scroll place** on pages that draw from the API (library, dashboard). `window.ullmsScroll.restore()` is called after each drawing; only on Back / Forward; key `ullms-scroll-v1:<address>` in `sessionStorage` (sign-out clears it with the other `ullms-` keys). | `pages/js/scroll-memory.js` (new), `library.js`, `dashboard.js`, `server.js` |
 | ✅ SPA-15 | **Friendly empty inbox**: one line per filter in English and Sinhala ("Inbox zero — nice work."); a search with no result shows the (escaped) words. The Sinhala lines are a **first draft for a Sinhala speaker to read**. | `lib/inbox-empty.js` (new), `pages/team/support/index.jsx`, `pages/css/team.css` |
 | ◐ ROLE-01 | **One permission table**: 5 roles, 13 capabilities, `can`, `isAllowed`, `rolesFor`. `req.team.allow(res, 'support.export')` asks it (an array of roles still works). Moved to it: bot switch, staff management, escalation review, chat export, admin / developer chat clear (all admin-only, same answers as before). Left: the other pages and APIs, and the `staff.role === 'admin'` menu checks in `component/team-ui.js`, `handoffs.jsx`, `conversation.jsx`, `dashboard.jsx`. | `lib/permissions.js` (new), `lib/team.js`, 5 pages |
 | ✅ DOC | `CHANGES.md` entry; `ARCHITECTURE.md`: four file rows, a "page to page" speed note, the Planned-changes rows for the permission matrix and transitions. | docs |
 
-**Tests:** four new files, **25 tests, 25 pass**: `tests/permissions.test.js` (every role × capability; the sides stay apart; `__proto__` / `constructor` are refused; an admin gets past the export guard, support and developer do not), `tests/inbox-empty-state.test.js`, `tests/scroll-memory.test.js` (in a sandbox: save, restore when tall enough, never on a normal visit, blocked storage), `tests/prefetch-and-page-transition.test.js` (the rules as data; the real server: student page has the tag and the script, staff pages have neither). Whole suite after `npm ci` (real packages): **706 tests, 702 pass, 3 fail, 1 skipped**. The 3 failures are the same before and after this version and come from the zip, not from the code: it has **no `.github/` folder** (CI file test, Dependabot test) and it **still holds `UoVT-UPDATE-REPORT.md`** (the "one release log" test says it must be gone). `npm run check`: brand spelling and theme contrast pass; tests fail only on those 3.
+**Tests:** four new files, **25 tests, 25 pass**: `tests/permissions.test.js` (every role × capability; the sides stay apart; `__proto__` / `constructor` are refused; an admin gets past the export guard, support and developer do not), `tests/inbox-empty-state.test.js`, `tests/scroll-memory.test.js` (in a sandbox: save, restore when tall enough, never on a normal visit, blocked storage), `tests/prefetch-and-page-transition.test.js` (the rules as data; the real server: student page has the tag and the script, staff pages have neither). Whole suite after `npm ci` (real packages): **706 tests, 702 pass, 3 fail, 1 skipped**. The 3 failures are the same before and after this version and come from the zip, not from the code: it has **no `.github/` folder** (CI file test, Dependabot test) and it **still holds `ULLMS-UPDATE-REPORT.md`** (the "one release log" test says it must be gone). `npm run check`: brand spelling and theme contrast pass; tests fail only on those 3.
 
 **Checked in a real browser this time (headless Chromium, no database needed):**
 - `@view-transition` is parsed (`CSSViewTransitionRule` inside the `no-preference` media rule); a real navigation between two pages ran a view transition with normal motion and **none** with reduced motion.
@@ -1511,7 +1511,7 @@ Version 73 said the plan only waited for your decisions. Those are still open (s
 - The empty-inbox block in light and dark with `tokens.css`, `theme.css` and `team.css`: readable, the Sinhala draws correctly.
 
 **Not verified yet (your machine, a real browser, a database):**
-1. `npm ci && npm run check` (the 3 failures above disappear when `.github/` is in the project and `UoVT-UPDATE-REPORT.md` is deleted; if you want the report kept, tell me and I change the test instead).
+1. `npm ci && npm run check` (the 3 failures above disappear when `.github/` is in the project and `ULLMS-UPDATE-REPORT.md` is deleted; if you want the report kept, tell me and I change the test instead).
 2. Student library: scroll down, open a resource page, press Back: you land at the same place. Dashboard: the same.
 3. Support inbox with no chats: the English and Sinhala line shows; type a search with no match: it names your words.
 4. Staff pages (`/team/support/staff`, `/team/support/export`) still open for an admin and still say "Not allowed" for a support agent.
@@ -1653,7 +1653,7 @@ New request (your words, summarised): the admin's username and password are kept
 | ✅ ACC-08 | Sessions follow the database name (`isAdminAuthenticated`, developer session check), so a renamed admin or developer is signed in under the new name only. | `lib/admin-auth.js`, `lib/developer-auth.js` |
 | ✅ DOC | `CHANGES.md`, `ARCHITECTURE.md`, `README.md`, `.env.example`. | docs |
 
-**Tests:** new `tests/staff-credentials.test.js` (**9 pass**): hashing, first sign-in creates a must-change row, wrong attempt creates nothing, unconfigured role refused, after the change only the new details work and the `.env` default is dead, reset goes back to the default, the rules, the admin helper (a default sign-in opens the account page and nothing else; a rename ends the old session name), the developer door, wiring. Four older tests updated (eleven admin shell pages, the permission table, the list of direct session checks, the admin sign-in fake store). Whole suite: **742 tests, 738 pass, 3 fail, 1 skipped**; the 3 are the same as before (no `.github/` folder in the zip: CI file and Dependabot file; `UoVT-UPDATE-REPORT.md` still present).
+**Tests:** new `tests/staff-credentials.test.js` (**9 pass**): hashing, first sign-in creates a must-change row, wrong attempt creates nothing, unconfigured role refused, after the change only the new details work and the `.env` default is dead, reset goes back to the default, the rules, the admin helper (a default sign-in opens the account page and nothing else; a rename ends the old session name), the developer door, wiring. Four older tests updated (eleven admin shell pages, the permission table, the list of direct session checks, the admin sign-in fake store). Whole suite: **742 tests, 738 pass, 3 fail, 1 skipped**; the 3 are the same as before (no `.github/` folder in the zip: CI file and Dependabot file; `ULLMS-UPDATE-REPORT.md` still present).
 
 **Not verified yet (your machine, with the database; this sandbox has none):**
 1. `npm ci && npm run check`, then open the site once so the new table is created (or run the new block of `supabase/schema.sql`).
@@ -1692,7 +1692,7 @@ Four items, none needing a decision, a database or a browser.
 | ✅ TST-09 (preparation) | `tests/e2e/accessibility.e2e.js`: Playwright + axe-core over 14 public and sign-in routes, desktop and phone, light and dark; fails on serious or critical findings, prints the rest; one-Tab skip-link check on three sign-in pages. `npm run test:e2e`. It skips itself (with the reason) without `E2E_BASE_URL` or the two packages; nothing was added to `package.json` dependencies or the lock file. **Not run against a live site yet.** | `tests/e2e/`, `package.json` (script only), `README.md`, `ARCHITECTURE.md` |
 | ✅ DOC | `CHANGES.md` entry, README section "Browser accessibility check", ARCHITECTURE rows. | docs |
 
-**Tests:** new `tests/staff-form-and-health-warning.test.js` (**14 pass**), `tests/representative-accessibility.test.js` (**7 pass**), `tests/e2e-prepared.test.js` (**6 pass**). Whole suite: **773 tests, 767 pass, 3 fail, 3 skipped** (the 3 fails are the same as before: no `.github/` folder, `UoVT-UPDATE-REPORT.md` still present; 2 of the 3 skips are the browser tests, skipped by design; 1 was skipped before). `npm run check`: only the Tests step fails, for those same 3.
+**Tests:** new `tests/staff-form-and-health-warning.test.js` (**14 pass**), `tests/representative-accessibility.test.js` (**7 pass**), `tests/e2e-prepared.test.js` (**6 pass**). Whole suite: **773 tests, 767 pass, 3 fail, 3 skipped** (the 3 fails are the same as before: no `.github/` folder, `ULLMS-UPDATE-REPORT.md` still present; 2 of the 3 skips are the browser tests, skipped by design; 1 was skipped before). `npm run check`: only the Tests step fails, for those same 3.
 
 **Not verified yet (your machine, with the database):**
 1. `npm ci && npm run check`.
@@ -1713,7 +1713,7 @@ The "browser run" item of this version needs your machine, so it moved to Versio
 | ✅ UXD-01 (use the tokens) | **Third and fourth stylesheets on the tokens: `admin-storage.css` and `site-editor.css`** (spacing and radii only). Values off the scale were left as written, so nothing looks different. A test fails if an on-scale pixel value comes back. Left: `global.css`, `content.css`, `team.css`, `workspace-chat.css`, `developer.css`, `admin.css`, `representative.css`, the type scale. | two stylesheets, `docs/DESIGN-SYSTEM.md` |
 | ✅ DOC | `CHANGES.md` entry; design-system list of stylesheets on the tokens. | docs |
 
-**Tests:** new `tests/signin-behaviour-and-staff-isolation.test.js` (**13 pass**). Whole suite: **786 tests, 780 pass, 3 fail, 3 skipped** (the same 3 fails as before: no `.github/` folder, `UoVT-UPDATE-REPORT.md` still present; 2 of the skips are the browser tests).
+**Tests:** new `tests/signin-behaviour-and-staff-isolation.test.js` (**13 pass**). Whole suite: **786 tests, 780 pass, 3 fail, 3 skipped** (the same 3 fails as before: no `.github/` folder, `ULLMS-UPDATE-REPORT.md` still present; 2 of the skips are the browser tests).
 
 **Not verified yet (your machine):**
 1. `npm ci && npm run check`.
@@ -1731,7 +1731,7 @@ Two of the four no-decision candidates were built (the stylesheets, the ADM-04 l
 | ◐ ADM-04 | **The Log out confirm page (no-JavaScript fallback) uses the shared admin layout**: shared head, top bar, skip link, one `<main id="admin-main">`. Not signed in → 302 to the sign-in page. Left: the **sign-in page** is still its own HTML document (waits for ADM-01), so "no standalone HTML document in `login.jsx`" is not true yet. | `pages/team/admin/login.jsx` |
 | ✅ DOC | `CHANGES.md` entry; design-system list of stylesheets on the tokens. | docs |
 
-**Tests:** `tests/signin-behaviour-and-staff-isolation.test.js` now has **17 pass** (token test for 4 stylesheets, 2 new tests for the confirm page). `tests/admin-accessibility.test.js` leaves `login.jsx` out of its "pages with the admin shell" list on purpose (that file also holds the sign-in page, a second `<main>`); the other 11 pages keep the exact rule. Whole suite in this sandbox (with throw-away stub packages outside the project): **765 tests, 717 pass, 45 fail, 3 skipped**. 42 of the fails need `express` (the server cannot start here: route-smoke, print-bfcache, prefetch, api-contract); 3 are the known ones (no `.github/` folder twice, `UoVT-UPDATE-REPORT.md` still present). The real run is on your machine.
+**Tests:** `tests/signin-behaviour-and-staff-isolation.test.js` now has **17 pass** (token test for 4 stylesheets, 2 new tests for the confirm page). `tests/admin-accessibility.test.js` leaves `login.jsx` out of its "pages with the admin shell" list on purpose (that file also holds the sign-in page, a second `<main>`); the other 11 pages keep the exact rule. Whole suite in this sandbox (with throw-away stub packages outside the project): **765 tests, 717 pass, 45 fail, 3 skipped**. 42 of the fails need `express` (the server cannot start here: route-smoke, print-bfcache, prefetch, api-contract); 3 are the known ones (no `.github/` folder twice, `ULLMS-UPDATE-REPORT.md` still present). The real run is on your machine.
 
 **Not verified yet (your machine):**
 1. `npm ci && npm run check` (the 42 server tests only run there).
@@ -1764,7 +1764,7 @@ Your request for this version: make the admin workplace look beautiful, give a c
 | Item | What changed | Where |
 |---|---|---|
 | ✅ UXD (calm look), ◐ ADM-05 (look only) | **Calm layer for every admin page.** The old admin palette (`--admin-bg`, `--admin-text`, `--admin-primary` …) now points at the theme tokens, so Light, Dark, Night and the seven tones reach the admin pages. Soft wash of the theme colour at the top, light sidebar (no heavy dark block; the open page is a soft pill with an accent edge), rounder cards (16 px) with soft shadows, bigger numbers, pill buttons, soft success / error notices, base text 16 px with 1.6 line height, a 320 ms fade-in (switched off by reduced motion), one clear focus ring. No raw hex colour in the file; text only sits on surfaces the contrast contract allows. Left in ADM-05: grouped navigation, icon rail, `Ctrl/Cmd+K`, breadcrumb, user menu. | `pages/css/admin-calm.css` (new), `lib/admin-layout.js` (one `<link>`), `tests/css-colour-baseline.json` (new file, 0) |
-| ◐ ADM-06 (feel only) | **Welcome block on the Overview:** "Administrator · UoVT", a greeting by the hour of the person's own clock, and one calm sentence ("You are in charge here …"). It sits above the alerts so the first thing seen is a quiet frame, not a list of problems. The six "Today" numbers, quick actions and skeleton cards are still to do. | `pages/team/admin/dashboard.jsx` |
+| ◐ ADM-06 (feel only) | **Welcome block on the Overview:** "Administrator · ULLMS", a greeting by the hour of the person's own clock, and one calm sentence ("You are in charge here …"). It sits above the alerts so the first thing seen is a quiet frame, not a list of problems. The six "Today" numbers, quick actions and skeleton cards are still to do. | `pages/team/admin/dashboard.jsx` |
 | ✅ DOC | `CHANGES.md` entry. | docs |
 
 **Size:** `admin-calm.css` is 1.6 KB gzip; admin pages total 35.4 KB of the 40 KB budget; support pages do not load it (38.5 KB, unchanged).
@@ -1859,12 +1859,12 @@ The error part of ADM-11. The planned start of the shared developer and support 
 
 ### Version 92 — DONE (§25 first slice: study-period helpers, degree-course table and store, two categories; no screen)
 
-The easiest slice of the new request (degree courses, handbooks, timetables, who sees what). It follows the rule **"a department with no active course row is its own single course"**, so UoVT data and students change in no way. Your answers to §16 Q13, Q14, Q16–Q19 are now written into §16 and §25.
+The easiest slice of the new request (degree courses, handbooks, timetables, who sees what). It follows the rule **"a department with no active course row is its own single course"**, so ULLMS data and students change in no way. Your answers to §16 Q13, Q14, Q16–Q19 are now written into §16 and §25.
 
 | Item | What changed | Where |
 |---|---|---|
 | ✅ DEG-01 | **Study periods as one number line.** `yearOfSemester` (1–2 → year 1 … 7–8 → year 4), `semestersOfYear`, `semestersFor(years)` (empty = 4 years = 8 semesters; 3 years = 6), `yearsFor`, `periodOf` (a row is a semester, a year, or the whole degree programme; both at once is invalid), `periodLabel` ("Semester 3", "Year 2 (semesters 3–4)", "Whole degree programme"), `periodsForStudent` (This semester, This year, Whole degree programme, in that order; a student with no semester still gets the whole-programme items) and `isVisibleInPeriod`. Strict input (`"1e1"`, `" 7 "`, `true`, `[5]` are refused). A duration that is not valid falls back to 4 years, so a bad row can never hide a semester. | `lib/study-period.js` |
-| ✅ DEG-02 | **`portal_degree_courses`** (department, name 2–120 characters, code, `duration_years` 1–4 or empty, order, on/off; the same name twice in one department is refused, ignoring case and spaces; Row Level Security on). **`createDegreeCourseStore`:** `getDegreeCourseRows` (admin, all rows), `getDegreeCourses` (the rule applied), `addDegreeCourse` (only under an active department, faculty and university), `updateDegreeCourse` (a taken name answers `null`, not an error), `setDegreeCourseActive`. **Nothing is ever deleted**; a course is turned off. `resolveCourses` is the rule; `shouldAskDegreeCourse` is true only for **two or more active courses** (so the sign-up of every UoVT department stays as it is). **A department that still has courses can no longer be deleted** (it answers "no" like a department with students; without this the database would have refused with an error). Schema version raised (v15 → v16) in `lib/platform-schema.js` and `supabase/schema.sql`, so a database that is already prepared runs the new statements once. | `lib/degree-course-store.js`, `lib/platform-schema.js`, `supabase/schema.sql`, `lib/portal-store.js` (one line), `lib/organization-admin-store.js` (one guard) |
+| ✅ DEG-02 | **`portal_degree_courses`** (department, name 2–120 characters, code, `duration_years` 1–4 or empty, order, on/off; the same name twice in one department is refused, ignoring case and spaces; Row Level Security on). **`createDegreeCourseStore`:** `getDegreeCourseRows` (admin, all rows), `getDegreeCourses` (the rule applied), `addDegreeCourse` (only under an active department, faculty and university), `updateDegreeCourse` (a taken name answers `null`, not an error), `setDegreeCourseActive`. **Nothing is ever deleted**; a course is turned off. `resolveCourses` is the rule; `shouldAskDegreeCourse` is true only for **two or more active courses** (so the sign-up of every ULLMS department stays as it is). **A department that still has courses can no longer be deleted** (it answers "no" like a department with students; without this the database would have refused with an error). Schema version raised (v15 → v16) in `lib/platform-schema.js` and `supabase/schema.sql`, so a database that is already prepared runs the new statements once. | `lib/degree-course-store.js`, `lib/platform-schema.js`, `supabase/schema.sql`, `lib/portal-store.js` (one line), `lib/organization-admin-store.js` (one guard) |
 | ✅ DEG-03 | **Two categories:** *Degree handbook* (`degreeHandbook`) and *Timetable* (`timetable`), ordinary categories (the admin can rename or switch them off in Settings), sorted after the six old ones. A category the admin already made by hand with the same name (any case) is left alone, so there is no second "Timetable". The six system categories, `legacy-redis` and its list are unchanged. The student page got a proper heading for each (before, a category without one showed "Welcome!"). | `lib/platform-schema.js`, `supabase/schema.sql`, `pages/account.jsx` (two lines) |
 | ✅ DOC | `CHANGES.md` entry; two rows in `ARCHITECTURE.md`. | docs |
 
@@ -1960,9 +1960,9 @@ Your request (2026-11-16, in Sinhala): *a department can have more than one degr
 3. A course turned off later keeps its students and its material; it is no longer offered for new choices.
 4. In the Settings link-access form one kind is saved at a time (departments **or** degree courses); the form shows which one the link has.
 
-**Tests:** `tests/degree-course-scope.test.js` (**18 pass**: strict ids, the single rule used by all three stores, the scope rows replaced on every save, the admin picker, the sign-up question, the representative request / review / dashboard rules, the pages show the course) and `tests/postgres-degree-scope.test.js`, which **runs only when `UOVT_TEST_DATABASE_URL` points at an empty test database** and checks everything on real PostgreSQL (the library for a course A, a course B and a student with no course; admin audience changes; pins; one representative per course; profile changes). **Run here on a real Postgres 16: it passes on an old (previous step) database upgraded by the app and on a new database made from `supabase/schema.sql`, each run twice.** Old tests changed on purpose: the schema step name (`v17`), 26 indexes instead of 22, the new fourth sign-up list, the library key and the extra parameters.
+**Tests:** `tests/degree-course-scope.test.js` (**18 pass**: strict ids, the single rule used by all three stores, the scope rows replaced on every save, the admin picker, the sign-up question, the representative request / review / dashboard rules, the pages show the course) and `tests/postgres-degree-scope.test.js`, which **runs only when `ULLMS_TEST_DATABASE_URL` points at an empty test database** and checks everything on real PostgreSQL (the library for a course A, a course B and a student with no course; admin audience changes; pins; one representative per course; profile changes). **Run here on a real Postgres 16: it passes on an old (previous step) database upgraded by the app and on a new database made from `supabase/schema.sql`, each run twice.** Old tests changed on purpose: the schema step name (`v17`), 26 indexes instead of 22, the new fourth sign-up list, the library key and the extra parameters.
 
-**Whole suite:** 920 pass, 3 fail, 4 skipped. **The 3 failures are not from this version**: they are the checks for `.github/`, `.nvmrc`, `scripts/` and `UoVT-UPDATE-REPORT.md` that the zip you sent does not contain (the same three as before).
+**Whole suite:** 920 pass, 3 fail, 4 skipped. **The 3 failures are not from this version**: they are the checks for `.github/`, `.nvmrc`, `scripts/` and `ULLMS-UPDATE-REPORT.md` that the zip you sent does not contain (the same three as before).
 
 **Not verified yet (your machine, with Supabase):**
 1. `npm ci && npm run check`.
@@ -2010,7 +2010,7 @@ You asked for all of these **as one set, in one version**, and for them to be wr
 
 #### Version 96 — UX-03 slice (2026-11-17): built, and what is left
 
-**Whole suite: 942 pass, 3 fail (the same three missing-file checks: `.github/`, `.nvmrc`, `UoVT-UPDATE-REPORT.md`), 4 skipped.** `supabase/schema.sql` ran twice on a real PostgreSQL 16 (fresh database) with no error and the new columns exist.
+**Whole suite: 942 pass, 3 fail (the same three missing-file checks: `.github/`, `.nvmrc`, `ULLMS-UPDATE-REPORT.md`), 4 skipped.** `supabase/schema.sql` ran twice on a real PostgreSQL 16 (fresh database) with no error and the new columns exist.
 
 **Behaviour you will notice:** until the admin lists degrees for a department, **every sign-up (and every profile completion / settings save) in that department asks the student to describe the degree**. Old students are not forced (profile completeness is unchanged).
 
@@ -2019,7 +2019,7 @@ You asked for all of these **as one set, in one version**, and for them to be wr
 **Left to do (next slice), easiest first:**
 1. The real-database test `tests/postgres-degree-scope.test.js` failed here with `relation "portal_users" does not exist` (the test database needs the schema first); run it on an empty database after starting the app once, and run the **upgrade of an old database** twice (not done).
 2. Old students in a department that now has exactly one degree: move them onto it silently (recommended yes; needs your answer).
-3. ✅ **UoVT degree list from `Departments_Details_M_.pdf`** — built: the admin button "Load the UoVT list" (matches departments by name, adds only missing degrees, reports departments not found), `lib/uovt-degree-seed.js`. Degree names that change: `previous_names` on the course row (a rename keeps the old name; past papers follow the row), "Former names" box in the admin form, "formerly ..." in the sign-up list; award BET added; schema step v20. **To confirm:** the Faculty of Engineering Technology degrees are seeded as "Bachelor of Engineering Technology in ..." with the PDF's old name as the former name; the exact new names and the ISCED-F field codes (chosen by me) are in the seed file, one line each. The same list is also inserted by `supabase/schema.sql` and the app's schema step (schema step v21; generated by `scripts/build-uovt-seed-sql.js`, checked by a test): faculties, departments and degrees, only missing ones, by name. Run on PostgreSQL 16: a fresh database twice, a database with other spellings, loader, rename and a second load, no copies. **Open:** the old default rows (a department named like its faculty, and `BST`) still get created next to the real departments; they hold today's students and resources, so they were not touched.
+3. ✅ **ULLMS degree list from `Departments_Details_M_.pdf`** — built: the admin button "Load the starter list" (matches departments by name, adds only missing degrees, reports departments not found), `lib/starter-degree-seed.js`. Degree names that change: `previous_names` on the course row (a rename keeps the old name; past papers follow the row), "Former names" box in the admin form, "formerly ..." in the sign-up list; award BET added; schema step v20. **To confirm:** the Faculty of Engineering Technology degrees are seeded as "Bachelor of Engineering Technology in ..." with the PDF's old name as the former name; the exact new names and the ISCED-F field codes (chosen by me) are in the seed file, one line each. The same list is also inserted by `supabase/schema.sql` and the app's schema step (schema step v21; generated by `scripts/build-starter-seed-sql.js`, checked by a test): faculties, departments and degrees, only missing ones, by name. Run on PostgreSQL 16: a fresh database twice, a database with other spellings, loader, rename and a second load, no copies. **Open:** the old default rows (a department named like its faculty, and `BST`) still get created next to the real departments; they hold today's students and resources, so they were not touched.
 4. Raise the 8-semester cap (library tabs, dashboard bars, resource forms, `current_semester` check) so 3-semesters-a-year degrees fit.
 5. The admin Students list does not show the student's described degree yet (UX-01 / DEG-10); the admin cannot approve a typed degree into the department's list with one click.
 6. Representative / Pin Board rule: make them follow "one or more" if you want one representative for a department with a single listed degree.
@@ -2030,13 +2030,13 @@ You asked for all of these **as one set, in one version**, and for them to be wr
 
 - ✅ **UX-14 and UX-15** (see the table). Test suite: no new failure against the uploaded zip (the same 91 files that need `node_modules` still cannot load here); 8 new tests pass (`tests/account-hero.test.js`, `tests/representative-full-form.test.js`).
 - ✅ **Representatives add a learning resource with the admin's details** (your message of 2026-11-21): category, COM / Pre-acd / 1–8, subject, link type, button label, any https link, audience request (own degree course or department, selected degree courses of the department, or all students as a request); one link or a bundle of 50; the admin card shows everything and can narrow the audience when approving. Schema: four columns and a 0–9 period check on `portal_representative_submissions` (`lib/platform-schema.js`, `supabase/schema.sql`). **Not run on a real Postgres or seen in a browser here** (no `node_modules`, no database in this sandbox): approve one test submission in a Preview deploy first.
-- ✅ **UX-17** (2026-11-21, see the table). Whole suite: **1045 pass, 7 fail, 4 skipped**; the 7 are checks that were already failing against the uploaded zip (icon files and manifest ×3, `.nvmrc` / CI / Dependabot ×2, `UoVT-UPDATE-REPORT.md` still present, the 800-line limit: `account.css` 1332 vs baseline 1321 and `representative.css` 859 vs 850; the bell added no line to either). Two other failures that were hiding a real gap are fixed: the representative tests' store lacked `getResourceCategories` (after the full add-resource form), and the admin Representatives page now survives a store without it. Schema step raised to **v28** (three tests updated).
+- ✅ **UX-17** (2026-11-21, see the table). Whole suite: **1045 pass, 7 fail, 4 skipped**; the 7 are checks that were already failing against the uploaded zip (icon files and manifest ×3, `.nvmrc` / CI / Dependabot ×2, `ULLMS-UPDATE-REPORT.md` still present, the 800-line limit: `account.css` 1332 vs baseline 1321 and `representative.css` 859 vs 850; the bell added no line to either). Two other failures that were hiding a real gap are fixed: the representative tests' store lacked `getResourceCategories` (after the full add-resource form), and the admin Representatives page now survives a store without it. Schema step raised to **v28** (three tests updated).
 - **Next, easiest first:** UX-12 (subject cards with image) → UX-05 with DEG-06 → UX-06 → UX-04 / UX-09 → UX-01 / UX-07 / UX-11. Still waiting for your answer: should old students in a department that now has exactly one degree be moved onto it silently (recommended yes)?
 
 #### Version 96 — slice (2026-11-21, later): representative panel bugs and UX-16
 
-- ✅ **Representative panel bugs** (you asked to fix any found). Found by reading the page script, API and store, then proved with a fake page that runs the script: (1) after a good send the script threw `draftKey is not defined` (the function lived inside a block the submit handler cannot reach): no thank-you, no reload, live button, so the same link could be sent twice; the same test run on the old script shows the error. (2) The button was switched on again during the 1.8 s before the reload. (3) Admin messages were marked read when the dashboard opened (it also raced with the unread number) and on every 15 s refresh; now only when the chat screen is open (`?read=1`). (4) Only the last 6 messages were loaded and older ones were appended at the bottom by the refresh; now 100 are loaded and each message goes in by its number. (5) "Student Hub Admin" renamed "UoVT Admin" (old stored rows shown with the new name). (6) Enter during Sinhala input-method composition no longer sends; a screen opens at the top and from `#send` / `#chat`; Escape closes notifications; the request-access page is `noindex`. Tests: `tests/representative-panel-fixes.test.js` (9). **Not seen in a real browser here.**
-- ✅ **UX-16** (see the table). Test suite three times in a row: **1059 pass, 7 fail, 4 skipped**; the 7 are the same checks that already failed against the uploaded zip (icon files and manifest x3, `.nvmrc` / CI / Dependabot x2, `UoVT-UPDATE-REPORT.md` still present, the 800-line limit: `account.css` 1332 vs baseline 1321 and `representative.css` 859 vs 850).
+- ✅ **Representative panel bugs** (you asked to fix any found). Found by reading the page script, API and store, then proved with a fake page that runs the script: (1) after a good send the script threw `draftKey is not defined` (the function lived inside a block the submit handler cannot reach): no thank-you, no reload, live button, so the same link could be sent twice; the same test run on the old script shows the error. (2) The button was switched on again during the 1.8 s before the reload. (3) Admin messages were marked read when the dashboard opened (it also raced with the unread number) and on every 15 s refresh; now only when the chat screen is open (`?read=1`). (4) Only the last 6 messages were loaded and older ones were appended at the bottom by the refresh; now 100 are loaded and each message goes in by its number. (5) "Student Hub Admin" renamed "ULLMS Admin" (old stored rows shown with the new name). (6) Enter during Sinhala input-method composition no longer sends; a screen opens at the top and from `#send` / `#chat`; Escape closes notifications; the request-access page is `noindex`. Tests: `tests/representative-panel-fixes.test.js` (9). **Not seen in a real browser here.**
+- ✅ **UX-16** (see the table). Test suite three times in a row: **1059 pass, 7 fail, 4 skipped**; the 7 are the same checks that already failed against the uploaded zip (icon files and manifest x3, `.nvmrc` / CI / Dependabot x2, `ULLMS-UPDATE-REPORT.md` still present, the 800-line limit: `account.css` 1332 vs baseline 1321 and `representative.css` 859 vs 850).
 - **Left for you to check:** the facts on the two pages are read from the code, but a person should read them once; the wording about the developer and about what an admin can do is the part to confirm. The "Last updated" date is one line in `lib/legal-text.js`.
 - **Next, easiest first:** UX-12 (subject cards with image) → UX-05 with DEG-06 → UX-06 → UX-04 / UX-09 → UX-01 / UX-07 / UX-11. Still waiting for your answer: should old students in a department that now has exactly one degree be moved onto it silently (recommended yes)?
 
@@ -2097,7 +2097,7 @@ Nine messages arrived while part 2 was being built. They are listed here with th
 | N-07 | **Student settings: who may change department** — toggle *Allowed / Approve required / Block* (page `team/admin/student-settings`). | ☐ | Setting key + student settings API check; "approve required" creates a request the admin approves. |
 | N-08 | **Sign-up policy toggle** — *Allowed / Temporary allowed / Approve required / Block*; *Temporary allowed* lasts a number of days or hours, then the admin's approval notice is shown. | ☐ | Settings keys with an end time (like the support-chat pause); a pending-approval state. |
 | N-09 | **Account page access toggle** — *Allowed / Temporary allowed / Block*, like the developer's system block. | ☐ | Same mechanism as N-08. |
-| N-10 | ✅ **Sign-up: e-mail suggestion from the index number.** `BST/20/B1/18` → `bst20b118@uovt.ac.lk`; a plain number like `20456879` → `20456879@uovt.ac.lk`; shown as a small suggestion under the e-mail box (like a mail app), **only when the chosen campus is UoVT**. | ✅ | Pure function in `lib/` + a few lines in the sign-up script; no server change. |
+| N-10 | ✅ **Sign-up: e-mail suggestion from the index number.** `BST/20/B1/18` → `bst20b118@university.example`; a plain number like `20456879` → `20456879@university.example`; shown as a small suggestion under the e-mail box (like a mail app), **only when the chosen campus is ULLMS**. | ✅ | Pure function in `lib/` + a few lines in the sign-up script; no server change. |
 | N-11 | **Profile & settings navigation** (`Profile details / Password & security / Account controls`) redesigned: attractive, user friendly, professional. | ☐ | Replace the three blue blocks with a calm segmented tab bar (icons, active state, keyboard arrows, mobile scroll); CSS + a little markup. |
 | N-12 | ✅ **Admin Resource links category / batch filter** also lets the admin *edit* by batch (the reason for N-02). | ✅ | Falls out of N-02. |
 
@@ -2111,7 +2111,7 @@ Nine messages arrived while part 2 was being built. They are listed here with th
 5. **Decisions I need:** (h) **"Permanent remove" and "reset"**: *remove* hides the person and keeps their data (the admin can restore), *permanent remove* blocks them for good and keeps a record, **reset** brings them back, and a typed-confirmation **erase all data** is the only step that cannot be undone. Is that what you want? (i) **System block**: students only (staff can still sign in), or everyone except the admin and the developer? (j) The per-student chat block: temporary, until unblocked, or both? (k) Should an approved representative's degree course follow the student when they change course, or stay as approved (what I built)? (l) Should the admin be able to move a representative to another degree course?
 6. **Still waiting for your decisions from before:** (a) index About / Services / Contact? (b) offline student API answers? (c) DEV-12 rest. (d) which staff roles to add. (e) **§16 Q15** handbook per course or per intake. (f) **MAPT spelling**. (g) when a department with no course gets its first course, does the department stay as one course next to it? (With degree-course scopes this matters a little more: today the first two courses are what turn the question on.)
 7. **No-decision candidates** (easiest first): the flaky throttle test, the forbidden state for the admin pages (ADM-11), a first loading skeleton for the Overview cards, the shared staff sign-in layout, next stylesheets onto the tokens (`content.css`, `global.css`).
-8. The "still waiting" list from earlier versions is unchanged (including the zip having no `.github/` folder and still holding `UoVT-UPDATE-REPORT.md`).
+8. The "still waiting" list from earlier versions is unchanged (including the zip having no `.github/` folder and still holding `ULLMS-UPDATE-REPORT.md`).
 
 ---
 
@@ -2168,7 +2168,7 @@ Revision 3 prefix: `DEG` degree course and degree handbook.
 | 8 | Text must be clearly visible in every theme; when the background changes, text and component colours must never overlap/clash | THM-02, THM-03, THM-09, TST-03 |
 | 9 | Improve Support, Admin, Developer, Representative | Section 7 |
 | 10 | Support must handle 100–150+ students; Admin is the top role and can contact Support and Developer | SUP-20…SUP-35, ROLE-10…ROLE-16 |
-| 11 | Fix `<head>` title on every page; university name is **UoVT** (not UovT / UoVt) | TTL-01…TTL-08 |
+| 11 | Fix `<head>` title on every page; university name is **ULLMS** (not ULLMS / ULLMS) | TTL-01…TTL-08 |
 | 12 | Find other system defects and fix them; always test in a browser | Sections 3, 12, 13 |
 | 13 | Cover bugs, theme issues, improvements, functional and non-functional requirements | Sections 3–12 |
 | 14 | Update architecture-related `.md` files where the architecture changes | Section 14 |
@@ -2176,11 +2176,11 @@ Revision 3 prefix: `DEG` degree course and degree handbook.
 | 16 | Developer UI should be nicer | DEV-01…DEV-16, BUG-19 |
 | 17 | Support agents need a beautiful UI they can work in without confusion | SPA-01…SPA-16, BUG-22…BUG-26 |
 | 18 | Whole system smooth, fast, efficient, best user experience | SPD-01…SPD-17, UXD-01…UXD-12, BUG-27…BUG-32, BUG-34 |
-| 19 | List every UoVT faculty and every department, to store in the database | FAC-01…FAC-12, Appendix A |
+| 19 | List every ULLMS faculty and every department, to store in the database | FAC-01…FAC-12, Appendix A |
 | 20 | Think about more UI improvements, bug fixes and system improvements and put them in plan.md | BUG-17…BUG-37, IMP-10…IMP-15 |
 | 21 | (First brief) Put the founder story on the site in Sinhala and English | STY-01…STY-06, Appendix B |
 | 22 | Admin and developer sign-in details in the database; `.env` only as the default after a reset; forced change at the first sign-in; most secure; the developer protects the system, the admin manages it | ACC-01…ACC-12, §24 |
-| 23 | (2026-11-11) Content upload should also take a **degree course handbook** and **semester / year timetables**; a department has one degree course at UoVT, can differ in MAPT, and may later have 2–3 or more; two semesters a year, Hons = 4 years = 8 semesters; any material by semester, year or whole programme, and by department, faculty, university or common | DEG-01…DEG-15, §25, §16 Q13–Q19 |
+| 23 | (2026-11-11) Content upload should also take a **degree course handbook** and **semester / year timetables**; a department has one degree course at ULLMS, can differ in MAPT, and may later have 2–3 or more; two semesters a year, Hons = 4 years = 8 semesters; any material by semester, year or whole programme, and by department, faculty, university or common | DEG-01…DEG-15, §25, §16 Q13–Q19 |
 
 ---
 
@@ -2204,7 +2204,7 @@ Automated WCAG contrast scan of every visible text node against its effective ba
 | Page | Result |
 |---|---|
 | `/team` (team hub) | **14 low-contrast texts in every light theme**, 11 in dark/night (e.g. "YOUR TEAM SPACES" 3.27:1, "TEAM PORTAL" 4.24:1, "One team, one shared…" 3.32:1) |
-| `/team/admin/login` | clean in light themes; in dark/night: "UOVT STUDENT HUB" 3.43:1, "Trust this device…" 2.99:1 |
+| `/team/admin/login` | clean in light themes; in dark/night: "ULLMS" 3.43:1, "Trust this device…" 2.99:1 |
 | `/team/support/login`, `/signup` | skip-link only (a hidden element — treat as a false positive until verified) |
 | `/team/representative/login` | one reading of 1.00:1 on the "Log in" button in light themes (likely gradient/background not resolved by the scanner — must be checked by eye) |
 
@@ -2216,11 +2216,11 @@ Pages that render without a database, 1280×800 and 390×844, light theme.
 
 | Page | `<title>` actually served | What the scan showed |
 |---|---|---|
-| `/team/admin/login` | `Admin login - UOVt Handle` | Wrong brand spelling. Eyebrow text `UOVT STUDENT HUB` is left-aligned while the heading is centred. Plain card, Arial fallback font, no logo. The **student support-chat button and settings gear are shown in the corner** (they belong to the student site). |
-| `/team/support/login` | `Sign in - Support Team` | No "UoVT". A card inside a card; the Sign-in button is content-width while the admin one is full-width. Student chat button also shown. |
+| `/team/admin/login` | `Admin login - ULLMS` | Wrong brand spelling. Eyebrow text `ULLMS` is left-aligned while the heading is centred. Plain card, Arial fallback font, no logo. The **student support-chat button and settings gear are shown in the corner** (they belong to the student site). |
+| `/team/support/login` | `Sign in - Support Team` | No "ULLMS". A card inside a card; the Sign-in button is content-width while the admin one is full-width. Student chat button also shown. |
 | `/team/support/signup` | `Request an account - Support Team` | Same pattern. |
 | `/team` | `Team workspace` | Generic title, no brand. |
-| `/team/representative/login` | `Welcome back \| UoVT Student Hub` | Title says "UoVT Student Hub" but the page text says `UOVT STUDENT HUB`. Loads 3 Google Fonts families as a render-blocking request. |
+| `/team/representative/login` | `Welcome back \| ULLMS` | Title says "ULLMS" but the page text says `ULLMS`. Loads 3 Google Fonts families as a render-blocking request. |
 | `/team/develop/login` | — | **HTTP 500, 64 bytes of unstyled text, no form** when the database is unreachable and the developer variables are set. Cause (confirmed in the server log): `developerAuth.handle` calls `security.checkThrottle`, which needs the database, *before* it draws the form. With the variables unset the same URL returns a styled 503 "locked" page, so a styled page already exists to reuse. |
 
 Other measurements:
@@ -2242,7 +2242,7 @@ Other measurements:
 | ✅ BUG-02 | P0 | **Wrong theme flashes on every page load (FOUC).** The theme is applied at the very end of a `defer` script, *after* `await fetch('/api/site-languages')`. Only `data-style` is applied early. A dark-theme user sees a white page, then dark. | `site-preferences.js` L119–128 (await) and L539 (`renderTheme`); `server.js` L88 `earlyStyle` | Inline blocking script in `<head>` applies theme/tone/size/style synchronously from `localStorage` (THM-04). Never await the network before applying a theme. |
 | ✅ BUG-03 | P0 | **Loading screen is always light.** `loading.css` hard-codes `#f8fafc`, `#18324d`, `#2563eb`. In dark/night/rose/etc. the overlay is a white flash on every navigation. | `loading.css` | Make it token-driven (LOAD-01…03). |
 | ✅ BUG-04 | P0 | **Loading overlay appears on every internal link and every form submit**, even for instant navigations, and it is part of the initial HTML (visible until `DOMContentLoaded`), so users see it before every page. A hard 8 s safety timer hides it. | `loading.js`; `server.js` L92 | Delay (≥ 250 ms) before showing; skeleton/progress bar instead of full-screen block; do not block first paint (LOAD-04…06). |
-| ✅ BUG-05 | P0 | **Brand spelled wrongly in `<title>` and UI text**: `UOVt Handle`, `UOVT Student Hub`, `UoVT Student Hub` (inconsistent product name). | `pages/account.jsx` L66; `pages/team/admin/login.jsx` L91; `pages/team/representative/layout.jsx` L28, L50; `login.jsx` L32; `component/rep-ui.js` L44, 73, 103, 114 | Section 9. |
+| ✅ BUG-05 | P0 | **Brand spelled wrongly in `<title>` and UI text**: `ULLMS`, `ULLMS`, `ULLMS` (inconsistent product name). | `pages/account.jsx` L66; `pages/team/admin/login.jsx` L91; `pages/team/representative/layout.jsx` L28, L50; `login.jsx` L32; `component/rep-ui.js` L44, 73, 103, 114 | Section 9. |
 | ✅ BUG-06 | P1 | **Many pages have no literal `<title>` in their source** (33 files, mostly team pages). They rely on layout helpers; some titles are generic: "Team workspace", "Logout", "Admin logout", "404 - Not Found", "Setup needed". There is no single rule, so separators and brand differ (`\|`, `-`, `·`). | grep of `pages/**` | Central `pageTitle()` helper (TTL-01). |
 | BUG-07 | P1 | **Support inbox truncates at 100 (max 200) conversations.** With 150+ students the oldest open chats disappear from the list and cannot be reached. | `lib/support-store.js` `listInbox` (limit default 100, max 200) | Pagination + filters + counts (SUP-22). |
 | BUG-08 | P1 | **Student chat polls every 4 s (backing off to ~20 s) and each poll costs a Postgres session lookup + 2 MongoDB queries.** 150 open widgets ≈ 8–37 req/s against a pool of `DB_POOL_MAX=3`. | `site-preferences.js` `pollSupport`; `api/support.js` `/thread` | SUP-30…SUP-33. |
@@ -2255,7 +2255,7 @@ Other measurements:
 | BUG-15 | P2 | Language/translation DOM observer rewrites text nodes site-wide; with theme change/transitions it can cause layout jumps. | `site-preferences.js` | Measure; debounce; skip when `locale==='en'` (verify in TST-05). |
 | ✅ BUG-16 | P2 | Documentation drift: `ARCHITECTURE.md` lists only six themes in the browser-script row; README lists ocean/forest/sunset but not the choice of "style"; none mention `data-tone`/`data-style`. | docs | Section 14. |
 | ✅ BUG-17 | P0 | **Staff screens load the student bundle**: the support-chat button, the preferences gear, the language-list request and the student theme script appear on admin, support, developer and hub pages. An admin sign-in page offering "chat with support" is confusing and a leak of the student UI. | `server.js` `res.send` wrapper injects `site-preferences.js` into every HTML response; seen in the screenshots of `/team/admin/login` and `/team/support/login`; console error on all 5 team pages. | Space-aware injection: `/team/**` gets a small `staff-boot.js` (theme + text size only). Student chat and language list load only on student and public pages (SPD-08). |
-| ✅ BUG-18 | P0 | **Brand missing or wrong in every team title** (`Admin login - UOVt Handle`, `Sign in - Support Team`, `Request an account - Support Team`, `Team workspace`, `Welcome back \| UoVT Student Hub`). | Measured titles in §2.4. | TTL-01…TTL-03 (one `pageTitle()` helper). |
+| ✅ BUG-18 | P0 | **Brand missing or wrong in every team title** (`Admin login - ULLMS`, `Sign in - Support Team`, `Request an account - Support Team`, `Team workspace`, `Welcome back \| ULLMS`). | Measured titles in §2.4. | TTL-01…TTL-03 (one `pageTitle()` helper). |
 | ✅ BUG-19 | P0 | **Developer sign-in page is a bare 500 when the database is down**: the form cannot even be shown. | `curl /team/develop/login` → `500`, 64 bytes, unstyled. Log: `checkThrottle` → `ensurePlatformSchema` → "connection is not configured", inside `handle` in `lib/developer-auth.js`, before the form is drawn. | Render the form without a database (the throttle check is only needed on submit); reuse the existing styled `serviceUnavailablePage()`. Show a themed "service degraded" notice with Retry and a link to `/healthz` (DEV-01). |
 | ◐ BUG-20 | P1 | **Admin sign-in is weaker and rougher than support sign-in**: no per-IP `rateLimit` on the POST (support has `rateLimit('staff-login', 30, 600)`); a wrong password re-renders an empty username; no show-password, no Caps Lock hint, no countdown on the lock message; login and logout are hand-written HTML documents outside the shared layout. | `pages/team/admin/login.jsx`. | ADM-01, ADM-02, ADM-04. |
 | BUG-21 | P1 | **One shared admin identity**: a single `ADMIN_USERNAME`/`ADMIN_PASSWORD` pair from the environment. The audit trail, support "assigned to" and messages cannot tell two admins apart; no MFA; "Trust this device" gives a 30-day session. | `pages/team/admin/login.jsx`, `lib/team.js` `getStaff`. | ROLE-04, ROLE-05; interim: show the sign-in time and device after login (ADM-03). |
@@ -2361,7 +2361,7 @@ Hex values are proposals; **final values are whatever passes THM-02 and looks ri
 | ID | Pri | Item | Acceptance |
 |---|---|---|---|
 | ✅ LOAD-01 | P0 | Token-driven loading screen (background, text, accent from the active theme; fixes BUG-03). | Correct colours in all 10 themes on the first frame. |
-| LOAD-02 | P0 | New visual: brand mark with a gentle animated ring/orbit, soft animated gradient halo using the theme accent, brand name **UoVT**, rotating friendly lines ("Opening your library…", "Almost there…"), thin progress bar. Pure CSS (transform/opacity only, GPU friendly, < 4 KB). Respect `prefers-reduced-motion` (static mark + bar). | Looks polished on a 360 px phone and desktop; 60 fps on a mid-range phone. |
+| LOAD-02 | P0 | New visual: brand mark with a gentle animated ring/orbit, soft animated gradient halo using the theme accent, brand name **ULLMS**, rotating friendly lines ("Opening your library…", "Almost there…"), thin progress bar. Pure CSS (transform/opacity only, GPU friendly, < 4 KB). Respect `prefers-reduced-motion` (static mark + bar). | Looks polished on a 360 px phone and desktop; 60 fps on a mid-range phone. |
 | LOAD-03 | P1 | Special variants driven by `data-space` / `data-occasion`: student (book/spark motif), representative (video-play motif), admin/developer (compact, no mascot), birthday (confetti accents, see §8). | Each variant renders from the same markup + tokens. |
 | ✅ LOAD-04 | P0 | **Full-screen loader only for slow loads**: show after 250 ms, minimum visible time 400 ms (no flicker), hide when the next page paints. Fast navigations show a 2 px top progress bar only. (Fixes BUG-04.) | Instant pages never show the overlay. |
 | ✅ LOAD-05 | P0 | First paint is never blocked by the overlay: render the **first-visit splash** only once per session (`sessionStorage`), otherwise skip it entirely. | Second page view in a session has no splash. |
@@ -2395,7 +2395,7 @@ Current: a floating button opens a small panel (`site-preferences.js`, ~330 line
 | ID | Pri | Item | Acceptance |
 |---|---|---|---|
 | ✅ SUP-01 | P0 | **Extract the chat widget into its own file** (`pages/js/support-widget.js` + `pages/css/support-widget.css`); `site-preferences.js` keeps only display settings. | Each file < 400 lines; no behaviour change in step 1. |
-| SUP-02 | P0 | New look: rounded panel with header (avatar, "UoVT Support", online/away status dot, close/minimise), chat bubbles with tails, grouped by sender/time, typing indicator, soft sent/delivered/read ticks, smooth open/close (scale+fade, 180 ms), emoji-friendly input, auto-growing textarea, send on Enter / newline on Shift+Enter. | Matches active theme tokens; passes contrast in all themes. |
+| SUP-02 | P0 | New look: rounded panel with header (avatar, "ULLMS Support", online/away status dot, close/minimise), chat bubbles with tails, grouped by sender/time, typing indicator, soft sent/delivered/read ticks, smooth open/close (scale+fade, 180 ms), emoji-friendly input, auto-growing textarea, send on Enter / newline on Shift+Enter. | Matches active theme tokens; passes contrast in all themes. |
 | SUP-03 | P1 | Quick-reply chips from the bot ("Reset password", "Can't see my resources", "Talk to a person"), and suggested answers while typing. | Tapping a chip sends it. |
 | SUP-04 | P1 | Clear status banner: "Chatting with assistant", **"You are #3 in the queue (about 4 min)"**, "Agent <name> joined", "Chat ended". | Queue number updates live (SUP-24). |
 | SUP-05 | P1 | Mobile: full-height bottom sheet on ≤ 600 px, respects the on-screen keyboard (`visualViewport`), safe-area insets. | Input never hidden by keyboard on iOS Safari/Android Chrome. |
@@ -2519,18 +2519,18 @@ Today: `birthday.js` + `birthday.css` + `lib/birthday.js` (Asia/Colombo day dete
 
 ## 9. `<head>`, `<title>` and brand spelling (TTL-xx)
 
-**Rule:** university name is **UoVT** in all visible text, titles, meta tags and documentation. Internal storage keys that already start with lowercase `uovt-` (e.g. `uovt-theme`, `uovt-language`) are code identifiers, **not** brand text — do not rename them without a migration (otherwise every user loses saved preferences).
+**Rule:** university name is **ULLMS** in all visible text, titles, meta tags and documentation. Internal storage keys that already start with lowercase `ullms-` (e.g. `ullms-theme`, `ullms-language`) are code identifiers, **not** brand text — do not rename them without a migration (otherwise every user loses saved preferences).
 
 | ID | Pri | Item | Acceptance |
 |---|---|---|---|
-| ✅ TTL-01 | P0 | One helper `pageTitle(section, { space })` in `lib/ui-config.js` that returns `"<Page> · <Space> · UoVT"` (short, ≤ 60 chars, page name first so tabs stay readable). All `<title>` tags call it. | No hand-written `<title>` strings remain (lint test). |
-| ✅ TTL-02 | P0 | Fix the known wrong strings: `UOVt Handle - Learning Portal` (`account.jsx` L66), `Admin login - UOVt Handle` (`team/admin/login.jsx` L91), `UOVT Student Hub` (`representative/layout.jsx` L28, L50), `UoVT Student Hub` (`representative/login.jsx` L32), UI text `UOVT STUDENT HUB` / `UOVT Student Learning Hub` (`team/admin/login.jsx` L99, `component/rep-ui.js` L44, 73, 103, 114, `representative/login.jsx` L44, 55, 59). | `grep -rniE 'UOVt\|UOVT\|UovT\|UoVt'` finds nothing outside code identifiers. |
-| ◐ TTL-03 | P0 | Give every page a title (the 33 files with no literal `<title>` — verify each rendered output on staging): admin pages, develop pages, all support pages, collaboration, representative page, logout/blocked/maintenance/404/500, account flows. Replace generic ones ("Team workspace", "Logout", "404 - Not Found"). | Crawler test: every route returns exactly one non-empty `<title>` containing "UoVT". |
+| ✅ TTL-01 | P0 | One helper `pageTitle(section, { space })` in `lib/ui-config.js` that returns `"<Page> · <Space> · ULLMS"` (short, ≤ 60 chars, page name first so tabs stay readable). All `<title>` tags call it. | No hand-written `<title>` strings remain (lint test). |
+| ✅ TTL-02 | P0 | Fix the known wrong strings: `ULLMS - Learning Portal` (`account.jsx` L66), `Admin login - ULLMS` (`team/admin/login.jsx` L91), `ULLMS` (`representative/layout.jsx` L28, L50), `ULLMS` (`representative/login.jsx` L32), UI text `ULLMS` / `ULLMS` (`team/admin/login.jsx` L99, `component/rep-ui.js` L44, 73, 103, 114, `representative/login.jsx` L44, 55, 59). | `grep -rniE 'ULLMS\|ULLMS\|ULLMS\|ULLMS'` finds nothing outside code identifiers. |
+| ◐ TTL-03 | P0 | Give every page a title (the 33 files with no literal `<title>` — verify each rendered output on staging): admin pages, develop pages, all support pages, collaboration, representative page, logout/blocked/maintenance/404/500, account flows. Replace generic ones ("Team workspace", "Logout", "404 - Not Found"). | Crawler test: every route returns exactly one non-empty `<title>` containing "ULLMS". |
 | ◐ TTL-04 | P1 | Complete `<head>` for each page: `<meta name="description">`, `<meta name="theme-color">` (per theme), `<link rel="canonical">` (public pages), Open Graph + Twitter tags for public pages, `noindex` for every `/team` and `/account` page, `lang` attribute follows the chosen language. | Lighthouse SEO ≥ 95 on public pages. |
 | ◐ TTL-05 | P1 | Consistent separator and order across the whole site (`·`); title localised with the page language. | Visual check in tab bar. |
-| ✅ TTL-06 | P1 | PWA: `manifest.webmanifest` name/short_name stay **UoVT …** (already correct) and add icons (192/512 + maskable), `theme_color` per theme via meta. | Installable prompt works. |
+| ✅ TTL-06 | P1 | PWA: `manifest.webmanifest` name/short_name stay **ULLMS …** (already correct) and add icons (192/512 + maskable), `theme_color` per theme via meta. | Installable prompt works. |
 | ◐ TTL-07 | P2 | Dynamic titles for pages that change state (unread count in chat, "(2) Support"), restored on blur. | |
-| ✅ TTL-08 | P2 | Update docs/`README.md` so "UoVT" is spelled consistently (it already is) and add a brand rule to `ARCHITECTURE.md`. | |
+| ✅ TTL-08 | P2 | Update docs/`README.md` so "ULLMS" is spelled consistently (it already is) and add a brand rule to `ARCHITECTURE.md`. | |
 
 ---
 
@@ -2584,7 +2584,7 @@ Today: `birthday.js` + `birthday.css` + `lib/birthday.js` (Asia/Colombo day dete
 - ◐ **IMP-04 P1** Remove dead/duplicate files (`dashbord.jsx`, unused legacy Redis import — roadmap S22).
 - **IMP-05 P1** Add `scripts/` for the contrast checker, the title/brand lint, the route crawler and the seed-data generator for load tests.
 - ✅ **IMP-06 P2** Add `.env.example` verification step in `npm test` (config validation exists in `lib/config.js`).
-- ✅ **IMP-07 P2** Add a lightweight changelog format so `CHANGES.md` and `UoVT-UPDATE-REPORT.md` do not drift (merge into one release log).
+- ✅ **IMP-07 P2** Add a lightweight changelog format so `CHANGES.md` and `ULLMS-UPDATE-REPORT.md` do not drift (merge into one release log).
 - **IMP-08 P2** Test coverage: add rendering tests for each role's pages against a fake store (today most pages are only reachable with a real database — which is why the student pages could not be scanned in this audit).
 - ◐ **IMP-10 P1** Themed, bilingual error pages for 404, 500, 503, maintenance and "database unavailable", each with a request id, a Retry button and a link home. Today several are plain text (the developer sign-in 500 is 64 bytes).
 - ✅ **IMP-11 P1** Public, read-only `/status` page (web, database, chat, last backup) so students and staff can see what is wrong before they report it. Reads the same data as `/healthz`.
@@ -2612,7 +2612,7 @@ Chromium (Chrome/Edge), Firefox, WebKit (Safari) via Playwright; plus one manual
 ### 13.3 Automated browser tests (Playwright, `tests/e2e/`)
 | ID | Test | Covers |
 |---|---|---|
-| TST-01 | **Route crawl**: visit every route for every role, assert HTTP 200/302 as expected, no console errors, no failed requests, exactly one `<title>` that contains "UoVT" | TTL-01…03, BUG-05/06 |
+| TST-01 | **Route crawl**: visit every route for every role, assert HTTP 200/302 as expected, no console errors, no failed requests, exactly one `<title>` that contains "ULLMS" | TTL-01…03, BUG-05/06 |
 | TST-02 | **No-flash**: for each theme, set `localStorage`, hard reload, screenshot at first paint, assert page background equals the theme `--bg` | BUG-02, THM-04 |
 | TST-03 | **Contrast scan** (the script used in this audit, extended): 10 themes × every page × 3 viewports; fail on any text < 4.5:1 (3:1 for large). Resolves gradients/images using screenshots when needed | THM-02, THM-09, BUG-13 |
 | TST-04 | **Theme switch stress**: switch through all themes and 6 templates 20 times on 8 pages; assert no layout shift (CLS ≤ 0.05), no stuck `theme-changing` class, no console error | THM-05, THM-06 |
@@ -2693,8 +2693,8 @@ Additional rows in Revision 2:
 | ✅ DOC-01 | P0 | Add a "Planned changes" section to `ARCHITECTURE.md` that links to this plan and lists each row above with its status (Planned / In progress / Shipped). Do this in Phase 0. | The section exists; each shipped item flips to Shipped in its own pull request. |
 | ✅ DOC-02 | P1 | New `docs/DESIGN-SYSTEM.md`: tokens, spaces, themes, templates, components, states, motion, copy rules (from §4 and §22). | Every token in `tokens.css` is described. |
 | ◐ DOC-03 | P1 | New `docs/RUNBOOK.md`: deploy, region, rollback, cold-start check, backup and restore drill (IMP-12), incident steps. | A new developer can deploy and roll back from the file alone. |
-| ✅ DOC-04 | P1 | `README.md`: founder story (short), brand rule "UoVT", link to the faculty and department list, support capacity targets. | Matches the live site. |
-| ✅ DOC-05 | P2 | Merge `CHANGES.md` and `UoVT-UPDATE-REPORT.md` into one release log (IMP-07) with a Revision 2 entry, and add a Session-4 section to `ROADMAP_STATUS.md`. | One file, newest first. |
+| ✅ DOC-04 | P1 | `README.md`: founder story (short), brand rule "ULLMS", link to the faculty and department list, support capacity targets. | Matches the live site. |
+| ✅ DOC-05 | P2 | Merge `CHANGES.md` and `ULLMS-UPDATE-REPORT.md` into one release log (IMP-07) with a Revision 2 entry, and add a Session-4 section to `ROADMAP_STATUS.md`. | One file, newest first. |
 
 ---
 
@@ -2743,9 +2743,9 @@ Order rationale: measure first and run tests in a browser (Phase 0); fix what ev
 10. Do you want separate named admin accounts and an authenticator-app code now (Phase 7) or later?
 11. Founder story: is the wording in Appendix B right, and can a Sinhala speaker check the spelling of your name and the Sinhala text? Do you want a photo? (If yes, please attach your own; none is taken from the web.)
 12. Should the degree level (Bachelor or Honours) be a profile field on a student, or ignored for now?
-13. **What is MAPT?** Neither the code nor this plan mentions it. Is it another university or campus (a row in `portal_universities`, FAC-11) or a programme inside UoVT? §25 works either way, because a degree course hangs under a department and its name is free text.
-    **Your answer (2026-11-11): MAPT = Media Art Production Technology**, a department (programme) inside UoVT, in the Faculty of Industrial Technology (Appendix A row *MAP*). So it is not another university. It is where a department may first have **two or more** degree courses. The spelling "Art" (yours) and "Arts" (the official 2026 page) are both listed as aliases in the Appendix A seed; please say which one is the display name.
-14. Today one UoVT department row is one degree programme (assumption 6). Please confirm: keep it so, and add degree courses only to a department that really has two or more.
+13. **What is MAPT?** Neither the code nor this plan mentions it. Is it another university or campus (a row in `portal_universities`, FAC-11) or a programme inside ULLMS? §25 works either way, because a degree course hangs under a department and its name is free text.
+    **Your answer (2026-11-11): MAPT = Media Art Production Technology**, a department (programme) inside ULLMS, in the Faculty of Industrial Technology (Appendix A row *MAP*). So it is not another university. It is where a department may first have **two or more** degree courses. The spelling "Art" (yours) and "Arts" (the official 2026 page) are both listed as aliases in the Appendix A seed; please say which one is the display name.
+14. Today one ULLMS department row is one degree programme (assumption 6). Please confirm: keep it so, and add degree courses only to a department that really has two or more.
     **Your answer: yes, keep it so.** One department row = one degree programme. Example: in Building Services Technology you did the General degree; the 4th year (Honours) is possible too. A General (3-year) and an Honours (4-year) degree of the same programme are **not** split into two courses on the site (Honours needs its own registration at the campus, outside this site). All the material of every year sits in the one department. A second degree course is added only where a department really has different degrees.
 15. Is a handbook one document per degree course or one per **intake** ("2023 intake")? §25 has no separate intake field: put it in the title, and the newest item of a kind is shown first.
     **Not answered yet.** Until then: the intake goes in the title and the newest item of a kind is shown first.
@@ -2753,10 +2753,10 @@ Order rationale: measure first and run tests in a browser (Phase 0); fix what ev
     **Your answer: links only.** No file upload, so no Supabase Storage and no size limit are needed.
 17. May representatives submit a handbook or a timetable for review, or is it admin only? §25 plans admin only, because these are official documents.
     **Your answer: yes, representatives too.** (DEG-11 changes: a representative may send a handbook or a timetable link; it goes through the same review as any submission and shows to students only after the admin approves it. That review step is my assumption, tell me if a representative should publish directly.)
-18. **What does "common" mean?** Every student on the site, including other universities, or every UoVT student? §25 keeps both levels, *Common* and *University*, so either answer works.
+18. **What does "common" mean?** Every student on the site, including other universities, or every ULLMS student? §25 keeps both levels, *Common* and *University*, so either answer works.
     **Your answer: common = every student on the site**, from all universities. The five levels of §25 stay as planned (Common, University, Faculty, Department, Degree course).
-19. Are there UoVT programmes shorter than 4 years (for example a 3-year degree with 6 semesters)? §25 lets a degree course say its years (empty = 4 years, 8 semesters).
-    **Your answer: yes, there are 3-year degrees, and 4-year ones where the Honours year is on offer; but one department keeps them together** (see 14). `duration_years` stays an optional field of a degree course (empty = 4 years = 8 semesters) and is not needed for UoVT today.
+19. Are there ULLMS programmes shorter than 4 years (for example a 3-year degree with 6 semesters)? §25 lets a degree course say its years (empty = 4 years, 8 semesters).
+    **Your answer: yes, there are 3-year degrees, and 4-year ones where the Honours year is on offer; but one department keeps them together** (see 14). `duration_years` stays an optional field of a degree course (empty = 4 years = 8 semesters) and is not needed for ULLMS today.
 
 ---
 
@@ -2770,8 +2770,8 @@ Order rationale: measure first and run tests in a browser (Phase 0); fix what ev
 ### 17.2 Sources and how sure we are
 | Source | What it gave | Reliability |
 |---|---|---|
-| UoVT faculty pages, `uovt.ac.lk/en/academics/faculties/*` (read 2026-11-09) | The 4 faculties and the degree programmes of each, all with a 2026 start | Official. Lists **programmes**, not departments. |
-| UoVT programme page for Building Services Technology | Programme sits in the Faculty of Engineering Technology; award B.Eng Tech | Official |
+| ULLMS faculty pages, `ullms.ac.lk/en/academics/faculties/*` (read 2026-11-09) | The 4 faculties and the degree programmes of each, all with a 2026 start | Official. Lists **programmes**, not departments. |
+| ULLMS programme page for Building Services Technology | Programme sits in the Faculty of Engineering Technology; award B.Eng Tech | Official |
 | Wikipedia article on the university | A department list (Building Services Technology, Electro-mechanical Technology, Construction Technology, Agricultural and Food Technology, Film and Television Production Technology, Quantity Surveying, Industrial Management, Tourism Studies, Education and Training, Language Studies, Software Technology, Network Technology, Multimedia and Web Technology) **without** a faculty for each | Older names, secondary source |
 | A 2022 student-enrolment article | The earlier programme names (e.g. Software Technology, Network Technology, Multimedia & Web Technology, B.Ed Tech, Translation Studies) | Secondary, older |
 
@@ -2824,11 +2824,11 @@ That is **4 faculties and 18 departments**. The official pages also say the same
 | FAC-04 | P1 | **Sign-up cascade**: University → Faculty → Department, with a search box that matches name, code and aliases; the chosen faculty is saved with the student (already stored as `faculty`). Works on a 360 px phone. | Typing "Network" finds Computer Networks and Cloud Security. |
 | FAC-05 | P1 | `/api/departments` returns `code`, `aliases`, `facultyCode` and `sortOrder`, in that order, cached for 60 s as today. | Existing clients still work (new fields only added). |
 | FAC-06 | P2 | A public page per department (`/d/bst`) listing its resources and representatives, usable as a shareable link for a batch group chat. | Page title follows TTL-01. |
-| FAC-07 | P1 | **"All UoVT" resources**: a switch on *Add resource* that shares one item with every active department, using the existing many-to-many table. | One click shares to all 18; new departments are included later by an "also share to new departments" option. |
+| FAC-07 | P1 | **"All ULLMS" resources**: a switch on *Add resource* that shares one item with every active department, using the existing many-to-many table. | One click shares to all 18; new departments are included later by an "also share to new departments" option. |
 | FAC-08 | P2 | Optional profile fields `degree_level` (Bachelor / Honours) and `intake_year`, instead of multiplying departments. | Question 12 in §16 decides. |
 | FAC-09 | P1 | **Verification trail**: `verified` flag plus "last checked" date shown to admins; a yearly reminder notification to review the list against the university website. | Reminder appears once a year. |
 | FAC-10 | P1 | **Placeholder clean-up report**: the four old departments that share a faculty's name ("Education", …) are listed with their student counts; an admin reassigns students and then switches them off. | The report query in Appendix A returns zero rows when finished. |
-| FAC-11 | P2 | Other universities: `portal_universities` already allows non-UoVT rows; keep the default view UoVT-only and leave other universities off until the university asks. | Setting is in Admin → Universities. |
+| FAC-11 | P2 | Other universities: `portal_universities` already allows non-ULLMS rows; keep the default view ULLMS-only and leave other universities off until the university asks. | Setting is in Admin → Universities. |
 | FAC-12 | P1 | Tests: seed twice, legacy-data seed, alias search, merge preview (TST-18). | Green in CI. |
 
 ---
@@ -2841,7 +2841,7 @@ That is **4 faculties and 18 departments**. The official pages also say the same
 
 | ID | Pri | Item | Acceptance |
 |---|---|---|---|
-| ADM-01 | P0 | **New sign-in page** (wireframe in Appendix C). Two columns on desktop: a brand panel (UoVT mark, one line of the founder story in the current language, soft token-driven gradient) and the form; a single column on phones. Title "Sign in to Admin · UoVT". Heading and eyebrow aligned, the same field heights and button width as the other two staff sign-ins. | Same markup serves all three staff spaces with a different accent. |
+| ADM-01 | P0 | **New sign-in page** (wireframe in Appendix C). Two columns on desktop: a brand panel (ULLMS mark, one line of the founder story in the current language, soft token-driven gradient) and the form; a single column on phones. Title "Sign in to Admin · ULLMS". Heading and eyebrow aligned, the same field heights and button width as the other two staff sign-ins. | Same markup serves all three staff spaces with a different accent. |
 | ◐ ADM-02 | P0 | **Sign-in behaviour**: username is kept after an error; show/hide password; Caps Lock hint; error in an `aria-live` region; lock message counts down ("Try again in 4:32"); button shows a spinner without changing width; Enter submits; first field is focused; password managers work (`autocomplete`); per-IP `rateLimit` added to the POST like support sign-in (BUG-20). | TST-15 green. |
 | ◐ ADM-03 | P1 | **After sign-in**: a short "Welcome back · last sign-in 9 Nov, 08:12 from Chrome on Windows" line, and a warning banner if this device is new (uses the security-event data that already exists). "Trust this device" is renamed "Keep me signed in on this device (30 days)" with a one-line explanation and a link to Active sessions to revoke it. | The banner appears only for an unseen device. |
 | ◐ ADM-04 | P1 | **One-click sign out** from the user menu (a POST, no separate confirm page); the sign-in page then shows "You have been signed out." The old confirm page stays only as a no-JavaScript fallback and uses the shared layout. | No standalone HTML document remains in `login.jsx`. |
@@ -3014,8 +3014,8 @@ Your first brief asked for the story behind the system to be on the site in both
 |---|---|---|---|
 | ✅ STY-01 | P1 | Add an **Our story** section to the About page with the Sinhala and English text, editable by an admin in the existing Site pages editor (`lib/site-pages.js`, Admin → Site pages), so wording can change without a deploy. | Edit in Admin shows on the page within the cache time. |
 | ✅ STY-02 | P1 | **Language handling**: both versions are on the page; the one matching the chosen language is shown first, with a clear switch. The Sinhala block carries `lang="si"` so the right font and line height are used. | TST-19 green. |
-| ✅ STY-03 | P1 | A **five-step picture** of the journey, drawn as inline SVG with theme tokens: recordings on Google Drive → links in a Word document → unlisted YouTube playlists → a Blogger site with a hidden page → the UoVT Handle website. | Readable at 320 px; works in dark themes. |
-| ◐ STY-04 | P2 | A short line in the home footer and on the sign-in pages' brand panel: "Built by a UoVT student, for UoVT students." with the founder credit "Founder and first developer: Yasith Praharshana Samaranayaka". | Appears in both languages. |
+| ✅ STY-03 | P1 | A **five-step picture** of the journey, drawn as inline SVG with theme tokens: recordings on Google Drive → links in a Word document → unlisted YouTube playlists → a Blogger site with a hidden page → the ULLMS website. | Readable at 320 px; works in dark themes. |
+| ◐ STY-04 | P2 | A short line in the home footer and on the sign-in pages' brand panel: "Built by a UoVT student, for fellow students." with the founder credit "Founder and first developer: Yasith Praharshana Samaranayaka". | Appears in both languages. |
 | STY-05 | P2 | Page description and social preview use the short version of the story (TTL-04). | Open Graph tags present. |
 | STY-06 | P2 | Optional photo supplied by you; no image is taken from the web. | Alt text in both languages. |
 
@@ -3045,7 +3045,7 @@ Your first brief asked for the story behind the system to be on the site in both
 ## 25. Degree courses, handbooks, timetables and who sees what (DEG-xx)
 
 **What you asked (2026-11-11, two messages):**
-1. Content upload should also take a **degree course handbook**. At UoVT a department has one degree course; in MAPT it can differ; later a department may have 2–3 degree courses or more.
+1. Content upload should also take a **degree course handbook**. At ULLMS a department has one degree course; in MAPT it can differ; later a department may have 2–3 degree courses or more.
 2. A handbook is **not only links**: there is also a **semester timetable** and a **year timetable**. By the guideline a year has **two semesters**, and the system was built to cover **Hons** too: 4 years × 2 semesters = **8 semesters**.
 3. This is not only for timetables. Any material or link can be set **by semester, by year, or for the whole degree programme**, and shown **inside a department, inside a faculty, inside the whole university, or common**.
 
@@ -3054,7 +3054,7 @@ Your first brief asked for the story behind the system to be on the site in both
 2. Handbooks and timetables are **links only** (the same `https` rule as every resource). No upload, no Supabase Storage.
 3. **Representatives may also submit** a handbook or a timetable (they go through the review; nothing shows before the admin approves). DEG-11 is changed to say so.
 4. **One department = one degree programme, 3-year and 4-year together.** A General (3-year) and an Honours (4-year) degree of one programme are not split into two courses; the material for every year sits in the one department. A second degree course is added only where a department has genuinely different degrees.
-5. **MAPT = Media Art Production Technology**, a UoVT department (Faculty of Industrial Technology). It is the likely first department with two or more degree courses.
+5. **MAPT = Media Art Production Technology**, a ULLMS department (Faculty of Industrial Technology). It is the likely first department with two or more degree courses.
 6. Still open: **Q15** (handbook per course or per intake; the title carries the intake meanwhile).
 
 **What the code does today (read from the zip):**
@@ -3079,7 +3079,7 @@ Your first brief asked for the story behind the system to be on the site in both
 | Department | the students of one or more departments | `portal_resource_departments` (exists) |
 | Degree course | the students of one degree course | `portal_resource_scopes.degree_course_id` (new) |
 
-*The new level — degree course.* `portal_degree_courses` hangs under a department. **A department with no course rows has one implicit course, the department itself**, so UoVT needs no seed, no migration and no new question. A course may carry `duration_years` (1–4); empty means 4, the 8 semesters the system already allows (a 3-year degree then offers 6 semesters).
+*The new level — degree course.* `portal_degree_courses` hangs under a department. **A department with no course rows has one implicit course, the department itself**, so ULLMS needs no seed, no migration and no new question. A course may carry `duration_years` (1–4); empty means 4, the 8 semesters the system already allows (a 3-year degree then offers 6 semesters).
 
 *A student sees a resource when:* the scope matches their university, faculty, department or degree course (or it is Common), **and** the period matches: their current semester, the year of that semester, or the whole programme. Nothing is hidden by mistake: a student who has not chosen a degree course sees the department-wide items.
 
@@ -3119,16 +3119,16 @@ CREATE TABLE IF NOT EXISTS public.portal_resource_scopes (
 | DEG-01 | P1 | ✅ | `lib/study-period.js`: pure helpers (`yearOfSemester`, `semestersOfYear`, `periodLabel` → "Semester 3", "Year 2 (semesters 3–4)", "Whole degree programme", `semestersFor(durationYears)`) and the rule "which periods does a student in semester S see". Tests, no database | The easiest piece and the base of the period axis |
 | DEG-02 | P1 | ✅ | `portal_degree_courses` in `lib/platform-schema.js` **and** `supabase/schema.sql`, `lib/degree-course-store.js` (list by department, add, rename, turn off, the implicit-course rule). Tests with a fake pool | One place holds the rule |
 | DEG-03 | P1 | ✅ | Two categories added by the migration with `ON CONFLICT DO NOTHING`, **not** system categories: `degreeHandbook` "Degree handbook" and `timetable` "Timetable" (the admin can rename them). The six existing ones, `legacy-redis` and their tests stay as they are | Handbooks and timetables with no new table |
-| DEG-04 | P1 | ✅ | Admin page for faculties and departments (Version 47): under a department, **Degree courses** with Add / Rename / Turn off and the years (3 or 4). A department with none shows "One degree course (the department itself)" and a quiet *Add a second degree course*. New permission line `admin.handbooks.manage` first, then the guard | UoVT stays uncluttered |
+| DEG-04 | P1 | ✅ | Admin page for faculties and departments (Version 47): under a department, **Degree courses** with Add / Rename / Turn off and the years (3 or 4). A department with none shows "One degree course (the department itself)" and a quiet *Add a second degree course*. New permission line `admin.handbooks.manage` first, then the guard | ULLMS stays uncluttered |
 | DEG-05 | P1 | ✅ | (Version 95, run on a real Postgres 16.) `portal_resource_scopes` (above) and the read query: one more `OR EXISTS` for university, faculty and degree course, taken from the student's department (one small join). Memory key `resources:<department>:<course or 0>`, so only departments with several courses get more keys | Faculty, university and course scope with the same cost for everyone else |
 | DEG-06 | P1 | | Period columns on `portal_resources` (the careful part above): `study_year`, semester optional, new unique index, bulk-import `ON CONFLICT` updated, old rows unchanged | Year-wise and whole-programme materials |
 | DEG-07 | P1 | ◐ | (Version 93 did the look and the four steps. **Version 95 added the *Shown to* choice "Only selected degree courses"** to Add resource, to the bulk import and to a link's access in Settings; the faculty and university pickers and the whole *Applies to* step wait for DEG-06.) **Add resource form**, one calm step at a time: ① kind (any category, handbook and timetable included) ② **Applies to**: *a semester / a whole year / the whole degree programme* (only the picker that choice needs; semesters 1–8, years 1–4, limited by the course's years) ③ **Shown to**: *Common / a university / a faculty / departments / a degree course* (only the picker that choice needs; the degree course picker appears only for a department with 2+ courses) ④ title and https link (**links only**, no file upload). A live sentence at the end: "Will show to: Year 2 students of Building Services." Same https rule and message as other links | The admin sees the result before saving |
 | DEG-08 | P2 | | Student library: for current semester S show **This semester**, **This year** (year of S) and **Whole degree programme** together, and a **Start here** strip with *Your degree handbook* and *Your timetable* (semester first, then year). Kind empty states: "Your timetable has not been added yet." | Students find their own documents at once |
-| DEG-09 | P2 | ✅ | (Version 95.) Sign-up and settings: the degree course question only when the department has 2+ active courses; otherwise nothing is asked and `degree_course_id` stays empty | No extra question for UoVT students |
+| DEG-09 | P2 | ✅ | (Version 95.) Sign-up and settings: the degree course question only when the department has 2+ active courses; otherwise nothing is asked and `degree_course_id` stays empty | No extra question for ULLMS students |
 | DEG-10 | P2 | | Admin resource list: small chips for period and scope ("Year 2 · Faculty"), and a filter for each | The admin can check what is shown where |
 | DEG-11 | P2 | ◐ | (Version 95 did the degree course part: a submission carries the representative's degree course and is approved for that course only. The handbook / timetable link for representatives waits for DEG-06.) Representative submissions: optional degree course; the period stays a semester. **Representatives may also send a handbook or a timetable link** (your answer to question 17); it goes through the same review and shows only after the admin approves | An official document comes from the admin |
-| DEG-16 | P1 | ✅ | **Representatives per degree course** (your request of 2026-11-16: a department with several degree courses has one representative for each course, instead of one for the department). `degree_course_id` on `portal_representative_requests` and `portal_representative_submissions`; the request copies the student's course; a student of such a department must choose a course before applying; the representative's student and video numbers, course suggestions, approved videos and messages follow that course; the admin page shows the course. A department with fewer than two courses keeps one representative scope, the department | Each degree has its own voice, nothing else changes for UoVT |
-| DEG-12 | P2 | | Other universities (FAC-11) and MAPT (a UoVT department, *Media Art Production Technology*; its degree courses are added by the admin in DEG-04, nothing special is built); a test adds a course and a university-level item under a non-UoVT university | One model for every place |
+| DEG-16 | P1 | ✅ | **Representatives per degree course** (your request of 2026-11-16: a department with several degree courses has one representative for each course, instead of one for the department). `degree_course_id` on `portal_representative_requests` and `portal_representative_submissions`; the request copies the student's course; a student of such a department must choose a course before applying; the representative's student and video numbers, course suggestions, approved videos and messages follow that course; the admin page shows the course. A department with fewer than two courses keeps one representative scope, the department | Each degree has its own voice, nothing else changes for ULLMS |
+| DEG-12 | P2 | | Other universities (FAC-11) and MAPT (a ULLMS department, *Media Art Production Technology*; its degree courses are added by the admin in DEG-04, nothing special is built); a test adds a course and a university-level item under a non-ULLMS university | One model for every place |
 | DEG-13 | P2 | | A quiet line in the admin *Today* strip: "Missing: handbook for 3 departments · timetable for Semester 2" (hidden when nothing is missing) | The admin sees what still needs adding |
 | DEG-14 | P1 | | Speed and limits: no new Redis keys, the course list kept in the existing session memo and dropped when the admin changes it, the library payload size checked after year-wise and programme-wide items are added, CSS budgets rechecked (admin 40 KB, student) | Supabase and Upstash free tiers; students first |
 | DEG-15 | P1 | | Tests: period helpers; schema text (check, index, `IF NOT EXISTS`); stores; the "student in semester S sees" rule for every level; the form shows only the picker a choice needs; student sections and empty states; the permission table | Each slice proven here without a database |
@@ -3209,7 +3209,7 @@ CREATE TABLE IF NOT EXISTS public.portal_resource_scopes (
 3. Run the commented report at the bottom and clear the placeholder departments with the admin tool (FAC-10).
 
 ```sql
--- UoVT faculties + departments seed (idempotent: safe to run many times)
+-- ULLMS faculties + departments seed (idempotent: safe to run many times)
 ALTER TABLE public.portal_faculties
     ADD COLUMN IF NOT EXISTS code TEXT,
     ADD COLUMN IF NOT EXISTS sort_order INTEGER NOT NULL DEFAULT 0;
@@ -3230,7 +3230,7 @@ FROM (VALUES
     ('Education',              'FEDU', 4)
 ) AS f(name, code, sort_order)
 CROSS JOIN public.portal_universities u
-WHERE u.is_uovt = TRUE
+WHERE u.is_home = TRUE
 ON CONFLICT DO NOTHING;
 
 UPDATE public.portal_faculties fa
@@ -3250,30 +3250,30 @@ WHERE d.faculty_id = fa.id AND LOWER(fa.name) = 'engineering technology'
 
 -- 3. Departments / degree programmes
 WITH seed(faculty, name, code, sort_order, verified, aliases, note) AS (VALUES
- ('Engineering Technology','Building Services Technology','BST',1,TRUE, ARRAY['BST'], 'uovt.ac.lk 2026 programme page'),
- ('Engineering Technology','Construction Technology & Resource Management','CTRM',2,TRUE, ARRAY['Construction Technology','CTRM'], 'uovt.ac.lk 2026 programme page'),
- ('Engineering Technology','Manufacturing Technology','MFT',3,TRUE, ARRAY[]::TEXT[], 'uovt.ac.lk 2026 programme page'),
- ('Engineering Technology','Mechatronics Technology','MCT',4,TRUE, ARRAY['Electro-mechanical Technology'], 'uovt.ac.lk 2026 programme page; old department name in brackets'),
- ('Information Technology','Software and Intelligent Systems','SIS',1,TRUE, ARRAY['Software Technology'], 'uovt.ac.lk 2026; earlier name Software Technology'),
- ('Information Technology','Computer Networks and Cloud Security','CNCS',2,TRUE, ARRAY['Network Technology'], 'uovt.ac.lk 2026; earlier name Network Technology'),
- ('Information Technology','Web and Creative Media','WCM',3,TRUE, ARRAY['Multimedia and Web Technology','Multimedia & Web Technology'], 'uovt.ac.lk 2026; earlier name Multimedia & Web Technology'),
- ('Industrial Technology','Food Process Technology','FPT',1,TRUE, ARRAY['Agricultural and Food Technology'], 'uovt.ac.lk 2026 programme page'),
- ('Industrial Technology','Film and Television Production Technology','FTP',2,TRUE, ARRAY['Film & Television Production Technology'], 'uovt.ac.lk 2026 programme page'),
- ('Industrial Technology','Media Arts Production Technology','MAP',3,TRUE, ARRAY['MAPT','Media Art Production Technology'], 'uovt.ac.lk 2026 programme page'),
- ('Industrial Technology','Quantity Surveying','QS',4,TRUE, ARRAY[]::TEXT[], 'uovt.ac.lk 2026 programme page'),
- ('Industrial Technology','Hotel Management','HM',5,TRUE, ARRAY['Tourism Studies'], 'uovt.ac.lk 2026 programme page'),
- ('Industrial Technology','Industrial Management Technology','IMT',6,TRUE, ARRAY['Industrial Management'], 'uovt.ac.lk 2026 programme page'),
- ('Education','English Language Teaching (B.Ed)','ELT',1,TRUE, ARRAY['Language Studies','B.Ed ELT'], 'uovt.ac.lk 2026 programme page'),
- ('Education','Education in Engineering Technology (B.Ed)','EDET',2,TRUE, ARRAY['B.Ed Engineering Technology'], 'uovt.ac.lk 2026 programme page'),
- ('Education','Education in Bio Systems Technology (B.Ed)','EDBST',3,TRUE, ARRAY['B.Ed Bio Systems Technology'], 'uovt.ac.lk 2026 programme page'),
- ('Education','Education in Information and Communication Technology (B.Ed)','EDICT',4,TRUE, ARRAY['B.Ed ICT'], 'uovt.ac.lk 2026 programme page'),
+ ('Engineering Technology','Building Services Technology','BST',1,TRUE, ARRAY['BST'], 'ullms.ac.lk 2026 programme page'),
+ ('Engineering Technology','Construction Technology & Resource Management','CTRM',2,TRUE, ARRAY['Construction Technology','CTRM'], 'ullms.ac.lk 2026 programme page'),
+ ('Engineering Technology','Manufacturing Technology','MFT',3,TRUE, ARRAY[]::TEXT[], 'ullms.ac.lk 2026 programme page'),
+ ('Engineering Technology','Mechatronics Technology','MCT',4,TRUE, ARRAY['Electro-mechanical Technology'], 'ullms.ac.lk 2026 programme page; old department name in brackets'),
+ ('Information Technology','Software and Intelligent Systems','SIS',1,TRUE, ARRAY['Software Technology'], 'ullms.ac.lk 2026; earlier name Software Technology'),
+ ('Information Technology','Computer Networks and Cloud Security','CNCS',2,TRUE, ARRAY['Network Technology'], 'ullms.ac.lk 2026; earlier name Network Technology'),
+ ('Information Technology','Web and Creative Media','WCM',3,TRUE, ARRAY['Multimedia and Web Technology','Multimedia & Web Technology'], 'ullms.ac.lk 2026; earlier name Multimedia & Web Technology'),
+ ('Industrial Technology','Food Process Technology','FPT',1,TRUE, ARRAY['Agricultural and Food Technology'], 'ullms.ac.lk 2026 programme page'),
+ ('Industrial Technology','Film and Television Production Technology','FTP',2,TRUE, ARRAY['Film & Television Production Technology'], 'ullms.ac.lk 2026 programme page'),
+ ('Industrial Technology','Media Arts Production Technology','MAP',3,TRUE, ARRAY['MAPT','Media Art Production Technology'], 'ullms.ac.lk 2026 programme page'),
+ ('Industrial Technology','Quantity Surveying','QS',4,TRUE, ARRAY[]::TEXT[], 'ullms.ac.lk 2026 programme page'),
+ ('Industrial Technology','Hotel Management','HM',5,TRUE, ARRAY['Tourism Studies'], 'ullms.ac.lk 2026 programme page'),
+ ('Industrial Technology','Industrial Management Technology','IMT',6,TRUE, ARRAY['Industrial Management'], 'ullms.ac.lk 2026 programme page'),
+ ('Education','English Language Teaching (B.Ed)','ELT',1,TRUE, ARRAY['Language Studies','B.Ed ELT'], 'ullms.ac.lk 2026 programme page'),
+ ('Education','Education in Engineering Technology (B.Ed)','EDET',2,TRUE, ARRAY['B.Ed Engineering Technology'], 'ullms.ac.lk 2026 programme page'),
+ ('Education','Education in Bio Systems Technology (B.Ed)','EDBST',3,TRUE, ARRAY['B.Ed Bio Systems Technology'], 'ullms.ac.lk 2026 programme page'),
+ ('Education','Education in Information and Communication Technology (B.Ed)','EDICT',4,TRUE, ARRAY['B.Ed ICT'], 'ullms.ac.lk 2026 programme page'),
  ('Education','Education in Technology (B.Ed Tech)','EDTECH',5,FALSE, ARRAY['Education and Training'], 'Older intake name (2022 listing). Confirm with the registrar.')
 )
 INSERT INTO public.portal_departments (name, faculty_id, code, sort_order, verified, aliases, note)
 SELECT s.name, fa.id, s.code, s.sort_order, s.verified, s.aliases, s.note
 FROM seed s
 JOIN public.portal_faculties fa ON LOWER(fa.name) = LOWER(s.faculty)
-JOIN public.portal_universities u ON u.id = fa.university_id AND u.is_uovt = TRUE
+JOIN public.portal_universities u ON u.id = fa.university_id AND u.is_home = TRUE
 ON CONFLICT DO NOTHING;
 
 -- Fill the new columns on rows that already existed (e.g. the renamed BST row), without overwriting admin edits.
@@ -3299,26 +3299,26 @@ The 22 departments in the database after the seed are the 18 in §17.3 plus the 
 > **Draft wording from your brief. Please confirm it, and have a Sinhala speaker check the Sinhala text and the spelling of the founder's name in Sinhala script.**
 
 ### English
-**Built by a UoVT student, for UoVT students**
+**Built by a UoVT student, for fellow students**
 
-UoVT Student Learning Space Handle began with one student's habit. In his first year at UoVT, Yasith Praharshana Samaranayaka recorded his lectures so he could watch them again after class. His friends wanted to watch them too.
+ULLMS began with one student's habit. In his first year at UoVT, Yasith Praharshana Samaranayaka recorded his lectures so he could watch them again after class. His friends wanted to watch them too.
 
 In first semester he saved the recordings for his department, Building Services Technology, on Google Drive and shared the links in a Word document. Google Drive was not enough, so in second semester he moved the recordings into unlisted YouTube playlists. He then built a Google Blogger site with a hidden page that held past papers, lecture recordings, lecture notes and semester timetables.
 
-The requests from friends kept coming, and they were taking up even his free time. So instead of a blog, he decided to build a real website — and not only for his own department, but for everyone at UoVT.
+The requests from friends kept coming, and they were taking up even his free time. So instead of a blog, he decided to build a real website — and not only for his own department, but for students everywhere.
 
 Today any department can share lecture video links, past papers and other important links, and the students of that department can open them and get on with their studies.
 
 *Founder and first developer: Yasith Praharshana Samaranayaka*
 
 ### සිංහල
-**UoVT සිසුවෙකු විසින්, UoVT සිසුන් වෙනුවෙන්**
+**UoVT සිසුවෙකු විසින්, සෙසු සිසුන් වෙනුවෙන්**
 
-UoVT Student Learning Space Handle ආරම්භ වුණේ එක් සිසුවෙකුගේ පුරුද්දකින්. UoVT හි පළමු වසරේදී යසිත් ප්‍රශාන්ත සමරනායක (Yasith Praharshana Samaranayaka) දේශන නැවත බලන්න පුළුවන් වෙන්න ඒවා පටිගත කළා. යහළුවන්ටත් ඒවා බලන්න අවශ්‍ය වුණා.
+ULLMS ආරම්භ වුණේ එක් සිසුවෙකුගේ පුරුද්දකින්. UoVT හි පළමු වසරේදී යසිත් ප්‍රශාන්ත සමරනායක (Yasith Praharshana Samaranayaka) දේශන නැවත බලන්න පුළුවන් වෙන්න ඒවා පටිගත කළා. යහළුවන්ටත් ඒවා බලන්න අවශ්‍ය වුණා.
 
 පළමු සමෙස්ටරයේදී ඔහුගේ දෙපාර්තමේන්තුව වන ගොඩනැගිලි සේවා තාක්ෂණ (Building Services Technology) දේශන පටිගත කිරීම් Google Drive හි තබා, ඒවායේ සබැඳි Word ලේඛනයක් ලෙස යහළුවන්ට දුන්නා. Google Drive ප්‍රමාණවත් නොවූ නිසා දෙවන සමෙස්ටරයේදී YouTube හි unlisted playlist භාවිත කළා. ඉන්පසු Google Blogger අඩවියක රහස් පිටුවක past papers, දේශන පටිගත කිරීම්, දේශන සටහන් සහ සමෙස්ටර කාලසටහන් තැබුවා.
 
-යහළුවන්ගේ ඉල්ලීම් නිතර ලැබෙමින්, ඔහුගේ නිදහස් කාලයත් ඒවාට ගත වුණා. ඒ නිසා බ්ලොග් අඩවියක් වෙනුවට නියම වෙබ් අඩවියක් හදන්න ඔහු තීරණය කළා — තමන්ගේ දෙපාර්තමේන්තුවට පමණක් නොව, UoVT හි සියලු දෙනාටම.
+යහළුවන්ගේ ඉල්ලීම් නිතර ලැබෙමින්, ඔහුගේ නිදහස් කාලයත් ඒවාට ගත වුණා. ඒ නිසා බ්ලොග් අඩවියක් වෙනුවට නියම වෙබ් අඩවියක් හදන්න ඔහු තීරණය කළා — තමන්ගේ දෙපාර්තමේන්තුවට පමණක් නොව, සියලු සිසුන්ටම.
 
 අද ඕනෑම දෙපාර්තමේන්තුවකට දේශන වීඩියෝ සබැඳි, past papers සහ වැදගත් සබැඳි තබන්න පුළුවන්. ඒ දෙපාර්තමේන්තුවේ සිසුන්ට ඒවා විවෘත කර තමන්ගේ ඉගෙනීම පහසුවෙන් කරගෙන යන්න පුළුවන්.
 
@@ -3332,10 +3332,10 @@ UoVT Student Learning Space Handle ආරම්භ වුණේ එක් සි
 ```
 Desktop (≥ 900 px)
 ┌──────────────────────────────────┬──────────────────────────────────────┐
-│  [U]  UoVT                        │                                      │
+│  [U]  ULLMS                        │                                      │
 │                                   │   Admin                  ● secure    │
-│  Built by a UoVT student,         │   Sign in to Admin                   │
-│  for UoVT students.               │                                      │
+│  Built by a ULLMS student,         │   Sign in to Admin                   │
+│  for ULLMS students.               │                                      │
 │                                   │   Username                           │
 │  ┌─ soft gradient from accent ──┐ │   [______________________________]   │
 │  │  (token-driven, no image)    │ │   Password                [Show]     │
@@ -3352,7 +3352,7 @@ Support adds "Request an account"; Developer replaces the form with the two-step
 ### C.2 Developer sign-in, step 2
 ```
 ┌───────────────────────────────────────────────┐
-│  [U] UoVT · Developer                          │
+│  [U] ULLMS · Developer                          │
 │  ① Credentials ──── ② Verify                   │
 │                                                │
 │  Enter the 6-digit code we e-mailed to d***@…  │

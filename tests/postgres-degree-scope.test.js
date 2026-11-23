@@ -1,15 +1,15 @@
 // Tests for: the degree-course rules on a REAL PostgreSQL database: the schema upgrade, who sees a resource, pins,
-// one representative per degree course, the student profile. It runs only when UOVT_TEST_DATABASE_URL points at an EMPTY
+// one representative per degree course, the student profile. It runs only when ULLMS_TEST_DATABASE_URL points at an EMPTY
 // throwaway database that already has supabase/schema.sql applied (it adds rows, so never point it at real data):
-//   createdb uovt_test && psql uovt_test -f supabase/schema.sql
-//   UOVT_TEST_DATABASE_URL=postgresql://localhost/uovt_test DB_SSL=off npm test
+//   createdb ullms_test && psql ullms_test -f supabase/schema.sql
+//   ULLMS_TEST_DATABASE_URL=postgresql://localhost/ullms_test DB_SSL=off npm test
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
 
-const url = process.env.UOVT_TEST_DATABASE_URL;
+const url = process.env.ULLMS_TEST_DATABASE_URL;
 
-test('degree courses on a real database', { skip: url ? false : 'set UOVT_TEST_DATABASE_URL to an empty test database to run this' }, async () => {
+test('degree courses on a real database', { skip: url ? false : 'set ULLMS_TEST_DATABASE_URL to an empty test database to run this' }, async () => {
     process.env.SUPABASE_DB_CONNECTION_STRING = url;
     const { createPortalStore } = await import('../lib/portal-store.js');
     const store = createPortalStore();
@@ -21,7 +21,7 @@ test('degree courses on a real database', { skip: url ? false : 'set UOVT_TEST_D
         await store.initialize();
         await store.initialize(); // the second run changes nothing and does not fail
 
-        const [uni] = await q(`INSERT INTO portal_universities (name) VALUES ('UoVT') RETURNING id`);
+        const [uni] = await q(`INSERT INTO portal_universities (name) VALUES ('ULLMS') RETURNING id`);
         const [fac] = await q(`INSERT INTO portal_faculties (university_id, name) VALUES ($1,'Tech') RETURNING id`, [uni.id]);
         const [bst] = await q(`INSERT INTO portal_departments (faculty_id, name) VALUES ($1,'BST') RETURNING id`, [fac.id]);
         const [ict] = await q(`INSERT INTO portal_departments (faculty_id, name) VALUES ($1,'ICT') RETURNING id`, [fac.id]);
@@ -91,7 +91,7 @@ test('degree courses on a real database', { skip: url ? false : 'set UOVT_TEST_D
         assert.deepEqual(await store.getRepresentativeCourses(bst.id, A), ['Biology']);
         assert.deepEqual(await store.getRepresentativeCourses(bst.id, B), []);
 
-        const base = { universityId: uni.id, currentSemester: 1, universityIndexNo: 'X/1', universityEmail: 'c@x.lk', universityName: 'UoVT', facultyName: 'Tech' };
+        const base = { universityId: uni.id, currentSemester: 1, universityIndexNo: 'X/1', universityEmail: 'c@x.lk', universityName: 'ULLMS', facultyName: 'Tech' };
         await store.updateStudentProfile('cat', { ...base, departmentId: bst.id, degreeCourseId: B, departmentName: 'BST' });
         assert.equal((await q('SELECT degree_course_id FROM portal_users WHERE username=$1', ['cat']))[0].degree_course_id, B);
         await store.updateStudentProfile('cat', { ...base, departmentId: ict.id, departmentName: 'ICT' });

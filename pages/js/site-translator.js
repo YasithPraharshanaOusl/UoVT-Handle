@@ -1,7 +1,7 @@
 // Page translator and language list. Loaded by site-preferences.js only when it is needed: the saved language is not English,
 // or the display panel is opened for the first time (to fill its language list). English visitors never download this file.
 (function () {
-    if (window.uovtTranslator) return;
+    if (window.ullmsTranslator) return;
     const originalText = new WeakMap();
     const originalAttributes = new WeakMap();
     let languages = [{ code: 'en', name: 'English' }];
@@ -154,5 +154,5 @@
         fillSelect(currentLocale);
     }
 
-    window.uovtTranslator = { loadLanguages, setLocale, attachPanel };
+    window.ullmsTranslator = { loadLanguages, setLocale, attachPanel };
 })();

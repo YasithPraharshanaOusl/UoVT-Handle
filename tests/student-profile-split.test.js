@@ -11,13 +11,13 @@ const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8'
 const lineCount = text => text.split('\n').length - (text.endsWith('\n') ? 1 : 0);
 
 const options = {
-    universities: [{ id: 1, name: 'UoVT' }],
+    universities: [{ id: 1, name: 'ULLMS' }],
     faculties: [{ id: 10, university_id: 1, name: 'Engineering Technology' }],
     departments: [{ id: 100, faculty_id: 10, name: 'BST' }]
 };
 const good = {
     degreeAward: 'BTECH', degreeMode: 'honours', degreeYears: '4', degreeSemesters: '2', degreeField: '0613', universityIndexNo: 'bst/21/001', universityId: '1', facultyId: '10', departmentId: '100', currentSemester: '3',
-    gender: 'female', dateOfBirth: '2002-05-17', telephone: '+94 77 123 4567', universityEmail: ' Kasun@Uovt.AC.lk ', termsAccepted: 'yes'
+    gender: 'female', dateOfBirth: '2002-05-17', telephone: '+94 77 123 4567', universityEmail: ' Kasun@University.EXAMPLE ', termsAccepted: 'yes'
 };
 
 test('the gender list and username rule are unchanged', () => {
@@ -54,11 +54,11 @@ test('a good profile is accepted and cleaned', () => {
     const result = validateStudentProfile(good, options);
     assert.equal(result.error, undefined);
     assert.deepEqual(result.profile, {
-        universityIndexNo: 'BST/21/001', universityId: 1, universityName: 'UoVT', facultyName: 'Engineering Technology',
+        universityIndexNo: 'BST/21/001', universityId: 1, universityName: 'ULLMS', facultyName: 'Engineering Technology',
         departmentName: 'BST', department: 'BST', faculty: 'Engineering Technology', departmentId: 100, degreeCourseId: null,
         degreeCustom: { awardCode: 'BTECH', awardName: 'Bachelor of Technology', isced: 6, studyMode: 'honours', years: 4, semestersPerYear: 2, fieldName: 'Software and applications development and analysis', fieldCode: '0613', title: 'Bachelor of Technology (Honours) in Software and applications development and analysis' },
         currentSemester: 3, campusRegisteredOn: null,
-        gender: 'female', dateOfBirth: '2002-05-17', telephone: '+94 77 123 4567', universityEmail: 'kasun@uovt.ac.lk'
+        gender: 'female', dateOfBirth: '2002-05-17', telephone: '+94 77 123 4567', universityEmail: 'kasun@university.example'
     });
 });
 

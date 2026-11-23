@@ -19,11 +19,11 @@ test('the factory returns the thirteen functions and needs only the pool', () =>
     assert.deepEqual(Object.keys(setup().store).sort(), [...NAMES].sort());
 });
 
-test('the three lists return the rows and put UoVT first', async () => {
+test('the three lists return the rows and put ULLMS first', async () => {
     for (const name of ['getUniversities', 'getFaculties', 'getDepartments']) {
         const made = setup({ rows: [{ id: 1 }, { id: 2 }] });
         assert.deepEqual(await made.store[name](), [{ id: 1 }, { id: 2 }], name);
-        assert.match(made.queries[0].sql, /ORDER BY university\.is_uovt DESC/, name);
+        assert.match(made.queries[0].sql, /ORDER BY university\.is_home DESC/, name);
     }
 });
 
@@ -39,12 +39,12 @@ test('adding is true only when one row was added (a duplicate is false), and par
     assert.match(made.queries[3].sql, /faculty\.active = TRUE AND university\.active = TRUE/);
 });
 
-test('UoVT itself can never be switched off or deleted', async () => {
+test('ULLMS itself can never be switched off or deleted', async () => {
     const made = setup({ rowCount: 0 }, { rowCount: 0 });
     assert.equal(await made.store.setUniversityActive(1, false), false);
-    assert.match(made.queries[0].sql, /is_uovt = FALSE OR \$2 = TRUE/);
+    assert.match(made.queries[0].sql, /is_home = FALSE OR \$2 = TRUE/);
     assert.equal(await made.store.deleteUniversity(1), false);
-    assert.match(made.queries[1].sql, /university\.is_uovt = FALSE/);
+    assert.match(made.queries[1].sql, /university\.is_home = FALSE/);
 });
 
 test('a university, faculty or department that is still in use is not deleted', async () => {

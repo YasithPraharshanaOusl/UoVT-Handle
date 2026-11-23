@@ -100,7 +100,7 @@ export function registerDeveloperApi(app) {
             for (const table of tables) dump[table] = await app.locals.portalStore.exportTable(table, { limit: 10000 });
             await app.locals.portalStore.recordSecurityEvent({ eventType: 'developer_backup_export', actor: developer, detail: `Backup exported as ${format}.` });
             res.setHeader('Cache-Control', 'no-store');
-            res.setHeader('Content-Disposition', `attachment; filename="uovt-backup-${new Date().toISOString().slice(0, 10)}.${format}"`);
+            res.setHeader('Content-Disposition', `attachment; filename="ullms-backup-${new Date().toISOString().slice(0, 10)}.${format}"`);
             res.type(format === 'csv' ? 'text/csv' : 'application/json');
             return res.send(format === 'csv'
                 ? Object.entries(dump).map(([name, value]) => `# ${name}\n${toCsv(value.columns, value.rows)}`).join('\n')

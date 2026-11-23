@@ -102,10 +102,10 @@ test('.env.example holds names only: no value after "=" except plain numbers', a
 
 test('one release log: the old report is gone and nothing points to it', async () => {
     const { existsSync } = await import('node:fs');
-    assert.equal(existsSync(new URL('../UoVT-UPDATE-REPORT.md', import.meta.url)), false);
+    assert.equal(existsSync(new URL('../ULLMS-UPDATE-REPORT.md', import.meta.url)), false);
     for (const name of ['ROADMAP_STATUS.md', 'README.md', 'ARCHITECTURE.md', 'docs/RUNBOOK.md']) {
         const text = await readFile(new URL('../' + name, import.meta.url), 'utf8');
-        assert.doesNotMatch(text, /UoVT-UPDATE-REPORT/, name);
+        assert.doesNotMatch(text, /ULLMS-UPDATE-REPORT/, name);
     }
     const log = await readFile(new URL('../CHANGES.md', import.meta.url), 'utf8');
     assert.match(log, /Earlier updates/);

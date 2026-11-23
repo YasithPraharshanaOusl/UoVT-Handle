@@ -1,6 +1,6 @@
 // The page registers /sw.js?v=<deploy id>, so every deploy gets its own cache and an old stylesheet never survives it.
 const VERSION = (new URLSearchParams(self.location.search).get('v') || 'dev').replace(/[^A-Za-z0-9._-]/g, '').slice(0, 40) || 'dev';
-const CACHE_NAME = 'uovt-shell-' + VERSION;
+const CACHE_NAME = 'ullms-shell-' + VERSION;
 // Only files that never change per visitor. '/' is a page that can fail (maintenance, database down) and must not be listed:
 // cache.addAll() rejects as a whole when one entry is not a 2xx response, and the worker would then never install.
 const SHELL = ['/css/global.css', '/css/tokens.css', '/css/theme.css', '/css/account.css', '/manifest.webmanifest'];
@@ -34,7 +34,7 @@ self.addEventListener('message', event => {
 
 // Shown instead of the browser's own error page when a page is opened without a connection. It follows the theme the
 // visitor saved (the same keys as theme-boot.js) and needs no other file.
-const OFFLINE_PAGE = '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Offline \u00b7 UoVT</title>'
+const OFFLINE_PAGE = '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Offline \u00b7 ULLMS</title>'
     + '<style>:root{color-scheme:light dark;--bg:#f8fafc;--text:#18324d;--muted:#4b5d73;--accent:#2563eb;--on:#fff}'
     + '@media (prefers-color-scheme:dark){:root{--bg:#0f1420;--text:#e8edf7;--muted:#a5b0c6;--accent:#6aa0ff;--on:#0b1220}}'
     + 'html[data-theme="dark"]{--bg:#0f1420;--text:#e8edf7;--muted:#a5b0c6;--accent:#6aa0ff;--on:#0b1220;color-scheme:dark}'
@@ -42,7 +42,7 @@ const OFFLINE_PAGE = '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"
     + 'body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif}'
     + 'main{max-width:28rem;padding:24px;text-align:center}h1{margin:0 0 8px}p{color:var(--muted)}'
     + 'button{padding:12px 20px;border:0;border-radius:10px;background:var(--accent);color:var(--on);font:inherit;cursor:pointer}</style>'
-    + '<script>try{var t=localStorage.getItem("uovt-theme");if(t==="dark"||t==="night")document.documentElement.setAttribute("data-theme","dark");else if(t==="light")document.documentElement.setAttribute("data-theme","light");}catch(e){}</script>'
+    + '<script>try{var t=localStorage.getItem("ullms-theme");if(t==="dark"||t==="night")document.documentElement.setAttribute("data-theme","dark");else if(t==="light")document.documentElement.setAttribute("data-theme","light");}catch(e){}</script>'
     + '</head><body><main role="main"><h1>You are offline</h1><p>Check your connection, then try again. Pages you opened before may still work.</p><button type="button" onclick="location.reload()">Try again</button></main></body></html>';
 
 function offlinePage() {

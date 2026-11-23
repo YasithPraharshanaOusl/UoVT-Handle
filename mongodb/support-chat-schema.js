@@ -1,6 +1,6 @@
 // MongoDB layout of the SUPPORT CHAT.  (Supabase keeps students, resources, sessions and support-team accounts.)
 //
-// Database name:  MONGODB_DB_NAME  (default "uovt_support")
+// Database name:  MONGODB_DB_NAME  (default "ullms_support")
 // Connection:     MONGODB_CONNECTION_STRING  (see lib/mongo.js)
 //
 // Collections (every document uses a plain number as _id, so chat URLs such as /team/support/c/12 stay the same):

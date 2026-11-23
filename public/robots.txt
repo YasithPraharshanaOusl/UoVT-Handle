@@ -8,4 +8,4 @@ Disallow: /private-files/
 Disallow: /backup-db/
 Disallow: /staff-passwords/
 
-Sitemap: https://uovt.ypcs.com.lk/sitemap.xml
+Sitemap: https://ullms.ypcs.com.lk/sitemap.xml

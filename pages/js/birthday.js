@@ -2,7 +2,7 @@
 // Asks /api/birthday at most every 6 hours (and once on a new Sri Lanka day) and remembers the answer in this browser.
 // On the birthday: html[data-birthday="1"] switches on the festive look (pages/css/birthday.css), a greeting card shows once, and confetti falls once.
 (() => {
-    const KEY = 'uovt-birthday', SEEN = 'uovt-birthday-seen';
+    const KEY = 'ullms-birthday', SEEN = 'ullms-birthday-seen';
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Colombo' }).format(new Date());
     const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
     const write = (key, value) => { try { localStorage.setItem(key, value); } catch { /* storage blocked: still works for this page */ } };
@@ -62,7 +62,7 @@
         const title = document.createElement('h2');
         title.textContent = 'Happy birthday' + (name ? ', ' + name : '') + '!';
         const text = document.createElement('p');
-        text.textContent = (age ? 'Here is to ' + age + ' wonderful years. ' : '') + 'From all of us at the UoVT Student Learning Space: enjoy your day, and thank you for being part of this community.';
+        text.textContent = (age ? 'Here is to ' + age + ' wonderful years. ' : '') + 'From all of us at ULLMS: enjoy your day, and thank you for being part of this community.';
         const close = document.createElement('button');
         close.type = 'button';
         close.textContent = 'Thank you!';

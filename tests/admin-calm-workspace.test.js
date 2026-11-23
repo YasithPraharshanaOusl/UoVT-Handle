@@ -66,7 +66,7 @@ test('focus rings use the focus token on every control', () => {
 test('the Overview opens with a welcome block that names the role and greets by the hour', () => {
     const page = read('pages/team/admin/dashboard.jsx');
     assert.match(page, /<section class="admin-welcome" aria-label="Welcome">/);
-    assert.match(page, /Administrator · UoVT/);
+    assert.match(page, /Administrator · ULLMS/);
     assert.match(page, /data-admin-greeting/);
     assert.match(page, /Good morning.*Good afternoon.*Good evening/s);
     assert.ok(page.indexOf('admin-welcome') < page.indexOf('admin-dashboard-heading'), 'welcome comes first');

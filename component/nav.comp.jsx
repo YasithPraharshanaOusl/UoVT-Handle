@@ -1,5 +1,5 @@
 export default function Navbar() {
-    const shortName = String(process.env.APP_SHORT_NAME || 'Student Learning Space').trim() || 'Student Learning Space';
+    const shortName = String(process.env.APP_SHORT_NAME || 'ULLMS').trim() || 'ULLMS';
     const safeName = shortName.replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
     return `
         <nav class="navbar">

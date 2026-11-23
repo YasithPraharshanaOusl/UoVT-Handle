@@ -9,7 +9,7 @@ export default async function(req, res) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Contact the student maintainer about a broken learning-resource link or an issue with the UoVT Student Learning Space Handle.">
+    <meta name="description" content="Contact the student maintainer about a broken learning-resource link or an issue with ULLMS.">
     <title>${pageTitle('Contact the project maintainer')}</title>
     <link href="/css/global.css" rel="stylesheet">
     <link href="/css/content.css" rel="stylesheet">

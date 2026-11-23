@@ -1,21 +1,21 @@
 (function () {
     const root = document.documentElement;
     const version = root.dataset.appVersion || 'dev';
-    const versionKey = 'uovt-app-version';
+    const versionKey = 'ullms-app-version';
     const readSession = key => {
         try { return sessionStorage.getItem(key); } catch { return null; }
     };
     const removeOwnedState = () => {
         try {
             Object.keys(sessionStorage)
-                .filter(key => key.startsWith('uovt-'))
+                .filter(key => key.startsWith('ullms-'))
                 .forEach(key => sessionStorage.removeItem(key));
         } catch (error) {
             console.warn('Session cache cleanup failed:', error.message);
         }
         try {
             Object.keys(localStorage)
-                .filter(key => key.startsWith('uovt-cache-'))
+                .filter(key => key.startsWith('ullms-cache-'))
                 .forEach(key => localStorage.removeItem(key));
         } catch (error) {
             console.warn('Persistent cache cleanup failed:', error.message);
@@ -39,10 +39,10 @@
     function clearClientState() {
         removeOwnedState();
         clearBrowserCaches();
-        try { localStorage.setItem('uovt-logout', String(Date.now())); } catch {}
+        try { localStorage.setItem('ullms-logout', String(Date.now())); } catch {}
     }
     window.addEventListener('storage', event => {
-        if (event.key === 'uovt-logout') {
+        if (event.key === 'ullms-logout') {
             removeOwnedState();
             clearBrowserCaches();
             window.location.assign('/account/login');

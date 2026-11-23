@@ -228,7 +228,7 @@ export default async function(req, res) {
                 ? new Date(peak.date + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' (' + Math.max(...counts) + ')'
                 : '—';
         }
-        const developerStatsCacheKey = 'uovt-cache-developer-stats-' + (document.documentElement.dataset.appVersion || 'dev');
+        const developerStatsCacheKey = 'ullms-cache-developer-stats-' + (document.documentElement.dataset.appVersion || 'dev');
         async function refreshDeveloperDashboard({ force = false } = {}) {
             const error = document.getElementById('developerError');
             const live = document.getElementById('liveStatus');
@@ -295,7 +295,7 @@ export default async function(req, res) {
 
         return res.send(layout({
             title: 'Control center',
-            subtitle: 'Live health, sign-ups and platform controls for the UoVT Student Learning Space Handle.',
+            subtitle: 'Live health, sign-ups and platform controls for ULLMS.',
             active: 'dashboard', username, unread, body, script, actions
         }));
     } catch (error) {
@@ -313,7 +313,7 @@ function renderDeveloperError(error) {
 <meta name="robots" content="noindex,nofollow"><title>${escapeHtml(pageTitle('Control center unavailable', { space: 'developer' }))}</title>
 <link href="/css/developer.css" rel="stylesheet"></head>
 <body class="dev-body dev-login-body"><main class="dev-login-card">
-<div class="dev-login-brand"><span class="dev-brand-mark">U</span><div><strong>Student Learning Space</strong><small>Developer Workspace</small></div></div>
+<div class="dev-login-brand"><span class="dev-brand-mark">U</span><div><strong>ULLMS</strong><small>Developer Workspace</small></div></div>
 <h1>Control center unavailable</h1>
 <p class="dev-login-note">${detail} Your authenticated session is still protected. Retry the dashboard or return to the sign-in page.</p>
 <p><a class="dev-btn" href="/team/develop/dashboard">Retry dashboard</a> <a class="dev-login-back" href="/team/develop/login">Sign in again</a></p>

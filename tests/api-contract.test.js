@@ -38,7 +38,7 @@ function buildApp({ renderPage, store = {}, developer = true, support = {} } = {
         unpinStudentResource: async (...a) => { record('unpin')(...a); return true; },
         recordResourceClick: async (...a) => { record('click')(...a); return true; },
         dismissAnnouncement: async (...a) => { record('dismiss')(...a); },
-        getActiveDepartments: async () => [{ id: 1, name: 'IT', faculty: 'F', university: 'U', university_id: 1, is_uovt: true }],
+        getActiveDepartments: async () => [{ id: 1, name: 'IT', faculty: 'F', university: 'U', university_id: 1, is_home: true }],
         getSignupOrganizationOptions: async () => ({ campuses: [] }),
         exportTable: async () => ({ columns: ['id'], rows: [{ id: 1 }] }),
         recordSecurityEvent: async () => {},
@@ -239,7 +239,7 @@ test('the /api page lists every route, escapes text, has one brand title and nee
     await handler({}, { setHeader: (k, v) => { headers[k] = v; }, send: body => { html = body; } });
     for (const route of API_ROUTES) assert.ok(html.includes(route.path.replace(/&/g, '&amp;')), route.path);
     assert.equal((html.match(/<title>/g) || []).length, 1);
-    assert.match(html, /<title>[^<]*UoVT[^<]*<\/title>/);
+    assert.match(html, /<title>[^<]*ULLMS[^<]*<\/title>/);
     assert.match(html, /<nav/); assert.match(html, /noindex/);
     assert.equal(headers['Cache-Control'], 'no-store');
 });
@@ -424,7 +424,7 @@ test('cron routes need the exact secret and compare it safely', async () => {
 test('a cross-site call to an API address gets a JSON 403; a form post keeps the plain text', async () => {
     const security = createSecurity(createPortalStore(), {});
     const make = path => { const sent = {}; const res = { status(c) { sent.status = c; return this; }, json(b) { sent.json = b; return this; }, send(b) { sent.text = b; return this; } };
-        security.sameOriginGuard({ method: 'POST', path, headers: { origin: 'https://evil.example', host: 'uovt.example', 'sec-fetch-site': 'cross-site' } }, res, () => { sent.passed = true; }); return sent; };
+        security.sameOriginGuard({ method: 'POST', path, headers: { origin: 'https://evil.example', host: 'ullms.example', 'sec-fetch-site': 'cross-site' } }, res, () => { sent.passed = true; }); return sent; };
     const api = make('/api/student-pins');
     assert.equal(api.status, 403); assert.equal(api.json.code, 'API_CROSS_SITE'); assert.equal(api.text, undefined);
     const form = make('/account/login');

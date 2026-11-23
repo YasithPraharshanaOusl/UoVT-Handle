@@ -50,7 +50,7 @@ class MockPool {
                 visible_to_all_departments: true,
                 active: true,
                 department_ids: [1],
-                department_names: ['UoVT → Engineering → Software']
+                department_names: ['ULLMS → Engineering → Software']
             }));
             return { rows };
         }
@@ -59,7 +59,7 @@ class MockPool {
             const rows = Array.from({ length: 25 }, (_, i) => ({
                 username: `student${i + 1}`,
                 university_index_no: `ENG/${i + 1}`,
-                university_email: `student${i + 1}@uovt.ac.lk`,
+                university_email: `student${i + 1}@university.example`,
                 created_at: new Date('2026-01-01'),
                 current_semester: 1,
                 account_active: true,
@@ -72,8 +72,8 @@ class MockPool {
                 locked_device_ref: null,
                 locked_device_blocked: false,
                 university_id: 1,
-                university: 'UoVT',
-                is_uovt: true,
+                university: 'ULLMS',
+                is_home: true,
                 organization_request_id: null,
                 faculty: 'Faculty of Engineering',
                 department_id: 1,
@@ -170,7 +170,7 @@ test('getAdminUsers: paged mode paginates with 25 students per page, counts tota
     const store = createPortalStore({ PoolClass: MockPool });
     const result = await store.getAdminUsers({
         query: 'kamal',
-        scope: 'uovt',
+        scope: 'home',
         page: 2,
         pageSize: 25,
         paged: true
@@ -220,17 +220,17 @@ test('admin student list renders server-side page links with query preservation'
             users: [{
                 username: 'sample_student',
                 university_index_no: '2026/SE/001',
-                university_email: 'student@uovt.ac.lk',
+                university_email: 'student@university.example',
                 created_at: new Date('2026-01-01'),
                 current_semester: 2,
                 account_active: true,
                 account_approved: true,
-                university: 'UoVT',
+                university: 'ULLMS',
                 faculty: 'Faculty of Engineering',
                 department: 'Software Engineering'
             }]
         }),
-        getUniversities: async () => [{ id: 1, name: 'UoVT', active: true }],
+        getUniversities: async () => [{ id: 1, name: 'ULLMS', active: true }],
         getDepartments: async () => [{ id: 1, name: 'Software Engineering', active: true, faculty_active: true, university_active: true }]
     };
 
@@ -258,9 +258,9 @@ test('admin settings page renders server-side resource pagination and filter for
     const fakeStore = {
         initialize: async () => {},
         getSession: async (token, type) => (token === 'admin-token' && type === 'admin' ? 'admin-user' : null),
-        getUniversities: async () => [{ id: 1, name: 'UoVT', active: true, is_uovt: true, faculty_count: 1, student_count: 10 }],
-        getFaculties: async () => [{ id: 1, name: 'Engineering', active: true, university_active: true, university: 'UoVT', department_count: 1 }],
-        getDepartments: async () => [{ id: 1, name: 'Software', active: true, faculty_active: true, university_active: true, university: 'UoVT', faculty: 'Engineering' }],
+        getUniversities: async () => [{ id: 1, name: 'ULLMS', active: true, is_home: true, faculty_count: 1, student_count: 10 }],
+        getFaculties: async () => [{ id: 1, name: 'Engineering', active: true, university_active: true, university: 'ULLMS', department_count: 1 }],
+        getDepartments: async () => [{ id: 1, name: 'Software', active: true, faculty_active: true, university_active: true, university: 'ULLMS', faculty: 'Engineering' }],
         getAdminResources: async ({ query, visibility, status, page = 1, pageSize = 25 }) => ({
             total: 62,
             page: Number(page) || 1,

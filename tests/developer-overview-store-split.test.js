@@ -13,7 +13,7 @@ function setup() {
     const pool = {
         async query(sql, params) {
             queries.push({ sql, params });
-            if (/current_database\(\) AS database_name/.test(sql)) return { rows: [{ database_name: 'uovt', account_count: 7 }] };
+            if (/current_database\(\) AS database_name/.test(sql)) return { rows: [{ database_name: 'ullms', account_count: 7 }] };
             if (/FROM pg_class c\s+JOIN pg_namespace/.test(sql) && /ORDER BY total_bytes/.test(sql)) return { rows: [{ table_name: 'portal_users', total_bytes: 9 }] };
             if (/FROM portal_auth_throttles\s+WHERE failure_count/.test(sql)) return { rows: [{ identity_hash: 'a' }] };
             if (/FROM portal_blocked_devices ORDER BY/.test(sql)) return { rows: [{ device_hash: 'b' }] };
@@ -37,7 +37,7 @@ test('the factory returns exactly the five overview functions', () => {
 test('database metrics join the summary row with the biggest tables (two reads, schema checked once)', async () => {
     const made = setup();
     const metrics = await made.store.getDatabaseMetrics();
-    assert.equal(metrics.database_name, 'uovt');
+    assert.equal(metrics.database_name, 'ullms');
     assert.equal(metrics.account_count, 7);
     assert.deepEqual(metrics.tables, [{ table_name: 'portal_users', total_bytes: 9 }]);
     assert.equal(made.queries.length, 2);

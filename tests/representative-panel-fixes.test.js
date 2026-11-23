@@ -187,12 +187,12 @@ test('old messages that carry the old product name are shown with the current on
     const store = createRepresentativeStore({ getPool: () => pool, ensurePlatformSchema: async () => {}, saveResourceInTransaction: async () => ({}), clearMemo: () => {} });
     await store.listRepresentativeMessages('riya');
     await store.getAdminRepresentativeMessages('riya');
-    assert.equal(queries.filter(sql => /THEN 'UoVT Admin' ELSE sender_name END AS sender_name/.test(sql)).length, 2);
+    assert.equal(queries.filter(sql => /THEN 'ULLMS Admin' ELSE sender_name END AS sender_name/.test(sql)).length, 2);
 });
 
-test('the representative pages use the name UoVT, and the unread number can be cleared by the page script', () => {
+test('the representative pages use the name ULLMS, and the unread number can be cleared by the page script', () => {
     const html = RepresentativeScreens({ rep: { name: 'Riya Perera', department: 'IT' }, request: { status: 'approved' }, dashboard: { unread_count: 3 } });
-    assert.match(html, /UoVT Admin/);
+    assert.match(html, /ULLMS Admin/);
     assert.match(html, /data-unread-count/);
     assert.doesNotMatch(html, /Student Hub/);
     // only the one line that maps the old stored name may keep the old words

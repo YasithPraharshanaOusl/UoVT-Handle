@@ -43,9 +43,9 @@ ${adminHead('Overview')}
     ${adminTopbar('dashboard')}
     <main id="admin-main" tabindex="-1" class="admin-container admin-dashboard-container">
         <section class="admin-welcome" aria-label="Welcome">
-            <span class="admin-welcome-role">Administrator · UoVT</span>
+            <span class="admin-welcome-role">Administrator · ULLMS</span>
             <h2 data-admin-greeting>Welcome back</h2>
-            <p>Student accounts, campus requests and resource activity across UoVT. Figures refresh automatically.</p>
+            <p>Student accounts, campus requests and resource activity across ULLMS. Figures refresh automatically.</p>
         </section>
         <script>
             (() => {
@@ -66,8 +66,8 @@ ${adminHead('Overview')}
         <div id="dashboardError" class="admin-alert" role="alert" hidden></div>
         <section class="admin-stat-grid" aria-label="Student account totals">
             <article class="admin-stat-card"><span>Total students</span><strong id="totalUsers">—</strong><small>Registered accounts</small></article>
-            <article class="admin-stat-card"><span>UoVT students</span><strong id="uovtUsers">—</strong><small>University of Vocational Technology</small></article>
-            <article class="admin-stat-card"><span>Other universities</span><strong id="otherUsers">—</strong><small>Registered outside UoVT</small></article>
+            <article class="admin-stat-card"><span>Home university students</span><strong id="homeUsers">—</strong><small>The home university</small></article>
+            <article class="admin-stat-card"><span>Other universities</span><strong id="otherUsers">—</strong><small>Registered outside the home university</small></article>
             <article class="admin-stat-card"><span>Active accounts</span><strong id="activeUsers">—</strong><small id="disabledSummary">Disabled: —</small></article>
             <article class="admin-stat-card"><span>Joined in 7 days</span><strong id="newUsersWeek">—</strong><small>New student accounts</small></article>
             <article class="admin-stat-card"><span>Joined in 30 days</span><strong id="newUsersMonth">—</strong><small>New student accounts</small></article>
@@ -250,13 +250,13 @@ ${adminHead('Overview')}
             summary.textContent = rows.map(row => row.date + ': ' + row.user_count + ' signups').join('; ') || 'No registrations recorded.';
             container.append(summary);
         }
-        const statsCacheKey = 'uovt-cache-admin-stats-' + (document.documentElement.dataset.appVersion || 'dev');
+        const statsCacheKey = 'ullms-cache-admin-stats-' + (document.documentElement.dataset.appVersion || 'dev');
         function renderDashboardData(data, source = 'Live') {
             const status = document.getElementById('refreshStatus');
             const errorBox = document.getElementById('dashboardError');
             const totals = data.totals || {};
             setText('totalUsers', totals.total_users);
-            setText('uovtUsers', totals.uovt_users);
+            setText('homeUsers', totals.home_users);
             setText('otherUsers', totals.other_university_users);
             setText('activeUsers', totals.active_users);
             document.getElementById('disabledSummary').textContent = 'Disabled: ' + numberFormat.format(Number(totals.disabled_users) || 0);

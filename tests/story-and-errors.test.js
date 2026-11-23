@@ -31,7 +31,7 @@ test('the story fields are editable in Admin and cleaned on save', () => {
 
 test('error pages are themed, carry the request id and escape it (IMP-10, IMP-14)', () => {
     const page = renderErrorPage(500, 'a1b2c3d4e5f6');
-    assert.match(page, /<title>[^<]*UoVT<\/title>/);
+    assert.match(page, /<title>[^<]*ULLMS<\/title>/);
     assert.ok(page.includes('Reference: a1b2c3d4e5f6'));
     assert.ok(page.includes('Try again'));
     assert.ok(page.includes('var(--t-accent'));
@@ -60,7 +60,7 @@ test('admin sign-in has show-password and a Caps Lock hint, still without the st
 test('service worker cache is named per deploy so old CSS never survives a release (BUG-14)', () => {
     const sw = read('pages/sw.js');
     assert.match(sw, /URLSearchParams\(self\.location\.search\)\.get\('v'\)/);
-    assert.match(sw, /CACHE_NAME = 'uovt-shell-' \+ VERSION/);
-    assert.ok(!/uovt-shell-v3/.test(sw));
+    assert.match(sw, /CACHE_NAME = 'ullms-shell-' \+ VERSION/);
+    assert.ok(!/ullms-shell-v3/.test(sw));
     assert.match(read('pages/js/app-runtime.js'), /register\('\/sw\.js\?v='/);
 });

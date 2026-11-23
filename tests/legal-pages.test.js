@@ -42,7 +42,7 @@ test('the retention table shows the days the project really uses, also after a c
     assert.doesNotMatch(legalPageHtml({ doc: TERMS, title: 'Terms' }), /legal-table/);
 });
 
-test('the notice covers what the site stores now, and uses the name UoVT', () => {
+test('the notice covers what the site stores now, and uses the name ULLMS', () => {
     const privacy = textNodes(legalPageHtml({ doc: PRIVACY, title: 'Privacy' })).join(' ');
     for (const word of ['degree course', 'representative', 'support chat', 'Google Fonts', 'device cookie', '24 hours', '30 days', 'two years', 'delete it', 'Supabase', 'MongoDB']) {
         assert.ok(privacy.includes(word), word);

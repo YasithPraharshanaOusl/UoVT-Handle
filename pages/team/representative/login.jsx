@@ -45,7 +45,7 @@ export default async function representativeLoginPage(req, res) {
     <a class="rep-skip" href="#auth-main">Skip to sign in</a>
     <main class="rep-auth-shell" id="auth-main" tabindex="-1">
         <aside class="rep-auth-story">
-            <a class="rep-auth-logo" href="/team"><span class="rep-brand-mark">U</span><span>UoVT <small>Learning Space</small></span></a>
+            <a class="rep-auth-logo" href="/team"><span class="rep-brand-mark">U</span><span>ULLMS <small>Learning Link</small></span></a>
             <div class="rep-auth-story-copy">
                 <span class="rep-auth-story-kicker">YOUR DEPARTMENT. YOUR COMMUNITY.</span>
                 <h1>Make learning feel a little more connected.</h1>
@@ -56,7 +56,7 @@ export default async function representativeLoginPage(req, res) {
             <p class="rep-auth-story-footer">A brighter way to share what you know.</p>
         </aside>
         <section class="rep-auth-card" aria-labelledby="rep-auth-heading">
-            <div class="rep-auth-mobile-mark"><span class="rep-brand-mark">U</span><span>UoVT <small>Learning Space</small></span></div>
+            <div class="rep-auth-mobile-mark"><span class="rep-brand-mark">U</span><span>ULLMS <small>Learning Link</small></span></div>
             <p class="rep-auth-eyebrow">${signup ? 'LET’S GET YOU STARTED' : 'DEPARTMENT REPRESENTATIVE'}</p>
             <h2 id="rep-auth-heading">${escapeHtml(title)}</h2>
             <p class="rep-auth-intro">${escapeHtml(intro)}</p>

@@ -42,7 +42,7 @@ export default async function (req, res) {
 <body class="team-hub-body"><a class="team-hub-skip" href="#team-workspaces">Skip to workspaces</a>
 <main class="team-hub-page" id="team-workspaces">
     <header class="team-hub-header">
-        <a class="team-hub-brand" href="/" aria-label="Student Learning Space home"><span class="team-hub-brand-mark">U</span><span>STUDENT LEARNING SPACE<small>TEAM PORTAL</small></span></a>
+        <a class="team-hub-brand" href="/" aria-label="ULLMS home"><span class="team-hub-brand-mark">U</span><span>ULLMS<small>TEAM PORTAL</small></span></a>
         <a class="team-hub-home" href="/">Back to student site <span aria-hidden="true">↗</span></a>
     </header>
     <section class="team-hub-hero" aria-labelledby="team-hub-title">
@@ -65,6 +65,6 @@ export default async function (req, res) {
             <span class="team-hub-card-action">Open workspace <span aria-hidden="true">→</span></span>
         </a>`).join('')}</div>
     </section>
-    <footer class="team-hub-footer"><span>Student Learning Space <span aria-hidden="true">·</span> Team portal</span><span>Here to make learning better, together.</span></footer>
+    <footer class="team-hub-footer"><span>ULLMS <span aria-hidden="true">·</span> Team portal</span><span>Here to make learning better, together.</span></footer>
 </main></body></html>`);
 }

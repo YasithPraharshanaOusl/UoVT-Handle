@@ -21,10 +21,10 @@ const ANSWER = {
 };
 
 function run({ fetchImpl, stored = null, withMenu = true, noticeBox = true, href = 'https://x.test/account/learn?class=notes&semNumber=3', listSemester = null }) {
-    const list = el('ul'); list.dataset.cacheKey = 'uovt-portal-v1-x-nimal';
+    const list = el('ul'); list.dataset.cacheKey = 'ullms-portal-v1-x-nimal';
     if (listSemester) list.dataset.semester = listSemester;
     const board = el('section'), notices = el('div');
-    const memory = new Map(stored ? [['uovt-portal-v1-x-nimal', stored]] : []);
+    const memory = new Map(stored ? [['ullms-portal-v1-x-nimal', stored]] : []);
     const events = [];
     const where = { assigned: null };
     const sandbox = {
@@ -49,8 +49,8 @@ test('menu script: draws categories, Pin Board and notices from the API as text,
     assert.equal(link.href, '/account/learn?class=notes&semNumber=3', 'the semester of the address is kept');
     assert.ok(texts(board).includes('<b>Slides</b>') && texts(board).includes('1/5'));
     assert.ok(texts(notices).includes('<u>x</u>') && texts(notices).includes('NOTICE'));
-    assert.equal(JSON.parse(memory.get('uovt-portal-v1-x-nimal')).pins[0].resourceId, 5);
-    assert.ok(events.includes('uovt-menu-ready'));
+    assert.equal(JSON.parse(memory.get('ullms-portal-v1-x-nimal')).pins[0].resourceId, 5);
+    assert.ok(events.includes('ullms-menu-ready'));
 });
 
 test('menu script: a pin with a link that is not https is not opened (the link goes nowhere)', async () => {
@@ -64,7 +64,7 @@ test('menu script: a pin with a link that is not https is not opened (the link g
 test('menu script: a kept copy is drawn at once; 401 and 403 move the student on; an error keeps what is shown', async () => {
     const early = run({ stored: JSON.stringify(ANSWER), fetchImpl: async () => new Promise(() => {}) });
     assert.equal(early.list.children.length, 1);
-    assert.ok(early.events.includes('uovt-menu-ready'));
+    assert.ok(early.events.includes('ullms-menu-ready'));
     assert.equal((await (async () => { const r = run({ fetchImpl: async () => ({ ok: false, status: 401 }) }); await tick(); return r; })()).where.assigned, '/account/login');
     assert.equal((await (async () => { const r = run({ fetchImpl: async () => ({ ok: false, status: 403 }) }); await tick(); return r; })()).where.assigned, '/account/complete-profile');
     const offline = run({ stored: JSON.stringify(ANSWER), fetchImpl: async () => { throw new Error('offline'); } });
@@ -90,7 +90,7 @@ test('the learning page is a frame: no menu data, no menu reads, both scripts in
 
 test('library script reads the menu links again when the menu is drawn, and takes clicks from the menu list', () => {
     const lib = read('pages/js/library.js');
-    assert.match(lib, /window\.addEventListener\('uovt-menu-ready'/);
+    assert.match(lib, /window\.addEventListener\('ullms-menu-ready'/);
     assert.match(lib, /getElementById\('menuCategories'\)/);
     assert.match(lib, /function readMenu\(\)/);
 });
@@ -100,7 +100,7 @@ test('menu script on the settings page: no notice box is fine, and the links use
     await tick();
     assert.equal(list.children[0].children[0].href, '/account/learn?class=notes&semNumber=5');
     assert.ok(texts(board).includes('<b>Slides</b>'));
-    assert.ok(events.includes('uovt-menu-ready'));
+    assert.ok(events.includes('ullms-menu-ready'));
     const plain = run({ fetchImpl: good, href: 'https://x.test/account/settings?saved=profile' });
     await tick();
     assert.equal(plain.list.children[0].children[0].href, '/account/learn?class=notes&semNumber=1', 'no semester anywhere: 1');
