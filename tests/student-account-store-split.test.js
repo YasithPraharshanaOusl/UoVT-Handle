@@ -5,7 +5,7 @@ import { createStudentAccountStore } from '../lib/student-account-store.js';
 import { createPortalStore } from '../lib/portal-store.js';
 
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
-const NAMES = ['findUser', 'findUserByUniversityEmail', 'getStudentProfile', 'createUser', 'updateStudentProfile', 'changeStudentPassword'];
+const NAMES = ['findUser', 'findUserByUniversityEmail', 'getStudentProfile', 'createUser', 'updateStudentProfile', 'updateRecoveryEmail', 'changeStudentPassword'];
 
 function setup({ userRows = [], settings = [], total = 3, inserted = 1, redis = null } = {}) {
     const queries = [], clientQueries = [], notes = [], redisCalls = [];
@@ -43,7 +43,7 @@ function setup({ userRows = [], settings = [], total = 3, inserted = 1, redis = 
     return { store, queries, clientQueries, notes, redisCalls, released: () => released, unlocked, schema: () => schema };
 }
 
-test('the factory returns exactly the six account functions', () => {
+test('the factory returns exactly the seven account functions', () => {
     assert.deepEqual(Object.keys(setup().store).sort(), [...NAMES].sort());
 });
 

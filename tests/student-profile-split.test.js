@@ -76,7 +76,7 @@ test('every refusal gives its own message, in the same order as before', () => {
         [{ gender: 'x' }, /gender option/],
         [{ dateOfBirth: '2999-01-01' }, /valid birthday/],
         [{ telephone: '12' }, /valid telephone number/],
-        [{ universityEmail: 'nope' }, /valid email address/],
+        [{ universityEmail: 'nope' }, /valid university e-mail address/],
         [{ termsAccepted: 'no' }, /Terms and Conditions/]
     ];
     for (const [change, message] of cases) {

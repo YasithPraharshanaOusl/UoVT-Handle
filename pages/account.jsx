@@ -8,6 +8,7 @@ import { formatDashboardDate } from '../lib/dashboard-stats.js';
 import { studentSemesterOptions, campusRegistrationField } from '../lib/student-form-fields.js';
 import { PERIOD_PRE, readPeriod, periodLabel, PERIOD_ORDER } from '../lib/library-period.js';
 import { normalizeUsername, normalizeUniversityEmail, validateStudentProfile, isStudentProfileComplete } from '../lib/student-profile.js';
+import { changeRecoveryEmail, renderRecoveryEmailForm } from '../lib/recovery-email.js';
 import { emailNoticeMode, fillEmailHelp } from '../lib/signup-email-notice.js';
 import { startSession, makeSessionCookie, getSessionToken, getSessionUsername, effectiveSettings, verifyPassword } from '../lib/student-signin.js';
 
@@ -322,7 +323,7 @@ async function handleSignup(req, res, store) {
             return renderAuthPage(res, 'signup', 'Username must be 3–32 characters: letters, numbers, dot, underscore, or hyphen.');
         }
         const organizationOptions = await store.getSignupOrganizationOptions();
-        const profileResult = validateStudentProfile(req.body, organizationOptions);
+        const profileResult = validateStudentProfile(req.body, organizationOptions, { requireRecovery: true });
         if (profileResult.error) {
             return renderAuthPage(res, 'signup', profileResult.error);
         }
@@ -443,7 +444,7 @@ async function handleSettings(req, res, store) {
     // Only a page view needs the signed-in devices; the menu comes from GET /api/student/portal (portal-menu.js).
     const sessions = req.method === 'GET' && typeof store.getStudentSessions === 'function' ? await store.getStudentSessions(username, getSessionToken(req)) : [];
     if (req.method === 'GET') {
-        const saved = ['profile', 'password', 'devices'].includes(req.query.saved) ? req.query.saved : '';
+        const saved = ['profile', 'password', 'devices', 'recovery'].includes(req.query.saved) ? req.query.saved : '';
         const deviceCount = /^\d+$/.test(String(req.query.count || '')) ? Number(req.query.count) : 0;
         return renderSettingsPage(res, profile, { saved, deviceCount, sessions });
     }
@@ -467,6 +468,15 @@ async function handleSettings(req, res, store) {
         if (!session || session.is_current) return res.status(400).send('That session cannot be terminated.');
         await store.deleteStudentSessionHash(username, tokenHash);
         return res.redirect(303, '/account/settings?saved=devices&count=1');
+    }
+
+    if (req.body?.section === 'recovery') {
+        if (!await req.app.locals.security.rateLimit(req, res, 'recovery-change', 10, 3600)) return;
+        const user = await store.findUser(username);
+        const passwordOk = Boolean(user) && !user.legacy && await verifyPassword(String(req.body?.currentPassword ?? ''), user);
+        const outcome = await changeRecoveryEmail({ store, username, universityEmail: profile.university_email, body: req.body, passwordOk });
+        if (outcome.error) return renderSettingsPage(res.status(400), profile, { recoveryError: outcome.error, form: req.body });
+        return res.redirect(303, '/account/settings?saved=recovery&tab=security');
     }
 
     if (req.body?.section === 'password') {
@@ -645,7 +655,7 @@ function normalizeDisplayName(value) {
     return name.length >= 2 && name.length <= 60 && !/[<>\u0000-\u001F]/.test(name) ? name : false;
 }
 
-function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, sessions = [], error = '', passwordError = '', dangerError = '', dangerKind = '', form = null } = {}) {
+function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, sessions = [], error = '', passwordError = '', recoveryError = '', dangerError = '', dangerKind = '', form = null } = {}) {
     const value = (field, fallback) => escapeHtml(String(form?.[field] ?? fallback ?? ''));
     const dob = profile.date_of_birth instanceof Date ? profile.date_of_birth.toISOString().slice(0, 10) : String(profile.date_of_birth || '').slice(0, 10);
     const semester = Number(form?.currentSemester ?? profile.current_semester);
@@ -769,6 +779,7 @@ function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, session
             </fieldset>
             <button type="submit">Change password</button>
         </form>
+        ${renderRecoveryEmailForm({ current: profile.recovery_email || '', typed: recoveryError ? form?.recoveryEmail : undefined, error: recoveryError, saved: saved === 'recovery', escapeHtml })}
         <fieldset class="settings-fieldset sessions-fieldset">
         <legend>Active sessions</legend>
         <p class="settings-section-help">Review where your account is signed in. Your current session is marked below. If you do not recognise a device, sign it out and change your password.</p>
@@ -977,7 +988,7 @@ async function handleForgotPassword(req, res, store) {
             const created = await store.createPasswordReset(token, user.username, PASSWORD_RESET_TTL_SECONDS);
             if (created) {
                 try {
-                    await req.app.locals.mailService.sendPasswordReset(universityEmail, token);
+                    await req.app.locals.mailService.sendPasswordReset(user.recovery_email || universityEmail, token, { recovery: Boolean(user.recovery_email) });
                 } catch (error) {
                     await store.deletePasswordReset(token);
                     console.error('Password reset email delivery failed:', error.code || 'SMTP_ERROR');

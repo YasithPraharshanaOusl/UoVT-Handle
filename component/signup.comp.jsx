@@ -114,10 +114,15 @@ export default function SignupForm() {
                 </div>
                 <h3 class="form-section-title">Sign-in details</h3>
                 <div class="form-group form-group-wide">
-                    <label for="universityEmail">Email address</label>
-                    <input type="email" id="universityEmail" name="universityEmail" maxlength="254" placeholder="you@example.com" autocomplete="email" aria-describedby="email-help" required>
-                    <small id="email-help" class="field-help" data-email-help>Please enter your correct e-mail address.</small>
+                    <label for="universityEmail">University e-mail address</label>
+                    <input type="email" id="universityEmail" name="universityEmail" maxlength="254" placeholder="name@university.ac.lk" autocomplete="email" aria-describedby="email-help" required>
+                    <small id="email-help" class="field-help" data-email-help>Please enter your correct university e-mail address. UoVT students: your index number followed by @uovt.ac.lk.</small>
                     <p class="email-suggest" data-email-suggest role="status" aria-live="polite" hidden>Suggested: <button type="button" class="email-suggest-use" data-email-suggest-use></button></p>
+                </div>
+                <div class="form-group form-group-wide">
+                    <label for="recoveryEmail">Recovery e-mail (personal)</label>
+                    <input type="email" id="recoveryEmail" name="recoveryEmail" maxlength="254" placeholder="you@gmail.com" autocomplete="off" aria-describedby="recovery-help" required>
+                    <p class="recovery-notice" id="recovery-help" role="note"><strong>Please enter a personal e-mail that you check often</strong> (for example Gmail). It must be different from your university e-mail. If you forget your password, the reset link is sent here, so you can still get back in if you lose access to your university mailbox.</p>
                 </div>
                 <div class="form-group">
                     <label for="password">Password</label>

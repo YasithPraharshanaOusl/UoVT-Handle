@@ -831,6 +831,8 @@ ALTER TABLE public.portal_resources ADD COLUMN IF NOT EXISTS added_by TEXT, ADD 
 ALTER TABLE public.portal_resources ADD COLUMN IF NOT EXISTS batch VARCHAR(20);
 CREATE INDEX IF NOT EXISTS portal_resources_batch_idx ON public.portal_resources (category, batch) WHERE batch IS NOT NULL;
 ALTER TABLE public.portal_users ADD COLUMN IF NOT EXISTS campus_registered_on DATE;
+-- The student's personal recovery e-mail (optional; older accounts have none). A password reset link goes here when it is set.
+ALTER TABLE public.portal_users ADD COLUMN IF NOT EXISTS recovery_email TEXT;
 
 -- Link health: the last check of each link, and the "this link is broken" reports from students.
 ALTER TABLE public.portal_resources
@@ -978,7 +980,7 @@ ON CONFLICT DO NOTHING;
 -- UX-17: when a student pressed "Mark all read" in the announcements bell (announcements newer than this are unread).
 ALTER TABLE public.portal_users ADD COLUMN IF NOT EXISTS announcements_read_at TIMESTAMPTZ;
 
-INSERT INTO public.portal_migrations (migration_id) VALUES ('platform-schema-v30') ON CONFLICT DO NOTHING;
+INSERT INTO public.portal_migrations (migration_id) VALUES ('platform-schema-v31') ON CONFLICT DO NOTHING;
 
 -- ---------------------------------------------------------------------------
 -- Session 2: student display name + editable About / Services / Contact pages.

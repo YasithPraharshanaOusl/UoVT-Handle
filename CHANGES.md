@@ -1,3 +1,12 @@
+## Sign-up and password reset: a personal recovery e-mail next to the university e-mail
+
+- **Sign-up** now asks for the **University e-mail address** first (the UoVT suggestion from the index number is kept; the sentence under the box follows what the site can really send) and then a separate **Recovery e-mail (personal)** box with a notice: use a personal e-mail you check often, it must be different from the university e-mail, and the password reset link is sent there. The recovery e-mail is compulsory at sign-up.
+- **Forgot password:** the student still types the university e-mail. If the account has a recovery e-mail the one-time link goes there (the mail says so), otherwise to the university e-mail as before. The page answer stays the same for every address, so it never shows whether an account exists or what the recovery address is.
+- **Settings > Password & security:** a new **Recovery e-mail** form to add, change or remove it. It needs the current password and is limited to 10 tries an hour. Older accounts have no recovery e-mail until they add one; saving the profile never touches it.
+- Schema step v31: `portal_users.recovery_email` (TEXT, optional, `IF NOT EXISTS`). New `lib/recovery-email.js`; `findUserByUniversityEmail` and `getStudentProfile` return the column, new store function `updateRecoveryEmail`. The privacy notice (date 23 November 2026) and the translator phrase list describe the new field.
+- Not done on purpose: the recovery e-mail is not verified, so a mistyped address would receive the reset link. Changing it needs the password, and verifying it (a link sent to it) is the next step if wanted.
+- Tests: `tests/recovery-email.test.js` (+ updated schema-version, store-split, sign-up notice and profile tests). Chromium (static render of the sign-up and settings forms, desktop and phone width): both e-mail boxes in order, notice visible, no sideways scroll. The full server tests need the packages from `npm ci` and were not run here.
+
 ## Sign-up: the e-mail sentence no longer promises a link the site cannot send
 
 - Before, the sign-up page always said *"We send your verification link here"*, even when no mail system was connected. The sentence under the **Email address** box now follows what the site can really do:

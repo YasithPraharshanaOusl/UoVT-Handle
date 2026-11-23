@@ -22,3 +22,5 @@ html:root .form-group .email-suggest .email-suggest-use {
 }
 html:root .form-group .email-suggest .email-suggest-use:hover { background: none; color: var(--t-accent, inherit); }
 html:root .form-group .email-suggest .email-suggest-use:focus-visible { background: none; outline: 2px solid var(--t-focus, currentColor); outline-offset: 2px; }
+/* Sign-up: the notice under the personal recovery e-mail box (what to enter and why). */
+.recovery-notice { margin: var(--sp-2, 8px) 0 0; padding: 10px 12px; border-left: 3px solid var(--t-accent, currentColor); border-radius: var(--r-sm, 4px); background: var(--t-soft, transparent); color: var(--t-text, inherit); font-size: 13px; line-height: 1.5; }
