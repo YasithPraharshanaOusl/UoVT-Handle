@@ -11,10 +11,18 @@ const full = { category: 'notes', course: 'Mathematics for IT (IT1101)', semeste
 test('the full form carries category, any period, link type, label and audience', () => {
     assert.deepEqual(parseRepresentativeSubmissions(full, context).entries, [{
         title: 'Telegram group', course: 'Mathematics for IT (IT1101)', semester: 0, url: 'https://t.me/maths', note: '',
-        category: 'notes', linkType: 'telegram', audienceMode: 'own', degreeCourseIds: []
+        category: 'notes', linkType: 'telegram', audienceMode: 'own', degreeCourseIds: [], batch: null
     }]);
     assert.equal(parseRepresentativeSubmissions({ ...full, semester: 'Pre-acd' }, context).entries[0].semester, 9);
     assert.equal(parseRepresentativeSubmissions({ ...full, audienceMode: 'public' }, context).entries[0].audienceMode, 'public');
+});
+
+test('the batch is optional, trimmed, and a wrong one is named', () => {
+    assert.equal(parseRepresentativeSubmissions({ ...full, batch: ' 20/21 ' }, context).entries[0].batch, '20/21');
+    assert.equal(parseRepresentativeSubmissions({ ...full, batch: '' }, context).entries[0].batch, null);
+    assert.match(parseRepresentativeSubmissions({ ...full, batch: '<b>24</b>' }, context).error, /batch/i);
+    const bundle = parseRepresentativeSubmissions({ ...full, batch: '24', mode: 'bulk', title: undefined, links: 'https://youtu.be/a\nhttps://youtu.be/b' }, context);
+    assert.deepEqual(bundle.entries.map(entry => entry.batch), ['24', '24'], 'a bundle shares one batch');
 });
 
 test('any secure link is accepted, plain http is not, and every wrong field is named', () => {

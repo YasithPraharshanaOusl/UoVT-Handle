@@ -1,4 +1,5 @@
 import { escapeHtml } from '../../../lib/html.js';
+import { batchLabel } from '../../../lib/resource-batch.js';
 import { adminMay } from '../../../lib/admin-auth.js';
 import { adminHead, adminTopbar, adminErrorPage } from '../../../lib/admin-layout.js';
 import { periodLabel } from '../../../lib/library-period.js';
@@ -64,7 +65,7 @@ export default async function representativeManagementPage(req, res) {
             return `<article class="rep-admin-video-card">
             <div class="rep-admin-video-main">
                 <span class="rep-admin-video-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 6 10 6-10 6z"/><rect x="3" y="3" width="18" height="18" rx="5"/></svg></span>
-                <div><h3>${escapeHtml(submission.course)}</h3><p>${escapeHtml(categoryName(submission.category))} <span>·</span> ${escapeHtml(periodLabel(submission.semester))} <span>·</span> ${escapeHtml(LINK_TYPE_LABELS[submission.link_type || guessLinkType(submission.link_url)])}</p></div>
+                <div><h3>${escapeHtml(submission.course)}</h3><p>${escapeHtml(categoryName(submission.category))} <span>·</span> ${escapeHtml(periodLabel(submission.semester))} <span>·</span>${submission.batch ? ` ${escapeHtml(batchLabel(submission.batch))} <span>·</span>` : ''} ${escapeHtml(LINK_TYPE_LABELS[submission.link_type || guessLinkType(submission.link_url)])}</p></div>
             </div>
             <div class="rep-admin-video-meta"><span>Submitted by</span><strong>${escapeHtml(submission.representative_name)}</strong><small>${escapeHtml(submission.department)}${submission.degree_course ? ` · ${escapeHtml(submission.degree_course)}` : ''}</small></div>
             <div class="rep-admin-video-meta"><span>Button label</span><strong>${escapeHtml(submission.title)}</strong><small>Who should see it: ${escapeHtml(audienceText(submission))}</small></div>

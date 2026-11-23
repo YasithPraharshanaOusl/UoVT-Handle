@@ -96,6 +96,7 @@ a.resource-open.btn:hover .resource-open-go { transform: translateX(4px); }
 .library-details-close:hover { border-color: var(--t-accent); }
 .library-details-close:focus-visible { outline: 3px solid var(--t-accent); outline-offset: 2px; }
 a.library-details-open.btn { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: var(--sp-2) var(--sp-4); border-radius: var(--r-lg); font-size: 15px; text-decoration: none; }
+.library-details-origin { margin: var(--sp-3) 0; padding: var(--sp-3); border-radius: var(--r-md); background: var(--t-soft); color: var(--t-text); font-size: 14px; font-weight: 700; line-height: 1.5; }
 .library-details-list { display: grid; margin: 0; border-top: 1px solid var(--t-border); }
 .library-details-list > div { display: grid; grid-template-columns: 110px 1fr; gap: var(--sp-3); padding: var(--sp-3) 0; border-bottom: 1px solid var(--t-border); }
 .library-details-list dt { color: var(--t-muted); font-size: 13px; }

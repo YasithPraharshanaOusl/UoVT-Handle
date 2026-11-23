@@ -2,6 +2,7 @@ import { adminMay, adminUsername } from '../lib/admin-auth.js';
 import { parseId, cleanString as cleanTextStrict } from '../lib/api-validate.js';
 import { readPeriod, periodLabel } from '../lib/library-period.js';
 import { LINK_TYPES, AUDIENCES, departmentCourseChoices } from '../lib/representative-form.js';
+import { readBatch } from '../lib/resource-batch.js';
 
 const SESSION_COOKIE = 'sessionToken';
 const MAX_SUBMISSIONS = 50;
@@ -80,9 +81,12 @@ function parseSubmission(entry, context) {
     if (linkProblem) problems.push(linkProblem);
     const extra = full ? fullProblems(entry, context) : null;
     if (extra) problems.push(...extra.problems);
+    // The batch is optional ("20/21", "24"): empty is fine, something odd is refused with the reason.
+    const batch = readBatch(entry?.batch);
+    if (!batch.ok) problems.push(batch.error);
     if (problems.length) return { error: problems.join(' ') };
     const value = { title: cleanText(entry.title, 120), course: cleanText(entry.course, 160), semester: full ? readPeriod(String(entry.semester)) : parseId(entry.semester), url, note: cleanText(entry?.note, 500) };
-    if (full) Object.assign(value, { category: extra.category, linkType: entry.linkType, audienceMode: extra.mode, degreeCourseIds: extra.courseIds });
+    if (full) Object.assign(value, { batch: batch.value, category: extra.category, linkType: entry.linkType, audienceMode: extra.mode, degreeCourseIds: extra.courseIds });
     return { value };
 }
 
@@ -99,8 +103,9 @@ export function parseRepresentativeSubmissions(body = {}, context = null) {
         const links = typeof body.links === 'string' ? body.links.split(/\r?\n/).map(line => line.trim()).filter(Boolean) : [];
         if (!links.length) return { error: `Paste at least one ${full ? 'link' : 'video link'}, one on each line.` };
         if (links.length > MAX_SUBMISSIONS) return { error: `Add at most ${MAX_SUBMISSIONS} ${noun} at a time (you added ${links.length}).` };
-        const shared = { course: body.course, semester: body.semester, note: body.note || '', category: body.category, linkType: body.linkType, audienceMode: body.audienceMode, degreeCourseIds: body.degreeCourseIds };
-        const sharedProblems = [...courseAndSemesterProblems(shared, full), ...(full ? fullProblems(shared, context).problems : [])];
+        const shared = { batch: body.batch, course: body.course, semester: body.semester, note: body.note || '', category: body.category, linkType: body.linkType, audienceMode: body.audienceMode, degreeCourseIds: body.degreeCourseIds };
+        const sharedBatch = full ? readBatch(shared.batch) : { ok: true };
+        const sharedProblems = [...courseAndSemesterProblems(shared, full), ...(full ? fullProblems(shared, context).problems : []), ...(sharedBatch.ok ? [] : [sharedBatch.error])];
         if (sharedProblems.length) return { error: sharedProblems.join(' ') };
         const entries = links.map((line, index) => {
             const { label, url } = splitBulkLine(line);
@@ -123,7 +128,7 @@ export function submissionView(row, categories = []) {
     const categoryLabel = categories.find(category => category.slug === row.category)?.label || '';
     return {
         id: Number(row.id), title: row.title, course: row.course, semester: row.semester, semesterLabel: periodLabel(row.semester),
-        category: row.category, categoryLabel, linkType: row.link_type || '', url: row.link_url, note: row.note || '',
+        category: row.category, categoryLabel, batch: row.batch || '', linkType: row.link_type || '', url: row.link_url, note: row.note || '',
         audienceMode: row.audience_mode, degreeCourseIds: (row.audience_course_ids || []).map(Number),
         status, statusLabel: STATUS_WORDS[status] || STATUS_WORDS.pending,
         adminNote: status === 'rejected' ? (String(row.admin_note || '').trim().slice(0, 500) || 'Please check the link and send it again.') : '',

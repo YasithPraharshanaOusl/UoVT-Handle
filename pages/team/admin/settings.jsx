@@ -9,6 +9,7 @@ import { pickableDegreeCourses, chosenCourseIds } from '../../../lib/resource-au
 import { ORG_BULK_ACTION, runOrgBulkAction } from '../../../lib/org-bulk-actions.js';
 import { renderOrgPage } from '../../../lib/admin-org-pages.js';
 import { renderLinksPage } from '../../../lib/admin-links-page.js';
+import { readBatch, NO_BATCH } from '../../../lib/resource-batch.js';
 
 export default async function (req, res) {
     try {
@@ -154,12 +155,15 @@ export default async function (req, res) {
                 const period = readPeriod(String(req.body?.semester ?? ''));
                 const semester = period === null ? '' : String(period); // '0' = COM, 1-8, '9' = Pre-acd (the string '0' is still a value)
                 const knownCategories = await store.getResourceCategories({ includeInactive: true });
-                if (!resourceId || !subjectTitle || !linkLabel || !['yt', 'telegram', 'drive', 'whatsapp', 'default'].includes(linkType) || !linkUrl
+                const batchRead = readBatch(req.body?.batch);
+                if (!batchRead.ok) {
+                    [message, messageType] = [batchRead.error, 'error'];
+                } else if (!resourceId || !subjectTitle || !linkLabel || !['yt', 'telegram', 'drive', 'whatsapp', 'default'].includes(linkType) || !linkUrl
                     || !knownCategories.some(item => item.slug === category) || !semester) {
                     [message, messageType] = ['Enter a valid category, semester, subject, link name, link type, and secure HTTPS address.', 'error'];
                 } else {
                     try {
-                        if (await store.updateResourceDetails(resourceId, { subjectTitle, linkType, linkLabel, linkUrl, category, semester })) {
+                        if (await store.updateResourceDetails(resourceId, { subjectTitle, linkType, linkLabel, linkUrl, category, semester, batch: batchRead.value })) {
                             [message, messageType] = ['Link details updated.', 'success'];
                         } else {
                             [message, messageType] = ['This resource link could not be found.', 'error'];
@@ -273,13 +277,20 @@ export default async function (req, res) {
 
         const wantsLinks = where.id === 'links';
         const linkHealth = wantsLinks && typeof store.getLinkHealth === 'function' ? await store.getLinkHealth().catch(() => null) : null;
-        const [universities, faculties, departments, resourceData, pendingRequests, categories, degreeRows] = await Promise.all([
+        // The category and batch filters: a category that is not in the list (an old bookmark) is dropped, and a batch only counts when
+        // that category really has it, so the filter can never show an empty page the person cannot get out of.
+        const categories = where.id === 'categories' || wantsLinks ? await store.getResourceCategories({ includeInactive: true }) : [];
+        const askedCategory = typeof filters?.resourceCategory === 'string' ? filters.resourceCategory : '';
+        const resourceCategory = wantsLinks && categories.some(item => item.slug === askedCategory) ? askedCategory : '';
+        const batchChoices = resourceCategory ? await store.getResourceBatches(resourceCategory) : { batches: [], withoutBatch: 0 };
+        const askedBatch = typeof filters?.resourceBatch === 'string' ? filters.resourceBatch : '';
+        const resourceBatch = batchChoices.batches.some(item => item.batch === askedBatch) || (askedBatch === NO_BATCH && batchChoices.batches.length > 0 && batchChoices.withoutBatch > 0) ? askedBatch : '';
+        const [universities, faculties, departments, resourceData, pendingRequests, degreeRows] = await Promise.all([
             store.getUniversities(),
             store.getFaculties(),
             store.getDepartments(),
-            wantsLinks ? store.getAdminResources({ query: resourceSearch, visibility: resourceVisibility, status: resourceStatus, page: resourcePage, pageSize: resourcePageSize, paged: true }) : [],
+            wantsLinks ? store.getAdminResources({ query: resourceSearch, visibility: resourceVisibility, status: resourceStatus, category: resourceCategory, batch: resourceBatch, page: resourcePage, pageSize: resourcePageSize, paged: true }) : [],
             store.getPendingOrganizationRequests(),
-            where.id === 'categories' || where.id === 'links' ? store.getResourceCategories({ includeInactive: true }) : [],
             // A failed course list must not take the whole page down; the block then says it could not be loaded.
             Promise.resolve().then(() => store.getAllDegreeCourseRows()).catch(error => { console.error('Degree course list failed:', error); return null; })
         ]);
@@ -290,7 +301,7 @@ export default async function (req, res) {
             return res.send(renderLinksPage({ categories,
                 resources, departments, pickableCourses: pickableDegreeCourses(departments, degreeRows || []),
                 filters: {
-                    search: resourceSearch, visibility: resourceVisibility, status: resourceStatus, pageSize: resourcePageSize, total,
+                    search: resourceSearch, visibility: resourceVisibility, status: resourceStatus, category: resourceCategory, batch: resourceBatch, batchChoices, pageSize: resourcePageSize, total,
                     page: typeof resourceData.page === 'number' ? resourceData.page : resourcePage,
                     pageCount: typeof resourceData.pageCount === 'number' ? resourceData.pageCount : Math.max(1, Math.ceil(total / resourcePageSize))
                 },

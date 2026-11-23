@@ -34,7 +34,7 @@
         li.dataset.status = item.status;
         const top = make('div', 'rep-sub-top');
         top.append(make('strong', 'rep-sub-title', item.title), make('span', `rep-status ${item.status}`, item.statusLabel));
-        const meta = make('p', 'rep-sub-meta', [item.course, item.semesterLabel, item.categoryLabel, dateText(item.createdAt)].filter(Boolean).join(' · '));
+        const meta = make('p', 'rep-sub-meta', [item.course, item.batch ? `Batch ${item.batch}` : '', item.semesterLabel, item.categoryLabel, dateText(item.createdAt)].filter(Boolean).join(' · '));
         li.append(top, meta);
         if (item.status === 'rejected' || item.status === 'resent') {
             li.append(make('p', 'rep-sub-admin', (item.status === 'resent' ? 'Earlier note: ' : 'Admin note: ') + item.adminNote));

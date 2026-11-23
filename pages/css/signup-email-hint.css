@@ -1,0 +1,24 @@
+/* Sign-up: the e-mail suggested from the index number (UoVT only): one quiet line, the address is an underlined link. */
+.email-suggest { margin: var(--sp-2, 8px) 0 0; font-size: 13px; line-height: 1.5; color: var(--t-muted, inherit); }
+.email-suggest[hidden] { display: none; }
+.email-suggest-use,
+html:root .form-group .email-suggest .email-suggest-use {
+    display: inline;
+    width: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 2px 0;
+    border: 0;
+    border-radius: var(--r-sm, 4px);
+    background: none;
+    box-shadow: none;
+    color: var(--t-accent-dark, inherit);
+    font: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+html:root .form-group .email-suggest .email-suggest-use:hover { background: none; color: var(--t-accent, inherit); }
+html:root .form-group .email-suggest .email-suggest-use:focus-visible { background: none; outline: 2px solid var(--t-focus, currentColor); outline-offset: 2px; }

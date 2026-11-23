@@ -347,7 +347,12 @@
         data = await response.json();
         university.replaceChildren(new Option('Choose your university / campus', '', true, true));
         university.options[0].disabled = true;
-        data.universities.forEach(item => university.add(new Option(item.name, item.id)));
+        data.universities.forEach(item => {
+            const option = new Option(item.name, item.id);
+            // The sign-up e-mail suggestion (signup-email-hint.js) is only for the home university.
+            if (item.is_uovt) option.dataset.uovt = '1';
+            university.add(option);
+        });
         university.add(new Option('Not listed — request admin approval', '__new__'));
         faculty.replaceChildren(new Option('Choose your university first', '', true, true));
         department.replaceChildren(new Option('Choose your faculty first', '', true, true));

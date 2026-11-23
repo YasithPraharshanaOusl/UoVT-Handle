@@ -229,6 +229,7 @@
             ['Subject', subjectTitle || '—'],
             ['Location', where.join(' › ')],
             ['Opens on', hostOf(link.url) || '—'],
+            ['Batch', link.batch ? 'Batch ' + link.batch : 'Not recorded'],
             ['Added by', link.addedBy ? link.addedBy + (ROLE_NAMES[link.addedRole] ? ' · ' + ROLE_NAMES[link.addedRole] : '') : 'Not recorded'],
             ['Added on', added ? formatDay(added) + ' (' + howLongAgo(added) + ')' : 'Not recorded'],
             ['Students said', up || down ? up + ' helpful · ' + down + ' not helpful' : 'No votes yet'],
@@ -241,7 +242,14 @@
             row.append(textNode('dt', '', name), textNode('dd', '', value));
             list.append(row);
         }
-        details.replaceChildren(head, open, list);
+        // Who uploaded it and for which batch, in one sentence, before the table: this is what a student wants to know first.
+        const roleName = ROLE_NAMES[link.addedRole] || '';
+        // "admin (Admin)" says the same thing twice, so a name that is just the role is written once.
+        const whoBy = link.addedBy ? (roleName && roleName.toLowerCase() === String(link.addedBy).toLowerCase() ? 'the ' + roleName : link.addedBy + (roleName ? ' (' + roleName + ')' : '')) : '';
+        const origin = link.batch || whoBy
+            ? textNode('p', 'library-details-origin', 'Uploaded' + (whoBy ? ' by ' + whoBy : '') + (link.batch ? ' for the ' + link.batch + ' batch' : '') + '.')
+            : null;
+        details.replaceChildren(...[head, open, origin, list].filter(Boolean));
         detailsReturn = trigger || null;
         detailsShade.hidden = false;
         details.hidden = false;
@@ -274,7 +282,7 @@
         text.className = 'resource-open-text';
         const labelLine = textNode('strong', 'resource-open-label', link.label || 'Open resource');
         if (isNewLink(link)) labelLine.append(textNode('span', 'resource-new', 'NEW'));
-        text.append(labelLine, textNode('small', 'resource-open-kind', kind.name ? kind.verb + ' on ' + kind.name : 'Opens in a new tab'));
+        text.append(labelLine, textNode('small', 'resource-open-kind', (kind.name ? kind.verb + ' on ' + kind.name : 'Opens in a new tab') + (link.batch ? ' · Batch ' + link.batch : '')));
         anchor.append(textNode('span', 'resource-open-icon', kind.icon), text, textNode('span', 'resource-open-go', '→'));
         anchor.addEventListener('click', () => {
             fetch('/api/resource-click', {
@@ -380,7 +388,7 @@
 
         const infoButton = textNode('button', 'resource-info', 'i');
         infoButton.type = 'button';
-        infoButton.title = 'Details: who added it and when';
+        infoButton.title = 'Details: who added it, for which batch, and when';
         infoButton.setAttribute('aria-label', 'Details of ' + (link.label || 'this resource'));
         infoButton.addEventListener('click', () => openDetails(link, subjectTitle, infoButton));
         const end = document.createElement('span');

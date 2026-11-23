@@ -116,7 +116,8 @@ export default function SignupForm() {
                 <div class="form-group form-group-wide">
                     <label for="universityEmail">Email address</label>
                     <input type="email" id="universityEmail" name="universityEmail" maxlength="254" placeholder="you@example.com" autocomplete="email" aria-describedby="email-help" required>
-                    <small id="email-help" class="field-help">We send your verification link here, and use it if you forget your password.</small>
+                    <small id="email-help" class="field-help" data-email-help>Please enter your correct e-mail address.</small>
+                    <p class="email-suggest" data-email-suggest role="status" aria-live="polite" hidden>Suggested: <button type="button" class="email-suggest-use" data-email-suggest-use></button></p>
                 </div>
                 <div class="form-group">
                     <label for="password">Password</label>
@@ -144,5 +145,6 @@ export default function SignupForm() {
         <p class="auth-switch">Already have an account? <a href="/account/login">Log in</a></p>
         <script src="/js/organization-selector.js" defer></script>
         <script src="/js/auth-form.js" defer></script>
+        <script src="/js/signup-email-hint.js" defer></script>
     `;
 }

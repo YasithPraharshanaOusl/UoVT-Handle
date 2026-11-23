@@ -4,6 +4,7 @@ import { periodOptions, readPeriod } from '../../../lib/library-period.js';
 import { adminHead, adminTopbar, adminErrorPage } from '../../../lib/admin-layout.js';
 import { pickableDegreeCourses, chosenCourseIds, renderCoursePicker } from '../../../lib/resource-audience.js';
 import { cleanIdList } from '../../../lib/resource-scope.js';
+import { readBatch, MAX_BATCH_LENGTH } from '../../../lib/resource-batch.js';
 import { pageHeader, sectionTabs } from '../../../lib/admin-sections.js';
 
 const LINK_TYPES = ['yt', 'telegram', 'drive', 'whatsapp', 'default'];
@@ -57,19 +58,25 @@ export default async function(req, res) {
                 const rows = Array.isArray(req.bulkRows) ? req.bulkRows : [];
                 const entries = [];
                 const invalidRows = [];
+                // A batch column in the file wins over the default box; a value that cannot be read makes that row invalid
+                // (it is never silently replaced by the default).
+                const batchOf = (own, fallback) => { const read = readBatch(own); return !read.ok || read.value ? read : readBatch(fallback); };
                 rows.forEach((row, index) => {
+                    const batch = batchOf(row.batch, req.body?.defaultBatch);
                     const entry = {
                         category: categories.some(category => category.slug === row.category)
                             ? row.category : String(req.body?.defaultCategory || ''),
                         semester: readPeriod(row.semester) !== null ? String(readPeriod(row.semester)) : String(req.body?.defaultSemester || ''),
                         title: row.title,
+                        batch: batch.ok ? batch.value : null,
                         link: {
                             type: LINK_TYPES.includes(row.linkType) ? row.linkType : 'default',
                             label: row.label,
                             url: row.url
                         }
                     };
-                    if (categories.some(category => category.slug === entry.category)
+                    if (!batch.ok) invalidRows.push(`Row ${index + 2}: the batch can use letters, numbers, spaces and / - . only, up to ${MAX_BATCH_LENGTH} characters.`);
+                    else if (categories.some(category => category.slug === entry.category)
                         && readPeriod(entry.semester) !== null
                         && entry.title && entry.link.label && isValidUrl(entry.link.url)
                         && audience.ok) entries.push(entry);
@@ -88,22 +95,25 @@ export default async function(req, res) {
                 messageType = result.failed ? 'error' : 'success';
             }
             const { pageClass, semNumber, title, linkType, label, url } = req.body || {};
+            const batchRead = readBatch(req.body?.batch);
             const validSubmission = categories.some(category => category.slug === pageClass)
                 && readPeriod(String(semNumber)) !== null
                 && typeof title === 'string' && title.trim().length > 0 && title.trim().length <= 160
                 && LINK_TYPES.includes(linkType)
                 && typeof label === 'string' && label.trim().length > 0 && label.trim().length <= 120
                 && isValidUrl(url)
+                && batchRead.ok
                 && audience.ok;
 
             if (req.body?.action === 'bulk-import') {
                 // The bulk form is handled above; do not also validate its single-link fields.
             } else if (!validSubmission) {
-                message = 'Please complete all fields with valid information.';
+                message = batchRead.ok ? 'Please complete all fields with valid information.' : batchRead.error;
                 messageType = 'error';
             } else if (await store.saveResource(pageClass, String(semNumber), {
                 title: title.trim(),
-                link: { type: linkType, label: label.trim(), url: url.trim() }
+                link: { type: linkType, label: label.trim(), url: url.trim() },
+                batch: batchRead.value
             }, audience.visibility, { by: await adminUsername(store) || 'admin', role: 'admin' })) {
                 message = 'Resource saved. Access was updated for the selected audience without duplicating the link.';
                 messageType = 'success';
@@ -167,7 +177,7 @@ ${adminHead('Add learning resource')}
         ${message ? `<div class="admin-alert ${messageType}" role="${messageType === 'success' ? 'status' : 'alert'}">${escapeHtml(message)}</div>` : ''}
         ${importTab ? `        <section class="admin-bulk-import" aria-labelledby="bulkTitle">
             <h2 id="bulkTitle">Import a file</h2>
-            <p>Upload a CSV or Excel file with columns: <code>category, semester, title, linkType, label, url</code>. The semester is 1 to 8, <code>COM</code> (common to all semesters) or <code>Pre-acd</code>. Missing category or semester values use the defaults below. Only secure HTTPS links are accepted.</p>
+            <p>Upload a CSV or Excel file with columns: <code>category, semester, title, linkType, label, url</code> and, if you like, <code>batch</code>. The semester is 1 to 8, <code>COM</code> (common to all semesters) or <code>Pre-acd</code>. Missing category or semester values use the defaults below. Only secure HTTPS links are accepted.</p>
             <form method="POST" action="/team/admin/import" enctype="multipart/form-data">
                 <input type="hidden" name="action" value="bulk-import">
                 <div class="admin-step-grid">
@@ -175,6 +185,9 @@ ${adminHead('Add learning resource')}
                         <select id="defaultCategory" name="defaultCategory">${categoryOptions('')}</select></div>
                     <div class="admin-form-group"><label for="defaultSemester">Default semester</label>
                         <select id="defaultSemester" name="defaultSemester">${semesterOptions('')}</select></div>
+                    <div class="admin-form-group"><label for="defaultBatch">Default batch (optional)</label>
+                        <input id="defaultBatch" type="text" name="defaultBatch" maxlength="20" autocomplete="off" placeholder="For example: 20/21 or 24">
+                        <p class="admin-field-hint">Used for rows that have no <code>batch</code> column.</p></div>
                 </div>
                 <div class="admin-form-group"><label for="bulkFile">CSV or Excel file</label>
                     <input id="bulkFile" type="file" name="file" accept=".csv,.xlsx" required></div>
@@ -189,6 +202,9 @@ ${adminHead('Add learning resource')}
                         <select id="pageClass" name="pageClass" required>${categoryOptions(kept.pageClass)}</select></div>
                     <div class="admin-form-group"><label for="semNumber">Semester</label>
                         <select id="semNumber" name="semNumber" required>${semesterOptions(kept.semNumber)}</select></div>
+                    <div class="admin-form-group"><label for="batch">Batch (optional)</label>
+                        <input id="batch" type="text" name="batch" maxlength="20" autocomplete="off" placeholder="For example: 20/21 or 24" value="${escapeHtml(kept.batch || '')}">
+                        <p class="admin-field-hint">Which batch is this for? Students see it beside the link, and you can filter by it.</p></div>
                 </div>
             </section>
             <section class="admin-step" aria-labelledby="stepLink">

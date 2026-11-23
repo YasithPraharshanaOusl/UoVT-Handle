@@ -581,7 +581,8 @@ async function parseBulkRows(file) {
                 title: (normalized.title || normalized.subject || '').slice(0, 160),
                 linkType: normalized.linktype || normalized.type || 'default',
                 label: (normalized.label || normalized.linklabel || '').slice(0, 120),
-                url: normalized.url || normalized.linkurl || ''
+                url: normalized.url || normalized.linkurl || '',
+                batch: (normalized.batch || '').slice(0, 40)
             };
         });
     } catch (error) {

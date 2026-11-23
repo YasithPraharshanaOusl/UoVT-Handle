@@ -99,9 +99,9 @@ test('saving a resource keeps who added it (name and role), and the library payl
         getResourceCategories: async () => [{ slug: 'notes' }], validateVisibility: visibility => (visibility.all ? [] : visibility.departmentIds) });
     await store.saveResource('notes', '0', { title: 'Welcome', link: { type: 'yt', label: 'Intro', url: 'https://x.y/a' } }, { all: true, departmentIds: [] }, { by: 'admin', role: 'admin' });
     assert.equal(inserts[0][1], 0, 'COM is saved as semester 0');
-    assert.deepEqual(inserts[0].slice(-2), ['admin', 'admin']);
+    assert.deepEqual(inserts[0].slice(-3), ['admin', 'admin', null], 'who added it, then the (empty) batch');
     await store.saveResource('notes', '3', { title: 'Old', link: { type: 'yt', label: 'x', url: 'https://x.y/b' } }, { all: true, departmentIds: [] });
-    assert.deepEqual(inserts[1].slice(-2), [null, null], 'older callers still work: nobody is recorded');
+    assert.deepEqual(inserts[1].slice(-3), [null, null, null], 'older callers still work: nobody is recorded');
     const database = await store.getPortalDatabase(1, null);
     const link = database.notes['0'][0].links[0];
     assert.deepEqual([link.addedBy, link.addedRole, link.up, link.down, link.opens], ['admin', 'admin', 3, 1, 9]);

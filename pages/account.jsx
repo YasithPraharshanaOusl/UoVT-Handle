@@ -8,6 +8,7 @@ import { formatDashboardDate } from '../lib/dashboard-stats.js';
 import { studentSemesterOptions, campusRegistrationField } from '../lib/student-form-fields.js';
 import { PERIOD_PRE, readPeriod, periodLabel, PERIOD_ORDER } from '../lib/library-period.js';
 import { normalizeUsername, normalizeUniversityEmail, validateStudentProfile, isStudentProfileComplete } from '../lib/student-profile.js';
+import { emailNoticeMode, fillEmailHelp } from '../lib/signup-email-notice.js';
 import { startSession, makeSessionCookie, getSessionToken, getSessionUsername, effectiveSettings, verifyPassword } from '../lib/student-signin.js';
 
 const scrypt = promisify(scryptCallback);
@@ -296,6 +297,18 @@ async function handleLogin(req, res, store) {
 
 async function handleSignup(req, res, store) {
     if (await getSessionUsername(req, store)) return res.redirect(302, '/account');
+    // What the page says under the e-mail box depends on whether this site can really send e-mail (every render of the sign-up page, error pages too).
+    // If the settings cannot be read the page still opens, with the sentence that promises nothing.
+    res.locals = res.locals || {};
+    try {
+        const noticeSettings = await effectiveSettings(req, store);
+        res.locals.emailNoticeMode = emailNoticeMode({
+            mailReady: noticeSettings.mailFallback !== true && Boolean(req.app.locals.mailService?.isConfigured?.()),
+            verificationRequired: noticeSettings.emailVerificationRequired === true
+        });
+    } catch (error) {
+        res.locals.emailNoticeMode = 'future';
+    }
     if (req.method === 'POST') {
         const featureSettings = await store.getSystemSettings();
         if (featureSettings.featureRegistrations === false) {
@@ -1224,7 +1237,7 @@ function renderAuthPage(res, componentName, errorMessage = '', messageType = 'er
     const formMarkup = componentName === 'login'
         ? `<login.comp></login.comp>`
         : componentName === 'signup'
-            ? `<signup.comp></signup.comp>`
+            ? fillEmailHelp(`<signup.comp></signup.comp>`, res.locals?.emailNoticeMode)
             : `<forgot.comp></forgot.comp>`;
     const title = componentName === 'login'
         ? 'Log in'
@@ -1245,7 +1258,7 @@ function renderAuthPage(res, componentName, errorMessage = '', messageType = 'er
     <title>${pageTitle(title)}</title>
     ${isStudentAuthPage ? '<meta name="theme-color" content="#111a2c"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">' : ''}
     <link href="/css/global.css" rel="stylesheet">
-    <link href="/css/account.css" rel="stylesheet"><link href="/css/degree.css" rel="stylesheet">
+    <link href="/css/account.css" rel="stylesheet"><link href="/css/degree.css" rel="stylesheet">${componentName === 'signup' ? '<link href="/css/signup-email-hint.css" rel="stylesheet">' : ''}
 </head>
 <body class="${isStudentAuthPage ? `student-auth-page student-auth-${componentName}` : ''}">
     <nav.comp></nav.comp>

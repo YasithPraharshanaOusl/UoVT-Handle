@@ -1,3 +1,28 @@
+## Sign-up: the e-mail sentence no longer promises a link the site cannot send
+
+- Before, the sign-up page always said *"We send your verification link here"*, even when no mail system was connected. The sentence under the **Email address** box now follows what the site can really do:
+  - **Mail connected and verification on:** *Important: we send a verification link to this address, and you must verify it before you can sign in. Please enter a correct address that you can open.*
+  - **Mail connected, verification off:** *Please enter your correct e-mail address. It is used if you forget your password.*
+  - **No mail system connected (today):** *Important: please enter your correct e-mail address. No verification e-mail is sent at the moment, but in future you may be asked to verify this address before you can use the system.*
+- It is worked out on the server for every render of the page (also the error pages after a failed sign-up) from the same rule the sign-up already uses (`effectiveSettings`: mail keys set and verification switched on). New `lib/signup-email-notice.js`; the component keeps a neutral default sentence. No database change.
+- Tests: `tests/signup-email-notice.test.js`. Checked on a running server in all three states.
+
+## Sign-up: the campus e-mail is suggested from the index number
+
+- Under the **Email address** box one quiet line appears, like the address suggestions in Gmail: `Suggested: bst20b118@uovt.ac.lk` (from `BST/20/B1/18`) or `20456879@uovt.ac.lk` (from `20456879`). The address is an underlined link; pressing it fills the e-mail box. Capital letters, slashes and hyphens are removed.
+- **Only for the UoVT campus.** It shows once the campus is chosen and an index number is typed, goes away if another campus is chosen, and is never filled by itself. Once the box holds the suggestion the line hides; a different address typed later brings it back.
+- New `pages/js/signup-email-hint.js` (the rule is also offered as `window.uovtEmailFromIndex`) and `pages/css/signup-email-hint.css` (tokens only, loaded on the sign-up page only). The campus list marks the home university option (`data-uovt`) from the existing `is_uovt` flag; no server or database change.
+- Tests: `tests/signup-email-hint.test.js`. Chromium: shows after UoVT, hides for Peradeniya, fills on press, mobile width.
+
+## Batch on resource links, and a Category + Batch filter in the admin list
+
+- **Batch (optional)** is a new box on *Add resource* (admin, one link and the file import: a "Default batch" box and an optional `batch` column) and on both Representative forms (one link and a bundle). Examples: `20/21`, `24`. Letters, numbers, spaces and `/ - . , & +` only, up to 20 characters; a wrong one is named instead of being saved.
+- **Students** see it small on the link card (`Watch on YouTube · Batch 24`). The **ⓘ** panel starts with one sentence: *Uploaded by the Admin for the 24 batch*, and has a Batch row. A link with no batch shows nothing extra.
+- **A representative's batch** is kept with the submission, shown on My submissions and on the admin review card, and copied to the published link on approval.
+- **Admin Resource links** has a **Category** select; once one is chosen a **Batch** select appears and lists only the batches that exist in that category (newest first, each with its count, plus "No batch recorded"). It keeps the other filters, the status chips and paging, and a batch that no longer exists falls back to "All batches". Each row shows its batch, search finds it, and **Edit** has a Batch box (empty clears it).
+- Schema step v30: `portal_resources.batch` and `portal_representative_submissions.batch` (both optional, `IF NOT EXISTS`) and an index on `(category, batch)`. New `lib/resource-batch.js` (reading, label, order, "no batch" value); `lib/resource-admin-store.js` gained `getResourceBatches` and `category` / `batch` filters.
+- Tests: `tests/resource-batch.test.js` (+ updated store / form / insert tests). Chromium: add with batch, bad batch refused, filter appears only after a category, newest first, edit from the drawer, mobile width.
+
 ## Representative panel, part 2: my submissions, a bell that counts, calmer sign-in
 
 - **My submissions** is the third tab of Add resources: every link sent, newest first, with *All / Under review / Needs changes / Published* and their counts, 20 at a time, the admin's note, and **Send again** which opens the One link form filled in. Sending again marks the old link "Sent again" (new column `resent_at`).

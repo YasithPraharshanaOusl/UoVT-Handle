@@ -6,6 +6,10 @@ import { createSecurityEventStore } from '../lib/security-event-store.js';
 import { createThrottleStore } from '../lib/throttle-store.js';
 import { createPortalStore } from '../lib/portal-store.js';
 
+// The throttle store clears old rows on about 2% of requests (an extra query); without this the one query a test expects sometimes
+// gets the extra ones too and the test fails once in about fifty runs. This file runs in its own process, so the stub stays here.
+Math.random = () => 0.5;
+
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
 
 const SITE = ['getSiteContentRow', 'saveSiteContentRow', 'insertSitePhrases', 'deleteSiteContentRow', 'getSiteContentMeta', 'getPublicResourceCounts'];

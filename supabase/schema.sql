@@ -650,7 +650,8 @@ ALTER TABLE public.portal_representative_submissions
     ADD COLUMN IF NOT EXISTS audience_mode TEXT NOT NULL DEFAULT 'own',
     ADD COLUMN IF NOT EXISTS audience_course_ids BIGINT[] NOT NULL DEFAULT '{}',
     -- Set on a rejected link when the representative sends it again ("Send again"): it no longer counts as needing changes.
-    ADD COLUMN IF NOT EXISTS resent_at TIMESTAMPTZ;
+    ADD COLUMN IF NOT EXISTS resent_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS batch VARCHAR(20);
 DO $$
 DECLARE old RECORD;
 BEGIN
@@ -826,6 +827,9 @@ BEGIN
     END IF;
 END $$;
 ALTER TABLE public.portal_resources ADD COLUMN IF NOT EXISTS added_by TEXT, ADD COLUMN IF NOT EXISTS added_role TEXT;
+-- Which batch a link was made for (e.g. 20/21, 24). Optional free text, at most 20 characters; the admin's Batch filter reads the distinct values.
+ALTER TABLE public.portal_resources ADD COLUMN IF NOT EXISTS batch VARCHAR(20);
+CREATE INDEX IF NOT EXISTS portal_resources_batch_idx ON public.portal_resources (category, batch) WHERE batch IS NOT NULL;
 ALTER TABLE public.portal_users ADD COLUMN IF NOT EXISTS campus_registered_on DATE;
 
 -- Link health: the last check of each link, and the "this link is broken" reports from students.
@@ -974,7 +978,7 @@ ON CONFLICT DO NOTHING;
 -- UX-17: when a student pressed "Mark all read" in the announcements bell (announcements newer than this are unread).
 ALTER TABLE public.portal_users ADD COLUMN IF NOT EXISTS announcements_read_at TIMESTAMPTZ;
 
-INSERT INTO public.portal_migrations (migration_id) VALUES ('platform-schema-v29') ON CONFLICT DO NOTHING;
+INSERT INTO public.portal_migrations (migration_id) VALUES ('platform-schema-v30') ON CONFLICT DO NOTHING;
 
 -- ---------------------------------------------------------------------------
 -- Session 2: student display name + editable About / Services / Contact pages.

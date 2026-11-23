@@ -399,7 +399,7 @@
             singleForm.reset();
             const set = (name, value) => { const field = singleForm.elements[name]; if (field && value !== undefined && value !== null) field.value = String(value); };
             set('category', item.category); set('semester', item.semester); set('course', item.course);
-            set('title', item.title); set('note', item.note);
+            set('title', item.title); set('note', item.note); set('batch', item.batch);
             videoUrl.value = item.url || '';
             videoUrl.dispatchEvent(new Event('input', { bubbles: true }));
             if (item.linkType && typeSelect) { typeSelect.value = item.linkType; typeSelect.dispatchEvent(new Event('change', { bubbles: true })); }
