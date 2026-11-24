@@ -673,7 +673,7 @@ function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, session
     <meta name="robots" content="noindex">
     <title>${escapeHtml(pageTitle('Profile & settings'))}</title>
     <link href="/css/global.css" rel="stylesheet">
-    <link href="/css/account.css" rel="stylesheet"><link href="/css/account-bell.css" rel="stylesheet"><link href="/css/degree.css" rel="stylesheet">
+    <link href="/css/account.css" rel="stylesheet"><link href="/css/settings-tabs.css" rel="stylesheet"><link href="/css/account-bell.css" rel="stylesheet"><link href="/css/degree.css" rel="stylesheet">
 </head>
 <body>
     <nav.comp></nav.comp>

@@ -10,6 +10,7 @@ import { ORG_BULK_ACTION, runOrgBulkAction } from '../../../lib/org-bulk-actions
 import { renderOrgPage } from '../../../lib/admin-org-pages.js';
 import { renderLinksPage } from '../../../lib/admin-links-page.js';
 import { readBatch, NO_BATCH } from '../../../lib/resource-batch.js';
+import { resolveAudienceFilter, readSemesterFilter } from '../../../lib/resource-audience-filter.js';
 
 export default async function (req, res) {
     try {
@@ -285,23 +286,38 @@ export default async function (req, res) {
         const batchChoices = resourceCategory ? await store.getResourceBatches(resourceCategory) : { batches: [], withoutBatch: 0 };
         const askedBatch = typeof filters?.resourceBatch === 'string' ? filters.resourceBatch : '';
         const resourceBatch = batchChoices.batches.some(item => item.batch === askedBatch) || (askedBatch === NO_BATCH && batchChoices.batches.length > 0 && batchChoices.withoutBatch > 0) ? askedBatch : '';
-        const [universities, faculties, departments, resourceData, pendingRequests, degreeRows] = await Promise.all([
+        const [universities, faculties, departments, pendingRequests, degreeRows] = await Promise.all([
             store.getUniversities(),
             store.getFaculties(),
             store.getDepartments(),
-            wantsLinks ? store.getAdminResources({ query: resourceSearch, visibility: resourceVisibility, status: resourceStatus, category: resourceCategory, batch: resourceBatch, page: resourcePage, pageSize: resourcePageSize, paged: true }) : [],
             store.getPendingOrganizationRequests(),
             // A failed course list must not take the whole page down; the block then says it could not be loaded.
             Promise.resolve().then(() => store.getAllDegreeCourseRows()).catch(error => { console.error('Degree course list failed:', error); return null; })
         ]);
 
+        // Where the link is set: University → Faculty → Department → Degree, checked against the real organisation, and a semester or tab.
+        const pickableCourses = pickableDegreeCourses(departments, degreeRows || []);
+        const audienceFilter = wantsLinks
+            ? resolveAudienceFilter({ universities, faculties, departments, courses: pickableCourses }, {
+                university: filters?.resourceUniversity, faculty: filters?.resourceFaculty, department: filters?.resourceDepartment, course: filters?.resourceCourse
+            })
+            : null;
+        const resourceSemester = wantsLinks ? readSemesterFilter(filters?.resourceSemester) : null;
+        const resourceData = wantsLinks
+            ? await store.getAdminResources({
+                query: resourceSearch, visibility: resourceVisibility, status: resourceStatus, category: resourceCategory, batch: resourceBatch,
+                audience: audienceFilter.level ? { level: audienceFilter.level, id: audienceFilter.id } : null, semester: resourceSemester === null ? '' : String(resourceSemester),
+                page: resourcePage, pageSize: resourcePageSize, paged: true
+            })
+            : [];
+
         if (wantsLinks) {
             const resources = Array.isArray(resourceData) ? resourceData : (resourceData.items || []);
             const total = typeof resourceData.total === 'number' ? resourceData.total : resources.length;
             return res.send(renderLinksPage({ categories,
-                resources, departments, pickableCourses: pickableDegreeCourses(departments, degreeRows || []),
+                resources, departments, pickableCourses, universities, faculties,
                 filters: {
-                    search: resourceSearch, visibility: resourceVisibility, status: resourceStatus, category: resourceCategory, batch: resourceBatch, batchChoices, pageSize: resourcePageSize, total,
+                    search: resourceSearch, visibility: resourceVisibility, status: resourceStatus, category: resourceCategory, batch: resourceBatch, batchChoices, audience: audienceFilter, semester: resourceSemester === null ? '' : String(resourceSemester), pageSize: resourcePageSize, total,
                     page: typeof resourceData.page === 'number' ? resourceData.page : resourcePage,
                     pageCount: typeof resourceData.pageCount === 'number' ? resourceData.pageCount : Math.max(1, Math.ceil(total / resourcePageSize))
                 },

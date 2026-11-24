@@ -1,0 +1,83 @@
+/* Profile & settings: the tab bar (Profile details / Password & security / Account controls) and its panels. Moved out of account.css to keep that file from growing. */
+.settings-tabs {
+    --tab-accent: var(--t-accent, #1d4ed8);
+    --tab-accent-soft: var(--t-soft, #eff6ff);
+    display: flex;
+    gap: 4px;
+    margin: 22px 0 24px;
+    padding: 0;
+    border-bottom: 1px solid var(--t-border, #dbe4f0);
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+}
+.settings-tabs::-webkit-scrollbar { display: none; }
+.auth-card .settings-tabs .settings-tab {
+    position: relative;
+    flex: 1 1 0;
+    width: auto;
+    min-width: max-content;
+    min-height: 56px;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 10px 16px 12px;
+    border: 0;
+    border-radius: 10px 10px 0 0;
+    background: transparent;
+    color: var(--t-muted, #52667a);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    scroll-snap-align: center;
+    transform: none;
+    transition: background 160ms ease, color 160ms ease;
+}
+.auth-card .settings-tabs .settings-tab::after {
+    content: "";
+    position: absolute;
+    left: 12px; right: 12px; bottom: -1px;
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+    background: var(--tab-accent);
+    transform: scaleX(0);
+    transition: transform 180ms ease;
+}
+.settings-tab-icon {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    background: var(--t-surface-muted, #f1f5f9);
+    transition: background 160ms ease, color 160ms ease;
+}
+.settings-tab-text { display: grid; gap: 1px; }
+.settings-tab-label { font-size: 14px; font-weight: 700; line-height: 1.25; }
+.settings-tab-hint { font-size: 12px; font-weight: 500; line-height: 1.3; opacity: .85; }
+.auth-card .settings-tabs .settings-tab:hover { background: var(--tab-accent-soft); color: var(--t-text, #0f2742); transform: none; }
+.auth-card .settings-tabs .settings-tab:focus-visible { outline: 3px solid var(--tab-accent); outline-offset: -3px; }
+.auth-card .settings-tabs .settings-tab.is-active { color: var(--tab-accent); background: transparent; transform: none; }
+.auth-card .settings-tabs .settings-tab.is-active .settings-tab-icon { background: var(--tab-accent-soft); color: var(--tab-accent); }
+.auth-card .settings-tabs .settings-tab.is-active::after { transform: scaleX(1); }
+.settings-tabs .settings-tab-caution.is-active { --tab-accent: var(--t-danger); --tab-accent-soft: var(--t-danger-soft); }
+.auth-card .settings-tabs .settings-tab-caution:hover .settings-tab-icon { color: var(--t-danger); }
+.settings-tab-panel[hidden] { display: none; }
+.settings-tab-panel { min-height: 360px; animation: settings-panel-in 180ms ease both; }
+.settings-tab-panel > h3 { margin-top: 0; }
+@keyframes settings-panel-in {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+html[data-theme="dark"] .auth-card .settings-tabs .settings-tab.is-active { color: var(--tab-accent); }
+html[data-style] .settings-tabs { --tab-accent: var(--st-primary); }
+@media (prefers-reduced-motion: reduce) { .auth-card .settings-tabs .settings-tab, .settings-tab::after, .settings-tab-icon { transition: none; } }
+
+@media (max-width: 640px) {
+    .settings-tabs { margin: 18px -4px 20px; }
+    .auth-card .settings-tabs .settings-tab { flex: 0 0 auto; min-height: 48px; padding: 8px 14px 11px; gap: 8px; }
+    .settings-tab-icon { width: 30px; height: 30px; border-radius: 9px; }
+    .settings-tab-hint { display: none; }
+    .settings-tab-label { font-size: 13px; white-space: nowrap; }
+    .settings-tab-panel { min-height: 0; }
+}

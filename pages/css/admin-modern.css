@@ -387,3 +387,18 @@ html[data-tone] a.admin-secondary-button:hover { color: var(--t-accent-dark, #1d
 .am-reorder-status { min-height: 1.4em; margin: var(--sp-2) 0; color: var(--t-muted); font-size: 13px; }
 .am-reorder-status.is-bad { color: var(--t-danger-text); font-weight: 700; }
 @media (max-width: 560px) { .am-drag { width: 32px; } }
+
+/* Resource links: the "where it is set and semester" filters sit under the main toolbar, opened only while one is in use. */
+.am-more-filters { flex: 1 1 100%; border: 1px solid var(--t-border); border-radius: var(--r-md); background: var(--t-surface); }
+.am-more-filters > summary { display: flex; align-items: center; gap: var(--sp-2); min-height: 44px; padding: 0 var(--sp-4); color: var(--t-text); font-size: 14px; font-weight: 700; cursor: pointer; list-style: none; }
+.am-more-filters > summary::-webkit-details-marker { display: none; }
+.am-more-filters > summary::after { content: ''; width: 8px; height: 8px; margin-left: auto; border-right: 2px solid var(--t-muted); border-bottom: 2px solid var(--t-muted); transform: rotate(45deg); transition: transform var(--t-fade, 160ms) ease; }
+.am-more-filters[open] > summary::after { transform: rotate(-135deg); }
+.am-more-filters > summary:focus-visible { outline: 3px solid var(--t-accent); outline-offset: -3px; border-radius: var(--r-md); }
+.am-more-count { min-width: 22px; padding: 1px 7px; border-radius: var(--r-pill); background: var(--t-soft); color: var(--t-accent-dark); font-size: 12px; font-weight: 800; text-align: center; }
+.am-more-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--sp-3); padding: 0 var(--sp-4) var(--sp-3); }
+.am-more-filters > .am-hint { margin: 0; padding: 0 var(--sp-4) var(--sp-3); }
+.am-toolbar .am-more-grid .am-field { flex: none; }
+@media (prefers-reduced-motion: reduce) { .am-more-filters > summary::after { transition: none; } }
+/* Add degree: a box that was filled from the course name (the admin still checks it). */
+.am-form select.is-detected, .am-form input.is-detected { border-color: var(--t-accent); box-shadow: 0 0 0 1px var(--t-accent); }

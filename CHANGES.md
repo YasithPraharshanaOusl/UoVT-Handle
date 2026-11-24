@@ -1,3 +1,21 @@
+## Add degree: the form fills itself from the course name (N-04)
+
+- In **Degrees > Add degree** the admin types the full course name (for example *Bachelor of Technology (Honours) in Software Technology*). **Degree award, Kind of degree, Years, Semesters and the degree name** are filled in, outlined, and one line says what was filled. The admin checks them and changes anything that is wrong.
+- Read from the name: the award (full name or B.Tech, BSc, HND ... at the start), Honours / Hons or General (Honours = 4 years, General = 3, two semesters a year), a length written in the name (*3 year*, *two-year*), and the part after "in" (a standard field gets its code, any other name is typed text).
+- **When the kind cannot be read** the kind becomes **Other** and the **Years** and **Semesters** boxes open for the admin. With Honours or General at the standard length those two boxes stay hidden; choosing Honours / General by hand sets 3 or 4 years by itself, and a plain name tells nothing so only the length is asked.
+- A box the admin has changed is never overwritten; typing a different name removes the earlier guesses that were not touched. The Edit panel does not guess (renaming never changes the parts); it only shows the Years and Semesters boxes when the length is not the standard one.
+- Server: kind **Other** with no award and no degree name is now accepted and keeps the length only (before, any kind needed an award and a name). Everything else is checked as before (`readDegreeDetails`).
+- New `pages/js/degree-name-detect.js` (the pure parser `detectDegree` plus the form wiring; the page carries the same catalogue as the sign-up page, so the award and field lists exist once). No schema change.
+- Tests: `tests/degree-name-detect.test.js` (11). Chromium (desktop and 390 px): full name, no kind in the name, a kind chosen by hand is kept, a name change drops old guesses, plain name saved as Other / 3 years, full name saved with every part, Edit panel boxes follow the row.
+
+## Admin Resource links: filter by university, faculty, department, degree and semester (N-03)
+
+- New **Where it is set and semester** panel under the search row (opens by itself when a filter is on, with a count): **University** (shown only when there is more than one), **Faculty**, **Department**, **Degree** (shown only for a department with two or more degrees) and **Semester or tab** (COM, Pre-academic, 1-8).
+- Choosing a **Faculty** narrows the Department list to that faculty; choosing a department narrows the Degree list. A filter shows the links chosen for that place **or anything inside it** (a faculty filter also lists links chosen for its departments and degrees). Links everyone can see are under *Who sees it → Everyone*.
+- Works together with Category, Batch, Who sees it, status and search; the status chips and the pager keep the place and semester; **Clear** removes everything. Wrong or old ids in the address are ignored. The edit drawer keeps the filters after saving.
+- New `lib/resource-audience-filter.js` (pure, tested); `getAdminResources` takes `audience` and `semester`. No schema change.
+- Tests: `tests/resource-audience-filter.test.js` (10). Chromium (desktop and 390 px): faculty narrows department, the degree box appears only for department 13, university box appears (two universities), semester 0/1/2/3 lists only that tab, no sideways scroll.
+
 ## Profile & settings: calmer tab bar (N-11)
 
 - The three blue blocks (Profile details / Password & security / Account controls) are now an underline tab bar: an icon, a title and a short hint on each tab, a coloured underline on the active one, red for "Account controls".
