@@ -10,7 +10,10 @@ import { PERIOD_PRE, readPeriod, periodLabel, PERIOD_ORDER } from '../lib/librar
 import { normalizeUsername, normalizeUniversityEmail, validateStudentProfile, isStudentProfileComplete } from '../lib/student-profile.js';
 import { changeRecoveryEmail, renderRecoveryEmailForm } from '../lib/recovery-email.js';
 import { emailNoticeMode, fillEmailHelp } from '../lib/signup-email-notice.js';
-import { startSession, makeSessionCookie, getSessionToken, getSessionUsername, effectiveSettings, verifyPassword } from '../lib/student-signin.js';
+import { startSession, makeSessionCookie, getSessionToken, getSessionUsername, effectiveSettings, verifyPassword, accountAreaClosed } from '../lib/student-signin.js';
+import { policiesFromSettings, studentMessage, organisationChanged } from '../lib/access-policy.js';
+import { isDatabaseCertificateError, renderDatabaseSetupMessage, renderDatabaseCertificateMessage } from '../lib/database-setup-pages.js';
+import { changeOf, currentLabel, requestedLabel, studentNotice } from '../lib/department-change.js';
 
 const scrypt = promisify(scryptCallback);
 const PASSWORD_RESET_TTL_SECONDS = 1800;
@@ -106,69 +109,17 @@ export default async function(req, res) {
     }
 }
 
-function isDatabaseCertificateError(error) {
-    return ['SELF_SIGNED_CERT_IN_CHAIN', 'UNABLE_TO_VERIFY_LEAF_SIGNATURE', 'DEPTH_ZERO_SELF_SIGNED_CERT']
-        .includes(error.code);
-}
-
-function renderDatabaseSetupMessage(res) {
-    return res.status(503).send(`<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>${pageTitle('Setup needed')}</title>
-    <link href="/css/global.css" rel="stylesheet">
-    <link href="/css/account.css" rel="stylesheet">
-</head>
-<body>
-    <main class="setup-message">
-        <p class="account-eyebrow">ONE-TIME WEBSITE SETUP</p>
-        <h1>Student accounts are not connected yet.</h1>
-        <p>The website admin needs to add the Supabase database connection string before students can sign up or log in.</p>
-        <ol>
-            <li>In Supabase, open <strong>Project Settings → Database</strong> and copy the PostgreSQL connection string.</li>
-            <li>Add it as <code>SUPABASE_DB_CONNECTION_STRING</code> in the local <code>.env.local</code> file or the deployment's environment variables.</li>
-            <li>Run the SQL in <code>supabase/schema.sql</code> in Supabase's SQL Editor, then restart or redeploy the website.</li>
-        </ol>
-        <p class="setup-note">Keep the connection string private. Never paste it into a public chat, website form, or browser code.</p>
-        <a class="setup-home-link" href="/">Go back to the home page</a>
-    </main>
-</body>
-</html>`);
-}
-
-function renderDatabaseCertificateMessage(res) {
-    return res.status(503).send(`<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>${pageTitle('Database certificate setup')}</title>
-    <link href="/css/global.css" rel="stylesheet">
-    <link href="/css/account.css" rel="stylesheet">
-</head>
-<body>
-    <main class="setup-message">
-        <p class="account-eyebrow">DATABASE CONNECTION CHECK</p>
-        <h1>The Supabase connection certificate needs setting up.</h1>
-        <p>The website has a database connection string, but Node.js cannot verify the certificate Supabase presented. The connection is kept secure; certificate verification has not been disabled.</p>
-        <ol>
-            <li>In Supabase, open <strong>Project Settings → Database → SSL Configuration</strong> and download the database CA certificate.</li>
-            <li>Add the certificate's PEM text, base64 text, or private file path as <code>SUPABASE_DB_CA_CERT</code> in <code>.env.local</code>, then restart the website.</li>
-        </ol>
-        <p class="setup-note">For deployment, set <code>SUPABASE_DB_CA_CERT</code> to the certificate's PEM or base64 text in the host's private environment variables. Do not turn off certificate verification.</p>
-        <a class="setup-home-link" href="/">Go back to the home page</a>
-    </main>
-</body>
-</html>`);
-}
-
 const LOGIN_MAX_ATTEMPTS = Math.min(Math.max(Number(process.env.LOGIN_MAX_ATTEMPTS) || 5, 3), 20);
 const NOT_FOUND_MESSAGE = 'Username or password is incorrect. If you are new here, create a student account below.'; // same text for unknown username and wrong password
 const LOCKED_MESSAGE = 'Too many failed sign-in attempts on this account, so it is paused for a short time (about 15 minutes). Wait and try again, or use "Forgot password" to sign in sooner.';
 
 async function handleLogin(req, res, store) {
+    // The admin closed the account area (Student settings > Account page): nobody can sign in while it is closed. A representative's
+    // own sign-in (/account/login?next=/team/representative) is not an account-area sign-in and stays open.
+    if (req.query?.next !== '/team/representative' && accountAreaClosed(await store.getSystemSettings())) {
+        if (req.method === 'POST') res.status(403);
+        return renderAuthPage(res, 'login', studentMessage('account', { effective: 'block' }));
+    }
     if (req.method === 'POST') {
         const { security } = req.app.locals;
         const throttle = await security.checkThrottle(req, 'student');
@@ -310,6 +261,13 @@ async function handleSignup(req, res, store) {
     } catch (error) {
         res.locals.emailNoticeMode = 'future';
     }
+    // The admin's sign-up switch (Student settings > Sign-up): Block closes the page, Approve required (or a Temporary window that has
+    // ended) lets students sign up but each account waits for an admin.
+    const signupPolicy = policiesFromSettings(await store.getSystemSettings()).signup;
+    if (signupPolicy.effective === 'block') {
+        if (req.method === 'POST') res.status(403);
+        return renderAuthPage(res, 'login', studentMessage('signup', signupPolicy));
+    }
     if (req.method === 'POST') {
         const featureSettings = await store.getSystemSettings();
         if (featureSettings.featureRegistrations === false) {
@@ -349,7 +307,7 @@ async function handleSignup(req, res, store) {
                 ...profileResult.profile,
                 termsAcceptedAt: new Date().toISOString(),
                 termsVersion: TERMS_VERSION,
-                requireApproval: settings.mailFallback === true
+                requireApproval: settings.mailFallback === true || signupPolicy.effective === 'approve'
             });
         } catch (error) {
             if (error.code === 'PORTAL_EMAIL_BLOCKED') {
@@ -382,17 +340,17 @@ async function handleSignup(req, res, store) {
                     'error'
                 );
             }
-            return renderEmailVerificationPage(res, '', 'A verification link has been sent to your university email address. It expires in 24 hours.');
+            return renderEmailVerificationPage(res, '', 'A verification link has been sent to your university email address. It expires in 24 hours.' + (signupPolicy.effective === 'approve' ? ' An administrator also has to approve your account before you can sign in.' : ''));
         }
 
-        if (settings.requireAdminApproval) {
+        if (settings.requireAdminApproval || signupPolicy.effective === 'approve') {
             return renderAuthPage(res, 'login', 'Your account was created and is waiting for approval by an administrator. You can sign in once it is approved.', 'success');
         }
         await startSession(username, req, res, store);
         return res.redirect(303, '/account');
     }
     if (req.method !== 'GET') return res.status(405).send('Method not allowed.');
-    return renderAuthPage(res, 'signup');
+    return signupPolicy.effective === 'approve' ? renderAuthPage(res, 'signup', studentMessage('signup', signupPolicy), 'success') : renderAuthPage(res, 'signup');
 }
 
 async function handleCompleteProfile(req, res, store) {
@@ -446,7 +404,11 @@ async function handleSettings(req, res, store) {
     if (req.method === 'GET') {
         const saved = ['profile', 'password', 'devices', 'recovery'].includes(req.query.saved) ? req.query.saved : '';
         const deviceCount = /^\d+$/.test(String(req.query.count || '')) ? Number(req.query.count) : 0;
-        return renderSettingsPage(res, profile, { saved, deviceCount, sessions });
+        // The newest request to change the department: waiting, or decided and not read yet (it is shown once).
+        const change = typeof store.getDepartmentChangeFor === 'function' ? await store.getDepartmentChangeFor(username) : null;
+        const departmentNotice = studentNotice(change);
+        if (change && change.status !== 'pending') await store.markDepartmentChangeSeen(username);
+        return renderSettingsPage(res, profile, { saved, deviceCount, sessions, departmentNotice });
     }
     if (req.method !== 'POST') return res.status(405).send('Method not allowed.');
 
@@ -509,6 +471,24 @@ async function handleSettings(req, res, store) {
     const organizationOptions = await store.getSignupOrganizationOptions();
     const result = validateStudentProfile({ ...req.body, universityEmail: profile.university_email, termsAccepted: 'yes' }, organizationOptions);
     if (result.error) return renderSettingsPage(res.status(400), profile, { error: result.error, form: req.body });
+    // The admin's department switch (Student settings > Changing the department).
+    const departmentPolicy = policiesFromSettings(await store.getSystemSettings()).department;
+    let heldChange = null;
+    if (departmentPolicy.effective !== 'allowed' && organisationChanged(profile, result.profile)) {
+        if (departmentPolicy.effective === 'block') {
+            return renderSettingsPage(res.status(403), profile, { error: studentMessage('department', departmentPolicy), form: req.body });
+        }
+        // Approve required: the rest of the form is saved now; the campus, faculty, department, degree and semester wait for an admin.
+        heldChange = changeOf(result.profile);
+        result.profile = {
+            ...result.profile,
+            ...changeOf({
+                universityId: profile.university_id, universityName: profile.university_name || profile.university, facultyName: profile.faculty,
+                departmentName: profile.department, department: profile.department, faculty: profile.faculty, departmentId: profile.department_id,
+                degreeCourseId: profile.degree_course_id, degreeCustom: profile.degree_custom, currentSemester: profile.current_semester
+            })
+        };
+    }
     try {
         const updated = await store.updateStudentProfile(username, {
             ...result.profile,
@@ -523,6 +503,7 @@ async function handleSettings(req, res, store) {
         }
         throw error;
     }
+    if (heldChange) await store.requestDepartmentChange(username, heldChange, { fromLabel: currentLabel(profile), toLabel: requestedLabel(heldChange) });
     return res.redirect(303, '/account/settings?saved=profile');
 }
 
@@ -655,7 +636,7 @@ function normalizeDisplayName(value) {
     return name.length >= 2 && name.length <= 60 && !/[<>\u0000-\u001F]/.test(name) ? name : false;
 }
 
-function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, sessions = [], error = '', passwordError = '', recoveryError = '', dangerError = '', dangerKind = '', form = null } = {}) {
+function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, sessions = [], error = '', passwordError = '', recoveryError = '', dangerError = '', dangerKind = '', form = null, departmentNotice = null } = {}) {
     const value = (field, fallback) => escapeHtml(String(form?.[field] ?? fallback ?? ''));
     const dob = profile.date_of_birth instanceof Date ? profile.date_of_birth.toISOString().slice(0, 10) : String(profile.date_of_birth || '').slice(0, 10);
     const semester = Number(form?.currentSemester ?? profile.current_semester);
@@ -689,6 +670,7 @@ function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, session
             <button type="button" class="settings-tab settings-tab-caution" role="tab" id="settings-tab-danger" data-settings-tab="danger" aria-controls="settings-panel-danger" aria-selected="false" tabindex="-1"><span class="settings-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h9M18 7h1M5 17h1M10 17h9"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></span><span class="settings-tab-text"><span class="settings-tab-label">Account controls</span><span class="settings-tab-hint">Sign out or delete</span></span></button>
         </nav>
         ${saved === 'profile' ? notice('Your details were saved.', 'ok') : ''}
+        ${departmentNotice ? notice(departmentNotice.text, departmentNotice.kind === 'declined' ? 'error' : 'ok') : ''}
         ${notice(error, 'error')}
         <section class="settings-tab-panel is-active" id="settings-panel-profile" role="tabpanel" aria-labelledby="settings-tab-profile" data-settings-panel="profile">
         <form action="/account/settings" method="POST">

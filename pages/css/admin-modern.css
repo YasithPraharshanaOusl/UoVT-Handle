@@ -402,3 +402,8 @@ html[data-tone] a.admin-secondary-button:hover { color: var(--t-accent-dark, #1d
 @media (prefers-reduced-motion: reduce) { .am-more-filters > summary::after { transition: none; } }
 /* Add degree: a box that was filled from the course name (the admin still checks it). */
 .am-form select.is-detected, .am-form input.is-detected { border-color: var(--t-accent); box-shadow: 0 0 0 1px var(--t-accent); }
+/* Student settings: the access switches (sign-up, account page, department change). */
+.am-policy-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--sp-5); margin: var(--sp-4) 0 var(--sp-5); align-items: start; }
+.am-policy-now { margin: 0 0 var(--sp-3); font-weight: 700; }
+.am-policy-help { margin: 0; padding-left: var(--sp-5); display: grid; gap: var(--sp-1); }
+.am-policy [hidden] { display: none; }

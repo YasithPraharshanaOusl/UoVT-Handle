@@ -5,7 +5,7 @@ import { createSettingsStore } from '../lib/settings-store.js';
 import { createPortalStore } from '../lib/portal-store.js';
 
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
-const NAMES = ['getSystemSettings', 'updateSystemSettings', 'updateAdminUserLimit', 'updateDeveloperUserLimit', 'getUserCapacity'];
+const NAMES = ['getSystemSettings', 'updateSystemSettings', 'updateAdminUserLimit', 'updateDeveloperUserLimit', 'saveStudentPolicy', 'getUserCapacity'];
 
 function setup(rows = []) {
     const queries = [], clientQueries = [], events = [], notes = [];
@@ -30,7 +30,7 @@ function setup(rows = []) {
     return { store, queries, clientQueries, events, notes, schema: () => schema, released: () => released };
 }
 
-test('the factory returns five functions; the helpers stay private', () => {
+test('the factory returns six functions; the helpers stay private', () => {
     assert.deepEqual(Object.keys(setup().store).sort(), [...NAMES].sort());
 });
 

@@ -91,7 +91,7 @@ test('the password check accepts the right password and refuses a wrong one or a
 
 test('the account page imports them, still bundles and loads, and defines none of them itself', async () => {
     const page = read('pages/account.jsx');
-    assert.match(page, /import \{ startSession, makeSessionCookie, getSessionToken, getSessionUsername, effectiveSettings, verifyPassword \} from '\.\.\/lib\/student-signin\.js';/);
+    assert.match(page, /import \{ startSession, makeSessionCookie, getSessionToken, getSessionUsername, effectiveSettings, verifyPassword, accountAreaClosed \} from '\.\.\/lib\/student-signin\.js';/);
     for (const name of ['startSession', 'makeSessionCookie', 'getSessionToken', 'getSessionUsername', 'effectiveSettings', 'verifyPassword']) {
         assert.doesNotMatch(page, new RegExp('function ' + name + '\\b'), name);
     }

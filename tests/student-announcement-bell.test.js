@@ -68,8 +68,8 @@ test('POST /api/announcements/read is in the contract, for students, and the rou
 test('the schema has the new column in both places and the step was raised', () => {
     assert.match(read('lib/platform-schema.js'), /ADD COLUMN IF NOT EXISTS announcements_read_at TIMESTAMPTZ/);
     assert.match(read('supabase/schema.sql'), /ADD COLUMN IF NOT EXISTS announcements_read_at TIMESTAMPTZ/);
-    assert.match(read('lib/platform-schema.js'), /PLATFORM_SCHEMA_VERSION = 'platform-schema-v32'/);
-    assert.match(read('supabase/schema.sql'), /VALUES \('platform-schema-v32'\)/);
+    assert.match(read('lib/platform-schema.js'), /PLATFORM_SCHEMA_VERSION = 'platform-schema-v33'/);
+    assert.match(read('supabase/schema.sql'), /VALUES \('platform-schema-v33'\)/);
 });
 
 test('all three student pages carry the bell slot, and the script writes only text and builds an accessible button', () => {
