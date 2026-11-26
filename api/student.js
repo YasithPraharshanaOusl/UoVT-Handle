@@ -39,6 +39,20 @@ export function registerStudentApi(app) {
         }
     });
 
+    // "Is this student still signed in?" for a page the browser brought back from its back/forward cache (pages/js/portal-menu.js).
+    // It reads nothing but the session, so it is cheap: 200 { ok: true } or 401.
+    app.get('/api/student/session', async (req, res) => {
+        res.setHeader('Cache-Control', 'no-store');
+        try {
+            const username = await getSessionUsername(req, app.locals.portalStore);
+            if (!username) return res.status(401).json({ error: 'Sign in with your student account first.' });
+            return res.json({ ok: true });
+        } catch (error) {
+            console.error('Student session check failed:', error);
+            return res.status(503).json({ error: 'The sign-in check is temporarily unavailable.' });
+        }
+    });
+
     // What the student menu shows on every page: the categories, the Pin Board and the announcements (three reads, asked together).
     app.get('/api/student/portal', async (req, res) => {
         res.setHeader('Cache-Control', 'no-store');

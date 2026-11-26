@@ -1,3 +1,21 @@
+## Students: Import CSV (update the semester of existing students)
+
+- **Admin > Students > Import CSV** (new tab). It moves students that **already have an account** to their new semester together (the term roll-over). It never creates an account and never changes a password, e-mail, department or degree.
+- The file needs a **username** (or **index_number**) column and a **semester** column: 1 to 8, `Sem 3`, `Semester 3` or `Pre-acd`. COM is refused (it is not a student's semester). The file from **Export CSV** works as it is: change the semester cells and upload it. A chosen file is read in the browser into the text box; the text can also be pasted.
+- Two steps: **Check the file** shows what it would do (how many will change, how many are already correct, the first 100 changes as *Sem 2 -> Sem 5*, and every row that cannot be used with its **line number**: unknown student, an index number shared by two students, a semester above the student's degree length, a student named twice) and writes nothing. **Update N students** (asks to confirm) reads the same text again against the database as it is then, changes only `current_semester` in one statement, and writes *Students semesters updated from CSV* to the audit log. At most 5,000 rows.
+- Needs the same permission as the Students page. This one path accepts a larger form body (3 MB); every other form stays at 100 KB.
+- New: `lib/student-import.js`, `lib/student-import-store.js`, `lib/admin-student-import-page.js`, `pages/team/admin/student-import.jsx`, `pages/js/student-import.js` (route `/team/admin/student-import`). Changed: `lib/admin-sections.js`, `lib/admin-audit.js`, `lib/portal-store.js`, `server.js`, `pages/css/admin-modern.css`. Tests: `tests/student-import.test.js` (12). Chromium end to end on the real database (desktop and 390 px): file chosen -> check -> database unchanged -> update -> audit row; the export file read back changes nothing; a file without the columns is explained; a signed-out request cannot apply.
+- Also fixed: the error pages of **Reports** and the new import page now pass `adminErrorPage` its options object (the Reports page passed a bare string, so its message would not have shown).
+- Department and degree are **not** part of the import (one student at a time, with the department rules of the student settings).
+
+## Back button on student pages (back/forward cache, student role first)
+
+- The **learning page** and the **dashboard** (`/account/learn`, `/account/dashboard`) now send `Cache-Control: private, no-cache` instead of `no-store`, so the browser may keep them for the Back / Forward buttons (fast, no reload). The pages are frames without personal data; the data comes from the student APIs, which stay `no-store`. Settings, verification, password reset, appeal and every staff page stay `no-store`.
+- When the browser brings such a page back, `pages/js/portal-menu.js` **hides it, asks the new `GET /api/student/session` once, and shows it only if the student is still signed in**. If the session ended (sign-out on a shared computer) the page goes to sign-in and the old content is never shown; on a network or server error the page reloads instead of showing the old one.
+- New: `GET /api/student/session` (`api/student.js`, listed in `api/registry.js`). Changed: `pages/account.jsx` (two header lines), `pages/js/portal-menu.js`. Tests: `tests/student-back-cache.test.js` (4). Chromium with its back/forward cache switched on: signed in, Back restores the same page (`persisted`, JS state kept) and shows it after the check; signed out (cookies cleared), Back ends on sign-in.
+- The same rule for the other roles (representative, support, admin, developer) is **not** done: each needs its own check. BUG-31 stays open for them.
+- **COM** is documented as what it is for: content that cannot be split by semester (handbook, things about the whole degree). Its audience is chosen like any other resource, so nothing changed in code (comment in `lib/library-period.js` only).
+
 ## Resource links: Sort by
 
 - **Admin > Resource links** has a **Sort by** box next to Category: *Category and semester* (the order it always had, still the default), *Subject A to Z*, *Newest added*, *Oldest added* and *Problems first* (links the check found broken, then links with the most open student reports).

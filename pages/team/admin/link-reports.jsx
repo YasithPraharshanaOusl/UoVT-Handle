@@ -44,6 +44,7 @@ ${adminHead('Link reports')}
 </html>`);
     } catch (error) {
         console.error('Link reports page failed:', error);
-        return res.status(500).send(adminErrorPage('The link reports could not be loaded.'));
+        if (!res.headersSent) return res.status(500).send(adminErrorPage({ active: 'links', requestId: req.id, message: 'The link reports are unavailable. Please try again in a moment.' }));
+        return undefined;
     }
 }

@@ -426,3 +426,10 @@ html[data-tone] a.admin-secondary-button:hover { color: var(--t-accent-dark, #1d
     .am-ticket-tools { display: grid; grid-template-columns: repeat(2, 1fr); }
     .am-ticket-actions .admin-button, .am-ticket-actions .admin-secondary-button, .am-ticket-tools .admin-secondary-button { width: 100%; padding-inline: var(--sp-2); }
 }
+
+/* Students > Import CSV */
+.am-import { display: grid; gap: var(--sp-4); }
+.am-import textarea { width: 100%; font-family: var(--font-mono, ui-monospace, monospace); font-size: 13px; }
+.am-import-counts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin: 0; }
+.am-import-problems { margin: 0; padding-left: var(--sp-5); display: grid; gap: var(--sp-1); font-size: 14px; }
+.am-import-apply { display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: center; margin: 0; }

@@ -58,7 +58,7 @@ async function run(action, { method = 'GET', body = {}, query = {}, ...rest } = 
 test('dashboard is a frame: no numbers in the page (they come from GET /api/student/dashboard), the welcome-back note stays', async () => {
     const page = await run('dashboard');
     assert.equal(page.status, 200);
-    assert.equal(page.headers['Cache-Control'], 'no-store');
+    assert.equal(page.headers['Cache-Control'], 'private, no-cache', 'a frame without personal data: the browser may keep it for Back (portal-menu.js re-checks the session)');
     for (const id of ['dashName', 'dashProfile', 'dashStats', 'dashCategories', 'dashPins', 'dashBars', 'menuNotices', 'menuCategories']) assert.match(page.html, new RegExp('id="' + id + '"'));
     assert.match(page.html, /\/js\/portal-menu\.js[\s\S]*\/js\/dashboard\.js/);
     assert.doesNotMatch(page.html, /Total sign-ins|10 days|Exam notice/);
@@ -66,12 +66,12 @@ test('dashboard is a frame: no numbers in the page (they come from GET /api/stud
     assert.match(back.html, /Your account has been reactivated/);
 });
 
-test('learning pages are a frame (the active announcements come from GET /api/student/portal) and disable browser caching', async () => {
+test('learning pages are a frame (the active announcements come from GET /api/student/portal) and may be kept only privately by the browser', async () => {
     const page = await run('learn', { query: { class: 'lectureVideo', semNumber: '2' } });
     assert.equal(page.status, 200);
     assert.doesNotMatch(page.html, /Exam notice/);
     assert.match(page.html, /id="menuNotices"/);
-    assert.equal(page.headers['Cache-Control'], 'no-store');
+    assert.equal(page.headers['Cache-Control'], 'private, no-cache', 'a frame without personal data: the browser may keep it for Back (portal-menu.js re-checks the session)');
 });
 
 test('dashboard sends signed-out visitors to the login page', async () => {

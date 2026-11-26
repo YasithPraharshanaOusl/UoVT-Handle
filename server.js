@@ -98,6 +98,8 @@ app.use((req, res, next) => {
     if (/^\/(team|account|api|status)(\/|$)|^\/healthz$/.test(req.path)) res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     next();
 });
+// The student CSV import posts a whole file (up to about 900 KB of text, more once it is form-encoded); every other form stays at 100 KB.
+app.use('/team/admin/student-import', express.urlencoded({ extended: true, limit: '3mb' }));
 app.use(express.urlencoded({ extended: true, limit: '100kb' }));
 app.use(express.json({ limit: '100kb' }));
 app.use(app.locals.security.sameOriginGuard);
@@ -465,6 +467,7 @@ app.all('/team/admin/:action?', async (req, res, next) => {
         users: 'team/admin/users',
         'student-settings': 'team/admin/student-settings',
         'link-reports': 'team/admin/link-reports',
+        'student-import': 'team/admin/student-import',
         announcements: 'team/admin/announcements',
         trash: 'team/admin/trash',
         audit: 'team/admin/audit',

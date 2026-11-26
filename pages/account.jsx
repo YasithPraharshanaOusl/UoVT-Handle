@@ -37,7 +37,7 @@ export default async function(req, res) {
         if (action === 'logout') return await handleLogout(req, res, store);
         if (action !== 'learn') return res.status(404).send('Account page not found.');
 
-        res.setHeader('Cache-Control', 'no-store');
+        res.setHeader('Cache-Control', 'private, no-cache'); // the page is a frame without personal data: the browser may keep it for Back, and portal-menu.js re-checks the session
         const username = await getSessionUsername(req, store);
         if (!username) {
             return res.redirect(302, '/account/login');
@@ -542,7 +542,7 @@ async function handleAccountRemoval(req, res, store, profile, username, kind) {
 
 // ---- Student dashboard: a few simple numbers about the account and the library ----
 async function handleDashboard(req, res, store) {
-    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Cache-Control', 'private, no-cache'); // a frame without personal data, like the learning page
     if (req.method !== 'GET') return res.status(405).send('Method not allowed.');
     const username = await getSessionUsername(req, store);
     if (!username) return res.redirect(302, '/account/login');

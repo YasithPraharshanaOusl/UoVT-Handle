@@ -300,3 +300,18 @@
         })
         .catch(error => console.error('The student menu could not be loaded:', error));
 })();
+
+// The browser may bring this page back from its back/forward cache with the old content still on screen (the student pages allow it).
+// After a sign-out that would show a private page, so the page is hidden, the session is asked once, and the visitor goes to sign-in if it ended.
+(function guardRestoredPage() {
+    if (typeof window.addEventListener !== 'function') return;
+    window.addEventListener('pageshow', event => {
+        if (!event.persisted) return;
+        const root = document.documentElement;
+        root.style.visibility = 'hidden';
+        const leave = () => { window.location.replace('/account/login'); };
+        fetch('/api/student/session', { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } })
+            .then(response => { if (response.ok) root.style.visibility = ''; else if (response.status === 401) leave(); else window.location.reload(); })
+            .catch(() => { window.location.reload(); });
+    });
+})();

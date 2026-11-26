@@ -2084,7 +2084,7 @@ You said: *"meke 1/2 krala thiynne, ithiri 1/2 thama"*. All five items that were
 
 #### Version 96 — slice (2026-11-22, later): new requests, written down before they are built
 
-Nine messages arrived while part 2 was being built. They are listed here with the numbers **N-01 … N-12** so nothing is lost. **N-01 … N-14 are all built (2026-11-23/26).** What is left are the older open items (Students CSV **import** (export and the admin resource sort are built), session navigation cache, the COM / PRE-ACD `resource_scope` decision, and the risky database-independence work, which needs an investigation report and approval first).
+Nine messages arrived while part 2 was being built. They are listed here with the numbers **N-01 … N-12** so nothing is lost. **N-01 … N-14 are all built (2026-11-23/26).** Done after that: Students CSV export and import (semester only), the admin resource sort, the back/forward cache for the student pages (other roles still open), and the COM decision (COM = content that cannot be split by semester, such as the handbook; its audience is chosen as for any resource). What is left: the database-independence work, which needs an investigation report and your approval first.
 
 | # | Your request (2026-11-22) | Status | How it will be built |
 |---|---|---|---|
