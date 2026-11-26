@@ -11,6 +11,7 @@ import { renderOrgPage } from '../../../lib/admin-org-pages.js';
 import { renderLinksPage } from '../../../lib/admin-links-page.js';
 import { readBatch, NO_BATCH } from '../../../lib/resource-batch.js';
 import { resolveAudienceFilter, readSemesterFilter } from '../../../lib/resource-audience-filter.js';
+import { readSort } from '../../../lib/resource-sort.js';
 
 export default async function (req, res) {
     try {
@@ -180,10 +181,6 @@ export default async function (req, res) {
                 [message, messageType] = result.started
                     ? [`Checking ${result.total} link${result.total === 1 ? '' : 's'} in the background. This page shows the progress; you can keep working.`, 'success']
                     : ['A link check is already running. The progress is shown below.', 'success'];
-            } else if (action === 'clear-link-reports') {
-                const resourceId = parsePositiveId(req.body?.resourceId);
-                if (resourceId) { await store.clearLinkReports(resourceId); [message, messageType] = ['The students\' reports for this link were cleared.', 'success']; }
-                else [message, messageType] = ['Resource link ID is invalid.', 'error'];
             } else if (action === 'toggle-resource') {
                 const resourceId = parsePositiveId(req.body?.resourceId);
                 const active = parseActiveValue(req.body?.active);
@@ -273,6 +270,7 @@ export default async function (req, res) {
         const resourceSearch = typeof filters?.resourceSearch === 'string' ? filters.resourceSearch.trim().slice(0, 100) : '';
         const resourceVisibility = ['all', 'public', 'selected'].includes(filters?.resourceVisibility) ? filters.resourceVisibility : 'all';
         const resourceStatus = ['all', 'active', 'inactive', 'broken'].includes(filters?.resourceStatus) ? filters.resourceStatus : 'all';
+        const resourceSort = readSort(filters?.resourceSort);
         const resourcePage = Math.max(Number(filters?.resourcePage) || 1, 1);
         const resourcePageSize = 25;
 
@@ -306,7 +304,7 @@ export default async function (req, res) {
         const resourceData = wantsLinks
             ? await store.getAdminResources({
                 query: resourceSearch, visibility: resourceVisibility, status: resourceStatus, category: resourceCategory, batch: resourceBatch,
-                audience: audienceFilter.level ? { level: audienceFilter.level, id: audienceFilter.id } : null, semester: resourceSemester === null ? '' : String(resourceSemester),
+                audience: audienceFilter.level ? { level: audienceFilter.level, id: audienceFilter.id } : null, semester: resourceSemester === null ? '' : String(resourceSemester), sort: resourceSort,
                 page: resourcePage, pageSize: resourcePageSize, paged: true
             })
             : [];
@@ -317,7 +315,7 @@ export default async function (req, res) {
             return res.send(renderLinksPage({ categories,
                 resources, departments, pickableCourses, universities, faculties,
                 filters: {
-                    search: resourceSearch, visibility: resourceVisibility, status: resourceStatus, category: resourceCategory, batch: resourceBatch, batchChoices, audience: audienceFilter, semester: resourceSemester === null ? '' : String(resourceSemester), pageSize: resourcePageSize, total,
+                    search: resourceSearch, visibility: resourceVisibility, status: resourceStatus, sort: resourceSort, category: resourceCategory, batch: resourceBatch, batchChoices, audience: audienceFilter, semester: resourceSemester === null ? '' : String(resourceSemester), pageSize: resourcePageSize, total,
                     page: typeof resourceData.page === 'number' ? resourceData.page : resourcePage,
                     pageCount: typeof resourceData.pageCount === 'number' ? resourceData.pageCount : Math.max(1, Math.ceil(total / resourcePageSize))
                 },

@@ -1,9 +1,8 @@
 // Student settings: how many student accounts are allowed, and how new accounts are handled (read only here).
 import { escapeHtml } from '../../../lib/html.js';
-import { adminMay } from '../../../lib/admin-auth.js';
+import { adminMay, adminUsername } from '../../../lib/admin-auth.js';
 import { adminHead, adminTopbar, adminErrorPage } from '../../../lib/admin-layout.js';
 import { pageHeader, sectionTabs, flash } from '../../../lib/admin-sections.js';
-import { adminUsername } from '../../../lib/admin-auth.js';
 import { readPolicyForm, policiesFromSettings, POLICY_KINDS, isPolicyKind } from '../../../lib/access-policy.js';
 import { renderPolicyCards, renderDepartmentRequests, DONE_MESSAGES, ERROR_MESSAGES } from '../../../lib/admin-student-policies.js';
 

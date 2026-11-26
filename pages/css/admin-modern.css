@@ -407,3 +407,22 @@ html[data-tone] a.admin-secondary-button:hover { color: var(--t-accent-dark, #1d
 .am-policy-now { margin: 0 0 var(--sp-3); font-weight: 700; }
 .am-policy-help { margin: 0; padding-left: var(--sp-5); display: grid; gap: var(--sp-1); }
 .am-policy [hidden] { display: none; }
+
+/* Resource links > Reports: one card per link, the places it is set for, and the three decisions. */
+.am-ticket-list { display: grid; gap: var(--sp-4); margin: 0; padding: 0; list-style: none; }
+.am-ticket-list .am-ticket { margin: 0; display: grid; gap: var(--sp-2); }
+.am-ticket-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-3); }
+.am-ticket-head .am-pill { flex: none; }
+.am-where { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin: var(--sp-1) 0; }
+.am-where-label { color: var(--t-muted, #4b5d73); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.am-where-item { padding: 2px var(--sp-3); border: 1px solid var(--t-border, #cbd5e1); border-radius: var(--r-pill); background: var(--t-surface-muted, #f1f5f9); color: var(--t-text, #18324d); font-size: 13px; }
+.am-where-item b { color: var(--t-accent-dark, #1d4ed8); font-weight: 700; }
+.am-ticket-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-top: var(--sp-2); padding-top: var(--sp-3); border-top: 1px solid var(--t-border, #cbd5e1); }
+.am-ticket-actions, .am-ticket-tools { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: 0; }
+.am-ticket-actions .admin-button, .am-ticket-actions .admin-secondary-button, .am-ticket-tools .admin-secondary-button { width: auto; flex: none; min-height: 40px; padding-block: var(--sp-2); }
+@media (max-width: 640px) {
+    .am-ticket-foot { flex-direction: column; align-items: stretch; }
+    .am-ticket-actions { display: grid; grid-template-columns: repeat(3, 1fr); }
+    .am-ticket-tools { display: grid; grid-template-columns: repeat(2, 1fr); }
+    .am-ticket-actions .admin-button, .am-ticket-actions .admin-secondary-button, .am-ticket-tools .admin-secondary-button { width: 100%; padding-inline: var(--sp-2); }
+}

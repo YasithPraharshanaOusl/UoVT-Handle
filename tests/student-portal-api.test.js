@@ -41,12 +41,13 @@ test('signed in: categories, at most 5 clean pins and clean announcements, priva
     const answer = await ask('sessionToken=good');
     assert.equal(answer.status, 200);
     assert.equal(answer.headers['Cache-Control'], 'no-store');
-    assert.deepEqual(Object.keys(answer.body), ['chooseDegreeCourse', 'categories', 'pins', 'announcements']);
+    assert.deepEqual(Object.keys(answer.body), ['chooseDegreeCourse', 'categories', 'pins', 'announcements', 'linkNotices']);
     assert.deepEqual(answer.body.categories, [{ slug: 'lectureVideo', label: 'Lecture videos', icon: '▶' }, { slug: 'notes', label: 'notes', icon: '•' }]);
     assert.equal(answer.body.pins.length, 5);
     assert.deepEqual(answer.body.pins[0], { resourceId: 1, label: '<b>Slides</b>', subject: 'Maths', url: 'https://x.lk', category: 'Notes', icon: '★' });
     assert.equal(answer.body.pins[1].label, 'Maths', 'no link label: the subject title');
     assert.deepEqual(answer.body.announcements, [{ id: 4, severity: 'info', title: 'Hi', message: '', publishedAt: '', unread: true }]);
+    assert.deepEqual(answer.body.linkNotices, [], 'a store without report notices adds none');
     assert.ok(!JSON.stringify(answer.body).includes('secret'));
     assert.deepEqual(calls.find(c => c[0] === 'pins'), ['pins', 'nimal', 2]);
     assert.deepEqual(calls.find(c => c[0] === 'announcements'), ['announcements', 'nimal']);

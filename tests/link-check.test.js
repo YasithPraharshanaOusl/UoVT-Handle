@@ -135,16 +135,18 @@ test('a report is stored once per student and link, only for a visible resource,
     const made = fakeStore({ rowCount: 1, rows: [{ resource_id: 5 }] }, { rows: [{ subject_title: 'Maths', link_label: 'Notes' }] });
     assert.deepEqual(await made.store.reportBrokenLink(5, 'sam'), { ok: true });
     assert.match(made.queries[0].sql, /resource\.active = TRUE/);
-    assert.match(made.queries[0].sql, /ON CONFLICT \(resource_id, username\) DO NOTHING/);
+    assert.match(made.queries[0].sql, /ON CONFLICT \(resource_id, username\) DO UPDATE/);
+    assert.match(made.queries[0].sql, /WHERE portal_link_reports\.status IN \('fixed', 'ignored'\)/, 'only a closed report can be made again; an open one stays one');
     assert.equal(made.notices[0].dedupeKey, 'link-report:5');
     assert.deepEqual(await fakeStore({ rowCount: 0, rows: [] }, { rows: [{ done: true }] }).store.reportBrokenLink(5, 'sam'), { ok: false, reason: 'already' });
     assert.deepEqual(await fakeStore({ rowCount: 0, rows: [] }, { rows: [{ done: false }] }).store.reportBrokenLink(5, 'sam'), { ok: false, reason: 'missing' });
 });
 
-test('a link that works again loses its reports; an unknown status is refused', async () => {
+test('a link that works again closes its open reports as fixed; an unknown status is refused', async () => {
     const made = fakeStore({ rowCount: 1 }, { rowCount: 2 });
     assert.equal(await made.store.saveLinkStatus(5, 'ok', 200), true);
-    assert.match(made.queries[1].sql, /DELETE FROM portal_link_reports/);
+    assert.match(made.queries[1].sql, /UPDATE portal_link_reports SET status = 'fixed'[\s\S]*seen_at = NULL[\s\S]*status IN \('open', 'reviewing'\)/);
+    assert.doesNotMatch(made.queries[1].sql, /DELETE/);
     assert.equal(await fakeStore().store.saveLinkStatus(5, 'weird', 200), false);
     const broken = fakeStore({ rowCount: 1 });
     await broken.store.saveLinkStatus(5, 'broken', 404);
@@ -159,6 +161,7 @@ test('the pages are wired: check button, progress route, student report route an
     const page = fs.readFileSync(path.join(root, 'lib/admin-links-page.js'), 'utf8');
     assert.match(page, /name="action" value="check-links"/);
     assert.match(page, /\['broken', 'Broken or reported'\]/);
+    assert.match(page, /href="\/team\/admin\/link-reports"/, 'the panel points to Reports');
     const api = fs.readFileSync(path.join(root, 'api/public.js'), 'utf8');
     assert.match(api, /app\.post\('\/api\/resource-report'/);
     assert.match(fs.readFileSync(path.join(root, 'api/registry.js'), 'utf8'), /\/api\/resource-report/);

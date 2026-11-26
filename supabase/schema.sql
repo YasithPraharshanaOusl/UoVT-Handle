@@ -1006,7 +1006,18 @@ CREATE TABLE IF NOT EXISTS public.portal_department_change_requests (
 CREATE UNIQUE INDEX IF NOT EXISTS portal_department_change_one_pending ON public.portal_department_change_requests (username) WHERE status = 'pending';
 ALTER TABLE public.portal_department_change_requests ENABLE ROW LEVEL SECURITY;
 
-INSERT INTO public.portal_migrations (migration_id) VALUES ('platform-schema-v33') ON CONFLICT DO NOTHING;
+-- N-05: a broken-link report is a small ticket: open -> reviewing -> fixed / ignored. The student is told of each decision once (seen_at).
+ALTER TABLE public.portal_link_reports
+    ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'open',
+    ADD COLUMN IF NOT EXISTS decided_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS decided_by TEXT,
+    ADD COLUMN IF NOT EXISTS seen_at TIMESTAMPTZ;
+DO $$ BEGIN
+    ALTER TABLE public.portal_link_reports ADD CONSTRAINT portal_link_reports_status_check CHECK (status IN ('open', 'reviewing', 'fixed', 'ignored'));
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+CREATE INDEX IF NOT EXISTS portal_link_reports_status ON public.portal_link_reports (status, created_at DESC);
+
+INSERT INTO public.portal_migrations (migration_id) VALUES ('platform-schema-v34') ON CONFLICT DO NOTHING;
 
 -- ---------------------------------------------------------------------------
 -- Session 2: student display name + editable About / Services / Contact pages.

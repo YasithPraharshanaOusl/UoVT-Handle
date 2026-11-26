@@ -218,6 +218,7 @@ export function registerPublicApi(app) {
             if (!username) return signInNeeded(res);
             await store.initialize();
             if (typeof store.markAnnouncementsRead === 'function') await store.markAnnouncementsRead(username);
+            if (typeof store.markLinkReportNoticesRead === 'function') await store.markLinkReportNoticesRead(username);
             return res.status(204).end();
         } catch (error) {
             console.error('Marking announcements read failed:', error);

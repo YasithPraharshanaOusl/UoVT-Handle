@@ -8,6 +8,8 @@ import { adminHead, adminTopbar, adminErrorPage } from '../../../lib/admin-layou
 import { icon } from '../../../lib/admin-ui.js';
 import { pageHeader, sectionTabs, flash, drawer } from '../../../lib/admin-sections.js';
 import { normalizeUsername } from '../../../lib/student-profile.js';
+import { toCsv } from '../../../api/helpers.js';
+import { STUDENT_EXPORT_COLUMNS, studentExportRows, studentExportName, studentExportDetail } from '../../../lib/student-export.js';
 import { periodOptions, periodLabel } from '../../../lib/library-period.js';
 
 const SCOPES = [
@@ -32,6 +34,17 @@ export default async function(req, res) {
         const pageSize = PAGE_SIZES.includes(Number(filters?.pageSize)) ? Number(filters.pageSize) : 25;
         let message = typeof req.query.done === 'string' ? req.query.done.slice(0, 200) : '';
         let messageType = 'success';
+
+        // Export CSV: the same filters as the list, every matching student (not only this page), written to the audit log.
+        if (req.method === 'GET' && req.query.export === 'csv') {
+            const everyone = await store.getAdminUsers({ query, scope, universityId, departmentId });
+            const rows = studentExportRows(everyone);
+            await Promise.resolve(store.recordSecurityEvent?.({ eventType: 'students_exported', actor: await adminUsername(store) || 'admin', detail: studentExportDetail(rows.length, { query, scope, universityId, departmentId }) }));
+            res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+            res.setHeader('Content-Disposition', `attachment; filename="${studentExportName()}"`);
+            res.setHeader('Cache-Control', 'no-store');
+            return res.send('\uFEFF' + toCsv(STUDENT_EXPORT_COLUMNS, rows));
+        }
 
         if (req.method === 'POST') {
             const actor = await adminUsername(req.app.locals.portalStore) || 'admin';
@@ -301,6 +314,7 @@ ${adminHead('Students')}
             <label class="am-field"><span>Department</span><select name="departmentId" onchange="this.form.requestSubmit()"><option value="">All departments</option>${filterDepartments.map(d => `<option value="${escapeHtml(String(d.id))}"${Number(filters.departmentId) === Number(d.id) ? ' selected' : ''}>${escapeHtml(d.faculty)} › ${escapeHtml(d.name)}</option>`).join('')}</select></label>
             <label class="am-field"><span>Rows</span><select name="pageSize" onchange="this.form.requestSubmit()">${PAGE_SIZES.map(n => `<option value="${n}"${n === filters.pageSize ? ' selected' : ''}>${n} per page</option>`).join('')}</select></label>
             <button class="admin-button" type="submit">Search</button>
+            <a class="admin-secondary-button" href="${escapeHtml(link({ export: 'csv', page: 1, pageSize: 25 }))}" download>${icon('download', 16)}<span>Export CSV</span></a>
             ${filters.query || filters.universityId || filters.departmentId || filters.scope !== 'all' ? '<a class="admin-secondary-button" href="/team/admin/users">Clear</a>' : ''}
         </form>
         <div data-bulk data-bulk-total="${filters.total}">

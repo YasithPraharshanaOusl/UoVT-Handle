@@ -267,7 +267,11 @@
         renderPins(board, pins);
         if (dashBoard) renderPins(dashBoard, pins); // the dashboard shows the Pin Board a second time, in its main area
         const announcements = Array.isArray(answer.announcements) ? answer.announcements : [];
-        renderBell(announcements.map(note => ({ ...note, unread: note.unread !== false })));
+        // The answers to the student's broken-link reports (N-05) sit in the bell next to the announcements, newest first.
+        const linkNotices = Array.isArray(answer.linkNotices) ? answer.linkNotices : [];
+        const bellList = announcements.concat(linkNotices).map(note => ({ ...note, unread: note.unread !== false }));
+        if (linkNotices.length) bellList.sort((a, b) => String(b.publishedAt || '').localeCompare(String(a.publishedAt || '')));
+        renderBell(bellList);
         renderNotices(announcements, answer.chooseDegreeCourse === true);
         window.dispatchEvent(new CustomEvent('ullms-menu-ready'));
     }

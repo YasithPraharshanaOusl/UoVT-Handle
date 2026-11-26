@@ -1,3 +1,28 @@
+## Resource links: Sort by
+
+- **Admin > Resource links** has a **Sort by** box next to Category: *Category and semester* (the order it always had, still the default), *Subject A to Z*, *Newest added*, *Oldest added* and *Problems first* (links the check found broken, then links with the most open student reports).
+- The order is kept by the status chips, the paging and the save forms of the edit panel. It is chosen from a fixed list, so a wrong word in the address falls back to the default and nothing from the address reaches the database query. Every order ends with the link number, so no page repeats or skips a link. A sort alone is not a filter: **Clear** does not appear for it.
+- New: `lib/resource-sort.js`. Changed: `lib/resource-admin-store.js`, `lib/admin-links-page.js`, `pages/team/admin/settings.jsx`. Tests: `tests/resource-sort.test.js` (5). Chromium end to end on the real database (desktop and 390 px): each order checked against the data, the box keeps its choice, the status chip keeps the sort, a wrong word is the default. (The check found one real fault before this went out: in a descending order the links never checked sort first, so *Problems first* now treats them as "not broken".)
+
+## Students: Export CSV
+
+- **Admin > Students** has an **Export CSV** button next to Search. It downloads every student that matches the search, group, university and department the admin is looking at (not only the page on screen), up to 10,000 rows, as `students-YYYY-MM-DD.csv`.
+- Columns: username, index number, university e-mail, university, faculty, department, semester (COM / Pre-acd / Sem n), account status (Active, Disabled, Blocked until ..., Locked, Awaiting approval), e-mail verified, created date. No password, session, token or phone number. Cells that start like a spreadsheet formula are made safe.
+- Needs the same permission as the Students page, is not cached, and each download is written to the audit log (*Students downloaded as CSV*: how many and which filters).
+- New: `lib/student-export.js`. Changed: `pages/team/admin/users.jsx`, `lib/admin-audit.js`. Tests: `tests/student-export.test.js` (6); Chromium end to end (desktop and 390 px): full and filtered download, signed-out request refused, audit row written.
+- Not built: CSV **import** of students (it would have to invent passwords and e-mail verification for each account); it needs a decision first.
+
+## Broken-link reports become tickets, with a Reports tab (N-05, N-06)
+
+- A student's "this link does not work" report is now a small **ticket**: New -> Reviewing -> Fixed or Ignored. One open report per student and link; once it is closed the student can report the link again.
+- **Admin > Resource links** has two tabs, **All links** and **Reports** (with the number of open links). Reports has the chips **New / Reviewing / Closed**; each card shows the link, **where it is set** (Everyone, university, faculty, department, degree course), how many students reported it and who, the last link-check result, and the buttons **Fixed**, **Reviewing** and **Ignore** (Ignore asks to confirm), plus **Open link** and **Edit link**. Closed cards say who decided and when.
+- Every decision tells each reporting student **once** in the bell on their account pages: *fixed*, *being checked* or *the link works / no fault found* (a warning line, like a rejection). The lines stay for two weeks; **Mark all read** also settles them. They are bell-only, so they cannot be dismissed like announcements.
+- A link check that finds the link working again now **closes** its open reports as *Fixed* (before, they were deleted) and tells the students. The old "Clear reports" button in the link panel is replaced by a link to Reports.
+- Audit log: `link_report_fixed`, `link_report_reviewing`, `link_report_ignored` (who, which link, how many reports).
+- **Schema v34**: `portal_link_reports` gets `status` (open / reviewing / fixed / ignored, checked), `decided_at`, `decided_by`, `seen_at` and one index. No new table. Run the same `supabase/schema.sql` on Supabase (it is safe to run again).
+- New: `lib/link-report-rules.js`, `lib/link-report-store.js`, `lib/admin-link-reports-page.js`, `pages/team/admin/link-reports.jsx` (route `/team/admin/link-reports`). Changed: `lib/link-check-store.js`, `lib/resource-admin-store.js` (counts only open / reviewing reports), `lib/admin-links-page.js`, `lib/admin-sections.js`, `api/student.js` (`linkNotices`), `api/public.js`, `pages/js/portal-menu.js`, `pages/css/admin-modern.css`.
+- Tests: `tests/link-report-tickets.test.js` (15); older tests updated for schema v34, the new index, sixteen admin pages and the new answer key. Chromium end to end (desktop and 390 px): two reports made, listed with their places, Reviewing / Fixed / Ignore decided, bell lines and Mark all read, Closed tab, re-report after closing, audit rows, no horizontal scroll.
+
 ## Student access switches: sign-up, account page, changing the department (N-07, N-08, N-09)
 
 - **Admin > Students > Student settings** has a new **Student access** section with three switches (each shows what is in force now; changes apply at once and are written to the audit log):

@@ -62,10 +62,12 @@ export function registerStudentApi(app) {
                     console.error('Degree course check failed:', error.message);
                 }
             }
-            const [categories, pins, announcements] = await Promise.all([
+            const [categories, pins, announcements, linkNotices] = await Promise.all([
                 typeof store.getResourceCategories === 'function' ? store.getResourceCategories() : [],
                 typeof store.getStudentPins === 'function' ? store.getStudentPins(username, profile.department_id, profile.degree_course_id) : [],
-                typeof store.getStudentAnnouncements === 'function' ? store.getStudentAnnouncements(username) : []
+                typeof store.getStudentAnnouncements === 'function' ? store.getStudentAnnouncements(username) : [],
+                // Decisions on the links this student reported (N-05): bell lines only, a failure here never hides the menu.
+                typeof store.getStudentLinkReportNotices === 'function' ? store.getStudentLinkReportNotices(username).catch(() => []) : []
             ]);
             return res.json({
                 chooseDegreeCourse,
@@ -82,6 +84,11 @@ export function registerStudentApi(app) {
                 announcements: announcements.slice(0, 10).map(item => ({
                     id: Number(item.id), severity: SEVERITIES.has(item.severity) ? item.severity : 'info', title: text(item.title), message: text(item.message),
                     publishedAt: isoOrEmpty(item.published_at || item.created_at), unread: item.unread !== false
+                })),
+                // The answers to this student's broken-link reports. Shown in the bell only (they are not announcements, so they cannot be dismissed).
+                linkNotices: linkNotices.slice(0, 5).map(item => ({
+                    id: 'link-' + Number(item.resourceId), severity: SEVERITIES.has(item.severity) ? item.severity : 'info', title: text(item.title), message: text(item.message),
+                    publishedAt: isoOrEmpty(item.decidedAt), unread: item.unread !== false
                 }))
             });
         } catch (error) {

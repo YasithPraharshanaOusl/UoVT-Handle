@@ -464,6 +464,7 @@ app.all('/team/admin/:action?', async (req, res, next) => {
         dashboard: 'team/admin/dashboard',
         users: 'team/admin/users',
         'student-settings': 'team/admin/student-settings',
+        'link-reports': 'team/admin/link-reports',
         announcements: 'team/admin/announcements',
         trash: 'team/admin/trash',
         audit: 'team/admin/audit',
