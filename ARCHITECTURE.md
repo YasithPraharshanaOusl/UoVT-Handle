@@ -291,3 +291,5 @@ export default async function (req, res) {
 }
 ```
 It is live at `/team/support/reports` with no router change. Add `['/team/support/reports', 'reports', 'Reports']` to the `links` list in `component/team-ui.js` to show it in the menu. Forms: POST to `/team/support/reports/<action>` and read `req.team.rest` (or `parseRest`) in the same file.
+
+See also `docs/DATABASE-INDEPENDENCE-REPORT.md` (how tied the app is to one database provider, and the options).
