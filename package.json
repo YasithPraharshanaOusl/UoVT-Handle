@@ -17,15 +17,15 @@
     "reset:staff": "node scripts/reset-staff-credentials.js"
   },
   "dependencies": {
-    "@upstash/redis": "^1.40.0",
+    "@upstash/redis": "^1.41.1",
     "compression": "^1.7.5",
     "dotenv": "^16.4.5",
     "esbuild": "^0.28.2",
     "express": "^4.19.2",
-    "mongodb": "^7.8.0",
+    "mongodb": "^7.9.1",
     "multer": "^2.5.0",
-    "nodemailer": "^10.3.1",
+    "nodemailer": "^10.6.1",
     "pg": "^8.23.1",
-    "read-excel-file": "^9.3.14"
+    "read-excel-file": "^9.3.20"
   }
 }
