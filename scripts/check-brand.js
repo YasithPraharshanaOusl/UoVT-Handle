@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const FOLDERS = ['pages', 'component', 'lib', 'public', 'api', 'scripts', 'supabase', 'mongodb', 'docs'];
+const FOLDERS = ['pages', 'component', 'lib', 'public', 'api', 'scripts', 'database', 'supabase', 'mongodb', 'docs'];
 const FILES = ['server.js', 'README.md', 'ARCHITECTURE.md', 'CHANGES.md', 'ROADMAP_STATUS.md', 'package.json'];
 const TEXT = /\.(js|jsx|css|html|md|json|txt|webmanifest|sql)$/;
 const WORD = /(?<![A-Za-z])[Uu][Ll][Ll][Mm][Ss](?![A-Za-z])/g;
@@ -34,6 +34,7 @@ const ALLOWED = [
 // Old names that an older database or a stored chat may still hold; the code has to recognise them once.
 const LEGACY = {
     'supabase/schema.sql': ['is_uovt'],
+    'database/install/postgres/002-schema.sql': ['is_uovt'],
     'lib/platform-schema.js': ['is_uovt'],
     'lib/representative-store.js': ["'UoVT Admin'"]
 };

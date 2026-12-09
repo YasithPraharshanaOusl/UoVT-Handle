@@ -226,7 +226,9 @@ test('turning a course off or on: true only when the state really changed; nothi
 
 test('the only delete is one guarded statement: a course that students, representatives or shared links use cannot be deleted', async () => {
     const source = read('lib/degree-course-store.js');
-    assert.equal((source.match(/DELETE\s+FROM/gi) || []).length, 1);
+    // the only delete goes through deleteIntoTrash (lib/trash-sql.js), which writes the bin copy with it: one statement on PostgreSQL, one transaction on MySQL
+    assert.equal((source.match(/DELETE\s+FROM/gi) || []).length, 0);
+    assert.equal((source.match(/deleteIntoTrash\(/g) || []).length, 1);
     const made = setup({ rowCount: 1, rows: [{ id: 5 }] }, { rowCount: 0, rows: [] });
     assert.equal(await made.store.deleteDegreeCourse('5'), true);
     const sql = made.queries[0].sql;

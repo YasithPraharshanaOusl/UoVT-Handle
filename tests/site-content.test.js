@@ -1,5 +1,5 @@
 // Run with:  npm test
-// Editable public pages, the Supabase CA variable and the student settings helpers. No database needed.
+// Editable public pages, the database CA variable and the student settings helpers. No database needed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -12,7 +12,7 @@ import {
 const BODY = 'MIIDxTCCAq2gAwIBAgIQAqxcJmoLQJuPC3nyrkYldzANBgkqhkiG9w0BAQUFADBsMQswCQYDVQQGEwJVUzEVMBMGA1UEChMMRGlnaUNlcnQgSW5jMRkwFwYDVQQLExB3d3cuZGlnaWNlcnQuY29tMSswKQYDVQQDEyJEaWdpQ2VydCBIaWdoIEFzc3VyYW5jZSBFViBSb290IENB';
 const PEM = `-----BEGIN CERTIFICATE-----\n${BODY.match(/.{1,64}/g).join('\n')}\n-----END CERTIFICATE-----\n`;
 
-test('SUPABASE_DB_CA_CERT accepts every way a certificate gets pasted', () => {
+test('DB_CA_CERT accepts every way a certificate gets pasted', () => {
     assert.equal(normalizeCaCertificate(PEM), PEM);
     assert.equal(normalizeCaCertificate(PEM.replace(/\n/g, '\\n')), PEM);                      // literal \n (one-line variable)
     assert.equal(normalizeCaCertificate(PEM.replace(/\n/g, ' ')), PEM);                        // newlines turned into spaces
@@ -22,11 +22,17 @@ test('SUPABASE_DB_CA_CERT accepts every way a certificate gets pasted', () => {
     assert.equal(normalizeCaCertificate(undefined), '');
 });
 
-test('config warns when the Supabase CA variable is missing or unreadable', () => {
-    const base = { SUPABASE_DB_CONNECTION_STRING: 'postgresql://u:p@aws-0-x.pooler.supabase.com:6543/postgres', ADMIN_USERNAME: 'a', ADMIN_PASSWORD: 'long-enough-password' };
-    assert.match(checkConfig(base).join('\n'), /SUPABASE_DB_CA_CERT is not set/);
-    assert.match(checkConfig({ ...base, SUPABASE_DB_CA_CERT: 'oops' }).join('\n'), /readable certificate/);
-    assert.doesNotMatch(checkConfig({ ...base, SUPABASE_DB_CA_CERT: PEM }).join('\n'), /SUPABASE_DB_CA_CERT/);
+test('config warns when the database CA variable is missing or unreadable (neutral and older names)', () => {
+    const base = { DATABASE_URL: 'postgresql://u:p@aws-0-x.pooler.supabase.com:6543/postgres', ADMIN_USERNAME: 'a', ADMIN_PASSWORD: 'long-enough-password' };
+    assert.match(checkConfig(base).join('\n'), /DB_CA_CERT is not set/);
+    assert.match(checkConfig({ ...base, DB_CA_CERT: 'oops' }).join('\n'), /readable certificate/);
+    assert.doesNotMatch(checkConfig({ ...base, DB_CA_CERT: PEM }).join('\n'), /DB_CA_CERT/);
+    // the older names keep working
+    const old = { ...base, DATABASE_URL: undefined, SUPABASE_DB_CONNECTION_STRING: base.DATABASE_URL };
+    assert.match(checkConfig(old).join('\n'), /DB_CA_CERT is not set/);
+    assert.match(checkConfig({ ...old, SUPABASE_DB_CA_CERT: 'oops' }).join('\n'), /readable certificate/);
+    assert.doesNotMatch(checkConfig({ ...old, SUPABASE_DB_CA_CERT: PEM }).join('\n'), /DB_CA_CERT/);
+    assert.doesNotMatch(checkConfig({ ...old, SUPABASE_DB_CA_CERT_FILE: '/x/ca.pem' }).join('\n'), /DB_CA_CERT/);
 });
 
 test('links must be https (or a site path where allowed)', () => {

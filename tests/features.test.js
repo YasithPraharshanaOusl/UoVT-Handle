@@ -29,10 +29,16 @@ test('mail is optional: off when keys are missing, on when complete', () => {
     const warnings = checkConfig({ SMTP_HOST: 'h', SUPABASE_DB_CONNECTION_STRING: 'x', ADMIN_USERNAME: 'a', ADMIN_PASSWORD: 'a-long-password-1' }).join('\n');
     assert.match(warnings, /partly configured/);
     assert.deepEqual(checkConfig({ SUPABASE_DB_CONNECTION_STRING: 'x', MONGODB_CONNECTION_STRING: 'mongodb://x', ADMIN_USERNAME: 'a', ADMIN_PASSWORD: 'a-long-password-1' }), []);
-    // the support chat lives in MongoDB: a missing connection string is called out once, clearly
-    assert.match(checkConfig({ SUPABASE_DB_CONNECTION_STRING: 'x', ADMIN_USERNAME: 'a', ADMIN_PASSWORD: 'a-long-password-1' }).join('\n'), /MONGODB_CONNECTION_STRING/);
+    // the support chat uses the main database unless MongoDB is chosen: only an explicit choice without a connection string is called out
+    assert.deepEqual(checkConfig({ SUPABASE_DB_CONNECTION_STRING: 'x', ADMIN_USERNAME: 'a', ADMIN_PASSWORD: 'a-long-password-1' }), []);
+    assert.match(checkConfig({ SUPABASE_DB_CONNECTION_STRING: 'x', SUPPORT_CHAT_DB: 'mongodb', ADMIN_USERNAME: 'a', ADMIN_PASSWORD: 'a-long-password-1' }).join('\n'), /MONGODB_CONNECTION_STRING/);
+    assert.match(checkConfig({ SUPABASE_DB_CONNECTION_STRING: 'x', SUPPORT_CHAT_DB: 'nonsense', ADMIN_USERNAME: 'a', ADMIN_PASSWORD: 'a-long-password-1' }).join('\n'), /SUPPORT_CHAT_DB/);
+    assert.match(checkConfig({ SUPABASE_DB_CONNECTION_STRING: 'x', SUPPORT_CHAT_CONNECTION: 'chat', ADMIN_USERNAME: 'a', ADMIN_PASSWORD: 'a-long-password-1' }).join('\n'), /SUPPORT_CHAT_CONNECTION/);
     assert.equal(featureStatus({ MONGODB_CONNECTION_STRING: 'mongodb://x' }).supportChatDatabase, true);
-    assert.equal(featureStatus({}).supportChatDatabase, false);
+    assert.equal(featureStatus({ NODE_ENV: 'production' }).supportChatDatabase, false); // production assumes nothing: no MongoDB and no database set
+    assert.equal(featureStatus({}).supportChatDatabase, true); // development: the chat lives in the local MySQL
+    assert.equal(featureStatus({ SUPPORT_CHAT_DB: 'mongodb' }).supportChatDatabase, false);
+    assert.equal(featureStatus({ SUPPORT_CHAT_DB: 'mongodb' }).supportChatStore, 'mongodb');
 });
 
 test('envReport lists names and set/unset only, never values', () => {

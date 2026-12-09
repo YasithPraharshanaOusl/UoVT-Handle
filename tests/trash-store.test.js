@@ -24,7 +24,8 @@ test('every delete that matters writes its copy in the same statement', () => {
         ['lib/organization-admin-store.js', 'department'], ['lib/degree-course-store.js', 'degree_course'], ['lib/resource-meta-store.js', 'resource_category'],
         ['lib/resource-admin-store.js', 'resource']
     ];
-    for (const [file, kind] of cases) assert.match(read(file), new RegExp(`trashCopy\\('${kind}'`), `${kind} in ${file}`);
+    // a simple site names its kind for deleteIntoTrash (one statement on PostgreSQL, one transaction on MySQL); the two with extras write trashCopy / a MySQL form
+    for (const [file, kind] of cases) assert.match(read(file), new RegExp(`(trashCopy\\('${kind}'|kind: '${kind}')`), `${kind} in ${file}`);
     const resource = read('lib/resource-admin-store.js');
     assert.match(resource, /'_departments'/);
     assert.match(resource, /'_scopes'/);

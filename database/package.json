@@ -1,0 +1,15 @@
+{
+  "name": "ullms-database",
+  "version": "1.0.0",
+  "description": "One database layer for MySQL / MariaDB and PostgreSQL: pools, a PostgreSQL-to-MySQL statement translator, named connections, install SQL files and a small CLI. Runs inside the application's own Node.js process.",
+  "type": "module",
+  "main": "index.js",
+  "bin": { "ullms-database": "cli.js" },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "mysql2": "^3.24.6",
+    "pg": "^8.23.1"
+  },
+  "private": true,
+  "license": "UNLICENSED"
+}

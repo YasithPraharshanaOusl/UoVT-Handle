@@ -1,6 +1,6 @@
 // /team/admin/storage  -  "Data & storage"
 //
-// Keeps the free plans (Supabase, MongoDB Atlas, Upstash Redis) from filling up:
+// Keeps the free plans (the database host, MongoDB Atlas when the chat is kept there, Upstash Redis) from filling up:
 //   * how full each database is
 //   * what is removed automatically, and after how many days (policy: lib/retention.js)
 //   * "Run clean-up now"
@@ -10,6 +10,7 @@ import { escapeHtml } from '../../../lib/html.js';
 import { adminMay, adminUsername } from '../../../lib/admin-auth.js';
 import { adminHead, adminTopbar, adminErrorPage } from '../../../lib/admin-layout.js';
 import { describeRetention, getRetentionPolicy, runMaintenance } from '../../../lib/retention.js';
+import { supportChatBackend } from '../../../lib/support-chat-config.js';
 
 const CONFIRM_WORD = 'CLEAR';
 
@@ -52,6 +53,8 @@ export const CLEAR_ACTIONS = {
 function gauge({ title, hint, report, error, notConfigured }) {
     if (notConfigured) return `<article class="st-card"><h3>${title}</h3><p class="st-muted">Not connected.</p><p class="st-hint">${hint}</p></article>`;
     if (error || !report) return `<article class="st-card"><h3>${title}</h3><p class="st-bad">Could not read the size right now.</p><p class="st-hint">${escapeHtml(error || '')}</p></article>`;
+    // A chat kept in the main database has no limit of its own: it shares the space of that database.
+    if (report.limitBytes == null) return `<article class="st-card"><h3>${title}</h3><p class="st-figure">${formatBytes(report.usedBytes)} <small>of the main database</small></p><p class="st-hint">${hint}</p></article>`;
     const percent = Math.min(100, Math.round(report.usedBytes / report.limitBytes * 1000) / 10);
     const level = percent >= 85 ? 'is-high' : percent >= 65 ? 'is-medium' : 'is-low';
     return `<article class="st-card"><h3>${title}</h3>
@@ -98,7 +101,8 @@ export default async function storagePage(req, res) {
 
         await store.initialize();
         const settle = async work => { try { return { value: await work() }; } catch (error) { return { error: error.code === 'MONGODB_NOT_CONFIGURED' ? 'not-configured' : (error.code || error.message) }; } };
-        const mongoConfigured = Boolean(process.env.MONGODB_CONNECTION_STRING || process.env.MONGODB_URI);
+        const chatInDatabase = (support?.kind || supportChatBackend(process.env)) === 'database';
+        const mongoConfigured = chatInDatabase || Boolean(process.env.MONGODB_CONNECTION_STRING || process.env.MONGODB_URI);
         const redisConfigured = Boolean(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN);
         const [db, mongo, backup, events] = await Promise.all([
             settle(() => store.getStorageReport()),
@@ -127,8 +131,8 @@ export default async function storagePage(req, res) {
 
                 <section class="st-section" aria-labelledby="st-usage"><h2 id="st-usage">Free plan usage</h2>
                     <div class="st-grid">
-                        ${gauge({ title: 'Supabase database', hint: 'Students, resources, sessions and team chat.', report: db.value, error: db.error })}
-                        ${gauge({ title: 'MongoDB (support chat)', hint: 'Student support chats and bot answers.', report: mongo.value, error: mongo.error === 'not-configured' ? '' : mongo.error, notConfigured: mongo.error === 'not-configured' })}
+                        ${gauge({ title: 'Main database', hint: 'Students, resources, sessions and team chat.', report: db.value, error: db.error })}
+                        ${gauge({ title: chatInDatabase ? 'Support chat (in the main database)' : 'MongoDB (support chat)', hint: chatInDatabase ? 'Student support chats and bot answers. Already counted in the main database above.' : 'Student support chats and bot answers.', report: mongo.value, error: mongo.error === 'not-configured' ? '' : mongo.error, notConfigured: mongo.error === 'not-configured' })}
                         <article class="st-card"><h3>Redis (nightly backup copy)</h3>
                             ${redisConfigured ? `<p class="st-figure">${backupBytes ? formatBytes(backupBytes) : 'No backup yet'}</p><p class="st-hint">Upstash accepts up to 1 MB per request. A larger backup is skipped, and the security log says so.</p>` : '<p class="st-muted">Not connected.</p><p class="st-hint">Redis is optional. Without it the app uses the database only.</p>'}
                         </article>
@@ -150,7 +154,7 @@ export default async function storagePage(req, res) {
                     <p class="st-hint">To clear one representative only, open Representatives, then Messages.</p>
                 </section>
 
-                <section class="st-section" aria-labelledby="st-tables"><h2 id="st-tables">Biggest Supabase tables</h2>
+                <section class="st-section" aria-labelledby="st-tables"><h2 id="st-tables">Biggest database tables</h2>
                     ${tableRows ? `<div class="st-table-wrap"><table class="st-table"><caption class="admin-sr-only">Database tables, their rows and size</caption><thead><tr><th scope="col">Table</th><th scope="col">Rows</th><th scope="col">Size</th></tr></thead><tbody>${tableRows}</tbody></table></div>` : '<p class="st-muted">Table sizes are not available right now.</p>'}
                 </section>
             </main></body></html>`);

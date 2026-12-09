@@ -26,6 +26,9 @@
 
 import { pathToFileURL } from 'node:url';
 import { getRetentionPolicy } from '../lib/retention.js';
+import { SEED_KB } from '../lib/support-chat-seed.js';
+
+export { SEED_KB };
 
 export const SCHEMA_VERSION = 3;
 
@@ -84,19 +87,6 @@ async function createTtlIndex(db, [key, keys, options]) {
     }
 }
 
-// Answers every new database starts with (English and Singlish keywords). Staff can edit all of them.
-export const SEED_KB = [
-    ['Forgot password', 'forgot password,reset password,password reset,lost password,mama password,password eka,mathaka naha', 'Use "Forgot your password?" on the log-in page. We will e-mail a reset link to the university e-mail you registered with. The link works for 30 minutes.', '/account/forgot-password'],
-    ['Verification e-mail not arriving', 'verification,verify email,verify e-mail,email not coming,mail not received,mail eka enne naha', 'Check your spam folder first. On the log-in page you can ask for a new verification link. If e-mail is switched off for this site, an admin can approve your account instead.', '/account/login'],
-    ['Account locked', 'locked,account locked,too many attempts,can not login,cannot login,login wenna ba,lock una', 'After several wrong passwords an account is locked to protect it. Press "Talk to the support team" and tell us your username. An admin will check and unlock it.', null],
-    ['Change department, campus or degree course', 'change department,change campus,wrong department,wrong faculty,faculty eka,department eka wenas,degree course,degree program,wrong degree,course eka wenas', 'Open Settings in your account and update your campus, faculty and department. If your department has more than one degree course you also choose yours there, and that decides which materials you see. If yours is not listed you can request a new one.', '/account/settings'],
-    ['Missing subject or broken link', 'missing subject,broken link,link not working,link eka wada naha,subject eka naha,resource missing,video not playing', 'Tell us the subject, semester, your degree course (if your department has several) and which link is broken. Press "Talk to the support team" and we will fix it or pass it to the admin.', null],
-    ['Pin or favourite a resource', 'pin,favourite,favorite,save resource,bookmark,pin board', 'Use the pin button on a resource card to add it to your Pin Board on the dashboard. You can keep a few pins at a time.', '/account/dashboard'],
-    ['Change language, theme or text size', 'language,theme,dark mode,eye care,text size,font size,sinhala,bhashawa', 'Open the settings button (gear) at the bottom right. There you can choose the language, an eye-care theme and the text size.', null],
-    ['Delete or deactivate my account', 'delete account,deactivate,remove account,close account,account eka delete', 'You can deactivate or delete your own account from Settings in your account. Deleting removes your profile and cannot be undone.', '/account/settings'],
-    ['Contact an admin', 'admin,contact admin,talk to admin,human,person,agent,real person', 'Press "Talk to the support team". A person will read your message and, if needed, pass it to an admin.', null]
-];
-
 // Creates the indexes and the starting bot answers. Safe to run any number of times.
 export async function ensureSupportChatSchema(db, { force = false } = {}) {
     const meta = db.collection(COLLECTIONS.meta);
@@ -123,9 +113,8 @@ export async function ensureSupportChatSchema(db, { force = false } = {}) {
 
 // `npm run setup:support-db`  ->  prepares the database now instead of waiting for the first chat.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-    const { default: dotenv } = await import('dotenv');
-    dotenv.config({ path: '.env.local' });
-    dotenv.config();
+    const { loadEnvFiles } = await import('../lib/load-env.js');
+    loadEnvFiles(new URL('..', import.meta.url).pathname);
     const { getMongoDb, closeMongo } = await import('../lib/mongo.js');
     try {
         const db = await getMongoDb();

@@ -139,13 +139,18 @@ test('poll: the open chat wins over a newer closed one, like the old lookup', as
 });
 
 test('the store records the newest public message id on the conversation', () => {
-    const store = read('lib/support-store.js');
-    assert.match(store, /last_message_id: 0,/, 'new chats start at 0');
-    assert.match(store, /\$max: \{ last_message_id: message\._id \}/, 'a public message raises it, concurrent writers never lower it');
-    assert.match(store, /listMessages, pollChanges, hasPublicStaffReply/, 'exported from the store');
-    // internal notes must not move it (the student cannot see them), so the update stays inside the public branch
-    const branch = store.slice(store.indexOf('if (!isInternal) {'), store.indexOf('return row(message);'));
-    assert.ok(branch.includes('last_message_id'));
+    for (const file of ['lib/support-chat-mongo.js', 'lib/support-chat-database.js']) {
+        const store = read(file);
+        assert.match(store, /listMessages, pollChanges, hasPublicStaffReply/, `${file} offers the poll`);
+        // internal notes must not move it (the student cannot see them), so the update stays inside the public branch
+        const branch = store.slice(store.indexOf('if (!isInternal) {'), store.indexOf('return ', store.indexOf('if (!isInternal) {')));
+        assert.ok(branch.includes('last_message_id'), `${file}: a public message updates last_message_id`);
+    }
+    const mongo = read('lib/support-chat-mongo.js');
+    assert.match(mongo, /last_message_id: 0,/, 'new chats start at 0');
+    assert.match(mongo, /\$max: \{ last_message_id: message\._id \}/, 'a public message raises it, concurrent writers never lower it');
+    assert.match(read('lib/support-chat-database.js'), /last_message_id = GREATEST\(last_message_id, \$3\)/, 'the same rule in SQL');
+    assert.match(read('lib/support-chat-sql.js'), /last_message_id BIGINT NOT NULL DEFAULT 0/, 'new chats start at 0 in the table too');
 });
 
 // ---------- GET /api/support/poll ----------

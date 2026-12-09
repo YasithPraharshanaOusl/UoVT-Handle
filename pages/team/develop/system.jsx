@@ -1,3 +1,5 @@
+import { isDbSettingSet } from '../../../lib/db-env.js';
+
 export default async function(req, res) {
     try {
         const { portalStore: store, developerAuth, devUi } = req.app.locals;
@@ -14,13 +16,13 @@ export default async function(req, res) {
             store.countUnreadNotifications('developer')
         ]);
         const env = process.env;
-        const has = name => Boolean(env[name]);
+        const has = name => isDbSettingSet(name, env);
         const smtpReady = Boolean(req.app.locals.mailService?.isConfigured?.());
         const devProblems = developerAuth.configurationProblems();
         const [adminDefaults, developerDefaults] = await Promise.all([store.staffCredentials.usingDefaults('admin'), store.staffCredentials.usingDefaults('developer')]);
         const checks = [
-            ['Database connection', has('SUPABASE_DB_CONNECTION_STRING') || has('SUPABASE_DB_URL') || has('DATABASE_URL'), 'Set SUPABASE_DB_CONNECTION_STRING.', true],
-            ['Database CA certificate', has('SUPABASE_DB_CA_CERT'), 'Optional: SUPABASE_DB_CA_CERT from Supabase → Database → SSL configuration.', false],
+            ['Database connection', has('DATABASE_URL'), 'Set DATABASE_URL (the PostgreSQL connection string).', true],
+            ['Database CA certificate', has('DB_CA_CERT') || has('DB_CA_CERT_FILE'), 'Optional: DB_CA_CERT, only when the database host uses its own certificate authority (see the provider\'s SSL settings).', false],
             ['E-mail delivery (SMTP)', smtpReady, 'OPTIONAL. Without it, sign-ups wait for admin approval and developer sign-in uses the verification token only. Keys: SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM, APP_BASE_URL.', false],
             ['Admin sign-in details chosen', !adminDefaults, 'The admin still signs in with the default from the server settings. They must choose their own at the next sign-in.', true],
             ['Developer sign-in details chosen', !developerDefaults, 'You still sign in with the default from the server settings. Open "My sign-in" and choose your own.', true],
@@ -79,8 +81,8 @@ export default async function(req, res) {
             ${sectionHead('Live check', 'Are the databases answering right now?')}
             <div class="dev-card" id="dev-health">
                 <ul class="dev-checklist">
-                    <li><div class="dev-check-text"><strong>Postgres (Supabase)</strong><small data-health-time="postgres">Not checked yet</small></div><span class="dev-badge is-neutral" data-health="postgres">not checked</span></li>
-                    <li><div class="dev-check-text"><strong>MongoDB (support chat)</strong><small data-health-time="mongo">Not checked yet</small></div><span class="dev-badge is-neutral" data-health="mongo">not checked</span></li>
+                    <li><div class="dev-check-text"><strong>Main database (MySQL / MariaDB or PostgreSQL)</strong><small data-health-time="postgres">Not checked yet</small></div><span class="dev-badge is-neutral" data-health="postgres">not checked</span></li>
+                    <li><div class="dev-check-text"><strong>MongoDB (optional support chat store)</strong><small data-health-time="mongo">Not checked yet</small></div><span class="dev-badge is-neutral" data-health="mongo">not checked</span></li>
                     <li><div class="dev-check-text"><strong>Redis (cache and backup copy)</strong><small data-health-time="redis">Not checked yet</small></div><span class="dev-badge is-neutral" data-health="redis">not checked</span></li>
                 </ul>
                 <p><button type="button" class="dev-btn" id="dev-health-run">Run live check</button> <small id="dev-health-note">Each service gets one small question. Nothing is changed.</small></p>

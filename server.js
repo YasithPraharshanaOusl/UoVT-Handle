@@ -3,7 +3,6 @@ import { registerApi } from './api/index.js';
 import { PUBLIC_CACHE } from './api/helpers.js';
 import { isEdgeCacheable } from './lib/public-cache.js';
 import express from 'express';
-import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
@@ -36,12 +35,13 @@ import { createSiteContent } from './lib/site-content.js';
 import { createRuntimeMonitor } from './lib/runtime-monitor.js';
 import { createLinkCheckJob } from './lib/link-check-job.js';
 import { checkLink } from './lib/link-check.js';
+import { loadEnvFiles } from './lib/load-env.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-dotenv.config({ path: path.join(__dirname, '.env.local') });
-dotenv.config({ path: path.join(__dirname, '.env') });
+const settingsFile = loadEnvFiles(__dirname); // ullms.conf, then .env.local, then .env (a real environment variable always wins)
+if (settingsFile.file) console.log(`[config] Settings file: ${settingsFile.file} (${settingsFile.applied.length} settings used)`);
 normalizeProcessEnv(); // trims stray spaces in variable names/values
 const UI_CONFIG = getUiConfig();
 

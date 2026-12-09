@@ -34,9 +34,9 @@ export default async function(req, res) {
                 ? 'Disk is above 70%. Paid plans keep running, but extra disk is billed per GB.'
                 : 'The Free plan stops accepting writes when the 500 MB limit is exceeded (the database becomes read-only). Delete old data or upgrade to Pro before that happens.');
         }
-        if (!plan.configured) advice.push('Set SUPABASE_PLAN (free, pro, team or custom) in the environment so this page uses your real limits. Plan: Supabase dashboard → Organization → Billing.');
-        if (connectionPercent >= 70) advice.push('Connections are nearly exhausted. On Vercel use the Supabase pooled connection string (port 6543) in SUPABASE_DB_CONNECTION_STRING.');
-        advice.push('Egress (data sent out) and API traffic are only visible in the Supabase dashboard → Project → Usage; the database connection cannot measure them.');
+        if (!plan.configured) advice.push('Set DB_PLAN (free, pro, team or custom) in the environment so this page uses your real limits. Your plan is in the database provider\'s billing page.');
+        if (connectionPercent >= 70) advice.push('Connections are nearly exhausted. On Vercel use the pooled connection string (transaction pooler, port 6543) in DATABASE_URL.');
+        advice.push('Egress (data sent out) and API traffic are only visible in the database provider\'s dashboard (usage page); the database connection cannot measure them.');
 
         const tableRows = metrics.tables.map(table => `<tr>
             <td><code>${escapeHtml(table.table_name)}</code></td>
@@ -68,7 +68,7 @@ export default async function(req, res) {
         <section class="dev-section">
             ${sectionHead('Health', 'Connections and speed')}
             <div class="dev-stats">
-                ${statCard({ label: 'Connections', value: `${metrics.current_connections} / ${metrics.max_connections}`, hint: "Database-wide, includes Supabase's own services", icon: 'activity', tone: connectionPercent >= 70 ? 'amber' : 'green', extra: meter(connectionPercent, 'Connections') })}
+                ${statCard({ label: 'Connections', value: `${metrics.current_connections} / ${metrics.max_connections}`, hint: "Database-wide, includes the host's own services", icon: 'activity', tone: connectionPercent >= 70 ? 'amber' : 'green', extra: meter(connectionPercent, 'Connections') })}
                 ${statCard({ label: 'Query round trip', value: `${latency} ms`, hint: 'Measured for this page', icon: 'clock', tone: 'blue' })}
                 ${statCard({ label: 'Database uptime', value: formatDuration(metrics.uptime_seconds), hint: String(metrics.server_version).split(' ').slice(0, 2).join(' '), icon: 'server', tone: 'teal' })}
                 ${statCard({ label: 'Tables', value: String(metrics.public_table_count), hint: `${metrics.account_count} accounts · ${metrics.resource_count} resources · ${metrics.active_session_count} live sessions`, icon: 'layers', tone: 'violet' })}
@@ -104,7 +104,7 @@ export default async function(req, res) {
         </section>`;
         return res.send(layout({
             title: 'Database & limits',
-            subtitle: 'Storage, connections and the biggest tables in Supabase.',
+            subtitle: 'Storage, connections and the biggest tables in the database.',
             active: 'database', username, unread, body
         }));
     } catch (error) {

@@ -21,29 +21,35 @@ ULLMS (University Learning Links Management Space) began with one student record
 1. Install Node.js 20 or newer.
 2. Open this project folder in VS Code.
 3. Open the VS Code terminal and run `npm install`.
-4. Copy [`.env.example`](./.env.example) to `.env.local`, then replace the example database string and admin credentials with your own:
+4. **Pick the database.** The app talks to its database only through the reusable [`database/`](./database/README.md) folder, which supports **MySQL / MariaDB** and **PostgreSQL** (Supabase, Neon, a VPS ...). Nothing else in the app knows which one runs underneath.
+
+   - **Local MySQL / MariaDB (XAMPP, WAMP, MySQL Server) is the default for a fresh install.** With nothing configured in development the app uses `127.0.0.1:3306`, user `root`, empty password, database `ullms`. That default exists for development only: in production nothing is assumed and every setting must be written.
+   - **PostgreSQL / Supabase keeps working unchanged:** set `DATABASE_URL=postgresql://...` (or `DB_ENGINE=postgres` with `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`). The older `SUPABASE_DB_CONNECTION_STRING` / `SUPABASE_DB_URL` names still work for PostgreSQL.
+   - An explicit `DB_ENGINE` always wins. Without `DB_ENGINE` the URL decides (`mysql://` or `postgresql://`); with no URL it is the local MySQL. A MySQL install ignores any old PostgreSQL / Supabase URL still lying around (the start-up check says so).
+
+   Copy [`.env.example`](./.env.example) to `.env.local` and set at least the admin sign-in (and the database, unless you use the local MySQL default):
 
    ```text
-   SUPABASE_DB_CONNECTION_STRING=replace-with-your-supabase-postgresql-connection-string
    ADMIN_USERNAME=choose-an-admin-name
    ADMIN_PASSWORD=choose-a-long-unique-password
    # These two are only the DEFAULT sign-in: the first admin sign-in asks for your own username and password, which are then kept (hashed) in the database.
+   # DATABASE_URL=mysql://root:@127.0.0.1:3306/ullms          (MySQL / MariaDB)
+   # DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/ullms  (PostgreSQL / Supabase)
    ```
 
-   The older `SUPABASE_DB_URL` and `DATABASE_URL` names are also accepted. Keep these values private; do not put them in browser code or commit `.env.local`.
+   Keep these values private; do not put them in browser code or commit `.env.local`.
 
-   The **support chat** is stored in MongoDB (Atlas). Add:
+   The **support chat** is kept in **the same database as everything else by default**, so a MySQL-only install runs the whole site, chat included. MongoDB is optional: set `MONGODB_CONNECTION_STRING` (and `MONGODB_DB_NAME`, default `ullms_support`) and the chat moves there; or force the choice with `SUPPORT_CHAT_DB=database` / `SUPPORT_CHAT_DB=mongodb`. `SUPPORT_CHAT_CONNECTION=<name>` puts the chat tables in another named database connection (see [`database/README.md`](./database/README.md), "More than one database"). The chat is the same either way (escalation tickets, ratings, spam guard, clean-up). For MongoDB in Atlas open **Network Access** and allow `0.0.0.0/0` (Vercel has no fixed IP address); indexes and the starting bot answers are created the first time the chat is used (or run `npm run setup:support-db`). The MongoDB layout is in `mongodb/support-chat-schema.js`; the chat tables of the database backend are in [`lib/support-chat-sql.js`](./lib/support-chat-sql.js).
+5. **Create the tables once** in the empty database: run `npm run setup:db`. It reads the settings (`ullms.conf`, `.env.local`, `.env`), creates the database if it does not exist, and runs the SQL files of the engine in use from `database/install/mysql/` or `database/install/postgres/`. It never drops anything and is safe to repeat. **The app does not create the first tables by itself**: without this step the pages answer 503 ("run `npm run setup:db`"). Later additions on PostgreSQL are applied by the app on its own; on MySQL they come with a new install file (run `npm run setup:db` again; existing data is kept).
 
-   ```
-   MONGODB_CONNECTION_STRING=mongodb+srv://USER:PASSWORD@cluster.xxxxx.mongodb.net/?retryWrites=true&w=majority
-   MONGODB_DB_NAME=ullms_support
-   ```
+   **Without Node tools, with phpMyAdmin:** open phpMyAdmin, run (or import) `database/install/mysql/001-create-database.sql`, choose the `ullms` database, then import `002-schema.sql` and `003-seed-data.sql` in that order. Importing again is harmless (`CREATE TABLE IF NOT EXISTS`, `INSERT IGNORE`). For PostgreSQL paste `database/install/postgres/002-schema.sql` into the SQL editor (`supabase/schema.sql` is the same file under its older name).
 
-   `MONGODB_DB_NAME` is optional (default `ullms_support`; if your support chats already live in a database with another name, set `MONGODB_DB_NAME` to that name). In Atlas open **Network Access** and allow `0.0.0.0/0` (Vercel has no fixed IP address). Indexes and the starting bot answers are created automatically the first time the chat is used; to prepare the database by hand run `npm run setup:support-db`. When a student asks for a person in the support chat, an open escalation ticket is saved in MongoDB and listed at **Support → Escalations**. Admins can review the student, chat reason and timestamp, then send an answer to mark the ticket answered. After a chat with a staff reply is closed, the student can submit one 1–5 star support rating; the aggregate is shown on the support dashboard separately from bot-answer feedback. The layout is in `mongodb/support-chat-schema.js`.
-5. In Supabase, open **SQL Editor**, paste the contents of [`supabase/schema.sql`](./supabase/schema.sql), and run it once to create the tables.
+   **A database on your own computer or VPS:** a database on this same computer (`localhost`, `127.0.0.1`, a socket folder) is connected without TLS by itself, also in production; any other host always uses a verified TLS connection.
+
+   **One settings file instead of `.env`:** copy [`ullms.conf.example`](./ullms.conf.example) to `ullms.conf` (next to `server.js`, or `/etc/ullms/ullms.conf`, or set `ULLMS_CONF`) and keep it private (`chmod 600`). It says which database is the base, whether it is a URL or a local database, and where the support chat lives. Already have a `.env`? Run `npm run conf:from-env` once: it writes `ullms.conf` from it (old Supabase names become the neutral ones; it prints names, never values). Order of strength: real environment variables (a host's dashboard) > `ullms.conf` > `.env.local` > `.env`. `ullms.conf` is never committed or zipped.
 6. Start the website with `npm run dev`, then open `http://localhost:5000`.
 
-The database connection string is enough for student accounts, student profile details, sessions and learning resources. Upstash Redis is optional: without it, the app uses its in-memory/database fallbacks and the scheduled job performs only a cheap database health ping. If you have old resources or student accounts in the previous Redis store, configure both `UPSTASH_REDIS_REST_*` values to let the app import those records into Supabase.
+The database connection is enough for student accounts, student profile details, sessions, learning resources and the support chat. Upstash Redis is optional and never needed: without it, the app uses its in-memory/database fallbacks and the scheduled job performs only a cheap database health ping. If you have old resources or student accounts in the previous Redis store, configure both `UPSTASH_REDIS_REST_*` values to let the app import those records into the database.
 
 Admins and developers can message each other in the shared **Team conversation** (`/team/admin/collaboration` or `/team/develop/collaboration`). The private thread is stored in PostgreSQL, polls for new messages, and is available only to authenticated Admin and Developer workspace sessions. Unread messages show a count in each workspace's navigation; the Admin navigation also shows open Support escalation requests.
 
@@ -63,9 +69,9 @@ Open `/team/develop` and sign in with `DEV_USERNAME`, `DEV_PASSWORD`, and `DEV_V
 
 The same schema also creates the translation and language tables. English is always enabled and is the default site language. Open **Admin → Translator** to enable Sinhala or add another language, then work through phrases one language at a time. The dashboard reports real translation progress, searches source and translated text, filters by translation status, sorts by phrase or update time, and pages through 10, 25, 50, or 100 entries. Phrase edits are saved individually; use **Ctrl/Cmd+Enter** to save and **Alt+Down** to move to the next editor. Unsaved edits are protected when changing filters or pages. Admins can select and delete up to 100 phrases at once; deletion removes the phrase and all its language translations. Saving one language keeps the other language translations unchanged. Visitors can choose from enabled languages in **Display settings**; untranslated text remains in English.
 
-If the login or sign-up page says **“Student accounts are not connected yet”**, the server cannot see a database connection setting. Check that `SUPABASE_DB_CONNECTION_STRING` is present in `.env.local` (local development) or in the hosting provider's environment-variable settings (deployed site), then restart the local server or redeploy.
+If the login or sign-up page says **“Student accounts are not connected yet”**, the server cannot see a database connection setting. Check that `DATABASE_URL` is present in `.env.local` (local development) or in the hosting provider's environment-variable settings (deployed site), then restart the local server or redeploy.
 
-If it says the **Supabase connection certificate needs setting up**, copy your database CA certificate from **Supabase → Project Settings → Database → SSL Configuration** and paste its text (the whole `-----BEGIN CERTIFICATE-----` block) into the `SUPABASE_DB_CA_CERT` variable (Vercel → Settings → Environment Variables, or `.env` locally). No certificate file is used. The app verifies the certificate and does not disable TLS verification.
+If it says the **database connection certificate needs setting up**, copy your database CA certificate from your database provider's SSL settings (Supabase: **Project Settings → Database → SSL Configuration**) and paste its text (the whole `-----BEGIN CERTIFICATE-----` block) into the `DB_CA_CERT` variable (the older `SUPABASE_DB_CA_CERT` also works) (Vercel → Settings → Environment Variables, or `.env` locally). No certificate file is used. The app verifies the certificate and does not disable TLS verification.
 
 ## Add a learning resource
 
@@ -97,7 +103,9 @@ Resources already in Supabase when the updated schema is run, and resources impo
 - `tests/load/poll-load.js` — a no-database model of 150 open chat panels (`node tests/load/poll-load.js`).
 - `.nvmrc` (Node 20), `npm run audit` (known-vulnerability check of production packages) and `.github/dependabot.yml` (weekly update pull requests).
 - [`pages/js/support-widget.js`](./pages/js/support-widget.js) and [`pages/css/support-widget.css`](./pages/css/support-widget.css) — the student and guest support chat panel. They are downloaded only when the chat button is first pressed.
-- [`supabase/schema.sql`](./supabase/schema.sql) — database tables, departments and resource access mapping.
+- [`database/`](./database/README.md) — the reusable database module: engines (MySQL / MariaDB, PostgreSQL), the SQL translator, named connections, the CLI behind `npm run setup:db`, and the install SQL.
+- [`database/install/postgres/002-schema.sql`](./database/install/postgres/002-schema.sql) (same text as `supabase/schema.sql`) and [`database/install/mysql/002-schema.sql`](./database/install/mysql/002-schema.sql) — the same tables for each engine (a test keeps them identical); `003-seed-data.sql` holds the starter rows for MySQL.
+- [`lib/support-store.js`](./lib/support-store.js), [`lib/support-chat-mongo.js`](./lib/support-chat-mongo.js), [`lib/support-chat-database.js`](./lib/support-chat-database.js) — support accounts and settings, and the two interchangeable chat backends.
 - [`component/nav.comp.jsx`](./component/nav.comp.jsx) — top navigation.
 - [`component/footer.comp.jsx`](./component/footer.comp.jsx) — footer.
 - [`component/home-hero.comp.jsx`](./component/home-hero.comp.jsx) — home page hero text and buttons.
@@ -105,7 +113,7 @@ Resources already in Supabase when the updated schema is run, and resources impo
 - [`pages/css/global.css`](./pages/css/global.css) — shared navigation and layout styles.
 - [`pages/css/content.css`](./pages/css/content.css) — home page styles.
 - [`pages/css/account.css`](./pages/css/account.css) — student library and sign-in styles.
-- [`lib/portal-store.js`](./lib/portal-store.js) — Supabase database operations.
+- [`lib/portal-store.js`](./lib/portal-store.js) — the shared store base; every query goes through the [`database/`](./database/README.md) module (MySQL / MariaDB or PostgreSQL).
 
 Restart `npm run dev` after changing server-side page code. CSS changes are usually visible after refreshing the browser.
 
@@ -148,13 +156,23 @@ Visitors can choose light, dark, night (dark with a warm tone), eye-care, sepia,
 
 **Developer console (`/team/develop`).** Completely separate from the admin panel (admin sessions do not open it) with its own pages: Overview, Security, Accounts & limits, Database, System. Sign-in needs `DEV_USERNAME` + `DEV_PASSWORD`, then `DEV_VERIFY_TOKEN`, plus an e-mailed 6-digit code when `DEV_EMAIL` is set. If any of the three variables is missing or weak the console is locked. Sessions last 2 hours, one at a time. If you block your own device by typing the password wrong 3 times, clear your browser cookies for the site, or run `delete from portal_blocked_devices;` in the Supabase SQL editor.
 
-**Database page.** Shows the database size against your plan (set `SUPABASE_PLAN`), connections, the largest tables, and a rough estimate of how many more accounts fit. Free = 500 MB (paused after 1 week idle, 5 GB egress); Pro from $25/month = 8 GB disk, 250 GB egress. Egress is only visible in the Supabase dashboard.
+**Database page.** Shows the database size against your plan (set `DB_PLAN`; the older `SUPABASE_PLAN` also works), connections, the largest tables, and a rough estimate of how many more accounts fit. Free = 500 MB (paused after 1 week idle, 5 GB egress); Pro from $25/month = 8 GB disk, 250 GB egress. Egress is only visible in the Supabase dashboard.
 
-Run the updated `supabase/schema.sql` once (safe to repeat); the app also applies the same additions itself when first needed.
+Run the updated schema (`npm run setup:db`, or the install file for your engine) once; it is safe to repeat. On PostgreSQL the app also applies the same additions itself when first needed.
+
+## Tests
+
+`npm test` needs no browser and no database: it runs the unit tests (the SQL translator, settings, install-file checks, the chat rules, with fake pools where a connection would be). **Real servers are tested separately and only when you ask:** set `ULLMS_TEST_SERVERS` to one or more server URLs (a user that may create and drop databases named `ullms_it_*`) and the same command also runs the app's flows on each server, in a throw-away database built from `database/install/<engine>`:
+
+```text
+ULLMS_TEST_SERVERS="mysql://ullms:PASSWORD@127.0.0.1:3306/,postgresql://postgres:PASSWORD@127.0.0.1:5432/" npm test
+```
+
+(`tests/real-database.test.js` for the app's store flows and `tests/support-chat-database.test.js` for the support chat; `MONGODB_TEST_URI` does the same for the MongoDB chat in `tests/support-mongo.test.js`.) Without these settings those tests show as skipped, never as passed. Details: [`database/README.md`](./database/README.md), "Tests".
 
 ## Browser accessibility check (optional)
 
-`npm test` needs no browser and no database. For a real-browser check with axe-core, on a machine that has the database: `npm ci`, then `npm install --no-save @playwright/test axe-core` and `npx playwright install chromium`, start the site with `npm start`, and run `E2E_BASE_URL=http://localhost:3000 npm run test:e2e`. It opens the public pages and the sign-in pages at desktop and phone size, light and dark, and fails on serious or critical findings. Without `E2E_BASE_URL` or the two packages it skips itself.
+For a real-browser check with axe-core, on a machine that has the database: `npm ci`, then `npm install --no-save @playwright/test axe-core` and `npx playwright install chromium`, start the site with `npm start`, and run `E2E_BASE_URL=http://localhost:3000 npm run test:e2e`. It opens the public pages and the sign-in pages at desktop and phone size, light and dark, and fails on serious or critical findings. Without `E2E_BASE_URL` or the two packages it skips itself.
 
 ## Lost admin or developer sign-in
 

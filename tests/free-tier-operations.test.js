@@ -41,7 +41,7 @@ test('runMaintenance runs both databases, isolates failures and writes one audit
         store, support: { async purgeOld() { throw Object.assign(new Error('down'), { code: 'ECONN' }); } }
     });
     assert.equal(broken.deleted, 10);
-    assert.match(broken.errors[0], /MongoDB clean-up failed/);
+    assert.match(broken.errors[0], /Support chat clean-up failed/);
     assert.equal(events.at(-1).severity, 'warning');
 
     const notConfigured = await runMaintenance({

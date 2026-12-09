@@ -159,9 +159,10 @@ test('deep health: a failing or hanging read says "unknown", never an error text
     assert.deepEqual(hanging.staff, { admin: 'unknown', developer: 'unknown' });
 });
 
-test('deep health: the staff read is skipped when Postgres is not set up, and the answer holds no names or passwords', async () => {
+test('deep health: the staff read is skipped when no database is set up, and the answer holds no names or passwords', async () => {
     let called = false;
-    const report = await deepHealth({ pingPostgres: postgresOk, env: {}, staffDefaults: async () => { called = true; return { admin: true, developer: true }; } });
+    // In production nothing is assumed, so an empty environment means "no database". (In development an empty environment means the local MySQL.)
+    const report = await deepHealth({ pingPostgres: postgresOk, env: { NODE_ENV: 'production' }, staffDefaults: async () => { called = true; return { admin: true, developer: true }; } });
     assert.equal(called, false);
     assert.equal('staff' in report, false);
     const withNames = await deepHealth({ pingPostgres: postgresOk, env: postgresOn, staffDefaults: async () => ({ admin: true, developer: true, username: 'root', password: 'hunter2' }) });

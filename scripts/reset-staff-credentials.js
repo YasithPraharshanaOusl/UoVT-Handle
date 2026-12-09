@@ -4,10 +4,10 @@
 import path from 'node:path';
 import readline from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
-import dotenv from 'dotenv';
 import { createPortalStore } from '../lib/portal-store.js';
+import { loadEnvFiles } from '../lib/load-env.js';
 
-dotenv.config({ path: path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '.env') });
+loadEnvFiles(path.join(path.dirname(fileURLToPath(import.meta.url)), '..'));
 const role = process.argv[2];
 if (!['admin', 'developer'].includes(role)) {
     console.error('Usage: npm run reset:staff -- admin|developer [--yes]');

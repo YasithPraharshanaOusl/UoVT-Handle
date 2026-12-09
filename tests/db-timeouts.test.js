@@ -21,8 +21,8 @@ test('no server side start-up parameter that a transaction pooler could refuse',
 });
 
 test('the pool uses the helper, and the setting is listed in the config help', async () => {
-    const store = await readFile(new URL('../lib/portal-store.js', import.meta.url), 'utf8');
-    assert.match(store, /\.\.\.dbTimeouts\(\)/);
+    const store = await readFile(new URL('../database/engines/postgres.js', import.meta.url), 'utf8');
+    assert.match(store, /\.\.\.dbTimeouts\(/);
     assert.doesNotMatch(store, /connectionTimeoutMillis: 10000/, 'timeouts live in one place');
     const config = await readFile(new URL('../lib/config.js', import.meta.url), 'utf8');
     assert.match(config, /DB_QUERY_TIMEOUT_MS/);

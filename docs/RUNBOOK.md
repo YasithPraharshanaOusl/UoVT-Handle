@@ -7,17 +7,32 @@ Deploy, check, roll back, back up and restore ULLMS. Written from the code (`ver
 | Part | Service | Confirm |
 |---|---|---|
 | Website and API | Vercel (`server.js` as one Node function, `@vercel/node`) | Plan: Hobby or Pro? Region of the function: ______ |
-| Student, staff and resource data | Supabase Postgres | Region: ______ |
-| Support chat | MongoDB Atlas (free tier, about 512 MB) | Region: ______ |
+| Student, staff and resource data | The main database: Supabase / any PostgreSQL, **or MySQL / MariaDB** (`DB_ENGINE`, see `database/README.md`) | Which engine? ______ Region: ______ |
+| Support chat | The same main database by default; MongoDB Atlas (free tier, about 512 MB) only when `MONGODB_CONNECTION_STRING` or `SUPPORT_CHAT_DB=mongodb` is set | Which one? ______ Region: ______ |
 | Cache and backup copy (optional) | Upstash Redis | Region: ______ |
 
 A function that is far from its databases pays that distance on every query. Keep all four in one region, as close to Sri Lanka as the free plans allow (Singapore or Mumbai).
 
 ## 2. Settings (environment variables)
 
-**Required:** `SUPABASE_DB_CONNECTION_STRING`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`. Use the Supabase **transaction pooler** string (port 6543) on Vercel.
+**Required:** a database: `DATABASE_URL` (`mysql://…` or `postgresql://…`; the older `SUPABASE_DB_CONNECTION_STRING` also works for PostgreSQL) or `DB_HOST` + `DB_NAME` (+ `DB_USER`, `DB_PASSWORD`), `ADMIN_USERNAME`, `ADMIN_PASSWORD`. An explicit `DB_ENGINE` always wins. On Vercel with PostgreSQL use the host's **transaction pooler** string (port 6543). In **production nothing is assumed**: the local-MySQL default below is for development only.
 **Needed for the nightly jobs:** `CRON_SECRET`. Without it both cron routes answer 401 and nothing runs.
-**Optional:** `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (cache, and the backup copy), MongoDB settings for chat, `SUPABASE_DB_CA_CERT` (certificate text), SMTP settings, `PUBLIC_BASE_URL`, `DB_POOL_MAX`, `DB_QUERY_TIMEOUT_MS`. The full list with meanings is in `ARCHITECTURE.md`. Never put a real value in the zip or in Git.
+**Optional:** `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (cache, and the backup copy), MongoDB settings for chat, `DB_CA_CERT` (certificate text, only if the host uses its own CA), SMTP settings, `PUBLIC_BASE_URL`, `DB_POOL_MAX`, `DB_QUERY_TIMEOUT_MS`. The full list with meanings is in `ARCHITECTURE.md`. Never put a real value in the zip or in Git.
+
+## 2a. On your own computer with XAMPP / WAMP (MySQL / MariaDB)
+
+1. Start Apache and MySQL in the control panel. Install Node.js 20+ and run `npm ci` in the project folder.
+2. Create the database: phpMyAdmin, **SQL** tab, run `database/install/mysql/001-create-database.sql`, then **Import** `002-schema.sql` and `003-seed-data.sql` into `ullms` (or run `npm run setup:db`, which does all three and can be repeated).
+3. With nothing else set, development connects to `127.0.0.1:3306` as `root` with an empty password, database `ullms`. Set `ADMIN_USERNAME` / `ADMIN_PASSWORD` in `.env.local` and run `npm run dev`. The support chat is in the same database; no MongoDB and no Redis are needed.
+4. Backup: phpMyAdmin **Export** (Custom, all tables), or `mysqldump --single-transaction ullms > ullms.sql`. Restore: import that file into an empty `ullms` database.
+
+## 2b. On your own server (VPS) with a local database
+
+
+1. Install Node.js 20+ and a database. **MariaDB / MySQL:** `sudo apt install mariadb-server`, then `sudo mysql -e "CREATE USER 'ullms'@'localhost' IDENTIFIED BY 'change-me'; GRANT ALL ON ullms.* TO 'ullms'@'localhost'; GRANT CREATE ON *.* TO 'ullms'@'localhost';"` (the CREATE right lets `npm run setup:db` create the database; drop it afterwards if you like). **PostgreSQL 14+:** `sudo apt install postgresql`, `sudo -u postgres createuser --pwprompt ullms` and `sudo -u postgres createdb -O ullms ullms`.
+2. Copy the project, run `npm ci`, copy `ullms.conf.example` to `/etc/ullms/ullms.conf` (`chmod 600`, owned by the user that runs the site) and set `[database] host = 127.0.0.1`, `port`, `user`, `password`, `name`, plus `[admin]`. No TLS is needed for `127.0.0.1`.
+3. `npm run setup:db` once, then run the site with `NODE_ENV=production PORT=5000 node server.js` under systemd or pm2, behind nginx or Caddy for HTTPS (set `PUBLIC_BASE_URL`).
+4. Without MongoDB and Redis the site runs on the one database, support chat included. Backups: a nightly `mysqldump --single-transaction ullms | gzip > ullms-$(date +%F).sql.gz` (MariaDB / MySQL) or `pg_dump -Fc ullms > ullms-$(date +%F).dump` (PostgreSQL) from cron; the restore drill in section 8 applies with `mysql ullms < file.sql` or `pg_restore`.
 
 ## 3. Deploy
 
@@ -33,8 +48,8 @@ The service worker names its cache after the deploy id, so a release never keeps
 1. `GET /healthz` answers `{"ok":true}`. **This only proves the function is up. It does not test any database.** To test the databases, sign in to the developer console in the same browser and open `/team/develop/health` (`/healthz?deep=1` gives the same answer to tools that send the developer cookie): Postgres, MongoDB and Redis each show `ok`, `slow`, `down` or `off` with the time in milliseconds.
 1a. `GET /status` is the page students can open when they think something is wrong. It shows three plain rows and asks the databases at most once every 30 seconds. If it says *Not working* for accounts and learning resources, treat it as an outage: open the developer console, **System → Run live check**, and look at the database provider.
 2. Open `/`, `/about`, `/services`: pages load, one correct tab title.
-3. Sign in as a student and open `/account/learn`: the library loads (this proves Supabase).
-4. Open the chat button and send a message to the bot: it answers (this proves MongoDB).
+3. Sign in as a student and open `/account/learn`: the library loads (this proves the main database).
+4. Open the chat button and send a message to the bot: it answers (this proves the chat store: the main database, or MongoDB when that is where the chat lives).
 5. Open `/team/admin/login` and sign in: the overview loads.
 6. Vercel dashboard, Logs: no red errors in the last 10 minutes.
 
@@ -69,13 +84,13 @@ Check the result in Vercel, Logs.
 ## 7a. What the backups do not cover
 
 - The Redis copy holds only the four tables above, not the support chat.
-- The support chat lives in MongoDB. Use Atlas's own backup or an export; the developer dashboard warns about this.
+- When the support chat lives in the main database, a backup of that database holds it (the `portal_support_*` tables). When it lives in MongoDB, use Atlas's own backup or an export; the developer dashboard warns about this.
 - A backup that was never restored is not a backup. Do section 8 every month.
 
 ## 8. Monthly restore drill
 
-1. Create a scratch Supabase project and a scratch Atlas cluster (free tier).
-2. Load the latest Supabase backup (developer console, Backup, or the Redis copy) into the scratch project. Run `supabase/schema.sql` first.
+1. Create a scratch database (a new local MySQL / MariaDB / PostgreSQL database or a scratch Supabase project) and, only if the chat lives in MongoDB, a scratch Atlas cluster (free tier).
+2. Run `npm run setup:db` against the scratch database (it builds the tables from `database/install/<engine>`), then load the latest backup (a dump from section 2a / 2b, the developer console Backup, or the Redis copy) into it.
 3. Start the app on your computer with the scratch connection strings: `npm run dev`.
 4. Sign in as admin, open `/account/learn` as a test student, send one chat message.
 5. Write the date and the result at the bottom of this file. Delete the scratch projects.
@@ -88,9 +103,9 @@ Check the result in Vercel, Logs.
 
 | What students see | First look | Likely cause |
 |---|---|---|
-| Themed page "cannot reach our data" (503) | Supabase dashboard status, then Vercel Logs for the Reference id on the page | Database down, wrong connection string, pool full (`DB_POOL_MAX`) |
+| Themed page "cannot reach our data" (503) | The database host's status (Supabase dashboard, or `npm run setup:db -- check` on your own server), then the logs for the Reference id on the page | Database down, wrong connection string, pool full (`DB_POOL_MAX`), **tables not built yet: run `npm run setup:db`** (`PORTAL_DATABASE_NOT_READY`) |
 | Themed maintenance page | Admin, Settings, Maintenance | Maintenance mode is on |
-| Chat does not answer | Atlas dashboard, then `/api/support/poll` in Logs | MongoDB unreachable or quota full |
+| Chat does not answer | The chat store: the main database (same check as above), or the Atlas dashboard when the chat is in MongoDB; then `/api/support/poll` in the logs | Store unreachable or quota full; chat tables missing on MySQL (`npm run setup:db`) |
 | A page is slow only the first time | Section 6 | Cold start or distant region |
 | Old look after a release | Hard reload; DevTools, Application, Cache Storage shows one `ullms-shell-…` cache | Browser kept an old cache |
 | Locked out of admin | Wait for the lock timer on the sign-in page, or fix `ADMIN_USERNAME` / `ADMIN_PASSWORD` in Vercel and redeploy | Too many wrong passwords |
