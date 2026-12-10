@@ -1,0 +1,49 @@
+/* Student dashboard (/account), calmer and more balanced. Loaded only on that page, after account.css, and reads tokens only,
+   so every theme (and Dark) follows. It adds to the old rules and does not repeat their colours. */
+
+/* The four numbers sit as a 2 x 2 block beside the profile card, so no single card is left alone on a second row.
+   On a narrow phone they stack, because the dates and long names need the width. */
+.dash-overview-grid .dash-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 520px) {
+    .dash-overview-grid .dash-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* The student's own colour on the avatar and on the current semester, in every tone (Ocean, Forest and Sunset kept the old blue). */
+.dash-profile-avatar { background: var(--t-accent, #1d4ed8); color: var(--t-on-accent, #fff); }
+.dash-bars li.is-current .dash-bar-fill { background: var(--t-accent, #1d4ed8); }
+
+/* Profile complete: a thin meter, and the hint is a real link to the settings page. */
+.dash-meter { display: block; height: var(--sp-2, 8px); margin-top: var(--sp-1, 4px); overflow: hidden; border-radius: var(--r-pill, 999px); background: var(--t-border, #dbe4f0); }
+.dash-meter-fill { display: block; height: 100%; border-radius: inherit; background: var(--t-accent, #1d4ed8); transition: width var(--dur-slow, 320ms) var(--ease, ease); }
+.dash-stat small a { color: var(--t-accent-dark, #1d4ed8); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.dash-stat small a:focus-visible { outline: 3px solid var(--t-focus, var(--t-accent, #1d4ed8)); outline-offset: 2px; border-radius: var(--r-sm, 6px); }
+
+/* Library sections: the ones with material come first (dashboard.js sorts them). An empty one stays, with a dashed edge and a quiet icon.
+   Text keeps its full colour, so nothing drops below the contrast the themes were checked for. */
+.dash-category { min-width: 0; }
+.dash-category-text { min-width: 0; }
+.dash-category:hover { border-color: var(--t-accent, #1d4ed8); }
+.dash-category:focus-visible { outline: 3px solid var(--t-focus, var(--t-accent, #1d4ed8)); outline-offset: 2px; }
+.dash-category.is-empty { border-style: dashed; }
+.dash-category.is-empty:hover { transform: none; }
+.dash-category.is-empty .dash-category-icon { opacity: .6; }
+
+/* Semester bars: a semester with nothing keeps its row, but the label and the zero step back (the current one stays bold). */
+.dash-bars li.is-zero:not(.is-current) .dash-bar-label,
+.dash-bars li.is-zero:not(.is-current) .dash-bar-value { color: var(--t-muted, #627d98); font-weight: 500; }
+
+/* The main Pin Board: one card, not a card inside a card. It is only on the page when something is pinned
+   (portal-menu.js removes the `hidden` attribute); the menu on the left always shows the board and says how to pin. */
+.dash-panel[hidden] { display: none; }
+html .portal-content .dash-panel.dash-panel-pins { padding: 0; border: 0; background: transparent; box-shadow: none; }
+.portal-content .dash-panel-pins > .pin-board { margin: 0; box-shadow: var(--elev-1, 0 1px 3px rgba(15, 23, 42, .08)); }
+
+/* While the numbers are on their way, the empty spaces are quiet blocks that breathe, not holes. */
+#dashStats:empty, #dashCategories:empty { min-height: 116px; border-radius: var(--r-lg, 16px); background: var(--t-surface-muted, #f8fbff); }
+@media (prefers-reduced-motion: no-preference) {
+    #dashStats:empty, #dashCategories:empty { animation: dash-wait 1.2s var(--ease, ease) infinite alternate; }
+    @keyframes dash-wait { from { opacity: .5; } to { opacity: 1; } }
+}
+@media (prefers-reduced-motion: reduce) {
+    .dash-meter-fill { transition: none; }
+}

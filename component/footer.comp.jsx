@@ -10,6 +10,7 @@ export default function Footer() {
                 <a href="/terms">Terms</a>
                 <a href="/contact">Contact</a>
                 <a href="/status">Status</a>
+                <a href="/team">Team</a>
             </nav>
         </footer>
     `;

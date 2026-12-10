@@ -1,3 +1,9 @@
+## Footer link to the team page; calmer student dashboard
+
+- The footer now links to `/team` (after Status). "Team" is in the translator phrase list.
+- Student dashboard (`pages/css/dashboard-calm.css`, `pages/js/dashboard.js`, `pages/js/portal-menu.js`): the four numbers sit 2 x 2 beside the profile card; "Profile complete" has a meter and links to the settings; library sections with material come first and empty ones are dashed and say "Nothing added yet"; the main Pin Board is one card and shows only when something is pinned; semesters with no subjects step back; the avatar and current-semester bar follow every tone; placeholders while loading.
+- Tests: `tests/student-dashboard-polish.test.js` (12). Not seen in a real browser (none was available when this was built).
+
 ## Run-time built SQL (filters, search, sort, paging) checked on all three engines
 
 - New real-server test (`tests/real-database.test.js`): every filter, search, sort and paging combination of the admin Students, Resources, Translator, Security events, Announcements, Categories, Recycle bin, workspace messages and representative submissions lists runs on MariaDB, MySQL 8 and PostgreSQL.

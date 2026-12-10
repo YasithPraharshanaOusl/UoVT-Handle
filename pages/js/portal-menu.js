@@ -8,6 +8,7 @@
     const board = document.getElementById('menuPins');
     const notices = document.getElementById('menuNotices');
     const dashBoard = document.getElementById('dashPins');
+    const dashPanel = document.getElementById('dashPinsPanel');
     const bellSlot = document.getElementById('accountBell');
     if (!list || !board) return;
     const cacheKey = list.dataset.cacheKey || 'ullms-portal-v1';
@@ -266,6 +267,7 @@
         const pins = Array.isArray(answer.pins) ? answer.pins : [];
         renderPins(board, pins);
         if (dashBoard) renderPins(dashBoard, pins); // the dashboard shows the Pin Board a second time, in its main area
+        if (dashPanel) dashPanel.hidden = pins.length === 0; // ... but only when something is pinned: the menu already explains the empty board
         const announcements = Array.isArray(answer.announcements) ? answer.announcements : [];
         // The answers to the student's broken-link reports (N-05) sit in the bell next to the announcements, newest first.
         const linkNotices = Array.isArray(answer.linkNotices) ? answer.linkNotices : [];

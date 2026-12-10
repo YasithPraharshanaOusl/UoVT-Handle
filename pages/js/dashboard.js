@@ -18,10 +18,28 @@
     }
     const plural = (count, word) => count + ' ' + word + (count === 1 ? '' : 's');
 
-    function statCard(label, value, hint) {
-        const card = make('div', 'dash-stat');
+    // options.meter: a 0-100 number draws a thin progress bar under the value; options.hintHref turns the hint into a link.
+    function statCard(label, value, hint, options) {
+        const opts = options || {};
+        const card = make('div', opts.meter === undefined ? 'dash-stat' : 'dash-stat dash-stat-meter');
         card.append(make('span', 'dash-stat-label', label), make('strong', 'dash-stat-value', String(value)));
-        if (hint) card.append(make('small', '', hint));
+        if (opts.meter !== undefined) {
+            const fill = make('span', 'dash-meter-fill');
+            fill.style.width = Math.max(0, Math.min(100, Number(opts.meter) || 0)) + '%';
+            const track = make('span', 'dash-meter');
+            track.setAttribute('aria-hidden', 'true');
+            track.append(fill);
+            card.append(track);
+        }
+        if (hint) {
+            const note = make('small', '', opts.hintHref ? '' : hint);
+            if (opts.hintHref) {
+                const link = make('a', '', hint);
+                link.href = opts.hintHref;
+                note.append(link);
+            }
+            card.append(note);
+        }
         return card;
     }
 
@@ -45,17 +63,21 @@
             statCard('Member for', plural(stats.memberDays || 0, 'day'), stats.memberSince ? 'Since ' + stats.memberSince : ''),
             statCard('Total sign-ins', stats.loginCount || 0, stats.lastLogin ? 'Last time: ' + stats.lastLogin : 'This is your first visit'),
             statCard(periodName(semester) + ' subjects', stats.subjectsThisSemester || 0, (stats.linksThisSemester || 0) + ' study links for you'),
-            statCard('Profile complete', (stats.profilePercent || 0) + '%', (stats.profilePercent || 0) < 100 ? 'Add the missing details in settings' : 'All details filled in')
+            statCard('Profile complete', (stats.profilePercent || 0) + '%', (stats.profilePercent || 0) < 100 ? 'Add the missing details in settings' : 'All details filled in',
+                { meter: stats.profilePercent || 0, hintHref: (stats.profilePercent || 0) < 100 ? '/account/settings' : '' })
         );
 
         nodes.dashLibraryTitle.textContent = 'Your ' + periodName(semester).toLowerCase() + ' library';
-        nodes.dashCategories.replaceChildren(...(data.categories || []).map(item => {
-            const link = make('a', 'dash-category');
+        // Sections with material come first; an empty one stays in the list (the menu shows it too) but is dimmed and says so.
+        const isEmpty = item => !item.subjects && !item.links;
+        const categories = (data.categories || []).slice().sort((a, b) => Number(isEmpty(a)) - Number(isEmpty(b)));
+        nodes.dashCategories.replaceChildren(...categories.map(item => {
+            const link = make('a', isEmpty(item) ? 'dash-category is-empty' : 'dash-category');
             link.href = '/account/learn?class=' + encodeURIComponent(item.slug) + '&semNumber=' + encodeURIComponent(semester);
             const icon = make('span', 'dash-category-icon', item.icon);
             icon.setAttribute('aria-hidden', 'true');
             const text = make('span', 'dash-category-text');
-            text.append(make('strong', '', item.label), make('small', '', plural(item.subjects, 'subject') + ' · ' + plural(item.links, 'link')));
+            text.append(make('strong', '', item.label), make('small', '', isEmpty(item) ? 'Nothing added yet' : plural(item.subjects, 'subject') + ' · ' + plural(item.links, 'link')));
             link.append(icon, text);
             return link;
         }));
@@ -63,7 +85,7 @@
         const bySemester = Array.isArray(data.bySemester) ? data.bySemester : [];
         const most = Math.max(1, ...bySemester.map(item => item.subjects));
         nodes.dashBars.replaceChildren(...bySemester.map(item => {
-            const row = make('li', String(item.semester) === semester ? 'is-current' : '');
+            const row = make('li', [String(item.semester) === semester ? 'is-current' : '', item.subjects ? '' : 'is-zero'].filter(Boolean).join(' '));
             const fill = make('span', 'dash-bar-fill');
             fill.style.width = Math.round((item.subjects / most) * 100) + '%';
             const track = make('span', 'dash-bar-track');

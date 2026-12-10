@@ -26,7 +26,7 @@ const SELF_ADDED = [
     ['Accounts and learning resources', 'lib/status-page.js'], ['Sign-in, your library and your settings', 'lib/status-page.js'],
     ['Support chat', 'lib/status-page.js'], ['Messages with the support team', 'lib/status-page.js'],
     ['SYSTEM STATUS', 'pages/status.jsx'], ['Is everything working?', 'pages/status.jsx'],
-    ['A quick check of the parts students use every day.', 'pages/status.jsx'], ['Status', 'component/footer.comp.jsx']
+    ['A quick check of the parts students use every day.', 'pages/status.jsx'], ['Status', 'component/footer.comp.jsx'], ['Team', 'component/footer.comp.jsx']
 ];
 
 test('every text the loading screen, the arrival line and the status page add is in the translator phrase list', () => {

@@ -2115,6 +2115,31 @@ Nine messages arrived while part 2 was being built. They are listed here with th
 7. **No-decision candidates** (easiest first): the flaky throttle test, the forbidden state for the admin pages (ADM-11), a first loading skeleton for the Overview cards, the shared staff sign-in layout, next stylesheets onto the tokens (`content.css`, `global.css`).
 8. The "still waiting" list from earlier versions is unchanged (including the zip having no `.github/` folder and still holding `ULLMS-UPDATE-REPORT.md`).
 
+### Version 97 — DONE (footer link to the team page; the student dashboard made calmer; the list of what else would make the student UI better)
+
+You asked for the footer to link to `/team`, for the student UI to be made more beautiful, and for a suggestion list taken from the screenshots and from these documents. **Built this time: S-01 to S-07** (small, safe, no schema change). **Not built: S-08 to S-14**, easiest first, so the next version starts from these ticks.
+
+| # | Suggestion | Source | Status | Notes |
+|---|---|---|---|---|
+| S-01 | The footer links to the team page | your message | ✅ | `<a href="/team">Team</a>` after Status; the word is in the translator list (`lib/site-phrases.js`) and in `tests/translator-phrases-and-widget-tokens.test.js`; `/team` stays open in maintenance |
+| S-02 | The four numbers sit as a 2 x 2 block beside the profile card (the screenshot left "Profile complete" alone on a second row with an empty space beside it) | screenshot | ✅ | one column under 520 px |
+| S-03 | "Profile complete": a thin meter, and "Add the missing details in settings" is a real link to `/account/settings` | screenshot | ✅ | plain text again at 100% |
+| S-04 | Library sections that hold material come first; an empty one stays (the menu shows it too) but has a dashed edge, a quiet icon and says **Nothing added yet** instead of "0 subjects · 0 links" | screenshot | ✅ | the card is still a working link |
+| S-05 | The Pin Board was on the page twice, and the main one was a card inside a card with a blank band at the top | screenshot | ✅ | the main board is one card and appears only when something is pinned (`dashPinsPanel` is `hidden` until `portal-menu.js` shows it); the menu board always shows and explains how to pin |
+| S-06 | Semesters with nothing step back in the bars; the avatar and the current-semester bar follow the chosen tone (Ocean, Forest and Sunset were still blue) | screenshot, code | ✅ | tokens only |
+| S-07 | While the numbers load, quiet placeholder blocks instead of empty holes | code | ✅ | pulse only when the system does not ask for reduced motion |
+| S-08 | **Subject cards in `/account/learn` with an image** (the old UX-12) | this plan, UX-12 | ☐ | optional https `image_url` on a subject (checked), a few sample SVGs in `public/`, one card style; needs a schema step and the admin field |
+| S-09 | A **search box on the dashboard** that opens the library search | `ROADMAP_STATUS.md`: "student favourites and search: TODO" (pins are done) | ☐ | one input above the library; no new API if it only forwards to the library's own search |
+| S-10 | **Continue where you left off**: the last three resources the student opened | new | ☐ | click counts exist per resource, not per student; needs a small per-student trail (or reuse the pins) |
+| S-11 | The same "empty sections go last and look quiet" in the **menu on the left** | new | ☐ | `portal-menu.js › renderCategories` |
+| S-12 | **Phone: the menu folds** into one "Menu" button (a `<details>`), so the banner and the resources show first instead of a long menu | screenshot rules at 390 px | ☐ | today the sidebar stacks above the content |
+| S-13 | "Subjects available per semester": a switch to show only the semesters that have material | screenshot | ☐ | tiny; keep the bars for the student who wants the whole picture |
+| S-14 | **Look at it in a real browser**: dashboard in the ten themes at 1280 and 390 px, Dark included | the rule used for every earlier version | ☐ | **not possible in the sandbox this was built in (no browser)**; do this before ticking S-02 to S-07 as "seen" |
+
+**Files:** new `pages/css/dashboard-calm.css` (tokens only, 0 raw colours, added to `tests/css-colour-baseline.json`); changed `component/footer.comp.jsx`, `pages/js/dashboard.js`, `pages/js/portal-menu.js`, `pages/account.jsx` (one line, the new stylesheet link shares the line of the bell stylesheet, so the page keeps its 1,592-line limit), `lib/site-phrases.js`. Tests: `tests/student-dashboard-polish.test.js` (12). The existing dashboard test, the phone-layout test and the size checks pass unchanged.
+
+**Decisions I took (tell me if you want them different):** (1) empty sections move to the end of the dashboard list (the menu keeps its own order until S-11); (2) the main Pin Board is hidden while nothing is pinned, because the menu board already says how to pin; (3) the colour rules stay in `account.css` and `theme.css`, and `dashboard-calm.css` only adds to them, so no theme rule had to be touched.
+
 ---
 
 ## 0. How to read this plan

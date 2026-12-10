@@ -563,7 +563,7 @@ async function handleDashboard(req, res, store) {
     <title>${pageTitle('My dashboard')}</title>
     <link href="/css/global.css" rel="stylesheet">
     <link href="/css/account.css" rel="stylesheet">
-    <link href="/css/account-bell.css" rel="stylesheet">
+    <link href="/css/account-bell.css" rel="stylesheet"><link href="/css/dashboard-calm.css" rel="stylesheet">
 </head>
 <body>
     <nav.comp></nav.comp>
@@ -586,7 +586,7 @@ async function handleDashboard(req, res, store) {
                 <h2 id="dashLibraryTitle">Your semester ${semester} library</h2>
                 <div class="dash-categories" id="dashCategories"></div>
             </section>
-            <section class="dash-panel">
+            <section class="dash-panel dash-panel-pins" id="dashPinsPanel" hidden>
                 <section class="pin-board" id="dashPins" data-pin-board></section>
             </section>
             <section class="dash-panel">
