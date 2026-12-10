@@ -1,3 +1,35 @@
+## Run-time built SQL (filters, search, sort, paging) checked on all three engines
+
+- New real-server test (`tests/real-database.test.js`): every filter, search, sort and paging combination of the admin Students, Resources, Translator, Security events, Announcements, Categories, Recycle bin, workspace messages and representative submissions lists runs on MariaDB, MySQL 8 and PostgreSQL.
+- **Found and fixed on PostgreSQL itself:** the Translator page's source-text search (no translation filter) sent the language as a parameter the SQL never used, which PostgreSQL refuses ("could not determine data type of parameter $1"). `lib/translation-store.js` now sends the language only when a translated-text condition uses it.
+
+## Checked every page and every SQL text on MySQL / MariaDB: fixes
+
+How it was checked: a crawler opened ~250 URLs as visitor, student, representative, admin and developer on MariaDB 10.11, MySQL 8.0 and PostgreSQL 16 and compared the answers; a sweep ran all ~360 SQL texts found in the source through the MySQL path (rolled back) and listed every syntax-class failure.
+
+- **Link reports page crashed on MySQL / MariaDB** (`JSONB_AGG(... ORDER BY ...)` had no translation). The translator now turns `JSONB_AGG(JSONB_BUILD_OBJECT(...) ORDER BY ...)` into an ordered JSON list (any other `JSONB_AGG` value is refused loudly). The "where it is set" labels moved to a second query for the listed links, because MariaDB refuses a sub-query that refers to the outer row inside a derived table.
+- **Developer table export, Developer backup and the nightly scheduled backup failed on MySQL / MariaDB** (the result had no `fields`, which the export reads the column names from). MySQL results now carry `fields: [{ name }]` like the `pg` driver.
+- **Phones: whole-page sideways scrolling** on every page with a scrolling table that has a screen-reader-only header cell (support bot, inbox, staff, developer security ...): the hidden text escaped the scroll box. `[class*="table-wrap"]` is now `position: relative` (`pages/css/admin-a11y.css`).
+- **Headings:** Profile and settings, Forgot password and the Admin x Developer team room had no level-1 heading; they now have `role="heading" aria-level="1"` (styling unchanged).
+- **Phones:** the small stand-alone links ("Forgot password?", "Back to ...") get a 44 px touch area (`pages/css/global.css`).
+- Tests: three new real-server tests (`tests/real-database.test.js`: the table export, the link-report list), one translator unit test, the link-report fake-pool test updated for the two queries. MariaDB, MySQL 8 and PostgreSQL pass them.
+- Not covered: about 46 SQL texts are built from pieces at run time (filters, paging); only those the crawler reached were run. Fonts from Google Fonts could not be loaded in the check environment, so font rendering was not judged.
+
+## Security: no fixed fallback for the hash secret
+
+- `lib/security.js`: when `SECURITY_HASH_SECRET` is not set and there is nothing private to derive one from (the built-in local MySQL, no admin password, no developer token), the old fallback was a fixed text anyone could compute. That server process now uses a random secret instead (rate-limit and similar hashes restart with the process). With any private value set (database connection, `ADMIN_PASSWORD`, `DEV_VERIFY_TOKEN`) nothing changes, so hosted sites keep the same hashes. Test in `tests/db-env.test.js`.
+
+## Friendly page when the database has no tables (development)
+
+- `lib/maintenance-gate.js`: when the availability check fails with `PORTAL_DATABASE_NOT_READY` or `PORTAL_DATABASE_NOT_CONFIGURED`, a development server (not production, not Vercel) shows a plain "The database is not ready yet. Run npm run setup:db" page (`lib/error-pages.js`, kind `setup`) and `{ code: 'API_DATABASE_NOT_READY' }` for API calls. A hosted site keeps the general "cannot reach our data" page. Checked for real on an empty MariaDB database; test in `tests/maintenance-gate-and-ci.test.js`.
+
+## Plug and play on your own computer; nightly jobs without Vercel
+
+- **`lib/auto-setup.js`:** at server start (development only, never in production or on Vercel) a database without `portal_users` gets the engine's install files, the same as `npm run setup:db`. It drops nothing, never throws (a failure is logged and the pages explain), and `DB_AUTO_SETUP=off` / `on` overrides. With XAMPP: start MySQL, `npm ci`, `npm run dev`.
+- **`lib/scheduler.js`:** outside Vercel the backup (02:00 UTC) and clean-up (03:30 UTC) run inside the server once a day, in the hour after their time. `api/cron.js` now exposes `runScheduledBackup` / `runScheduledMaintenance`, shared by the Vercel routes and the scheduler. `SCHEDULER=off` stops it. New settings in `.env.example`, `ullms.conf.example` (`auto_setup`, `scheduler`).
+- **Developer SQL console on MySQL / MariaDB:** the text is run as written (MySQL, never translated) in a `START TRANSACTION READ ONLY` on its own connection with the server's time limit (`max_execution_time` on MySQL 8, `max_statement_time` on MariaDB); code suggestions read `information_schema` for the current database and leave out the login tables and the hidden `uq_*` helper columns. The PostgreSQL path is unchanged. `/*! ... */` executable comments and `SLEEP`, `BENCHMARK`, `LOAD_FILE`, `GET_LOCK` ... are refused on every engine.
+- Tests: `tests/auto-setup-and-scheduler.test.js` (unit, fake database); a console test in `tests/real-database.test.js` (real servers: MariaDB 10.11, MySQL 8.0, PostgreSQL 16 all passed). A real start of `server.js` on an empty MariaDB database built 49 tables and answered 200.
+
 ## A database module with MySQL / MariaDB and PostgreSQL; the support chat in the main database
 
 - **New `database/` module** (in-process, one Node process, plain `pg` and `mysql2`; see `database/README.md`): engine choice, settings, pools, named connections, the PostgreSQL to MySQL translator, error mapping, install helpers. `lib/portal-store.js` keeps its `getPool` seam, so no store file changed its calls.

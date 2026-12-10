@@ -107,3 +107,10 @@ test('the same statement text always gives the same translation (the pool keeps 
     const sql = 'SELECT COUNT(*) FILTER (WHERE a = $1)::INT AS n FROM public.portal_users';
     assert.deepEqual(compileMysql(sql).main, compileMysql(sql).main);
 });
+
+test('JSONB_AGG of an object keeps its order and is marked as a list; any other value is refused', () => {
+    const text = mysql("SELECT r.id, JSONB_AGG(JSONB_BUILD_OBJECT('u', r.username) ORDER BY r.created_at) AS who FROM t r GROUP BY r.id");
+    assert.match(text, /GROUP_CONCAT\(JSON_OBJECT\('u', r\.username\) ORDER BY r\.created_at SEPARATOR ','\)/);
+    assert.ok(text.includes('\u0001['), 'marked so the rows are read back as an array');
+    assert.throws(() => compileMysql('SELECT JSONB_AGG(x.id) FROM x'), UnsupportedSqlError);
+});

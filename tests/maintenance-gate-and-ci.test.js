@@ -98,3 +98,21 @@ test('CI workflow: Node from .nvmrc, npm ci, npm run check, npm run audit, read-
     assert.ok(!/secrets\./.test(workflow), 'no secrets');
     assert.match(workflow, /pull_request:/);
 });
+
+test('a database with no tables gets a setup page in development and the general page in production', async () => {
+    const notReady = Object.assign(new Error('no tables'), { code: 'PORTAL_DATABASE_NOT_READY' });
+    const gate = createMaintenanceGate({ getSettings: async () => { throw notReady; }, renderErrorPage: render, log: () => {} });
+    const saved = { node: process.env.NODE_ENV, vercel: process.env.VERCEL };
+    try {
+        delete process.env.VERCEL; process.env.NODE_ENV = 'development';
+        assert.match((await run(gate, '/about')).body, /setup/);
+        const api = await run(gate, '/api/departments');
+        assert.equal(api.body.code, 'API_DATABASE_NOT_READY');
+        process.env.NODE_ENV = 'production';
+        assert.match((await run(gate, '/about')).body, /database/);
+        assert.equal((await run(gate, '/api/departments')).body.code, 'API_DATABASE_DOWN');
+    } finally {
+        if (saved.node === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = saved.node;
+        if (saved.vercel !== undefined) process.env.VERCEL = saved.vercel;
+    }
+});

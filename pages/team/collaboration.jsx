@@ -32,7 +32,7 @@ function renderPage({ role, username, messages, notice = '', error = '', action,
         <section class="workspace-chat-intro">
             <div class="workspace-chat-heading">
                 <span class="workspace-chat-heading-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-9 8.5 9.6 9.6 0 0 1-4-.8L3 21l1.8-4A8.4 8.4 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.5 8.5 0 0 1 9 8.5Z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg></span>
-                <div><p class="workspace-chat-eyebrow">The team room</p><h2>Admin <span aria-hidden="true">×</span> Developer</h2>
+                <div><p class="workspace-chat-eyebrow">The team room</p><h2 role="heading" aria-level="1">Admin <span aria-hidden="true">×</span> Developer</h2>
                     <p>A shared space for quick updates, questions, and decisions.</p></div>
             </div>
             <div class="workspace-chat-tools">

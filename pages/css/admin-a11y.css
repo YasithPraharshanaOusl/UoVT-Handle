@@ -36,6 +36,10 @@ body a.admin-skip-link:focus-visible {
     border: 0;
 }
 
+/* A table that scrolls sideways must also hold its screen-reader-only text: an absolutely placed .admin-sr-only inside a header cell would otherwise sit outside
+   the scroll box and make the whole page scroll sideways on a phone. */
+[class*="table-wrap"] { position: relative; }
+
 /* The skip link moves focus to <main>; no ring around the whole page. */
 #admin-main:focus { outline: none; }
 

@@ -23,7 +23,7 @@ A function that is far from its databases pays that distance on every query. Kee
 
 1. Start Apache and MySQL in the control panel. Install Node.js 20+ and run `npm ci` in the project folder.
 2. Create the database: phpMyAdmin, **SQL** tab, run `database/install/mysql/001-create-database.sql`, then **Import** `002-schema.sql` and `003-seed-data.sql` into `ullms` (or run `npm run setup:db`, which does all three and can be repeated).
-3. With nothing else set, development connects to `127.0.0.1:3306` as `root` with an empty password, database `ullms`. Set `ADMIN_USERNAME` / `ADMIN_PASSWORD` in `.env.local` and run `npm run dev`. The support chat is in the same database; no MongoDB and no Redis are needed.
+3. With nothing else set, development connects to `127.0.0.1:3306` as `root` with an empty password, database `ullms`. Set `ADMIN_USERNAME` / `ADMIN_PASSWORD` in `.env.local` and run `npm run dev`: when the database has no ULLMS tables yet, the server builds them itself at start (development only; `DB_AUTO_SETUP=off` stops it; it never drops anything). The support chat is in the same database; no MongoDB and no Redis are needed.
 4. Backup: phpMyAdmin **Export** (Custom, all tables), or `mysqldump --single-transaction ullms > ullms.sql`. Restore: import that file into an empty `ullms` database.
 
 ## 2b. On your own server (VPS) with a local database
@@ -71,6 +71,8 @@ A function that has been idle starts slowly on its first request.
 4. A free uptime monitor that calls plain `/healthz` (not `?deep=1`, which needs a sign-in) every 5 minutes keeps the function warm. Because `/healthz` does not touch the databases, it does not use database quota.
 
 ## 7. Scheduled jobs (`vercel.json`)
+
+On your own computer or VPS (not on Vercel) the same two jobs run inside the server: backup 02:00 UTC, clean-up 03:30 UTC, once a day, in the hour after those times (a computer asleep for that whole hour skips the day). `SCHEDULER=off` turns this off if you prefer a real cron job.
 
 | Job | Time (UTC) | What it does |
 |---|---|---|

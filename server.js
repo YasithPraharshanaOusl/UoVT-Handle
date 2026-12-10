@@ -36,6 +36,8 @@ import { createRuntimeMonitor } from './lib/runtime-monitor.js';
 import { createLinkCheckJob } from './lib/link-check-job.js';
 import { checkLink } from './lib/link-check.js';
 import { loadEnvFiles } from './lib/load-env.js';
+import { autoSetupDatabase } from './lib/auto-setup.js';
+import { startScheduler } from './lib/scheduler.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -631,7 +633,9 @@ const startServer = (port = DEFAULT_PORT, attempts = 0) => {
 };
 
 if (!process.env.VERCEL) {
+    await autoSetupDatabase(); // development only: builds the tables of an empty database (lib/auto-setup.js)
     startServer();
+    startScheduler(app); // the nightly backup and clean-up, in this process (Vercel uses its own cron instead; lib/scheduler.js)
 } else {
     pageRenderer.warmUp(); // same on a cold start of a serverless instance; a request for a page still being compiled waits for that one compile
 }

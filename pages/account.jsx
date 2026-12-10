@@ -662,7 +662,7 @@ function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, session
         ${renderStudentSidebar({ active: 'settings', semester: profile.current_semester || 1, shell: String(res.req?.app?.locals?.appVersion || 'dev') + '-' + String(profile.username || '') })}
         <main class="content portal-content settings-content"><div class="account-bell" id="accountBell"></div><section class="auth-card signup-card completion-card">
         <p class="account-eyebrow">MY ACCOUNT</p>
-        <h2>Profile &amp; settings</h2>
+        <h2 role="heading" aria-level="1">Profile &amp; settings</h2>
         <p class="auth-intro"><a href="/account/learn">← Learning library</a> · <a href="/account">My dashboard</a></p>
         <nav class="settings-tabs" role="tablist" aria-label="Settings sections">
             <button type="button" class="settings-tab is-active" role="tab" id="settings-tab-profile" data-settings-tab="profile" aria-controls="settings-panel-profile" aria-selected="true" tabindex="0"><span class="settings-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.9-3.7 3.9-5.6 7.5-5.6s6.6 1.9 7.5 5.6"/></svg></span><span class="settings-tab-text"><span class="settings-tab-label">Profile details</span><span class="settings-tab-hint">Name, degree, contact</span></span></button>

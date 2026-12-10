@@ -224,6 +224,15 @@ export function functionRewrites(tokens, sqlForMessages = '') {
                     if (isWord(value[0], 'DISTINCT')) throw new UnsupportedSqlError('ARRAY_AGG(DISTINCT ...) has no direct MySQL form', sqlForMessages);
                     replacement = [word('CONCAT'), op('('), str(ARRAY_MARK + '['), op(','), word('GROUP_CONCAT'), op('('), word('JSON_QUOTE'), op('('), word('CAST'), op('('), ...value, word('AS'), word('CHAR'), op(')'), op(')'),
                         ...order, word('SEPARATOR'), str(','), op(')'), op(','), str(']'), op(')')];
+                } else if ((name === 'JSONB_AGG' || name === 'JSON_AGG') && !isOp(S[close + 1], '[')) {
+                    // JSONB_AGG(JSONB_BUILD_OBJECT(...) ORDER BY o)  ->  the same marked JSON list as ARRAY_AGG makes: the ordered JSON texts joined by commas (MySQL's
+                    // JSON_ARRAYAGG cannot be ordered). Only a JSON object is accepted as the value; a plain value would need its own quoting rules.
+                    const inner = S.slice(i + 2, close);
+                    const orderAt = findTopLevel(inner, token => isWord(token, 'ORDER'));
+                    const value = orderAt === -1 ? inner : inner.slice(0, orderAt);
+                    const order = orderAt === -1 ? [] : inner.slice(orderAt);
+                    if (!isWord(value[0], 'JSON_OBJECT')) throw new UnsupportedSqlError(`${token.v}() of a value that is not JSONB_BUILD_OBJECT(...) has no direct MySQL form`, sqlForMessages);
+                    replacement = [word('CONCAT'), op('('), str(ARRAY_MARK + '['), op(','), word('GROUP_CONCAT'), op('('), ...value, ...order, word('SEPARATOR'), str(','), op(')'), op(','), str(']'), op(')')];
                 } else if (['ARRAY_AGG', 'UNNEST', 'GENERATE_SERIES', 'JSONB_POPULATE_RECORD', 'JSONB_TO_RECORDSET', 'JSON_POPULATE_RECORD', 'ARRAY_LENGTH', 'CARDINALITY', 'STRING_AGG', 'TO_TIMESTAMP', 'AGE', 'PG_ADVISORY_XACT_LOCK', 'HASHTEXT', 'FORMAT'].includes(name)
                     || /^PG_/.test(name)) {
                     throw new UnsupportedSqlError(`${token.v}() has no direct MySQL form`, sqlForMessages);

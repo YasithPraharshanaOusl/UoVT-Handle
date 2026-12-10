@@ -225,3 +225,100 @@ for (const serverUrl of servers) {
         assert.equal(typeof (await store.purgeExpiredData({ sessionDays: 30 })), 'object');
     }));
 }
+
+for (const serverUrl of servers) {
+    const label = `${/^[a-z]+/i.exec(serverUrl)[0]} ${new URL(serverUrl).host}`;
+
+    test(`developer SQL console: reads, refuses writes, hides login tables, limits rows on ${label}`, { skip }, async () => withStore(serverUrl, async ({ store }) => {
+        await store.initialize();
+        const ok = await store.runReadOnlyQuery('SELECT 1 AS one, 2 AS two');
+        assert.deepEqual(ok.columns, ['one', 'two']);
+        assert.equal(Number(ok.rows[0].one), 1);
+        const tables = await store.runReadOnlyQuery('SELECT COUNT(*) AS n FROM portal_users');
+        assert.equal(Number(tables.rows[0].n), 0);
+        for (const bad of ['DELETE FROM portal_users', 'SELECT * FROM portal_sessions', 'SELECT SLEEP(1)', 'SELECT 1; SELECT 2', 'SELECT /*!50000 1 */']) {
+            await assert.rejects(() => store.runReadOnlyQuery(bad), error => error.code === 'PORTAL_QUERY_REJECTED', bad);
+        }
+        const wide = await store.runReadOnlyQuery('SELECT 1 AS a UNION ALL SELECT 2 UNION ALL SELECT 3', { limit: 2 });
+        assert.equal(wide.rows.length, 2);
+        assert.equal(wide.truncated, true);
+        const schema = await store.getConsoleSchema();
+        assert.ok(schema.portal_users.includes('username'));
+        assert.equal(schema.portal_sessions, undefined, 'login tables are not suggested');
+        assert.ok(!Object.values(schema).flat().some(name => /^uq_/.test(name)), 'hidden helper columns are not suggested');
+        // the connection is back in its normal state: a write through the store still works
+        await store.recordSecurityEvent({ eventType: 'console_test', actor: 'test', detail: 'after the console' });
+    }));
+}
+
+for (const serverUrl of servers) {
+    const label = `${/^[a-z]+/i.exec(serverUrl)[0]} ${new URL(serverUrl).host}`;
+
+    test(`table export keeps its column names and the link-report list shows who reported and where the link is set on ${label}`, { skip }, async () => withStore(serverUrl, async ({ store, q }) => {
+        await store.initialize();
+        const [uni] = await q(`INSERT INTO portal_universities (name) VALUES ('U') RETURNING id`);
+        const [fac] = await q(`INSERT INTO portal_faculties (university_id, name) VALUES ($1,'Tech') RETURNING id`, [uni.id]);
+        const [dep] = await q(`INSERT INTO portal_departments (faculty_id, name) VALUES ($1,'BST') RETURNING id`, [fac.id]);
+        assert.ok(await store.createUser({ username: 'ann', salt: 's', passwordHash: 'h', universityId: uni.id, departmentId: dep.id, currentSemester: 1, legacy: true, universityEmail: 'ann@x.lk' }));
+        const exported = await store.exportTable('portal_users');
+        assert.ok(exported.columns.includes('username'), 'the export has its column names');
+        assert.equal(exported.rows.length, 1);
+        const category = (await store.getResourceCategories())[0].slug;
+        await store.saveResource(category, 1, { title: 'Notes', link: { type: 'drive', label: 'Folder', url: 'https://x/notes' } }, { all: false, departmentIds: [dep.id] });
+        const [resource] = await q(`SELECT id FROM portal_resources LIMIT 1`);
+        await q(`INSERT INTO portal_link_reports (resource_id, username) VALUES ($1, 'ann')`, [resource.id]);
+        const tickets = await store.listLinkReportTickets({ tab: 'new' });
+        assert.equal(tickets.length, 1);
+        assert.equal(tickets[0].reporters[0].username, 'ann');
+        assert.equal(tickets[0].placements.length, 1);
+        assert.match(tickets[0].placements[0], /^Department · U → Tech → BST$/);
+    }));
+}
+
+for (const serverUrl of servers) {
+    const label = `${/^[a-z]+/i.exec(serverUrl)[0]} ${new URL(serverUrl).host}`;
+
+    // The statements the stores build from pieces at run time (filters, paging, sorting). Each combination must run and the counts must make sense.
+    test(`filter, search, sort and paging combinations of the admin lists run on ${label}`, { skip }, async () => withStore(serverUrl, async ({ store, q }) => {
+        await store.initialize();
+        const [uni] = await q(`INSERT INTO portal_universities (name) VALUES ('U') RETURNING id`);
+        const [fac] = await q(`INSERT INTO portal_faculties (university_id, name) VALUES ($1,'Tech') RETURNING id`, [uni.id]);
+        const [dep] = await q(`INSERT INTO portal_departments (faculty_id, name) VALUES ($1,'BST') RETURNING id`, [fac.id]);
+        await store.addDegreeCourse(dep.id, 'BSc Bio', { code: 'BIO' });
+        const course = (await store.getAllDegreeCourseRows()).find(row => row.name === 'BSc Bio');
+        for (const name of ['ann', 'bob', 'cat']) assert.ok(await store.createUser({ username: name, salt: 's', passwordHash: 'h', universityId: uni.id, departmentId: dep.id, degreeCourseId: course.id, currentSemester: 1, legacy: true, universityEmail: `${name}@x.lk` }));
+        const category = (await store.getResourceCategories())[0].slug;
+        for (const title of ['Alpha notes', 'Beta paper', 'Gamma video']) await store.saveResource(category, 1, { title, link: { type: 'drive', label: 'L', url: `https://x/${title.split(' ')[0]}` } }, { all: false, departmentIds: [dep.id], degreeCourseIds: [course.id] });
+        await store.recordSecurityEvent({ eventType: 'login_ok', actor: 'ann', detail: 'x' });
+
+        for (const scope of ['all', 'home', 'other', 'disabled', 'blocked', 'pending', 'locked', 'approval-pending', 'appeals']) {
+            for (const options of [{}, { query: 'an' }, { universityId: uni.id }, { departmentId: dep.id }, { paged: true, page: 1, pageSize: 2 }]) await store.getAdminUsers({ scope, ...options });
+        }
+        const page = await store.getAdminUsers({ paged: true, page: 1, pageSize: 2 });
+        assert.equal((page.users || page.rows || []).length, 2, 'a page of two students');
+
+        for (const sort of ['category', 'title', 'newest', 'semester', 'clicks', 'unknown']) {
+            for (const options of [{}, { query: 'alpha' }, { visibility: 'selected' }, { visibility: 'public' }, { status: 'active' }, { status: 'inactive' }, { status: 'broken' }, { semester: '1' }, { category },
+                { audience: { level: 'university', id: uni.id } }, { audience: { level: 'faculty', id: fac.id } }, { audience: { level: 'department', id: dep.id } }, { audience: { level: 'course', id: course.id } }, { paged: true, page: 1, pageSize: 2 }]) {
+                await store.getAdminResources({ sort, ...options });
+            }
+        }
+        const resources = await store.getAdminResources({ query: 'alpha' });
+        assert.equal((resources.resources || resources).length, 1, 'the search finds one resource');
+
+        for (const status of ['all', 'missing', 'translated']) {
+            for (const options of [{}, { search: 'a' }, { sourceSearch: 'a' }, { translationSearch: 'a' }, { sort: 'recent' }, { sort: 'oldest' }, { language: 'en' }, { limit: 5, offset: 5 }]) await store.getTranslations({ status, ...options });
+        }
+        for (const filters of [{}, { actor: 'ann' }, { eventType: 'login_ok' }, { eventTypes: ['login_ok', 'x'] }, { severity: 'info' }, { from: '2020-01-01', to: '2100-01-01' }, { actor: 'a', eventType: 'login_ok', severity: 'info', from: '2020-01-01' }]) {
+            await store.getSecurityEvents(50, filters);
+        }
+        assert.equal((await store.getSecurityEvents(50, { eventType: 'login_ok' })).length, 1);
+
+        await store.getAdminAnnouncements({ includeInactive: true }); await store.getAdminAnnouncements({ includeInactive: false });
+        await store.getResourceCategories({ includeInactive: true }); await store.getResourceCategories({ includeInactive: false });
+        for (const role of ['admin', 'developer']) { await store.countUnreadWorkspaceMessages(role); await store.listWorkspaceMessages({ after: 0, limit: 10 }); }
+        for (const kind of ['all', 'resource', 'resource_category']) await store.listTrash(kind);
+        await store.countTrash();
+        for (const status of ['all', 'pending', 'rejected', 'approved']) await store.listRepresentativeSubmissions('ann', { status });
+    }));
+}

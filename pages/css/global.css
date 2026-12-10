@@ -308,3 +308,12 @@ aside ul li a.active {
 /* Footer credit line (STY-04) */
 .footer-built-by { flex: 1 1 100%; order: 3; font-size: .85em; }
 .footer-built-by [lang="si"] { display: inline-block; margin-left: .5em; font-family: "Noto Sans Sinhala", "Iskoola Pota", "Nirmala UI", sans-serif; line-height: 1.7; }
+
+/* Phones: the small stand-alone links ("Forgot password?", "Back to ...") get a finger-sized touch area without changing how they look. */
+@media (max-width: 640px) {
+    a.field-link, a.student-auth-home, a.team-hub-home, a.admin-back-link, a.dev-login-back, a.info-text-link {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
+}

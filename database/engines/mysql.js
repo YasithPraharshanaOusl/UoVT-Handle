@@ -162,7 +162,8 @@ export function createMysqlPool({ connection, env = process.env, log = console, 
                     }
                 }
             }
-            return { rows: result, rowCount: result.length, command: 'SELECT' };
+            // `fields` like the pg driver's result: [{ name }] (the table export and the backups read the column names from it)
+            return { rows: result, rowCount: result.length, command: 'SELECT', fields: (fields || []).map(field => ({ name: field.name })) };
         }
         return { rows: [], rowCount: result.affectedRows ?? 0, insertId: result.insertId, command: 'OK' };
     }

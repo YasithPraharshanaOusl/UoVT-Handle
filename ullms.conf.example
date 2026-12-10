@@ -11,6 +11,7 @@
 # engine = postgres PostgreSQL (Supabase, Neon, a VPS).
 # An engine written here always wins. Empty: the url decides (mysql:// or postgresql://); no url: the local MySQL below.
 engine = mysql
+# auto_setup = off   Development only: when the server starts and the database has no ULLMS tables, it builds them (default on; never in production).
 
 # A) A hosted database, or any database written as one URL.
 # url = mysql://user:password@host:3306/ullms
@@ -74,6 +75,7 @@ engine = mysql
 # base_url = https://example.com
 # contact_email = help@example.com
 # cron_secret =
+# scheduler = off   The nightly backup (02:00 UTC) and clean-up (03:30 UTC) run inside the server when it is not on Vercel (default on); off = use your own cron job.
 # hash_secret =
 
 # Any setting that has no friendly name here can be written by its environment name in any section, for example:

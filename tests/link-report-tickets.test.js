@@ -55,14 +55,16 @@ test('where it is set: everyone, and the labels the store builds, read into leve
 
 test('the store lists tickets by state, newest first, with the places and the reporters', async () => {
     const made = fakeStore({ rows: [{ resource_id: 5 }] });
-    assert.deepEqual(await made.store.listLinkReportTickets({ tab: 'closed' }), [{ resource_id: 5 }]);
+    assert.deepEqual(await made.store.listLinkReportTickets({ tab: 'closed' }), [{ resource_id: 5, placements: [] }]);
     assert.deepEqual(made.queries[0].params, [['fixed', 'ignored']]);
     assert.match(made.queries[0].sql, /GROUP BY report\.resource_id, report\.status/);
-    assert.match(made.queries[0].sql, /portal_resource_departments/);
-    assert.match(made.queries[0].sql, /portal_resource_scopes/);
     assert.match(made.queries[0].sql, /LIMIT 200/);
+    // the places come from a second query for the listed resources (no sub-query that refers to the outer row: MariaDB refuses that)
+    assert.match(made.queries[1].sql, /portal_resource_departments/);
+    assert.match(made.queries[1].sql, /portal_resource_scopes/);
+    assert.deepEqual(made.queries[1].params, [[5]]);
     await made.store.listLinkReportTickets({ tab: 'nonsense' });
-    assert.deepEqual(made.queries[1].params, [['open']]);
+    assert.deepEqual(made.queries[2].params, [['open']]);
 });
 
 test('the counts are by link, and a decision updates only the right reports and writes the audit event', async () => {

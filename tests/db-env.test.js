@@ -267,3 +267,19 @@ test('a plan written as a bare number is a custom limit in MB', () => {
         assert.equal(getDatabasePlan().limitMb, 1000);
     } finally { reset(); for (const [name, value] of saved) if (value !== undefined) process.env[name] = value; }
 });
+
+test('with nothing private set the hash secret is random per process, never a fixed public text', async () => {
+    const { createSecurity } = await import('../lib/security.js');
+    const keys = ['SECURITY_HASH_SECRET', 'ADMIN_PASSWORD', 'DEV_VERIFY_TOKEN', 'DATABASE_URL', 'DB_HOST', 'DB_NAME', 'DB_ENGINE', 'SUPABASE_DB_CONNECTION_STRING', 'SUPABASE_DB_URL'];
+    const saved = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+    try {
+        for (const key of keys) delete process.env[key];
+        const a = createSecurity({}); const b = createSecurity({});
+        assert.notEqual(a.hashIp?.('1.2.3.4') ?? a.hash?.('x', '1'), b.hashIp?.('1.2.3.4') ?? b.hash?.('x', '1'));
+        process.env.ADMIN_PASSWORD = 'something-private';
+        const c = createSecurity({}); const d = createSecurity({});
+        assert.equal(c.hashIp?.('1.2.3.4') ?? c.hash?.('x', '1'), d.hashIp?.('1.2.3.4') ?? d.hash?.('x', '1'));
+    } finally {
+        for (const key of keys) { if (saved[key] === undefined) delete process.env[key]; else process.env[key] = saved[key]; }
+    }
+});
