@@ -628,8 +628,15 @@
         semesterLinks.forEach(link => {
             const selected = link.dataset.semester === state.semester;
             link.classList.toggle('active', selected);
-            if (selected) link.setAttribute('aria-current', 'page');
-            else link.removeAttribute('aria-current');
+            if (selected) {
+                link.setAttribute('aria-current', 'page');
+                const strip = link.parentElement;
+                if (strip && strip.scrollWidth > strip.clientWidth && typeof link.offsetLeft === 'number') {
+                    strip.scrollLeft = Math.max(0, link.offsetLeft - (strip.clientWidth - link.offsetWidth) / 2);
+                }
+            } else {
+                link.removeAttribute('aria-current');
+            }
             link.href = '/account/learn?class=' + encodeURIComponent(state.category) + '&semNumber=' + link.dataset.semester;
         });
         renderResources();

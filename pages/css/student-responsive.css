@@ -22,12 +22,24 @@
 
 /* ---- Top utility bar next to the announcements bell (TV / Focus toggle & Shortcuts) ---- */
 .student-tools-bar {
-    display: inline-flex;
+    display: flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: flex-end;
     gap: var(--sp-2, 8px);
-    float: right;
-    margin: 0 var(--sp-2, 8px) var(--sp-2, 8px) 0;
+    min-height: 44px;
+    margin: 0 0 var(--sp-3, 12px);
+    padding-right: 52px;
+}
+
+.student-tools-bar + .account-bell {
+    position: absolute;
+    top: clamp(20px, 4vw, 48px);
+    right: clamp(20px, 4vw, 48px);
+}
+
+.student-tools-bar + .account-bell + .account-hero {
+    padding-right: clamp(18px, 3vw, 28px);
 }
 
 .student-tool-btn {
@@ -338,6 +350,13 @@
     font-weight: 800;
 }
 
+/* ---- Tablet & narrow desktop dashboard balance (up to 960px) ---- */
+@media (max-width: 960px) {
+    .dash-overview-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
 /* ---- Mobile experience (up to 700px) ---- */
 @media (max-width: 700px) {
     .portal-content {
@@ -345,24 +364,44 @@
     }
 
     .student-tools-bar {
-        float: none;
         display: flex;
         justify-content: flex-end;
-        margin: 0 0 var(--sp-2, 8px);
+        margin: 0 0 var(--sp-3, 12px);
+        padding-right: 52px;
     }
 
-    .account-bell {
-        float: right;
+    .student-tools-bar + .account-bell {
+        top: var(--sp-4, 16px);
+        right: var(--sp-4, 16px);
     }
 
-    /* Swipeable horizontal semester pill strip so tabs never crowd mobile screens */
+    .portal-sidebar ul {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .sidebar-library > ul {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        padding-left: 0;
+        gap: var(--sp-2, 8px);
+    }
+
+    .portal-sidebar ul li a,
+    .sidebar-library > ul li a {
+        min-height: 44px;
+        padding: 10px 12px;
+        font-size: 13px;
+    }
+
+    /* Swipeable horizontal semester pill strip with soft right-edge fade */
     .semester-tabs-list {
         flex-wrap: nowrap;
         overflow-x: auto;
         scroll-snap-type: x proximity;
         -webkit-overflow-scrolling: touch;
         scrollbar-width: none;
-        padding: 2px 2px var(--sp-2, 8px);
+        padding: 4px 24px var(--sp-2, 8px) 2px;
+        -webkit-mask-image: linear-gradient(to right, black 0, black calc(100% - 24px), transparent);
+        mask-image: linear-gradient(to right, black 0, black calc(100% - 24px), transparent);
     }
 
     .semester-tabs-list::-webkit-scrollbar {
@@ -388,14 +427,25 @@
     }
 
     .dash-quick-bar {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        display: flex;
+        flex-wrap: wrap;
     }
 
     .dash-quick-btn {
+        flex: 1 1 calc(50% - var(--sp-2, 8px));
         justify-content: center;
         text-align: center;
         padding: var(--sp-2, 8px) var(--sp-3, 12px);
+    }
+
+    .dash-quick-btn.is-primary {
+        flex-basis: 100%;
+    }
+}
+
+@media (max-width: 360px) {
+    .sidebar-library > ul {
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
@@ -407,6 +457,11 @@ body.is-tv-focus .portal-sidebar {
 body.is-tv-focus .portal-content {
     width: min(100%, 1760px);
     padding: clamp(24px, 3vw, 48px);
+}
+
+body.is-tv-focus .student-tools-bar + .account-bell {
+    top: clamp(24px, 3vw, 48px);
+    right: clamp(24px, 3vw, 48px);
 }
 
 body.is-tv-focus .subject-grid {
@@ -431,7 +486,23 @@ body.is-tv-focus .dash-categories {
         font-size: 1.0625rem;
     }
 
-    .account-hero {
+    .student-tools-bar {
+        min-height: 52px;
+        padding-right: 60px;
+    }
+
+    .student-tools-bar + .account-bell {
+        top: clamp(28px, 3vw, 56px);
+        right: clamp(28px, 3vw, 56px);
+    }
+
+    .student-tools-bar + .account-bell .bell-button {
+        width: 52px;
+        height: 52px;
+    }
+
+    .account-hero,
+    .student-tools-bar + .account-bell + .account-hero {
         padding: var(--sp-5, 24px) var(--sp-6, 32px);
     }
 

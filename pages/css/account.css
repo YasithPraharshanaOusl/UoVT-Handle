@@ -12,7 +12,7 @@
 .sidebar-library summary:hover { border-color: #dbeafe; background: var(--t-surface-muted, #f8fbff); color: var(--t-accent-dark, #1d4ed8); }
 .sidebar-library summary > span { width: 20px; color: var(--t-muted, #829ab1); text-align: center; }
 .sidebar-library > ul { display: grid; gap: 4px; margin: 4px 0 0; padding: 0 0 0 20px; list-style: none; }
-.sidebar-library > ul li a { min-height: 42px; padding: 9px 10px !important; font-size: 13px; }
+.sidebar-library > ul li a { min-height: 44px; padding: 9px 10px; font-size: 13px; }
 
 .auth-card {
     width: 100%;
@@ -994,7 +994,6 @@
 }
 
 @media (max-width: 700px) {
-    .dash-overview-grid { grid-template-columns: 1fr; }
     .auth-container {
         min-height: 60vh;
     }
@@ -1215,6 +1214,9 @@
 
 /* ---------- Student dashboard ---------- */
 .dash-overview-grid { display: grid; grid-template-columns: minmax(240px, .8fr) minmax(0, 1.8fr); gap: 16px; align-items: stretch; margin-bottom: 28px; }
+@media (max-width: 960px) {
+    .dash-overview-grid { grid-template-columns: 1fr; }
+}
 .dash-overview-grid .dash-grid { margin-bottom: 0; }
 .dash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 16px; margin-bottom: 28px; }
 .dash-profile-card { display: flex; gap: 16px; align-items: flex-start; padding: 22px; border: 1px solid var(--t-border, #dbe4f0); border-radius: 18px; background: linear-gradient(145deg, #eff6ff, #fff); }

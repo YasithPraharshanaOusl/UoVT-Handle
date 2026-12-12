@@ -28,6 +28,17 @@ test('student-responsive.css uses theme tokens only, has no !important, and cove
     assert.match(css, /@media \(max-width: 700px\)[\s\S]*\.semester-tabs-list[\s\S]*flex-wrap:\s*nowrap[\s\S]*overflow-x:\s*auto[\s\S]*scroll-snap-type:\s*x proximity/);
     assert.match(css, /@media \(max-width: 700px\)[\s\S]*min-height:\s*44px/);
 
+    // No float overlap on top utility bar / bell, and dashboard overview stacks on tablet & mobile
+    assert.ok(!/\.student-tools-bar\s*\{[^}]*float:\s*right/.test(css), 'tools bar must not float right beside hero');
+    assert.match(css, /\.student-tools-bar\s*\{[^}]*padding-right:\s*52px/);
+    assert.match(css, /\.student-tools-bar\s*\+\s*\.account-bell/);
+    assert.match(css, /@media \(max-width: 960px\)[\s\S]*\.dash-overview-grid[\s\S]*grid-template-columns:\s*minmax\(0, 1fr\)/);
+
+    const accountCss = read('pages/css/account.css');
+    const overviewBaseIdx = accountCss.indexOf('.dash-overview-grid { display: grid;');
+    const overviewMobileIdx = accountCss.lastIndexOf('.dash-overview-grid { grid-template-columns: 1fr;');
+    assert.ok(overviewBaseIdx !== -1 && overviewMobileIdx > overviewBaseIdx, 'mobile 1-col .dash-overview-grid rule comes after desktop rule');
+
     // Smart TV / large display: 1600px and 2100px breakpoints + TV Focus mode + clear focus rings
     assert.match(css, /@media \(min-width: 1600px\)[\s\S]*width:\s*min\(100%, 1680px\)/);
     assert.match(css, /@media \(min-width: 2100px\)[\s\S]*width:\s*min\(100%, 1920px\)/);
@@ -248,8 +259,12 @@ test('library.js supports platform filter chips, one-tap copy link, and arrow-ke
         return node;
     };
 
-    const sem1 = makeEl('a'); sem1.dataset.semester = '1'; sem1.className = 'semester-tab active';
-    const sem2 = makeEl('a'); sem2.dataset.semester = '2'; sem2.className = 'semester-tab';
+    const semStrip = makeEl('div');
+    semStrip.scrollWidth = 600;
+    semStrip.clientWidth = 300;
+    semStrip.scrollLeft = 0;
+    const sem1 = makeEl('a'); sem1.dataset.semester = '1'; sem1.className = 'semester-tab active'; sem1.parentElement = semStrip; sem1.offsetLeft = 40; sem1.offsetWidth = 80;
+    const sem2 = makeEl('a'); sem2.dataset.semester = '2'; sem2.className = 'semester-tab'; sem2.parentElement = semStrip; sem2.offsetLeft = 360; sem2.offsetWidth = 80;
     const toolsBox = makeEl('section');
     const searchInput = makeEl('input');
     const resultCount = makeEl('p');
@@ -336,11 +351,12 @@ test('library.js supports platform filter chips, one-tap copy link, and arrow-ke
     assert.deepEqual(copiedUrls, ['https://youtube.com/playlist?list=1']);
     assert.equal(copyBtn.textContent, '✓ Copied');
 
-    // ArrowRight on sem1 switches to sem2 and moves focus
+    // ArrowRight on sem1 switches to sem2, moves focus, and scrolls active tab into view horizontally
     sem1.listeners.keydown[0]({ key: 'ArrowRight', preventDefault() { } });
     assert.equal(sem2._focused, true);
     assert.equal(rootNode.dataset.semester, '1');
     assert.match(resultCount.textContent, /1 subject/);
+    assert.equal(semStrip.scrollLeft, 250);
 });
 
 test('new student UI strings are registered in lib/site-phrases.js for translation', () => {
