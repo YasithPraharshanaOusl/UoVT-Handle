@@ -129,7 +129,9 @@ export default async function(req, res) {
                 result.errors = [...invalidRows, ...(result.errors || [])].slice(0, 25);
                 if (!rows.length) {
                     result.failed = 1;
-                    result.errors = ['No rows were found. Use the documented column names and secure HTTPS URLs.'];
+                    result.errors = [req.bulkTooManyRows
+                        ? 'Imports are limited to 2,000 resource rows. Split this file into smaller imports and try again.'
+                        : 'No rows were found. Use the documented column names and secure HTTPS URLs.'];
                 }
                 message = `Bulk import complete: ${result.imported} imported, ${result.failed} failed.${result.errors?.length ? ' ' + result.errors.join(' ') : ''}`;
                 messageType = result.failed ? 'error' : 'success';
@@ -201,11 +203,12 @@ export default async function(req, res) {
                     <label>Find a department<input type="search" data-dept-filter placeholder="Type a name" autocomplete="off"></label>
                     <span class="admin-dept-count" data-dept-count aria-live="polite"></span>
                 </div>
-                ${[...groups.values()].map(group => `<fieldset class="admin-dept-group" data-dept-group>
-                    <legend>${escapeHtml(group.faculty)} <small>${escapeHtml(group.university)}</small></legend>
+            <div class="admin-selected-chips" data-selected-dept-chips aria-label="Selected departments" aria-live="polite" hidden></div>
+                <div class="admin-dept-scroll" data-dept-scroll>${[...groups.values()].map(group => `<details class="admin-dept-group" data-dept-group>
+                    <summary>${escapeHtml(group.faculty)} <small>${escapeHtml(group.university)}</small></summary>
                     <div class="admin-dept-group-actions"><button class="admin-link-button" type="button" data-pick="all">Select all</button><button class="admin-link-button" type="button" data-pick="none">Clear</button></div>
                     ${group.items.map(department => `<label class="admin-choice" data-dept-item data-name="${escapeHtml(department.name.toLowerCase())}"><input type="checkbox" name="departmentIds" value="${escapeHtml(String(department.id))}" data-label="${escapeHtml(department.name)}"${preselected.has(String(department.id)) ? ' checked' : ''}><span>${escapeHtml(department.name)}</span></label>`).join('')}
-                </fieldset>`).join('')}`
+                </details>`).join('')}</div>`
             : '<p class="admin-empty-state">No active departments yet. Add one in Universities &amp; links first.</p>';
         const universityPicker = () => activeUniversities.length
             ? activeUniversities.map(u => `<label class="admin-choice"><input type="checkbox" name="universityIds" value="${escapeHtml(String(u.id))}" data-label="${escapeHtml(u.name)}"${keptUniversities.has(String(u.id)) ? ' checked' : ''}><span>${escapeHtml(u.name)}</span></label>`).join('')
@@ -214,7 +217,7 @@ export default async function(req, res) {
             ? activeFaculties.map(f => `<label class="admin-choice"><input type="checkbox" name="facultyIds" value="${escapeHtml(String(f.id))}" data-label="${escapeHtml(f.name)}"${keptFaculties.has(String(f.id)) ? ' checked' : ''}><span>${escapeHtml(f.name)}${f.university ? ` (${escapeHtml(f.university)})` : ''}</span></label>`).join('')
             : '<p class="admin-empty-state">No active faculties yet.</p>';
         // Six choices: common, only admin, university, faculty, selected departments, or (where applicable) selected degree courses.
-        const visibilityFieldset = (legend, publicText, { mode, departments: preselected, courses: preselectedCourses }) => `<fieldset class="admin-visibility">
+        const visibilityFieldset = (legend, publicText, { mode, departments: preselected, courses: preselectedCourses, presets = false }) => `<fieldset class="admin-visibility">
                 <legend>${legend}</legend>
                 <label class="admin-choice"><input type="radio" name="visibilityMode" value="public"${mode === 'public' ? ' checked' : ''}><span>${publicText}</span></label>
                 ${activeUniversities.length ? `<label class="admin-choice"><input type="radio" name="visibilityMode" value="university"${mode === 'university' ? ' checked' : ''}><span>Whole university</span></label><div class="admin-university-choices" hidden>${universityPicker()}</div>` : ''}
@@ -224,12 +227,19 @@ export default async function(req, res) {
                 ${courses.length ? `<label class="admin-choice"><input type="radio" name="visibilityMode" value="course"${mode === 'course' ? ' checked' : ''}><span>Only selected degree courses</span></label>
                 ${renderCoursePicker(courses, preselectedCourses)}` : ''}
                 <label class="admin-choice"><input type="radio" name="visibilityMode" value="admin"${mode === 'admin' ? ' checked' : ''}><span>Only admin (hidden from students)</span></label>
+                ${presets ? `<div class="admin-audience-presets" data-audience-presets>
+                    <label for="audiencePreset">Saved audience presets</label>
+                    <div><select id="audiencePreset" data-preset-select aria-label="Choose a saved audience preset"><option value="">Choose a preset</option></select><button class="admin-secondary-button" type="button" data-preset-apply disabled>Use preset</button></div>
+                    <div><input type="text" data-preset-name maxlength="60" placeholder="e.g. IT &amp; Engineering Sem 1" aria-label="Preset name"><button class="admin-link-button" type="button" data-preset-save>Save current selection</button></div>
+                    <p class="admin-field-hint" data-preset-status role="status" aria-live="polite">Presets are saved in this browser.</p>
+                </div>` : ''}
             </fieldset>`;
 
         return res.send(`<!DOCTYPE html>
 <html lang="en">
 <head>
 ${adminHead('Add learning resource')}
+${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : ''}
 </head>
 <body>
     ${adminTopbar('submit')}
@@ -237,43 +247,110 @@ ${adminHead('Add learning resource')}
         ${importTab
             ? pageHeader({ title: 'Add learning resources', intro: 'Import many links at once from a CSV or Excel file. Only secure https:// links are accepted.' })
             : pageHeader({ title: 'Add learning resources', intro: 'Four short steps. Students see the link in their library straight away. Only secure https:// links are accepted.' })}
-        ${sectionTabs('resources', importTab ? 'import' : 'single')}
+        ${sectionTabs('resources', importTab ? 'import' : 'single', {}, { noLoading: true })}
         ${message ? `<div class="admin-alert ${messageType}" role="${messageType === 'success' ? 'status' : 'alert'}">${escapeHtml(message)}</div>` : ''}
         ${importTab ? `        <section class="admin-bulk-import" aria-labelledby="bulkTitle">
             <h2 id="bulkTitle">Import a file</h2>
-            <p class="admin-import-intro">Add up to 2,000 links from one CSV or Excel file. We check the file before you import it; only secure HTTPS links are accepted.</p>
-            <div class="admin-import-help">
-                <p><strong>Required columns:</strong> <code>title</code>, <code>label</code>, <code>url</code>. Optional: <code>category</code>, <code>semester</code>, <code>linkType</code>, <code>batch</code>, <code>picture</code>.</p>
-                <p>Semester: 1–8, <code>COM</code> (all semesters), or <code>Pre-acd</code>. Blank category or semester uses the defaults below.</p>
-                <a class="admin-secondary-button" href="/team/admin/import?template=csv" download>Download CSV template</a>
-            </div>
-            <form method="POST" action="/team/admin/import" enctype="multipart/form-data">
+            <p class="admin-import-intro">Bring your learning links into one place. Review every row before importing; only secure HTTPS addresses are accepted.</p>
+            <form method="POST" action="/team/admin/import" enctype="multipart/form-data" data-bulk-import-form>
                 <input type="hidden" name="action" value="bulk-import">
-                <div class="admin-step-grid">
-                    <div class="admin-form-group"><label for="defaultCategory">Default category</label>
-                        <select id="defaultCategory" name="defaultCategory">${categoryOptions('')}</select></div>
-                    <div class="admin-form-group"><label for="defaultSemester">Default semester</label>
-                        <select id="defaultSemester" name="defaultSemester">${semesterOptions('')}</select></div>
-                    <div class="admin-form-group"><label for="defaultBatch">Default batch (optional)</label>
-                        <input id="defaultBatch" type="text" name="defaultBatch" maxlength="20" autocomplete="off" placeholder="For example: 20/21 or 24">
-                        <p class="admin-field-hint">Used for rows that have no <code>batch</code> column.</p></div>
-                </div>
-                <div class="admin-form-group admin-upload-group">
-                    <span class="admin-upload-label">Choose your file</span>
-                    <label class="admin-upload-zone" for="bulkFile" data-upload-zone>
-                        <span class="admin-upload-icon" aria-hidden="true">↑</span>
-                        <strong>Drop a CSV or Excel file here</strong>
-                        <span>or choose a file from your device</span>
-                        <small>CSV or .xlsx · up to 5 MB · up to 2,000 links</small>
-                    </label>
-                    <input class="admin-upload-input" id="bulkFile" type="file" name="file" accept=".csv,.xlsx" aria-describedby="bulkFileHelp bulkFileFeedback" required>
-                    <p class="admin-field-hint" id="bulkFileHelp">Excel files are checked when imported. CSV files get a quick row and column check here first.</p>
-                    <div class="admin-upload-feedback" id="bulkFileFeedback" data-upload-feedback role="status" aria-live="polite" tabindex="-1" hidden></div>
-                </div>
-                ${visibilityFieldset('Who can see the imported links?', 'Public — all registered students', { mode: 'selected', departments: new Set(), courses: new Set() })}
-                <div class="admin-import-submit">
-                    <p class="admin-field-hint">Every imported link uses the audience selected below. You can review any row-level errors after import.</p>
-                    <button class="admin-button" type="submit" data-import-submit>Choose a file to continue</button>
+                <nav class="admin-import-stepper" aria-label="Import progress" data-import-stepper>
+                    <ol>
+                        <li class="is-current" data-step-indicator="1"><span>1</span><strong>Upload &amp; Configure</strong></li>
+                        <li data-step-indicator="2"><span>2</span><strong>Map, Edit &amp; Validate</strong></li>
+                        <li data-step-indicator="3"><span>3</span><strong>Review &amp; Import</strong></li>
+                    </ol>
+                </nav>
+                <section class="admin-import-step" data-import-step="1" aria-labelledby="importStepOne">
+                    <article class="admin-import-card" aria-labelledby="importStepOne">
+                        <div class="admin-import-card-head"><div><p class="admin-import-kicker">STEP 1 · FILE</p><h3 id="importStepOne">Template &amp; upload</h3><p>Upload a CSV or Excel workbook with one learning resource per row.</p></div>
+                            <a class="admin-secondary-button" href="/team/admin/import?template=csv" download>Download CSV template</a></div>
+                        <div class="admin-column-guide">
+                            <div><strong>Required</strong><span class="admin-column-pill">title</span><span class="admin-column-pill">label</span><span class="admin-column-pill">url</span></div>
+                            <details><summary>Optional columns</summary><div><span class="admin-column-pill">category</span><span class="admin-column-pill">semester</span><span class="admin-column-pill">linkType</span><span class="admin-column-pill">batch</span><span class="admin-column-pill">picture</span></div></details>
+                        </div>
+                        <div class="admin-import-source-tabs" role="tablist" aria-label="Choose an import source">
+                            <button type="button" role="tab" aria-selected="true" aria-controls="source-file" data-source-tab="file">File upload</button>
+                            <button type="button" role="tab" aria-selected="false" aria-controls="source-cloud" data-source-tab="cloud">Cloud sheet</button>
+                            <button type="button" role="tab" aria-selected="false" aria-controls="source-paste" data-source-tab="paste">Paste rows</button>
+                        </div>
+                        <div class="admin-import-source-panel" id="source-file" role="tabpanel" data-source-panel="file">
+                            <div class="admin-form-group admin-upload-group">
+                                <label class="admin-upload-zone" for="bulkFile" data-upload-zone>
+                                    <span class="admin-upload-icon" aria-hidden="true">↑</span>
+                                    <strong>Drop your file here, or browse</strong>
+                                    <span>Choose a CSV or .xlsx workbook from your device</span>
+                                    <small>Maximum 5 MB · 2,000 links · HTTPS URLs only</small>
+                                </label>
+                                <input class="admin-upload-input" id="bulkFile" type="file" name="file" accept=".csv,.xlsx" aria-describedby="bulkFileHelp bulkFileFeedback" required>
+                                <p class="admin-field-hint" id="bulkFileHelp">Legacy .xls files are not supported; save them as .xlsx or CSV. Files are not imported until you confirm.</p>
+                            </div>
+                        </div>
+                        <div class="admin-import-source-panel" id="source-cloud" role="tabpanel" data-source-panel="cloud" hidden>
+                            <label class="admin-import-source-label" for="cloudSheetUrl">Public Google Sheets or OneDrive share URL</label>
+                            <div class="admin-cloud-row"><input id="cloudSheetUrl" type="url" inputmode="url" autocomplete="url" placeholder="https://docs.google.com/spreadsheets/d/…" data-cloud-url><button class="admin-secondary-button" type="button" data-cloud-load>Load sheet</button></div>
+                            <p class="admin-field-hint">The sheet must be publicly shared and allow CSV export. Only Google Sheets and OneDrive links are accepted; links are fetched from your browser.</p>
+                        </div>
+                        <div class="admin-import-source-panel" id="source-paste" role="tabpanel" data-source-panel="paste" hidden>
+                            <label class="admin-import-source-label" for="pastedRows">Paste cells copied from Excel or Sheets</label>
+                            <textarea id="pastedRows" rows="6" placeholder="title&#9;label&#9;url&#10;Engineering Maths&#9;Lecture notes&#9;https://example.edu/notes" data-paste-rows></textarea>
+                            <div><button class="admin-secondary-button" type="button" data-paste-load>Use pasted rows</button><span class="admin-field-hint">Include a header row with title, label and url.</span></div>
+                        </div>
+                        <div class="admin-upload-feedback" id="bulkFileFeedback" data-upload-feedback role="status" aria-live="polite" tabindex="-1" hidden></div>
+                    </article>
+                    <article class="admin-import-card" aria-labelledby="defaultSettingsTitle">
+                        <div class="admin-import-card-head"><div><p class="admin-import-kicker">STEP 1 · DEFAULTS</p><h3 id="defaultSettingsTitle">Default fallback settings</h3><p>Applied only when the corresponding CSV or Excel cell is blank.</p></div></div>
+                        <div class="admin-step-grid">
+                            <div class="admin-form-group"><label for="defaultCategory">Default category <span title="Used only when a row's category cell is blank." aria-label="Used only when a row's category cell is blank.">ⓘ</span></label>
+                                <select id="defaultCategory" name="defaultCategory">${categoryOptions('')}</select></div>
+                            <div class="admin-form-group"><label for="defaultSemester">Default semester <span title="Used only when a row's semester cell is blank." aria-label="Used only when a row's semester cell is blank.">ⓘ</span></label>
+                                <select id="defaultSemester" name="defaultSemester">${semesterOptions('')}</select></div>
+                            <div class="admin-form-group"><label for="defaultBatch">Default batch (optional) <span title="Used only when a row's batch cell is blank." aria-label="Used only when a row's batch cell is blank.">ⓘ</span></label>
+                                <input id="defaultBatch" type="text" name="defaultBatch" maxlength="20" autocomplete="off" placeholder="For example: 20/21 or 24"></div>
+                        </div>
+                    </article>
+                </section>
+                <section class="admin-import-step" data-import-step="2" aria-labelledby="importStepTwo" hidden>
+                    <article class="admin-import-card" aria-labelledby="importStepTwo">
+                        <div class="admin-import-card-head"><div><p class="admin-import-kicker">STEP 2 · REVIEW</p><h3 id="importStepTwo">Preview &amp; fix errors</h3><p>Click a cell to edit it. Duplicate URLs and rows missing required fields need attention before import.</p></div>
+                            <div class="admin-preview-actions"><label class="admin-error-filter"><input type="checkbox" data-errors-only> Show errors only</label>
+                                <button class="admin-secondary-button" type="button" data-export-errors disabled>Download error rows</button>
+                                <button class="admin-secondary-button" type="button" data-student-preview>Preview as student</button>
+                                <button class="admin-secondary-button" type="button" data-preview-fullscreen>Expand table</button></div></div>
+                        <div class="admin-column-mapping" data-column-mapping hidden></div>
+                        <div class="admin-preview-tools">
+                            <label><span>Find in</span><select data-replace-field><option value="title">Title</option><option value="label">Button label</option><option value="url">URL</option></select></label>
+                            <label><span>Find</span><input type="text" data-replace-find></label>
+                            <label><span>Replace with</span><input type="text" data-replace-value></label>
+                            <button class="admin-secondary-button" type="button" data-replace-all disabled>Replace all</button>
+                            <label><span>Duplicate URLs</span><select data-duplicate-mode><option value="update">Update matching resource</option><option value="skip">Skip repeats in this file</option><option value="allow">Keep separate resource rows</option></select></label>
+                            <label class="admin-auto-tag"><input type="checkbox" data-auto-tag checked> Suggest link type from URL</label>
+                        </div>
+                        <div class="admin-import-counts" data-preview-counts aria-live="polite"></div>
+                        <div class="admin-preview-table-wrap">
+                            <table class="admin-preview-table"><caption class="admin-sr-only">Imported learning resource rows and validation results</caption><thead><tr><th scope="col">Row</th><th scope="col">Title</th><th scope="col">Button label</th><th scope="col">URL</th><th scope="col">Validation</th><th scope="col"><span class="admin-sr-only">Row actions</span></th></tr></thead>
+                                <tbody data-preview-rows></tbody></table>
+                        </div>
+                        <p class="admin-empty-state" data-preview-empty hidden>No rows match this filter.</p>
+                        <dialog class="admin-student-dialog" data-student-dialog aria-labelledby="studentDialogTitle">
+                            <div class="admin-student-dialog-head"><h4 id="studentDialogTitle">Student preview</h4><button type="button" class="admin-link-button" data-student-dialog-close>Close</button></div>
+                            <p data-student-preview-meta></p><h5 data-student-preview-title></h5><a data-student-preview-link target="_blank" rel="noopener noreferrer"></a><p data-student-preview-audience></p>
+                        </dialog>
+                    </article>
+                </section>
+                <section class="admin-import-step" data-import-step="3" aria-labelledby="importStepThree" hidden>
+                    <article class="admin-import-card" aria-labelledby="importStepThree">
+                        <div class="admin-import-card-head"><div><p class="admin-import-kicker">STEP 3 · VISIBILITY</p><h3 id="importStepThree">Audience &amp; visibility</h3><p>Every imported resource will use this audience. You can save department or course selections as a preset.</p></div></div>
+                        ${visibilityFieldset('Who can see the imported links?', 'Public — all registered students', { mode: 'selected', departments: new Set(), courses: new Set(), presets: true })}
+                        <div class="admin-import-confirm" data-import-confirm aria-live="polite"></div>
+                    </article>
+                </section>
+                <div class="admin-import-footer" data-import-footer>
+                    <p class="admin-import-quick-summary" data-import-summary aria-live="polite">Choose a file to see the import summary.</p>
+                    <div><a class="admin-secondary-button" href="/team/admin/dashboard">Cancel</a>
+                        <button class="admin-secondary-button" type="button" data-import-back hidden>Back</button>
+                        <button class="admin-button" type="button" data-import-next disabled>Preview file</button>
+                        <button class="admin-button" type="submit" data-import-submit hidden disabled>Import links</button></div>
                 </div>
             </form>
         </section>` : `        <form method="POST" action="/team/admin/submit" id="resourceForm">
@@ -407,7 +484,24 @@ ${adminHead('Add learning resource')}
                 arm(boxes(courseChoices), checked === 'course');
                 arm(boxes(uniChoices), checked === 'university');
                 arm(boxes(facChoices), checked === 'faculty');
-                if (count) count.textContent = boxes(choices).filter(input => input.checked).length + ' selected';
+                if (count) {
+                    const selected = boxes(choices).filter(input => input.checked).length;
+                    count.textContent = selected + ' ' + (selected === 1 ? 'department' : 'departments') + ' selected';
+                }
+                const chips = choices.querySelector('[data-selected-dept-chips]');
+                if (chips) {
+                    const selectedBoxes = boxes(choices).filter(input => input.checked);
+                    chips.hidden = !selectedBoxes.length;
+                    chips.replaceChildren(...selectedBoxes.map(box => {
+                        const chip = document.createElement('button');
+                        chip.type = 'button';
+                        chip.className = 'admin-selected-chip';
+                        chip.setAttribute('aria-label', 'Remove ' + box.dataset.label);
+                        chip.textContent = box.dataset.label + ' ×';
+                        chip.addEventListener('click', () => { box.checked = false; update(); });
+                        return chip;
+                    }));
+                }
                 sentence();
             }
             radios.forEach(input => input.addEventListener('change', update));
@@ -439,6 +533,7 @@ ${adminHead('Add learning resource')}
         }
     </script>
     <script type="module" src="/js/admin-resource-form.js"></script>
+    ${importTab ? '<script type="module" src="/js/admin-resource-import.js"></script><script type="module" src="/js/admin-resource-audience-presets.js"></script>' : ''}
 </body>
 </html>`);
     } catch (error) {

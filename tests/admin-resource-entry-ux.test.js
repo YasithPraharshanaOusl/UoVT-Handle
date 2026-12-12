@@ -10,7 +10,9 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const page = read('pages/team/admin/submit.jsx');
 const script = read('pages/js/admin-resource-form.js');
+const importScript = read('pages/js/admin-resource-import.js');
 const styles = read('pages/css/admin-calm.css');
+const presetsScript = read('pages/js/admin-resource-audience-presets.js');
 
 test('single-link entry has jump links and live readiness for each step', () => {
     assert.match(page, /aria-label="Resource form progress" data-form-progress/);
@@ -35,15 +37,45 @@ test('student preview reflects the title, category, study period, batch, and saf
 
 test('bulk import supports keyboard-accessible file selection, drag and drop, and CSV preflight', () => {
     assert.match(page, /data-upload-zone/);
+    assert.match(page, /sectionTabs\('resources', importTab \? 'import' : 'single', \{\}, \{ noLoading: true \}\)/);
     assert.match(page, /id="bulkFile" type="file" name="file" accept="\.csv,\.xlsx"/);
     assert.match(page, /data-upload-feedback role="status" aria-live="polite"/);
-    assert.match(script, /MAX_BYTES = 5 \* 1024 \* 1024/);
-    assert.match(script, /MAX_ROWS = 2000/);
-    assert.match(script, /parseCsvTable\(contents/);
-    assert.match(script, /Required headers: title, label, url/);
-    assert.match(script, /new URL\(urlValue \|\| ''\)\.protocol === 'https:'/);
-    assert.match(script, /event\.dataTransfer\?\.files\?\.\[0\]/);
-    assert.match(script, /item\.textContent = message/);
+    assert.match(importScript, /MAX_BYTES = 5 \* 1024 \* 1024/);
+    assert.match(importScript, /MAX_ROWS = 2000/);
+    assert.match(importScript, /parseCsvTable\(contents/);
+    assert.match(importScript, /Required headers: title, label, url/);
+    assert.match(importScript, /url\.protocol === 'https:'/);
+    assert.match(importScript, /event\.dataTransfer\?\.files\?\.\[0\]/);
+    assert.match(importScript, /item\.textContent = message/);
+});
+
+test('bulk import previews editable rows, blocks invalid or duplicate links, and supports audience presets', () => {
+    for (const marker of ['data-import-stepper', 'data-preview-rows', 'data-errors-only', 'data-import-submit', 'data-audience-presets', 'data-cloud-url', 'data-paste-rows', 'data-column-mapping', 'data-replace-all', 'data-student-preview', 'data-export-errors', 'data-preview-fullscreen']) {
+        assert.ok(page.includes(marker), marker);
+    }
+    assert.match(importScript, /Duplicate URL/);
+    assert.match(importScript, /Missing title/);
+    assert.match(importScript, /HTTPS URL required/);
+    assert.match(importScript, /data-preview-field/);
+    assert.match(presetsScript, /ullms-resource-audience-presets-v1/);
+    assert.match(importScript, /pastedMatrix/);
+    assert.match(importScript, /cloudExportUrl/);
+    assert.match(importScript, /mappingIssues/);
+    assert.match(importScript, /undoLastChange/);
+    assert.match(importScript, /fetch\('\/team\/admin\/import\/preview'/);
+    const server = read('server.js');
+    assert.match(server, /app\.post\('\/team\/admin\/import\/preview'/);
+    assert.match(server, /You do not have permission to preview resource imports/);
+    assert.match(server, /tooManyRows: matrix\.length > BULK_MAX_ROWS \+ 1/);
+    assert.match(server, /matrix\.length > BULK_MAX_ROWS \+ 1\) return \{ rows: \[\], tooManyRows: true \}/);
+    assert.match(page, /Imports are limited to 2,000 resource rows/);
+    assert.match(page, /importTab \? '<link href="\/css\/admin-resource-import\.css"/);
+    assert.match(page, /importTab \? '<script type="module" src="\/js\/admin-resource-import\.js"/);
+    const importStyles = read('pages/css/admin-resource-import.css');
+    assert.match(importStyles, /max-height: 320px/);
+    assert.match(importStyles, /position: sticky/);
+    assert.match(importStyles, /:fullscreen/);
+    assert.ok(!/#[0-9a-f]{3,8}\b/i.test(importStyles), 'import styles use theme tokens');
 });
 
 test('CSV preflight parser respects quoted commas, escaped quotes, line breaks, and malformed input', () => {

@@ -441,13 +441,34 @@ app.post('/team/admin/notifications', async (req, res) => {
 });
 
 // Sign-in is checked BEFORE the upload is read, so strangers cannot make the server parse spreadsheets.
+app.post('/team/admin/import/preview', async (req, res, next) => {
+    try {
+        if (!await adminMay(req, app.locals.portalStore, 'admin.resources.add')) {
+            return res.status(403).json({ error: 'You do not have permission to preview resource imports.' });
+        }
+        return next();
+    } catch (error) { return next(error); }
+}, bulkUpload.single('file'), async (req, res, next) => {
+    try {
+        res.setHeader('Cache-Control', 'no-store');
+        if (!req.file || req.file.size > 5 * 1024 * 1024) {
+            return res.status(400).json({ error: 'Choose a file up to 5 MB to preview.' });
+        }
+        const matrix = await readBulkMatrix(req.file);
+        if (matrix.length < 2) return res.status(422).json({ error: 'No resource rows could be read from this file.' });
+        return res.json({ matrix, tooManyRows: matrix.length > BULK_MAX_ROWS + 1 });
+    } catch (error) { return next(error); }
+});
+
 app.post(['/team/admin/submit', '/team/admin/import'], async (req, res, next) => {
     try {
         if (!await adminMay(req, app.locals.portalStore, 'admin.resources.add')) return res.redirect(302, '/team/admin/login');
         return next();
     } catch (error) { return next(error); }
 }, bulkUpload.single('file'), async (req, res, next) => {
-    req.bulkRows = await parseBulkRows(req.file);
+    const parsedBulk = await parseBulkRows(req.file);
+    req.bulkRows = parsedBulk.rows;
+    req.bulkTooManyRows = parsedBulk.tooManyRows;
     if (req.path === '/team/admin/import') req.resourceTab = 'import';
     await handleJsxPage('team/admin/submit', req, res, next);
 });
@@ -567,7 +588,7 @@ const BULK_MAX_COLUMNS = 12;
 const BULK_MAX_CELL = 2000;
 
 // Reads .xlsx (read-excel-file, which has no known advisories) or .csv. Old binary .xls files are not supported on purpose.
-async function parseBulkRows(file) {
+async function readBulkMatrix(file) {
     if (!file?.buffer || file.size > 5 * 1024 * 1024) return [];
     try {
         const buffer = file.buffer;
@@ -582,8 +603,23 @@ async function parseBulkRows(file) {
         }
         if (!Array.isArray(matrix) || matrix.length < 2) return [];
         const clean = value => String(value ?? '').trim().slice(0, BULK_MAX_CELL);
+        return matrix.slice(0, BULK_MAX_ROWS + 2).map(row => Array.isArray(row)
+            ? row.slice(0, BULK_MAX_COLUMNS).map(clean)
+            : []);
+    } catch (error) {
+        console.error('Bulk resource file parsing failed:', error.message);
+        return [];
+    }
+}
+
+async function parseBulkRows(file) {
+    const matrix = await readBulkMatrix(file);
+    if (matrix.length < 2) return { rows: [], tooManyRows: false };
+    if (matrix.length > BULK_MAX_ROWS + 1) return { rows: [], tooManyRows: true };
+    try {
+        const clean = value => String(value ?? '').trim().slice(0, BULK_MAX_CELL);
         const headers = matrix[0].slice(0, BULK_MAX_COLUMNS).map(value => clean(value).toLowerCase().replace(/[\s_-]+/g, ''));
-        return matrix.slice(1, BULK_MAX_ROWS + 1).map(cells => {
+        const rows = matrix.slice(1, BULK_MAX_ROWS + 1).map(cells => {
             const normalized = {};
             headers.forEach((key, index) => { if (key && !(key in normalized)) normalized[key] = clean(cells?.[index]); });
             return {
@@ -597,9 +633,10 @@ async function parseBulkRows(file) {
                 picture: normalized.picture || normalized.subjectimageurl || normalized.image || normalized.imageurl || ''
             };
         });
+        return { rows, tooManyRows: false };
     } catch (error) {
-        console.error('Bulk resource file parsing failed:', error.message);
-        return [];
+        console.error('Bulk resource row mapping failed:', error.message);
+        return { rows: [], tooManyRows: false };
     }
 }
 

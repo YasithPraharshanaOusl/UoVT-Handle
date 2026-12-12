@@ -22,6 +22,9 @@ test('the tab menu of the Organisation area links its six pages and marks the cu
     const html = sectionTabs('organization', 'degrees', { requests: 3 });
     for (const slug of slugs) assert.ok(html.includes(`href="/team/admin/${slug}"`), slug);
     assert.equal(html.split('aria-current="page"').length - 1, 1);
+    assert.ok(!html.includes('data-no-loading'));
+    const quickTabs = sectionTabs('resources', 'import', {}, { noLoading: true });
+    assert.equal((quickTabs.match(/data-no-loading/g) || []).length, 2);
     assert.ok(AREAS.organization && AREAS.students, 'both areas are defined');
 });
 

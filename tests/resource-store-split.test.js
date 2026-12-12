@@ -83,11 +83,12 @@ test('a failed save rolls back and gives the connection back', async () => {
     assert.equal(made.released(), 1);
 });
 
-test('the bulk import accepts 1 to 1,000 rows, reports bad rows by sheet row number and keeps the first 25 errors', async () => {
+test('the bulk import accepts 1 to 2,000 rows, reports bad rows by sheet row number and keeps the first 25 errors', async () => {
     const made = setup();
     const visibility = { all: true, departmentIds: [] };
     assert.equal((await made.store.bulkSaveResources([], visibility)).imported, 0);
-    assert.match((await made.store.bulkSaveResources(new Array(1001).fill({}), visibility)).errors[0], /between 1 and 1,000/);
+    assert.match((await made.store.bulkSaveResources(new Array(2001).fill({}), visibility)).errors[0], /between 1 and 2,000/);
+    assert.equal((await made.store.bulkSaveResources(new Array(2000).fill({}), visibility)).failed, 2000);
     const mixed = await made.store.bulkSaveResources([
         { category: 'notes', semester: 1, title: 'Maths', link: { type: 'pdf', label: 'N', url: 'https://x.y/a' } },
         { category: 'notes', semester: 10, title: 'Bad semester', link: { label: 'N', url: 'u' } }

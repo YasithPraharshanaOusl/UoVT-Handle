@@ -55,7 +55,7 @@ test('a plain-words sentence before saving, announced politely, written with tex
 
 test('the bulk import is its own page with its own tab, and it posts to its own address', () => {
     assert.match(page, /const importTab = req\.resourceTab === 'import'/);
-    assert.match(page, /sectionTabs\('resources', importTab \? 'import' : 'single'\)/);
+    assert.match(page, /sectionTabs\('resources', importTab \? 'import' : 'single', \{\}, \{ noLoading: true \}\)/);
     assert.match(page, /<section class="admin-bulk-import" aria-labelledby="bulkTitle">/);
     assert.match(page, /action="\/team\/admin\/import" enctype="multipart\/form-data"/);
     assert.ok(!/<details class="admin-bulk-import"/.test(page));
