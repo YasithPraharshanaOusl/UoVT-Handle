@@ -203,12 +203,14 @@ export default async function(req, res) {
                     <label>Find a department<input type="search" data-dept-filter placeholder="Type a name" autocomplete="off"></label>
                     <span class="admin-dept-count" data-dept-count aria-live="polite"></span>
                 </div>
-            <div class="admin-selected-chips" data-selected-dept-chips aria-label="Selected departments" aria-live="polite" hidden></div>
-                <div class="admin-dept-scroll" data-dept-scroll>${[...groups.values()].map(group => `<details class="admin-dept-group" data-dept-group>
+                <div class="admin-dept-scroll" data-dept-scroll>
+                    <div class="admin-selected-chips" data-selected-dept-chips aria-label="Selected departments" aria-live="polite" hidden></div>
+                    ${[...groups.values()].map(group => `<details class="admin-dept-group" data-dept-group>
                     <summary>${escapeHtml(group.faculty)} <small>${escapeHtml(group.university)}</small></summary>
                     <div class="admin-dept-group-actions"><button class="admin-link-button" type="button" data-pick="all">Select all</button><button class="admin-link-button" type="button" data-pick="none">Clear</button></div>
                     ${group.items.map(department => `<label class="admin-choice" data-dept-item data-name="${escapeHtml(department.name.toLowerCase())}"><input type="checkbox" name="departmentIds" value="${escapeHtml(String(department.id))}" data-label="${escapeHtml(department.name)}"${preselected.has(String(department.id)) ? ' checked' : ''}><span>${escapeHtml(department.name)}</span></label>`).join('')}
-                </details>`).join('')}</div>`
+                </details>`).join('')}
+                </div>`
             : '<p class="admin-empty-state">No active departments yet. Add one in Universities &amp; links first.</p>';
         const universityPicker = () => activeUniversities.length
             ? activeUniversities.map(u => `<label class="admin-choice"><input type="checkbox" name="universityIds" value="${escapeHtml(String(u.id))}" data-label="${escapeHtml(u.name)}"${keptUniversities.has(String(u.id)) ? ' checked' : ''}><span>${escapeHtml(u.name)}</span></label>`).join('')
@@ -335,7 +337,7 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
                         <p class="admin-empty-state" data-preview-empty hidden>No rows match this filter.</p>
                         <dialog class="admin-student-dialog" data-student-dialog aria-labelledby="studentDialogTitle">
                             <div class="admin-student-dialog-head"><h4 id="studentDialogTitle">Student preview</h4><button type="button" class="admin-link-button" data-student-dialog-close>Close</button></div>
-                            <p data-student-preview-meta></p><h5 data-student-preview-title></h5><a data-student-preview-link target="_blank" rel="noopener noreferrer"></a><p data-student-preview-audience></p>
+                            <p data-student-preview-meta></p><div data-student-card-preview></div><p data-student-preview-audience></p>
                         </dialog>
                     </article>
                 </section>
@@ -356,7 +358,7 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
             </form>
         </section>` : `        <form method="POST" action="/team/admin/submit" id="resourceForm">
             <nav class="admin-resource-progress" aria-label="Resource form progress" data-form-progress>
-                <div class="admin-resource-progress-head"><strong>Quick setup</strong><span data-progress-count aria-live="polite">0 of 3 steps ready</span></div>
+                <div class="admin-resource-progress-head"><strong>Quick setup</strong><span data-progress-count aria-live="polite">0 of 4 steps ready</span></div>
                 <ol>
                     ${[['stepWhat', 'Scope'], ['stepLink', 'Link details'], ['stepWho', 'Audience'], ['stepSave', 'Review']].map(([id, label], index) => `<li data-progress-item="${index + 1}"><a href="#${id}"><span class="admin-progress-number">${index + 1}</span><span class="admin-progress-label">${label}</span><span class="admin-progress-state" data-progress-state>To do</span></a></li>`).join('')}
                 </ol>
@@ -412,15 +414,15 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
                 <div class="admin-step-head"><span class="admin-step-num" aria-hidden="true">4</span><h2 id="stepSave">Check and save</h2></div>
                 <p class="admin-summary" id="resourceSummary" role="status" aria-live="polite">Choose who can see this link.</p>
                 <article class="admin-student-preview" aria-label="Student card preview">
-                    <div class="admin-student-preview-head"><span>STUDENT PREVIEW</span><span data-preview-type>Resource</span></div>
                     <p class="admin-student-preview-meta" data-preview-meta>Category · Semester</p>
-                    <h3 data-preview-title>Your resource title</h3>
-                    <p class="admin-student-preview-batch" data-preview-batch hidden></p>
-                    <span class="admin-student-preview-link" data-preview-link>Link button preview</span>
+                    <div data-student-card-preview></div>
                     <p class="admin-student-preview-audience" data-preview-audience>Choose an audience to see who can access this.</p>
                 </article>
-                <button class="admin-button" type="submit">Save resource</button>
             </section>
+            <div class="admin-resource-footer">
+                <p class="admin-resource-save-summary" data-resource-save-summary role="status" aria-live="polite">Complete the required fields to save · Audience: 0 departments</p>
+                <button class="admin-button" type="submit">Save resource</button>
+            </div>
         </form>`}
     </main>
     <script>
@@ -442,6 +444,7 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
                 inputs.forEach((input, index) => { input.disabled = !active; input.required = active && index === 0 && !hasSelection; });
             };
             const count = choices.querySelector('[data-dept-count]');
+            const courseCount = courseChoices?.querySelector('[data-course-count]');
             const summary = form.querySelector('#resourceSummary');
             function currentPeriodText() {
                 const pKind = form.querySelector('input[name="periodKind"]:checked')?.value || 'semester';
@@ -472,6 +475,22 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
                 const who = names.length === 1 ? names[0] : names.length === 2 ? names[0] + ' and ' + names[1] : names[0] + ' and ' + (names.length - 1) + ' more departments';
                 summary.textContent = where + 'students of ' + who + '.';
             }
+            function updateChips(wrap, selector, name) {
+                const chips = wrap?.querySelector(selector);
+                if (!chips) return;
+                const selectedBoxes = boxes(wrap).filter(input => input.checked);
+                chips.hidden = !selectedBoxes.length;
+                chips.replaceChildren(...selectedBoxes.map(box => {
+                    const label = box.dataset.chipLabel || box.dataset.label || name;
+                    const chip = document.createElement('button');
+                    chip.type = 'button';
+                    chip.className = 'admin-selected-chip';
+                    chip.setAttribute('aria-label', 'Remove ' + label);
+                    chip.textContent = label + ' ×';
+                    chip.addEventListener('click', () => { box.checked = false; update(); });
+                    return chip;
+                }));
+            }
             function update() {
                 const pKind = form.querySelector('input[name="periodKind"]:checked')?.value || 'semester';
                 if (semWrap) semWrap.hidden = pKind !== 'semester';
@@ -489,20 +508,12 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
                     const selected = boxes(choices).filter(input => input.checked).length;
                     count.textContent = selected + ' ' + (selected === 1 ? 'department' : 'departments') + ' selected';
                 }
-                const chips = choices.querySelector('[data-selected-dept-chips]');
-                if (chips) {
-                    const selectedBoxes = boxes(choices).filter(input => input.checked);
-                    chips.hidden = !selectedBoxes.length;
-                    chips.replaceChildren(...selectedBoxes.map(box => {
-                        const chip = document.createElement('button');
-                        chip.type = 'button';
-                        chip.className = 'admin-selected-chip';
-                        chip.setAttribute('aria-label', 'Remove ' + box.dataset.label);
-                        chip.textContent = box.dataset.label + ' ×';
-                        chip.addEventListener('click', () => { box.checked = false; update(); });
-                        return chip;
-                    }));
+                if (courseCount) {
+                    const selected = boxes(courseChoices).filter(input => input.checked).length;
+                    courseCount.textContent = selected + ' ' + (selected === 1 ? 'course' : 'courses') + ' selected';
                 }
+                updateChips(choices, '[data-selected-dept-chips]', 'department');
+                updateChips(courseChoices, '[data-selected-course-chips]', 'course');
                 sentence();
             }
             radios.forEach(input => input.addEventListener('change', update));
@@ -520,6 +531,12 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
                 const query = filter.value.trim().toLowerCase();
                 choices.querySelectorAll('[data-dept-item]').forEach(item => { item.hidden = Boolean(query) && !item.dataset.name.includes(query); });
                 choices.querySelectorAll('[data-dept-group]').forEach(group => { group.hidden = ![...group.querySelectorAll('[data-dept-item]')].some(item => !item.hidden); });
+            });
+            const courseFilter = courseChoices?.querySelector('[data-course-filter]');
+            if (courseFilter) courseFilter.addEventListener('input', () => {
+                const query = courseFilter.value.trim().toLowerCase();
+                courseChoices.querySelectorAll('[data-course-item]').forEach(item => { item.hidden = Boolean(query) && !item.dataset.courseName.includes(query); });
+                courseChoices.querySelectorAll('[data-course-group]').forEach(group => { group.hidden = ![...group.querySelectorAll('[data-course-item]')].some(item => !item.hidden); });
             });
             update();
         });

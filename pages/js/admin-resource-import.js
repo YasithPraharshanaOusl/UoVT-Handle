@@ -1,4 +1,5 @@
 import { parseCsvTable } from './admin-resource-csv.js';
+import { renderStudentCardPreview } from './admin-student-card-preview.js';
 
 (() => {
     const form = document.querySelector('[data-bulk-import-form]');
@@ -404,10 +405,7 @@ import { parseCsvTable } from './admin-resource-csv.js';
         const row = state.rows[index];
         const dialog = form.querySelector('[data-student-dialog]');
         dialog.querySelector('[data-student-preview-meta]').textContent = `${row.category || form.querySelector('#defaultCategory')?.selectedOptions[0]?.textContent || 'Category'} · ${row.semester || form.querySelector('#defaultSemester')?.selectedOptions[0]?.textContent || 'Semester'}`;
-        dialog.querySelector('[data-student-preview-title]').textContent = row.title;
-        const link = dialog.querySelector('[data-student-preview-link]');
-        link.textContent = row.label;
-        link.href = row.url;
+        renderStudentCardPreview(dialog.querySelector('[data-student-card-preview]'), row);
         dialog.querySelector('[data-student-preview-audience]').textContent = `Audience: ${audienceSelection().label}`;
         dialog.showModal();
     }

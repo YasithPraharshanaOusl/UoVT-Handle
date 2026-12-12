@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseCsvTable, normalizeCsvHeader } from '../pages/js/admin-resource-csv.js';
+import { renderCoursePicker } from '../lib/resource-audience.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
@@ -27,12 +28,20 @@ test('single-link entry has jump links and live readiness for each step', () => 
 
 test('student preview reflects the title, category, study period, batch, and safe link destination', () => {
     assert.match(page, /aria-label="Student card preview"/);
-    for (const marker of ['data-preview-title', 'data-preview-meta', 'data-preview-batch', 'data-preview-link', 'data-preview-audience']) {
+    for (const marker of ['data-student-card-preview', 'data-preview-meta', 'data-preview-audience']) {
         assert.ok(page.includes(marker), marker);
-        assert.ok(script.includes(marker), marker);
     }
-    assert.match(script, /parsed\.protocol === 'https:'/);
-    assert.match(script, /previewLink\.textContent = label \|\|/);
+    const preview = read('pages/js/admin-student-card-preview.js');
+    assert.match(preview, /subject-card-picture/);
+    assert.match(preview, /resource-open-icon/);
+    assert.match(preview, /Helpful\?/);
+    assert.match(preview, /resource-pin/);
+    assert.match(preview, /resource-copy/);
+    assert.match(script, /renderStudentCardPreview/);
+    assert.match(importScript, /renderStudentCardPreview/);
+    assert.match(page, /data-resource-save-summary role="status" aria-live="polite"/);
+    assert.match(script, /of \$\{steps\.length\} steps ready/);
+    assert.match(page, /0 of 4 steps ready/);
 });
 
 test('bulk import supports keyboard-accessible file selection, drag and drop, and CSV preflight', () => {
@@ -74,16 +83,35 @@ test('bulk import previews editable rows, blocks invalid or duplicate links, and
     assert.match(page, /importTab \? '<script type="module" src="\/js\/admin-resource-import\.js"/);
     const importStyles = read('pages/css/admin-resource-import.css');
     const entryStyles = read('pages/css/admin-resource-entry.css');
-    assert.match(importStyles, /max-height: 320px/);
+    assert.match(importStyles, /max-height: 300px/);
     assert.match(importStyles, /position: sticky/);
     assert.match(importStyles, /:fullscreen/);
     assert.match(importStyles, /label\.admin-upload-zone \{[^}]*display: grid/);
     assert.match(entryStyles, /max-width: 1100px/);
     assert.match(entryStyles, /text-decoration: none/);
-    assert.match(entryStyles, /admin-student-preview-head \{/);
+    assert.match(entryStyles, /\.admin-student-card-preview \.subject-card-picture \{/);
+    assert.match(entryStyles, /\.admin-course-choices\[hidden\][\s\S]*display: none !important/);
+    assert.match(entryStyles, /max-height: 300px/);
+    assert.match(page, /data-selected-course-chips/);
+    assert.match(page, /data-course-filter/);
+    assert.match(page, /data-selected-dept-chips/);
+    assert.match(page, /data-dept-filter/);
+    assert.match(page, /class="admin-resource-footer"/);
     assert.match(importStyles, /overflow-x: clip/);
     assert.ok(!/#[0-9a-f]{3,8}\b/i.test(importStyles), 'import styles use theme tokens');
     assert.ok(!/#[0-9a-f]{3,8}\b/i.test(entryStyles), 'entry styles use theme tokens');
+});
+
+test('degree-course audience picker has its own search, chips and bounded results list', () => {
+    const html = renderCoursePicker([
+        { id: 1, name: 'Software Technology', code: 'ST', departmentId: 7, departmentName: 'IT', faculty: 'Information Technology', university: 'ULLMS' },
+        { id: 2, name: 'Network Technology', code: 'NT', departmentId: 7, departmentName: 'IT', faculty: 'Information Technology', university: 'ULLMS' }
+    ]);
+    assert.match(html, /admin-course-choices" hidden/);
+    assert.match(html, /data-course-filter/);
+    assert.match(html, /data-selected-course-chips/);
+    assert.match(html, /data-course-scroll/);
+    assert.match(html, /data-course-item/);
 });
 
 test('CSV preflight parser respects quoted commas, escaped quotes, line breaks, and malformed input', () => {

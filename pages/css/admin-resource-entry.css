@@ -220,6 +220,122 @@
     border-radius: var(--r-md);
 }
 
+.admin-add-resource .admin-department-choices[hidden],
+.admin-add-resource .admin-course-choices[hidden],
+.admin-add-resource .admin-university-choices[hidden],
+.admin-add-resource .admin-faculty-choices[hidden] {
+    display: none !important;
+}
+
+.admin-add-resource .admin-dept-scroll,
+.admin-add-resource .admin-course-scroll {
+    display: grid;
+    gap: var(--sp-2);
+    max-height: 300px;
+    min-width: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: var(--sp-2);
+    border: 1px solid var(--t-border);
+    border-radius: var(--r-md);
+    background: var(--t-surface-muted);
+}
+
+.admin-add-resource .admin-course-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: var(--sp-3);
+}
+
+.admin-add-resource .admin-course-tools label {
+    display: grid;
+    flex: 1 1 240px;
+    gap: var(--sp-1);
+    color: var(--t-text);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.admin-add-resource .admin-course-tools input {
+    min-height: 42px;
+    padding: 0 var(--sp-3);
+    border: 1px solid var(--t-border);
+    border-radius: var(--r-md);
+    background: var(--t-surface);
+    color: var(--t-text);
+    font: inherit;
+}
+
+.admin-add-resource .admin-selected-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-2);
+    margin: 0;
+}
+
+.admin-add-resource .admin-selected-chips[hidden] {
+    display: none;
+}
+
+.admin-add-resource [data-dept-item][hidden],
+.admin-add-resource [data-course-item][hidden],
+.admin-add-resource [data-dept-group][hidden],
+.admin-add-resource [data-course-group][hidden] {
+    display: none !important;
+}
+
+.admin-add-resource .admin-dept-group {
+    min-width: 0;
+    margin: 0;
+    padding: var(--sp-3) var(--sp-4);
+    border: 1px solid var(--t-border);
+    border-radius: var(--r-md);
+    background: var(--t-surface);
+}
+
+.admin-add-resource .admin-course-scroll .admin-dept-group {
+    display: grid;
+    gap: var(--sp-1);
+}
+
+.admin-add-resource .admin-dept-group legend {
+    max-width: 100%;
+    padding-inline: var(--sp-2);
+    color: var(--t-text);
+    font-size: 14px;
+}
+
+.admin-add-resource .admin-dept-group legend small {
+    color: var(--t-muted);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.admin-add-resource .admin-dept-group .admin-choice {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--sp-2);
+    min-width: 0;
+    margin: 0;
+    padding: var(--sp-2);
+    border-radius: var(--r-sm);
+}
+
+.admin-add-resource .admin-dept-group .admin-choice:hover {
+    background: var(--t-surface-muted);
+}
+
+.admin-add-resource .admin-dept-group .admin-choice input {
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+    min-height: 0;
+    margin: 2px 0 0;
+    accent-color: var(--t-accent);
+}
+
 .admin-add-resource .admin-student-preview {
     max-width: 720px;
     padding: clamp(18px, 2vw, 24px);
@@ -227,69 +343,177 @@
     box-shadow: var(--elev-1);
 }
 
-.admin-add-resource .admin-student-preview-head {
+.admin-add-resource .admin-resource-footer {
+    position: sticky;
+    bottom: var(--sp-3);
+    z-index: 6;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
+    gap: var(--sp-3);
+    margin: 0 calc(-1 * var(--sp-3));
+    padding: var(--sp-3) var(--sp-4);
+    border: 1px solid var(--t-border);
+    border-radius: var(--r-lg);
+    background: var(--t-surface);
+    box-shadow: var(--elev-2);
+}
+
+.admin-add-resource .admin-resource-save-summary {
+    flex: 1 1 280px;
+    margin: 0;
+    color: var(--t-text);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.admin-add-resource .admin-resource-footer > .admin-button {
+    width: auto;
+    min-width: 190px;
+    min-height: 44px;
+}
+
+.admin-student-card-preview.subject-card {
+    display: grid;
     gap: var(--sp-2);
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: var(--sp-4);
+    border: 1px solid var(--t-border);
+    border-radius: var(--r-lg);
+    background: var(--t-surface);
+    box-shadow: none;
 }
 
-.admin-add-resource .admin-student-preview-head span:first-child {
-    color: var(--t-muted);
-    font-size: 11px;
-    letter-spacing: .08em;
-}
-
-.admin-add-resource .admin-student-preview-head span:last-child {
-    padding: var(--sp-1) var(--sp-2);
-    border-radius: var(--r-pill);
+.admin-student-card-preview .subject-card-picture {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    margin: 0;
+    border-radius: var(--r-md);
     background: var(--t-soft);
-    color: var(--t-accent-dark);
+    object-fit: cover;
+}
+
+.admin-student-card-preview > h3 {
+    margin: 0;
+    color: var(--t-text);
+    font-size: 17px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.admin-student-card-preview .resource-links,
+.admin-student-card-preview .resource-item {
+    display: grid;
+    min-width: 0;
+    gap: var(--sp-3);
+    margin: 0;
+}
+
+.admin-student-card-preview a.resource-open.btn {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    min-width: 0;
+    min-height: 60px;
+    padding: var(--sp-3) var(--sp-4);
+    border-radius: var(--r-lg);
+    color: var(--t-on-accent);
+    font-size: 15px;
+    text-decoration: none;
+}
+
+.admin-student-card-preview .resource-open-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 38px;
+    height: 38px;
+    border-radius: var(--r-pill);
+    background: color-mix(in srgb, currentColor 22%, transparent);
+}
+
+.admin-student-card-preview .resource-open-text {
+    display: grid;
+    min-width: 0;
+    gap: 2px;
+}
+
+.admin-student-card-preview .resource-open-label,
+.admin-student-card-preview .resource-open-kind {
+    overflow-wrap: anywhere;
+}
+
+.admin-student-card-preview .resource-open-label {
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.admin-student-card-preview .resource-open-kind {
+    font-size: 12px;
+    opacity: .9;
+}
+
+.admin-student-card-preview .resource-open-go {
+    margin-left: auto;
+    font-size: 20px;
+}
+
+.admin-student-card-preview .resource-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-1) 6px;
+}
+
+.admin-student-card-preview .resource-feedback {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-1);
+    margin: 0;
     font-size: 12px;
 }
 
-.admin-add-resource .admin-step-last > .admin-button {
-    justify-self: start;
-    width: auto;
-    min-width: 190px;
-    min-height: 48px;
+.admin-student-card-preview .resource-feedback-note {
+    margin-right: var(--sp-1);
+    color: var(--t-muted);
+    font-size: 12px;
+}
+
+.admin-student-card-preview .resource-actions button {
+    min-width: 36px;
+    min-height: 40px;
+    padding: 0 10px;
+    border: 1px solid var(--t-border);
+    border-radius: var(--r-pill);
+    background: var(--t-surface-muted);
+    color: var(--t-text);
+    font-size: 13px;
+}
+
+.admin-student-card-preview .resource-actions button:disabled {
+    opacity: 1;
+    cursor: default;
+}
+
+.admin-student-dialog [data-student-card-preview] {
+    margin-block: var(--sp-3);
+}
+
+.admin-student-dialog .admin-student-card-preview {
+    padding: var(--sp-3);
 }
 
 .admin-add-resource .admin-course-choices {
     display: grid;
     gap: var(--sp-3);
     min-width: 0;
-}
-
-.admin-add-resource .admin-course-choices > .admin-field-hint {
-    margin: 0;
-    padding: var(--sp-3) var(--sp-4);
-    border-radius: var(--r-md);
-    background: var(--t-surface-muted);
-}
-
-.admin-add-resource .admin-course-choices > .admin-dept-group {
-    display: grid;
-    gap: var(--sp-1);
-    min-width: 0;
-    padding: var(--sp-3) var(--sp-4);
-    border-color: var(--t-border);
-    border-radius: var(--r-lg);
-    background: var(--t-surface);
-}
-
-.admin-add-resource .admin-course-choices > .admin-dept-group legend {
-    max-width: 100%;
-    padding-inline: var(--sp-2);
-    color: var(--t-text);
-    font-size: 14px;
-}
-
-.admin-add-resource .admin-course-choices > .admin-dept-group legend small {
-    color: var(--t-muted);
-    font-size: 12px;
-    font-weight: 500;
 }
 
 .admin-add-resource .admin-course-choices .admin-choice {

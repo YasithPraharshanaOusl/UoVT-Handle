@@ -1,3 +1,5 @@
+import { renderStudentCardPreview } from './admin-student-card-preview.js';
+
 (() => {
     const form = document.getElementById('resourceForm');
     if (form) {
@@ -27,29 +29,20 @@
             const linkType = form.querySelector('#linkType');
             const label = form.querySelector('#label')?.value.trim() || '';
             const urlValue = form.querySelector('#url')?.value.trim() || '';
-            const previewBatch = form.querySelector('[data-preview-batch]');
-            const previewLink = form.querySelector('[data-preview-link]');
+            const picture = form.querySelector('#subjectImageUrl')?.value.trim()
+                || form.querySelector('#subjectImageSample')?.value || '';
             const summary = form.querySelector('#resourceSummary')?.textContent.trim() || '';
 
-            text('[data-preview-title]', titleText);
+            renderStudentCardPreview(form.querySelector('[data-student-card-preview]'), {
+                title: titleText,
+                picture,
+                linkType: linkType?.value,
+                label,
+                url: urlValue,
+                batch
+            });
             text('[data-preview-meta]', `${categoryText} · ${periodLabel()}`);
-            text('[data-preview-type]', linkType?.selectedOptions[0]?.textContent || 'Resource');
             text('[data-preview-audience]', summary || 'Choose an audience to see who can access this.');
-            if (previewBatch) {
-                previewBatch.hidden = !batch;
-                previewBatch.textContent = batch ? `Batch ${batch}` : '';
-            }
-            if (previewLink) {
-                let host = '';
-                try {
-                    const parsed = new URL(urlValue);
-                    if (parsed.protocol === 'https:') host = parsed.hostname;
-                } catch {
-                    host = '';
-                }
-                previewLink.textContent = label || (host ? `Open ${host}` : 'Link button preview');
-                previewLink.classList.toggle('is-ready', Boolean(host));
-            }
         }
 
         function stepReady(index) {
@@ -81,8 +74,8 @@
         function updateProgress() {
             if (!progress) return;
             const complete = steps.map((_, index) => stepReady(index));
-            const readyCount = complete.slice(0, 3).filter(Boolean).length;
-            if (count) count.textContent = `${readyCount} of 3 steps ready`;
+            const readyCount = complete.filter(Boolean).length;
+            if (count) count.textContent = `${readyCount} of ${steps.length} steps ready`;
             progress.querySelectorAll('[data-progress-item]').forEach((item, index) => {
                 const ready = complete[index];
                 item.classList.toggle('is-ready', ready);
@@ -90,6 +83,22 @@
                 if (index === complete.findIndex(value => !value)) item.querySelector('a').setAttribute('aria-current', 'step');
                 else item.querySelector('a').removeAttribute('aria-current');
             });
+            const saveSummary = form.querySelector('[data-resource-save-summary]');
+            if (saveSummary) {
+                const mode = selectedAudience();
+                const selector = mode === 'course' ? '[name="degreeCourseIds"]'
+                    : mode === 'university' ? '[name="universityIds"]'
+                        : mode === 'faculty' ? '[name="facultyIds"]' : '[name="departmentIds"]';
+                const selectedCount = form.querySelectorAll(`${selector}:checked`).length;
+                const audience = mode === 'public' ? 'Public'
+                    : mode === 'admin' ? 'Admin only'
+                        : mode === 'university' ? (selectedCount === 1 ? 'Whole university' : `${selectedCount} universities`)
+                            : mode === 'faculty' ? (selectedCount === 1 ? 'Whole faculty' : `${selectedCount} faculties`)
+                                : mode === 'course' ? `${selectedCount} ${selectedCount === 1 ? 'course' : 'courses'}`
+                                    : `${selectedCount} ${selectedCount === 1 ? 'department' : 'departments'}`;
+                const ready = complete.slice(0, 3).every(Boolean);
+                saveSummary.textContent = `${ready ? 'Ready to save' : 'Complete the required fields to save'} · Audience: ${audience}`;
+            }
         }
 
         const refresh = () => { updatePreview(); updateProgress(); };

@@ -114,9 +114,9 @@ test('the course picker is grouped by department, escapes every name and ticks w
     const html = renderCoursePicker(picked, new Set(['11']));
     assert.match(html, /^<div class="admin-course-choices" hidden>/);
     assert.ok(!html.includes('<b>One</b>') && !html.includes('B<S>T'));
-    assert.match(html, /value="11" data-label="B&lt;S&gt;T → Two" checked/);
+    assert.match(html, /value="11" data-label="B&lt;S&gt;T → Two" data-chip-label="Two" checked/);
     assert.equal((html.match(/<fieldset/g) || []).length, 1);
-    assert.doesNotMatch(renderCoursePicker(picked, new Set(), { hidden: false }), / hidden>/);
+    assert.match(renderCoursePicker(picked, new Set(), { hidden: false }), /^<div class="admin-course-choices">/);
 });
 
 // ------------------------------------------------------------ the sign-up question
