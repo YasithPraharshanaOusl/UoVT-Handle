@@ -5,6 +5,7 @@ import { adminHead, adminTopbar, adminErrorPage } from '../../../lib/admin-layou
 import { pickableDegreeCourses, chosenCourseIds, renderCoursePicker } from '../../../lib/resource-audience.js';
 import { cleanIdList } from '../../../lib/resource-scope.js';
 import { readBatch, MAX_BATCH_LENGTH } from '../../../lib/resource-batch.js';
+import { readSubjectImage, SAMPLE_PICTURES } from '../../../lib/subject-image.js';
 import { pageHeader, sectionTabs } from '../../../lib/admin-sections.js';
 
 const LINK_TYPES = ['yt', 'telegram', 'drive', 'whatsapp', 'default'];
@@ -96,6 +97,8 @@ export default async function(req, res) {
             }
             const { pageClass, semNumber, title, linkType, label, url } = req.body || {};
             const batchRead = readBatch(req.body?.batch);
+            // The picture of the subject (S-08), optional: an address wins over the sample; empty leaves the subject's picture as it is.
+            const imageRead = readSubjectImage(String(req.body?.subjectImageUrl || '').trim() || String(req.body?.subjectImageSample || ''));
             const validSubmission = categories.some(category => category.slug === pageClass)
                 && readPeriod(String(semNumber)) !== null
                 && typeof title === 'string' && title.trim().length > 0 && title.trim().length <= 160
@@ -103,18 +106,20 @@ export default async function(req, res) {
                 && typeof label === 'string' && label.trim().length > 0 && label.trim().length <= 120
                 && isValidUrl(url)
                 && batchRead.ok
+                && imageRead.ok
                 && audience.ok;
 
             if (req.body?.action === 'bulk-import') {
                 // The bulk form is handled above; do not also validate its single-link fields.
             } else if (!validSubmission) {
-                message = batchRead.ok ? 'Please complete all fields with valid information.' : batchRead.error;
+                message = !batchRead.ok ? batchRead.error : !imageRead.ok ? imageRead.error : 'Please complete all fields with valid information.';
                 messageType = 'error';
             } else if (await store.saveResource(pageClass, String(semNumber), {
                 title: title.trim(),
                 link: { type: linkType, label: label.trim(), url: url.trim() },
                 batch: batchRead.value
             }, audience.visibility, { by: await adminUsername(store) || 'admin', role: 'admin' })) {
+                if (imageRead.value) await store.setSubjectImage?.(pageClass, String(semNumber), title.trim(), imageRead.value);
                 message = 'Resource saved. Access was updated for the selected audience without duplicating the link.';
                 messageType = 'success';
             }
@@ -211,6 +216,13 @@ ${adminHead('Add learning resource')}
                 <div class="admin-step-head"><span class="admin-step-num" aria-hidden="true">2</span><h2 id="stepLink">The link</h2></div>
                 <div class="admin-form-group"><label for="title">Subject or title</label>
                     <input id="title" type="text" name="title" maxlength="160" placeholder="For example: Mathematics for IT (IT1101)" value="${escapeHtml(kept.title || '')}" required></div>
+                <div class="admin-step-grid">
+                    <div class="admin-form-group"><label for="subjectImageSample">Subject picture (optional)</label>
+                        <select id="subjectImageSample" name="subjectImageSample"><option value="">Default picture</option>${SAMPLE_PICTURES.map(item => `<option value="${escapeHtml(item.value)}"${item.value === kept.subjectImageSample ? ' selected' : ''}>${escapeHtml(item.label)}</option>`).join('')}</select></div>
+                    <div class="admin-form-group"><label for="subjectImageUrl">…or a picture address</label>
+                        <input id="subjectImageUrl" type="url" name="subjectImageUrl" maxlength="2048" inputmode="url" placeholder="https://..." autocomplete="off" value="${escapeHtml(kept.subjectImageUrl || '')}">
+                        <p class="admin-field-hint">Shown on the subject's card for all its links. An address wins over the sample; empty keeps the picture the subject already has.</p></div>
+                </div>
                 <div class="admin-form-group"><label for="url">Full link address</label>
                     <input id="url" type="url" name="url" maxlength="2048" inputmode="url" placeholder="https://..." value="${escapeHtml(kept.url || '')}" required>
                     <p class="admin-field-hint">Paste the whole address, starting with https://</p></div>

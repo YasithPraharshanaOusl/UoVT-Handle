@@ -183,3 +183,55 @@ test('schema v35: the picture column and the per-student click index are in the 
     assert.match(read('database/install/mysql/003-seed-data.sql'), /'platform-schema-v35'/);
     assert.equal(read('supabase/schema.sql'), read('database/install/postgres/002-schema.sql'), 'the two PostgreSQL files stay identical');
 });
+
+// ---------- S-08 in the add-link form
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createPageRenderer } from '../lib/page-renderer.js';
+
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+process.env.ADMIN_USERNAME = 'admin';
+
+async function submit(body) {
+    const calls = { saved: [], images: [] };
+    const store = {
+        initialize: async () => {}, getSession: async () => 'admin', getSystemSettings: async () => ({}),
+        getActiveDepartments: async () => [{ id: 1, name: 'BST', faculty: 'F', university: 'U' }], getResourceCategories: async () => [{ slug: 'notes', label: 'Notes' }],
+        getDegreeCourses: async () => [], listDegreeCourses: async () => [],
+        saveResource: async (...args) => { calls.saved.push(args); return true; },
+        setSubjectImage: async (...args) => { calls.images.push(args); return 1; },
+        recordSecurityEvent: async () => {}
+    };
+    const handler = await createPageRenderer({ rootDir: root, watchFiles: false }).load('team/admin/submit');
+    const out = { html: '', status: 200 };
+    const res = { send(b) { out.html = b; return this; }, status(c) { out.status = c; return this; }, redirect(c) { out.status = c; return this; }, setHeader() {}, json(b) { out.html = JSON.stringify(b); return this; } };
+    const req = { method: 'POST', body: { pageClass: 'notes', semNumber: '3', title: ' Maths ', linkType: 'drive', label: 'Slides', url: 'https://x.lk/a', visibilityMode: 'public', ...body }, query: {}, headers: { cookie: 'adminSessionToken=abc' }, app: { locals: { portalStore: store } } };
+    await handler(req, res);
+    return { ...out, ...calls };
+}
+
+test('S-08: the add-link form saves the link and then sets the picture of its subject (an address wins over the sample)', async () => {
+    const sample = await submit({ subjectImageSample: '/subject-images/code.svg' });
+    assert.equal(sample.saved.length, 1);
+    assert.deepEqual(sample.images, [['notes', '3', 'Maths', '/subject-images/code.svg']]);
+    const both = await submit({ subjectImageSample: '/subject-images/code.svg', subjectImageUrl: 'https://img.example.lk/m.png' });
+    assert.deepEqual(both.images, [['notes', '3', 'Maths', 'https://img.example.lk/m.png']]);
+});
+
+test('S-08: with no picture chosen the subject keeps the one it has; a bad picture saves nothing and keeps what was typed', async () => {
+    const none = await submit({});
+    assert.equal(none.saved.length, 1);
+    assert.deepEqual(none.images, [], 'an empty field never clears the subject picture');
+    const bad = await submit({ subjectImageUrl: 'http://img.example.lk/m.png', title: 'Keep me' });
+    assert.equal(bad.saved.length, 0);
+    assert.deepEqual(bad.images, []);
+    assert.match(bad.html, /sample pictures or a secure https/);
+    assert.match(bad.html, /value="http:\/\/img\.example\.lk\/m\.png"/, 'the typed address stays in the box');
+    assert.match(bad.html, /value="Keep me"/);
+});
+
+test('S-08: the add-link page lists the sample pictures', async () => {
+    const page = await submit({ subjectImageSample: '/subject-images/math.svg', subjectImageUrl: 'nonsense' });
+    for (const sample of SAMPLE_PICTURES) assert.match(page.html, new RegExp('<option value="' + sample.value.replace(/[/.]/g, '\\$&') + '"'));
+    assert.match(page.html, /<option value="\/subject-images\/math\.svg" selected>Maths<\/option>/, 'the chosen sample stays chosen after an error');
+});
