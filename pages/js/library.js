@@ -52,6 +52,49 @@
         box.replaceChildren(title, hint);
     }
 
+    const tvCategoryBar = document.createElement('nav');
+    tvCategoryBar.id = 'tvCategoryBar';
+    tvCategoryBar.className = 'tv-category-bar';
+    tvCategoryBar.setAttribute('aria-label', 'Library collections');
+    const headingBox = typeof document.querySelector === 'function' ? document.querySelector('.content-heading') : null;
+    if (headingBox && typeof headingBox.after === 'function') headingBox.after(tvCategoryBar);
+
+    function renderTvCategories() {
+        if (!categoryLinks.length) {
+            tvCategoryBar.replaceChildren();
+            return;
+        }
+        const chips = categoryLinks.map((link, index) => {
+            const slug = link.dataset.category;
+            const selected = slug === state.category;
+            const empty = typeof link.className === 'string' && /\bis-empty\b/.test(link.className);
+            const chip = textNode('button', 'tv-category-chip' + (selected ? ' is-active' : '') + (empty ? ' is-empty' : ''), link.dataset.label || slug);
+            chip.type = 'button';
+            chip.dataset.tvCategory = slug;
+            chip.setAttribute('aria-pressed', String(selected));
+            chip.addEventListener('click', () => {
+                state.category = slug;
+                renderSelection();
+            });
+            chip.addEventListener('keydown', event => {
+                if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+                event.preventDefault();
+                const all = tvCategoryBar.children;
+                const nextIndex = event.key === 'Home' ? 0
+                    : event.key === 'End' ? all.length - 1
+                    : (index + (event.key === 'ArrowRight' ? 1 : -1) + all.length) % all.length;
+                const target = all[nextIndex];
+                if (target) {
+                    target.focus();
+                    state.category = target.dataset.tvCategory;
+                    renderSelection();
+                }
+            });
+            return chip;
+        });
+        tvCategoryBar.replaceChildren(...chips);
+    }
+
     function resourceButtonStyle(type) {
         return ({
             yt: 'btn-yt',
@@ -618,6 +661,7 @@
     function renderSelection(updateUrl = true) {
         readMenu();
         renderHeading();
+        renderTvCategories();
         categoryLinks.forEach(link => {
             const selected = link.dataset.category === state.category;
             link.classList.toggle('active', selected);

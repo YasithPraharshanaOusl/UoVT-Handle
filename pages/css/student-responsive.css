@@ -4,6 +4,7 @@
 /* ---- Shared layout & safety ---- */
 .main-layout,
 .portal-content {
+    overflow-x: hidden;
     overflow-x: clip;
 }
 
@@ -16,8 +17,8 @@
 
 .portal-content :is(a, button, input, select, summary, article),
 .portal-sidebar :is(a, button, summary) {
-    scroll-margin-top: 84px;
-    scroll-margin-bottom: 84px;
+    scroll-margin-top: 96px;
+    scroll-margin-bottom: 96px;
 }
 
 /* ---- Top utility bar next to the announcements bell (TV / Focus toggle & Shortcuts) ---- */
@@ -449,19 +450,72 @@
     }
 }
 
-/* ---- TV / Focus Cinema Mode (toggled by button or 'F' key) ---- */
+/* ---- TV / Focus Cinema Mode (toggled by button, 'F' key, or Smart TV auto-detect) ---- */
+.tv-category-bar {
+    display: none;
+}
+
 body.is-tv-focus .portal-sidebar {
     display: none;
 }
 
 body.is-tv-focus .portal-content {
     width: min(100%, 1760px);
-    padding: clamp(24px, 3vw, 48px);
+    padding: clamp(24px, 3.5vw, 56px);
+    font-size: clamp(16px, 1.25vw, 20px);
+}
+
+body.is-tv-focus .account-hero {
+    margin-bottom: var(--sp-4, 16px);
+    padding: var(--sp-4, 16px) var(--sp-5, 24px);
 }
 
 body.is-tv-focus .student-tools-bar + .account-bell {
-    top: clamp(24px, 3vw, 48px);
-    right: clamp(24px, 3vw, 48px);
+    top: clamp(24px, 3.5vw, 56px);
+    right: clamp(24px, 3.5vw, 56px);
+}
+
+body.is-tv-focus .tv-category-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-2, 8px);
+    margin: var(--sp-3, 12px) 0 var(--sp-4, 16px);
+}
+
+.tv-category-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 48px;
+    padding: 0 var(--sp-4, 16px);
+    border: 1px solid var(--t-border);
+    border-radius: var(--r-pill, 999px);
+    background: var(--t-surface);
+    color: var(--t-text);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: var(--elev-1);
+}
+
+.tv-category-chip.is-empty:not(.is-active) {
+    border-style: dashed;
+    opacity: .78;
+}
+
+.tv-category-chip.is-active {
+    border-color: var(--t-accent);
+    background: var(--t-accent);
+    color: var(--t-on-accent);
+}
+
+body.is-tv-focus .semester-tab,
+body.is-tv-focus .dash-quick-btn,
+body.is-tv-focus .student-tool-btn,
+body.is-tv-focus a.resource-open.btn {
+    min-height: 48px;
+    font-size: 15px;
 }
 
 body.is-tv-focus .subject-grid {
@@ -471,6 +525,38 @@ body.is-tv-focus .subject-grid {
 
 body.is-tv-focus .dash-categories {
     grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: var(--sp-4, 16px);
+}
+
+/* Unmistakable D-pad focus ring (standard :focus fallback for older Smart TV WebKit/Chromium browsers) */
+body.is-tv-focus .portal-content a:focus,
+body.is-tv-focus .portal-content button:focus,
+body.is-tv-focus .portal-content input:focus,
+body.is-tv-focus .portal-content select:focus,
+body.is-tv-focus .portal-content summary:focus,
+body.is-tv-focus .site-preference-controls button:focus,
+body.is-tv-focus .navbar a:focus {
+    outline: 4px solid var(--t-focus, var(--t-accent));
+    outline-offset: 4px;
+    box-shadow: var(--elev-3);
+}
+
+@media (hover: none) and (pointer: none) and (min-width: 900px) {
+    .semester-tab,
+    .dash-quick-btn,
+    .student-tool-btn,
+    a.resource-open.btn {
+        min-height: 48px;
+        font-size: 15px;
+    }
+
+    .portal-content a:focus,
+    .portal-content button:focus,
+    .portal-sidebar a:focus,
+    .portal-sidebar summary:focus {
+        outline: 4px solid var(--t-focus, var(--t-accent));
+        outline-offset: 4px;
+    }
 }
 
 /* ---- Smart TV & Large Screen Experience (1600px+ & 4K 2100px+) ---- */

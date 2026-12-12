@@ -360,8 +360,13 @@
     if (!document.body || typeof document.addEventListener !== 'function') return;
     const FOCUS_KEY = 'ullms-focus-mode';
     const bellSlot = document.getElementById('accountBell');
+    const TV_UA = /SmartTV|SMART-TV|Tizen|Web0S|WebOS|BRAVIA|GoogleTV|Android TV|AFT[A-Z0-9]|NetCast|Viera|Hisense|Roku|Xbox|PlayStation/i;
     let focusMode = false;
-    try { focusMode = sessionStorage.getItem(FOCUS_KEY) === '1'; } catch (error) { /* storage blocked */ }
+    try {
+        const savedFocus = sessionStorage.getItem(FOCUS_KEY);
+        if (savedFocus === '1' || savedFocus === '0') focusMode = savedFocus === '1';
+        else if (typeof navigator !== 'undefined' && TV_UA.test(navigator.userAgent || '')) focusMode = true;
+    } catch (error) { /* storage blocked */ }
 
     const make = (tag, className, text) => {
         const node = document.createElement(tag);
@@ -474,6 +479,48 @@
         });
     }
 
+    function moveSpatialFocus(direction) {
+        if (typeof document.querySelectorAll !== 'function') return;
+        const nodes = [...document.querySelectorAll('.navbar a[href], .portal-content a[href], .portal-content button:not(:disabled), .portal-content input:not(:disabled), .portal-content select:not(:disabled), .portal-content summary, .site-preference-controls button:not(:disabled)')]
+            .filter(el => {
+                if (typeof el.getBoundingClientRect !== 'function') return false;
+                const r = el.getBoundingClientRect();
+                return r.width > 0 && r.height > 0;
+            });
+        if (!nodes.length) return;
+        const current = document.activeElement;
+        if (!nodes.includes(current)) {
+            nodes[0].focus();
+            return;
+        }
+        const from = current.getBoundingClientRect();
+        const fx = from.left + from.width / 2;
+        const fy = from.top + from.height / 2;
+        let best = null;
+        let bestScore = Infinity;
+        for (const el of nodes) {
+            if (el === current) continue;
+            const r = el.getBoundingClientRect();
+            const tx = r.left + r.width / 2;
+            const ty = r.top + r.height / 2;
+            const dx = tx - fx;
+            const dy = ty - fy;
+            const valid = (direction === 'ArrowRight' && dx > 8)
+                || (direction === 'ArrowLeft' && dx < -8)
+                || (direction === 'ArrowDown' && dy > 8)
+                || (direction === 'ArrowUp' && dy < -8);
+            if (!valid) continue;
+            const primary = (direction === 'ArrowLeft' || direction === 'ArrowRight') ? Math.abs(dx) : Math.abs(dy);
+            const cross = (direction === 'ArrowLeft' || direction === 'ArrowRight') ? Math.abs(dy) : Math.abs(dx);
+            const score = primary + cross * 2.5;
+            if (score < bestScore) { bestScore = score; best = el; }
+        }
+        if (best) {
+            best.focus();
+            if (typeof best.scrollIntoView === 'function') best.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        }
+    }
+
     document.addEventListener('keydown', event => {
         if (event.key === 'Escape' && shade && !shade.hidden) {
             closeShortcuts();
@@ -482,6 +529,11 @@
         const tag = event.target?.tagName;
         const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || event.target?.isContentEditable;
         if (typing || event.ctrlKey || event.metaKey || event.altKey) return;
+        if (focusMode && !event.defaultPrevented && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key) && (!shade || shade.hidden)) {
+            event.preventDefault();
+            moveSpatialFocus(event.key);
+            return;
+        }
         if (event.key === '/') {
             const search = document.getElementById('resourceSearch') || document.getElementById('dashSearch');
             if (search) {

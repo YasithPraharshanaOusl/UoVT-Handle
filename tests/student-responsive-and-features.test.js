@@ -172,6 +172,21 @@ test('portal-menu.js provides TV/Focus toggle, shortcuts dialog, "/" search jump
     assert.ok(shade && shade.hidden === false);
     listeners.doc.keydown.forEach(fn => fn({ key: 'Escape', target: body, preventDefault() { } }));
     assert.equal(shade.hidden, true);
+
+    // Smart TV UA auto-enables TV / Focus mode when no preference was saved
+    const tvClasses = new Set();
+    const tvSandbox = {
+        ...sandbox,
+        navigator: { userAgent: 'Mozilla/5.0 (SMART-TV; Linux; Tizen 6.5) AppleWebKit/537.36' },
+        sessionStorage: { getItem: () => null, setItem() { }, removeItem() { } },
+        document: {
+            ...sandbox.document,
+            body: { ...makeEl('body'), classList: { toggle(n, f) { if (f) tvClasses.add(n); else tvClasses.delete(n); } } },
+            getElementById: id => ({ menuCategories: makeEl('ul'), menuPins: makeEl('section'), menuNotices: makeEl('div'), accountBell: makeEl('div') })[id] || null
+        }
+    };
+    vm.runInNewContext(js, tvSandbox);
+    assert.equal(tvClasses.has('is-tv-focus'), true, 'Smart TV user agent auto-enables TV/Focus mode');
 });
 
 test('dashboard.js turns semester bars into direct library links and builds the quick actions bar', async () => {
