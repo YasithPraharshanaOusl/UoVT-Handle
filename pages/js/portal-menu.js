@@ -156,7 +156,13 @@
         const head = make('div', 'bell-panel-head');
         const markAll = make('button', 'bell-markall', 'Mark all read');
         markAll.type = 'button';
-        head.append(make('h2', '', 'Announcements'), markAll);
+        const closeBtn = make('button', 'bell-close', '×');
+        closeBtn.type = 'button';
+        closeBtn.setAttribute('aria-label', 'Close announcements');
+        closeBtn.addEventListener('click', () => closeBell(true));
+        const headActions = make('div', 'bell-head-actions');
+        headActions.append(markAll, closeBtn);
+        head.append(make('h2', '', 'Announcements'), headActions);
         const status = make('p', 'bell-status');
         status.setAttribute('role', 'status');
         const itemsList = make('ul', 'bell-list');
@@ -457,6 +463,28 @@
         shortcutsButton.addEventListener('click', () => openShortcuts(shortcutsButton));
         bar.append(focusButton, shortcutsButton);
         bellSlot.before(bar);
+        if (!document.getElementById('tvQuickNav') && typeof bar.after === 'function') {
+            const tvNav = make('nav', 'tv-quick-nav');
+            tvNav.id = 'tvQuickNav';
+            tvNav.setAttribute('aria-label', 'TV quick navigation');
+            const path = String(window.location?.pathname || '');
+            const addLink = (href, label) => {
+                const a = make('a', 'tv-quick-link', label);
+                a.href = href;
+                tvNav.append(a);
+            };
+            if (path !== '/account') addLink('/account', '◈ Dashboard');
+            if (!path.startsWith('/account/learn')) addLink('/account/learn', '▤ Library');
+            if (!path.startsWith('/account/settings')) addLink('/account/settings', '⚙ Settings');
+            const displayBtn = make('button', 'tv-quick-link', 'Display & Theme');
+            displayBtn.type = 'button';
+            displayBtn.addEventListener('click', () => {
+                const trigger = document.querySelector('.site-preference-trigger');
+                if (trigger && typeof trigger.click === 'function') trigger.click();
+            });
+            tvNav.append(displayBtn);
+            bar.after(tvNav);
+        }
     }
 
     if (typeof window.addEventListener === 'function') {

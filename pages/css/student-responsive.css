@@ -451,8 +451,33 @@
 }
 
 /* ---- TV / Focus Cinema Mode (toggled by button, 'F' key, or Smart TV auto-detect) ---- */
-.tv-category-bar {
+.tv-category-bar,
+.tv-quick-nav,
+.tv-sort-pills,
+.tv-search-done {
     display: none;
+}
+
+.bell-head-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-2, 8px);
+}
+
+.bell-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--t-border);
+    border-radius: var(--r-pill, 999px);
+    background: var(--t-surface-muted);
+    color: var(--t-text);
+    font: inherit;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
 }
 
 body.is-tv-focus .portal-sidebar {
@@ -473,6 +498,85 @@ body.is-tv-focus .account-hero {
 body.is-tv-focus .student-tools-bar + .account-bell {
     top: clamp(24px, 3.5vw, 56px);
     right: clamp(24px, 3.5vw, 56px);
+}
+
+body.is-tv-focus .tv-quick-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-2, 8px);
+    margin: 0 0 var(--sp-3, 12px);
+}
+
+.tv-quick-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 var(--sp-4, 16px);
+    border: 1px solid var(--t-border);
+    border-radius: var(--r-pill, 999px);
+    background: var(--t-surface);
+    color: var(--t-text);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: var(--elev-1);
+}
+
+body.is-tv-focus .library-sort {
+    width: auto;
+    max-width: 100%;
+}
+
+body.is-tv-focus .library-sort select {
+    display: none;
+}
+
+body.is-tv-focus .tv-sort-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-2, 8px);
+    margin-top: var(--sp-1, 4px);
+}
+
+.tv-sort-chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 var(--sp-3, 12px);
+    border: 1px solid var(--t-border);
+    border-radius: var(--r-pill, 999px);
+    background: var(--t-surface-muted);
+    color: var(--t-text);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.tv-sort-chip.is-active {
+    border-color: var(--t-accent);
+    background: var(--t-accent);
+    color: var(--t-on-accent);
+}
+
+body.is-tv-focus .tv-search-done {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    margin-top: var(--sp-2, 8px);
+    padding: 0 var(--sp-4, 16px);
+    border: 1px solid var(--t-accent);
+    border-radius: var(--r-pill, 999px);
+    background: var(--t-soft);
+    color: var(--t-accent-dark);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
 }
 
 body.is-tv-focus .tv-category-bar {

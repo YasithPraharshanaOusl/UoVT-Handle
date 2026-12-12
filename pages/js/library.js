@@ -156,18 +156,64 @@
     // The sort box sits in the search panel; the "new" banner and the shelf sit above the list.
     const toolsBox = document.querySelector('.resource-tools');
     if (toolsBox && !document.getElementById('resourceSort')) {
+        if (searchInput && typeof searchInput.after === 'function') {
+            const doneBtn = textNode('button', 'tv-search-done', 'Done ↓');
+            doneBtn.type = 'button';
+            doneBtn.id = 'tvSearchDone';
+            doneBtn.setAttribute('aria-label', 'Exit search and move to results');
+            doneBtn.addEventListener('click', () => {
+                const next = document.querySelector('#tvSortPills .is-active, #libraryTypeFilters button, #resourceResults a, #resourceResults button');
+                if (next && typeof next.focus === 'function') next.focus();
+                else if (typeof searchInput.blur === 'function') searchInput.blur();
+            });
+            searchInput.after(doneBtn);
+        }
         const label = document.createElement('label');
         label.className = 'library-sort';
         label.append(textNode('span', '', 'Sort by'));
         const select = document.createElement('select');
         select.id = 'resourceSort';
         for (const [value, name] of SORTS) { const option = document.createElement('option'); option.value = value; option.textContent = name; option.selected = value === view.sort; select.append(option); }
+        const sortPills = document.createElement('div');
+        sortPills.id = 'tvSortPills';
+        sortPills.className = 'tv-sort-pills';
+        sortPills.setAttribute('role', 'group');
+        sortPills.setAttribute('aria-label', 'Sort by');
+        const syncSortPills = () => {
+            [...sortPills.children].forEach(btn => {
+                const active = btn.dataset.sortValue === view.sort;
+                btn.classList.toggle('is-active', active);
+                btn.setAttribute('aria-pressed', String(active));
+            });
+        };
+        SORTS.forEach(([value, name], index) => {
+            const pill = textNode('button', 'tv-sort-chip' + (value === view.sort ? ' is-active' : ''), name);
+            pill.type = 'button';
+            pill.dataset.sortValue = value;
+            pill.setAttribute('aria-pressed', String(value === view.sort));
+            pill.addEventListener('click', () => {
+                view.sort = value;
+                select.value = value;
+                try { sessionStorage.setItem('ullms-library-sort', view.sort); } catch (error) { /* storage blocked */ }
+                syncSortPills();
+                renderResources();
+            });
+            pill.addEventListener('keydown', event => {
+                if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+                event.preventDefault();
+                const all = sortPills.children;
+                const target = all[(index + (event.key === 'ArrowRight' ? 1 : -1) + all.length) % all.length];
+                if (target) target.focus();
+            });
+            sortPills.append(pill);
+        });
         select.addEventListener('change', () => {
             view.sort = select.value;
             try { sessionStorage.setItem('ullms-library-sort', view.sort); } catch (error) { /* storage blocked */ }
+            syncSortPills();
             renderResources();
         });
-        label.append(select);
+        label.append(select, sortPills);
         toolsBox.insertBefore(label, resultCount);
     }
     const typeFiltersBox = document.createElement('div');
