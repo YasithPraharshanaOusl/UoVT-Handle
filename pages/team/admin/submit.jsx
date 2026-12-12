@@ -1,6 +1,7 @@
 import { escapeHtml } from '../../../lib/html.js';
 import { adminMay, adminUsername } from '../../../lib/admin-auth.js';
 import { periodOptions, readPeriod } from '../../../lib/library-period.js';
+import { readStudyYear } from '../../../lib/study-period.js';
 import { adminHead, adminTopbar, adminErrorPage } from '../../../lib/admin-layout.js';
 import { pickableDegreeCourses, chosenCourseIds, renderCoursePicker } from '../../../lib/resource-audience.js';
 import { cleanIdList } from '../../../lib/resource-scope.js';
@@ -17,23 +18,48 @@ export default async function(req, res) {
         if (req.method !== 'GET' && req.method !== 'POST') {
             return res.status(405).send('Method not allowed.');
         }
+        if (req.method === 'GET' && req.query?.template === 'csv') {
+            res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+            res.setHeader('Content-Disposition', 'attachment; filename="resource-import-template.csv"');
+            res.setHeader('Cache-Control', 'no-store');
+            return res.send('\uFEFFcategory,semester,title,linkType,label,url,batch,picture\r\nlectureVideo,1,Engineering Mathematics,yt,YouTube Playlist,https://www.youtube.com/playlist?list=example,24,/subject-images/math.svg\r\n');
+        }
         await store.initialize();
         // The three reads do not depend on each other, so they start together (about one wait instead of two).
         // When submissions are switched off the two list reads are simply not used.
-        const [featureSettings, departments, categories, degreeRows] = await Promise.all([
+        const [featureSettings, departments, categories, degreeRows, universities, faculties] = await Promise.all([
             store.getSystemSettings(),
             store.getActiveDepartments(),
             store.getResourceCategories(),
             // A failed course list must not take the page down: the "degree course" choice is then simply not offered.
             typeof store.getAllDegreeCourseRows === 'function'
                 ? store.getAllDegreeCourseRows().catch(error => { console.error('Degree course list failed:', error); return []; })
+                : [],
+            typeof store.getUniversities === 'function'
+                ? store.getUniversities().catch(() => [])
+                : [],
+            typeof store.getFaculties === 'function'
+                ? store.getFaculties().catch(() => [])
                 : []
         ]);
         const courses = pickableDegreeCourses(departments, degreeRows);
-        // What the form chose: everybody, selected departments, or selected degree courses (each checked against the real lists).
+        const activeUniversities = (universities || []).filter(u => u.active !== false);
+        const activeFaculties = (faculties || []).filter(f => f.active !== false && f.university_active !== false);
+        // What the form chose: Common, only admin, a university, a faculty, selected departments, or selected degree courses.
         const audienceOf = body => {
             const mode = body?.visibilityMode;
             if (mode === 'public') return { ok: true, visibility: { all: true, departmentIds: [] } };
+            if (mode === 'admin') return { ok: true, visibility: { all: false, adminOnly: true, departmentIds: [] } };
+            if (mode === 'university') {
+                const universityIds = normalizeDepartmentIds(body?.universityIds);
+                const ok = universityIds.length > 0 && universityIds.every(id => activeUniversities.some(u => String(u.id) === id));
+                return { ok, visibility: { all: false, departmentIds: [], universityIds: universityIds.map(Number) } };
+            }
+            if (mode === 'faculty') {
+                const facultyIds = normalizeDepartmentIds(body?.facultyIds);
+                const ok = facultyIds.length > 0 && facultyIds.every(id => activeFaculties.some(f => String(f.id) === id));
+                return { ok, visibility: { all: false, departmentIds: [], facultyIds: facultyIds.map(Number) } };
+            }
             if (mode === 'selected') {
                 const departmentIds = normalizeDepartmentIds(body?.departmentIds);
                 const ok = departmentIds.length > 0 && departmentIds.every(id => departments.some(department => String(department.id) === id));
@@ -64,12 +90,14 @@ export default async function(req, res) {
                 const batchOf = (own, fallback) => { const read = readBatch(own); return !read.ok || read.value ? read : readBatch(fallback); };
                 rows.forEach((row, index) => {
                     const batch = batchOf(row.batch, req.body?.defaultBatch);
+                    const picture = readSubjectImage(row.picture);
                     const entry = {
                         category: categories.some(category => category.slug === row.category)
                             ? row.category : String(req.body?.defaultCategory || ''),
                         semester: readPeriod(row.semester) !== null ? String(readPeriod(row.semester)) : String(req.body?.defaultSemester || ''),
                         title: row.title,
                         batch: batch.ok ? batch.value : null,
+                        subjectImageUrl: picture.ok ? picture.value : '',
                         link: {
                             type: LINK_TYPES.includes(row.linkType) ? row.linkType : 'default',
                             label: row.label,
@@ -77,6 +105,7 @@ export default async function(req, res) {
                         }
                     };
                     if (!batch.ok) invalidRows.push(`Row ${index + 2}: the batch can use letters, numbers, spaces and / - . only, up to ${MAX_BATCH_LENGTH} characters.`);
+                    else if (!picture.ok) invalidRows.push(`Row ${index + 2}: ${picture.error}`);
                     else if (categories.some(category => category.slug === entry.category)
                         && readPeriod(entry.semester) !== null
                         && entry.title && entry.link.label && isValidUrl(entry.link.url)
@@ -86,6 +115,16 @@ export default async function(req, res) {
                 const result = entries.length
                     ? await store.bulkSaveResources(entries, audience.visibility, { by: await adminUsername(store) || 'admin', role: 'import' })
                     : { imported: 0, failed: 0, errors: [] };
+                if (result.imported && store.setSubjectImage) {
+                    const seenPictures = new Set();
+                    for (const entry of entries) {
+                        if (!entry.subjectImageUrl) continue;
+                        const picKey = `${entry.category}\u0000${entry.semester}\u0000${String(entry.title).trim().toLowerCase()}`;
+                        if (seenPictures.has(picKey)) continue;
+                        seenPictures.add(picKey);
+                        await store.setSubjectImage(entry.category, entry.semester, String(entry.title).trim(), entry.subjectImageUrl);
+                    }
+                }
                 result.failed += invalidRows.length;
                 result.errors = [...invalidRows, ...(result.errors || [])].slice(0, 25);
                 if (!rows.length) {
@@ -95,12 +134,18 @@ export default async function(req, res) {
                 message = `Bulk import complete: ${result.imported} imported, ${result.failed} failed.${result.errors?.length ? ' ' + result.errors.join(' ') : ''}`;
                 messageType = result.failed ? 'error' : 'success';
             }
-            const { pageClass, semNumber, title, linkType, label, url } = req.body || {};
+            const { pageClass, semNumber, studyYear, title, linkType, label, url } = req.body || {};
+            const periodKind = ['semester', 'year', 'programme'].includes(req.body?.periodKind) ? req.body.periodKind : 'semester';
+            const resolvedPeriod = periodKind === 'programme'
+                ? { kind: 'programme' }
+                : periodKind === 'year'
+                    ? (readStudyYear(studyYear) !== null ? { kind: 'year', year: readStudyYear(studyYear) } : null)
+                    : (readPeriod(String(semNumber)) !== null ? String(semNumber) : null);
             const batchRead = readBatch(req.body?.batch);
             // The picture of the subject (S-08), optional: an address wins over the sample; empty leaves the subject's picture as it is.
             const imageRead = readSubjectImage(String(req.body?.subjectImageUrl || '').trim() || String(req.body?.subjectImageSample || ''));
             const validSubmission = categories.some(category => category.slug === pageClass)
-                && readPeriod(String(semNumber)) !== null
+                && resolvedPeriod !== null
                 && typeof title === 'string' && title.trim().length > 0 && title.trim().length <= 160
                 && LINK_TYPES.includes(linkType)
                 && typeof label === 'string' && label.trim().length > 0 && label.trim().length <= 120
@@ -114,12 +159,12 @@ export default async function(req, res) {
             } else if (!validSubmission) {
                 message = !batchRead.ok ? batchRead.error : !imageRead.ok ? imageRead.error : 'Please complete all fields with valid information.';
                 messageType = 'error';
-            } else if (await store.saveResource(pageClass, String(semNumber), {
+            } else if (await store.saveResource(pageClass, resolvedPeriod, {
                 title: title.trim(),
                 link: { type: linkType, label: label.trim(), url: url.trim() },
                 batch: batchRead.value
             }, audience.visibility, { by: await adminUsername(store) || 'admin', role: 'admin' })) {
-                if (imageRead.value) await store.setSubjectImage?.(pageClass, String(semNumber), title.trim(), imageRead.value);
+                if (imageRead.value && typeof resolvedPeriod === 'string') await store.setSubjectImage?.(pageClass, resolvedPeriod, title.trim(), imageRead.value);
                 message = 'Resource saved. Access was updated for the selected audience without duplicating the link.';
                 messageType = 'success';
             }
@@ -134,9 +179,14 @@ export default async function(req, res) {
         const kept = req.method === 'POST' && messageType === 'error' && req.body?.action !== 'bulk-import' ? (req.body || {}) : {};
         const keptDepartments = new Set(normalizeDepartmentIds(kept.departmentIds));
         const keptCourses = new Set(cleanIdList(kept.degreeCourseIds).map(String));
-        const keptMode = ['public', 'course'].includes(kept.visibilityMode) && (kept.visibilityMode === 'public' || courses.length) ? kept.visibilityMode : 'selected';
-        const categoryOptions = (selected) => categories.map(category => `<option value="${escapeHtml(category.slug)}"${category.slug === selected ? ' selected' : ''}>${escapeHtml(category.label)}</option>`).join('');
+        const keptUniversities = new Set(normalizeDepartmentIds(kept.universityIds));
+        const keptFaculties = new Set(normalizeDepartmentIds(kept.facultyIds));
+        const keptMode = ['public', 'admin', 'university', 'faculty', 'course'].includes(kept.visibilityMode)
+            && (kept.visibilityMode !== 'course' || courses.length) ? kept.visibilityMode : 'selected';
+        const keptPeriodKind = ['semester', 'year', 'programme'].includes(kept.periodKind) ? kept.periodKind : 'semester';
+        const categoryOptions = (selected) => categories.map(category => `<option value="${escapeHtml(category.slug)}" data-semester-wise="${category.semester_wise !== false ? 'true' : 'false'}"${category.slug === selected ? ' selected' : ''}>${escapeHtml(category.label)}</option>`).join('');
         const semesterOptions = selected => periodOptions(selected || '1'); // Semester 1 unless the admin picks COM (all semesters) or Pre-acd
+        const yearOptions = selected => [1, 2, 3, 4].map(y => `<option value="${y}"${String(y) === String(selected || '1') ? ' selected' : ''}>Year ${y} (semesters ${y * 2 - 1}–${y * 2})</option>`).join('');
         const linkTypeOptions = [['yt', 'YouTube playlist'], ['telegram', 'Telegram group / channel'], ['drive', 'Google Drive notes'], ['whatsapp', 'WhatsApp group'], ['default', 'Other website']]
             .map(([value, text]) => `<option value="${value}"${value === kept.linkType ? ' selected' : ''}>${text}</option>`).join('');
         // Departments grouped by faculty, so a long list is easy to scan; each group can be ticked or cleared at once.
@@ -157,14 +207,23 @@ export default async function(req, res) {
                     ${group.items.map(department => `<label class="admin-choice" data-dept-item data-name="${escapeHtml(department.name.toLowerCase())}"><input type="checkbox" name="departmentIds" value="${escapeHtml(String(department.id))}" data-label="${escapeHtml(department.name)}"${preselected.has(String(department.id)) ? ' checked' : ''}><span>${escapeHtml(department.name)}</span></label>`).join('')}
                 </fieldset>`).join('')}`
             : '<p class="admin-empty-state">No active departments yet. Add one in Universities &amp; links first.</p>';
-        // Three choices: everybody, selected departments, or (only where a department has several degree courses) selected degree courses.
+        const universityPicker = () => activeUniversities.length
+            ? activeUniversities.map(u => `<label class="admin-choice"><input type="checkbox" name="universityIds" value="${escapeHtml(String(u.id))}" data-label="${escapeHtml(u.name)}"${keptUniversities.has(String(u.id)) ? ' checked' : ''}><span>${escapeHtml(u.name)}</span></label>`).join('')
+            : '<p class="admin-empty-state">No active universities yet.</p>';
+        const facultyPicker = () => activeFaculties.length
+            ? activeFaculties.map(f => `<label class="admin-choice"><input type="checkbox" name="facultyIds" value="${escapeHtml(String(f.id))}" data-label="${escapeHtml(f.name)}"${keptFaculties.has(String(f.id)) ? ' checked' : ''}><span>${escapeHtml(f.name)}${f.university ? ` (${escapeHtml(f.university)})` : ''}</span></label>`).join('')
+            : '<p class="admin-empty-state">No active faculties yet.</p>';
+        // Six choices: common, only admin, university, faculty, selected departments, or (where applicable) selected degree courses.
         const visibilityFieldset = (legend, publicText, { mode, departments: preselected, courses: preselectedCourses }) => `<fieldset class="admin-visibility">
                 <legend>${legend}</legend>
                 <label class="admin-choice"><input type="radio" name="visibilityMode" value="public"${mode === 'public' ? ' checked' : ''}><span>${publicText}</span></label>
+                ${activeUniversities.length ? `<label class="admin-choice"><input type="radio" name="visibilityMode" value="university"${mode === 'university' ? ' checked' : ''}><span>Whole university</span></label><div class="admin-university-choices" hidden>${universityPicker()}</div>` : ''}
+                ${activeFaculties.length ? `<label class="admin-choice"><input type="radio" name="visibilityMode" value="faculty"${mode === 'faculty' ? ' checked' : ''}><span>Whole faculty</span></label><div class="admin-faculty-choices" hidden>${facultyPicker()}</div>` : ''}
                 <label class="admin-choice"><input type="radio" name="visibilityMode" value="selected"${mode === 'selected' ? ' checked' : ''}><span>Only selected departments</span></label>
                 <div class="admin-department-choices" hidden>${departmentPicker(preselected)}</div>
                 ${courses.length ? `<label class="admin-choice"><input type="radio" name="visibilityMode" value="course"${mode === 'course' ? ' checked' : ''}><span>Only selected degree courses</span></label>
                 ${renderCoursePicker(courses, preselectedCourses)}` : ''}
+                <label class="admin-choice"><input type="radio" name="visibilityMode" value="admin"${mode === 'admin' ? ' checked' : ''}><span>Only admin (hidden from students)</span></label>
             </fieldset>`;
 
         return res.send(`<!DOCTYPE html>
@@ -182,7 +241,7 @@ ${adminHead('Add learning resource')}
         ${message ? `<div class="admin-alert ${messageType}" role="${messageType === 'success' ? 'status' : 'alert'}">${escapeHtml(message)}</div>` : ''}
         ${importTab ? `        <section class="admin-bulk-import" aria-labelledby="bulkTitle">
             <h2 id="bulkTitle">Import a file</h2>
-            <p>Upload a CSV or Excel file with columns: <code>category, semester, title, linkType, label, url</code> and, if you like, <code>batch</code>. The semester is 1 to 8, <code>COM</code> (common to all semesters) or <code>Pre-acd</code>. Missing category or semester values use the defaults below. Only secure HTTPS links are accepted.</p>
+            <p>Upload a CSV or Excel file with columns: <code>category, semester, title, linkType, label, url</code> and, if you like, <code>batch, picture</code>. <a href="/team/admin/import?template=csv" download>Download CSV template</a>. The semester is 1 to 8, <code>COM</code> (common to all semesters) or <code>Pre-acd</code>. Missing category or semester values use the defaults below. Only secure HTTPS links are accepted.</p>
             <form method="POST" action="/team/admin/import" enctype="multipart/form-data">
                 <input type="hidden" name="action" value="bulk-import">
                 <div class="admin-step-grid">
@@ -201,12 +260,19 @@ ${adminHead('Add learning resource')}
             </form>
         </section>` : `        <form method="POST" action="/team/admin/submit" id="resourceForm">
             <section class="admin-step" aria-labelledby="stepWhat">
-                <div class="admin-step-head"><span class="admin-step-num" aria-hidden="true">1</span><h2 id="stepWhat">What is it, and for which semester?</h2></div>
+                <div class="admin-step-head"><span class="admin-step-num" aria-hidden="true">1</span><h2 id="stepWhat">What is it, and when does it apply?</h2></div>
                 <div class="admin-step-grid">
                     <div class="admin-form-group"><label for="pageClass">Category</label>
                         <select id="pageClass" name="pageClass" required>${categoryOptions(kept.pageClass)}</select></div>
-                    <div class="admin-form-group"><label for="semNumber">Semester</label>
-                        <select id="semNumber" name="semNumber" required>${semesterOptions(kept.semNumber)}</select></div>
+                    <fieldset class="admin-form-group"><legend>Applies to</legend>
+                        <label class="admin-choice"><input type="radio" name="periodKind" value="semester"${keptPeriodKind === 'semester' ? ' checked' : ''}><span>A semester</span></label>
+                        <label class="admin-choice"><input type="radio" name="periodKind" value="year"${keptPeriodKind === 'year' ? ' checked' : ''}><span>A whole year (2 semesters)</span></label>
+                        <label class="admin-choice"><input type="radio" name="periodKind" value="programme"${keptPeriodKind === 'programme' ? ' checked' : ''}><span>Whole degree programme</span></label>
+                    </fieldset>
+                    <div class="admin-form-group" id="semesterPickerWrap"${keptPeriodKind === 'semester' ? '' : ' hidden'}><label for="semNumber">Semester</label>
+                        <select id="semNumber" name="semNumber">${semesterOptions(kept.semNumber)}</select></div>
+                    <div class="admin-form-group" id="yearPickerWrap"${keptPeriodKind === 'year' ? '' : ' hidden'}><label for="studyYear">Study year</label>
+                        <select id="studyYear" name="studyYear">${yearOptions(kept.studyYear)}</select></div>
                     <div class="admin-form-group"><label for="batch">Batch (optional)</label>
                         <input id="batch" type="text" name="batch" maxlength="20" autocomplete="off" placeholder="For example: 20/21 or 24" value="${escapeHtml(kept.batch || '')}">
                         <p class="admin-field-hint">Which batch is this for? Students see it beside the link, and you can filter by it.</p></div>
@@ -246,14 +312,18 @@ ${adminHead('Add learning resource')}
         </form>`}
     </main>
     <script>
-        // Each form with an audience choice controls only its own department and degree-course lists.
+        // Each form with an audience choice controls only its own university, faculty, department and degree-course lists.
         document.querySelectorAll('form').forEach(form => {
             const radios = form.querySelectorAll('input[name="visibilityMode"]');
             const choices = form.querySelector('.admin-department-choices');
             const courseChoices = form.querySelector('.admin-course-choices');
+            const uniChoices = form.querySelector('.admin-university-choices');
+            const facChoices = form.querySelector('.admin-faculty-choices');
+            const periodRadios = form.querySelectorAll('input[name="periodKind"]');
+            const semWrap = form.querySelector('#semesterPickerWrap');
+            const yrWrap = form.querySelector('#yearPickerWrap');
             if (!radios.length || !choices) return;
-            const boxes = () => [...choices.querySelectorAll('input[type="checkbox"]')];
-            const courseBoxes = () => courseChoices ? [...courseChoices.querySelectorAll('input[type="checkbox"]')] : [];
+            const boxes = (wrap = choices) => wrap ? [...wrap.querySelectorAll('input[type="checkbox"]')] : [];
             // Switch one list on (its boxes are sent, the first one is required while none is ticked) or off.
             const arm = (inputs, active) => {
                 const hasSelection = inputs.some(input => input.checked);
@@ -261,41 +331,55 @@ ${adminHead('Add learning resource')}
             };
             const count = choices.querySelector('[data-dept-count]');
             const summary = form.querySelector('#resourceSummary');
+            function currentPeriodText() {
+                const pKind = form.querySelector('input[name="periodKind"]:checked')?.value || 'semester';
+                if (pKind === 'programme') return 'Whole degree programme';
+                if (pKind === 'year') {
+                    const yr = form.querySelector('#studyYear');
+                    return yr && yr.selectedOptions[0] ? yr.selectedOptions[0].text : 'Whole year';
+                }
+                const semester = form.querySelector('#semNumber');
+                return semester && semester.selectedOptions[0] ? semester.selectedOptions[0].text : 'Semester';
+            }
             function sentence() {
                 if (!summary) return;
                 const mode = form.querySelector('input[name="visibilityMode"]:checked');
                 const category = form.querySelector('#pageClass');
-                const semester = form.querySelector('#semNumber');
-                const where = category && semester ? 'Will appear under ' + category.selectedOptions[0].text + ' → ' + semester.selectedOptions[0].text + ', for ' : '';
+                const where = category ? 'Will appear under ' + category.selectedOptions[0].text + ' · ' + currentPeriodText() + ' for ' : '';
                 if (mode && mode.value === 'public') { summary.textContent = where + 'all registered students, from every university.'; return; }
-                if (mode && mode.value === 'course') {
-                    const picked = courseBoxes().filter(box => box.checked).map(box => box.dataset.label);
-                    if (!picked.length) { summary.textContent = 'Choose at least one degree course, or make it public.'; return; }
-                    const whoCourses = picked.length === 1 ? picked[0] : picked.length === 2 ? picked[0] + ' and ' + picked[1] : picked[0] + ' and ' + (picked.length - 1) + ' more degree courses';
-                    summary.textContent = where + 'students of ' + whoCourses + '.';
+                if (mode && mode.value === 'admin') { summary.textContent = where + 'only admin (hidden from students).'; return; }
+                if (mode && (mode.value === 'university' || mode.value === 'faculty' || mode.value === 'course')) {
+                    const wrap = mode.value === 'university' ? uniChoices : mode.value === 'faculty' ? facChoices : courseChoices;
+                    const picked = boxes(wrap).filter(box => box.checked).map(box => box.dataset.label);
+                    if (!picked.length) { summary.textContent = 'Choose at least one ' + mode.value + ', or change who sees it.'; return; }
+                    summary.textContent = where + picked.join(', ') + '.';
                     return;
                 }
-                const names = boxes().filter(box => box.checked).map(box => box.dataset.label);
+                const names = boxes(choices).filter(box => box.checked).map(box => box.dataset.label);
                 if (!names.length) { summary.textContent = 'Choose at least one department, or make it public.'; return; }
                 const who = names.length === 1 ? names[0] : names.length === 2 ? names[0] + ' and ' + names[1] : names[0] + ' and ' + (names.length - 1) + ' more departments';
                 summary.textContent = where + 'students of ' + who + '.';
             }
             function update() {
-                const checked = form.querySelector('input[name="visibilityMode"]:checked');
-                const selectedOnly = !checked || checked.value === 'selected';
-                const courseOnly = Boolean(checked) && checked.value === 'course';
-                choices.hidden = !selectedOnly;
-                if (courseChoices) courseChoices.hidden = !courseOnly;
-                const inputs = boxes();
-                arm(inputs, selectedOnly);
-                arm(courseBoxes(), courseOnly);
-                if (count) count.textContent = inputs.filter(input => input.checked).length + ' selected';
+                const pKind = form.querySelector('input[name="periodKind"]:checked')?.value || 'semester';
+                if (semWrap) semWrap.hidden = pKind !== 'semester';
+                if (yrWrap) yrWrap.hidden = pKind !== 'year';
+                const checked = form.querySelector('input[name="visibilityMode"]:checked')?.value || 'selected';
+                choices.hidden = checked !== 'selected';
+                if (courseChoices) courseChoices.hidden = checked !== 'course';
+                if (uniChoices) uniChoices.hidden = checked !== 'university';
+                if (facChoices) facChoices.hidden = checked !== 'faculty';
+                arm(boxes(choices), checked === 'selected');
+                arm(boxes(courseChoices), checked === 'course');
+                arm(boxes(uniChoices), checked === 'university');
+                arm(boxes(facChoices), checked === 'faculty');
+                if (count) count.textContent = boxes(choices).filter(input => input.checked).length + ' selected';
                 sentence();
             }
             radios.forEach(input => input.addEventListener('change', update));
-            choices.addEventListener('change', update);
-            if (courseChoices) courseChoices.addEventListener('change', update);
-            form.addEventListener('change', event => { if (event.target.matches('#pageClass, #semNumber')) sentence(); });
+            periodRadios.forEach(input => input.addEventListener('change', update));
+            [choices, courseChoices, uniChoices, facChoices].filter(Boolean).forEach(w => w.addEventListener('change', update));
+            form.addEventListener('change', event => { if (event.target.matches('#pageClass, #semNumber, #studyYear')) sentence(); });
             choices.addEventListener('click', event => {
                 const button = event.target.closest('[data-pick]');
                 if (!button) return;

@@ -50,7 +50,16 @@ export function registerSupportApi(app) {
     api('/status', 'get', async (req, res) => {
         const settings = await support.getSettings();
         const studentUsername = await getStudent(req);
-        res.json({ enabled: settings.chatEnabled, pausedUntil: settings.chatPausedUntil || null, bot: settings.botEnabled && Boolean(studentUsername), signedIn: Boolean(studentUsername), greeting: settings.greeting });
+        const chatBlock = studentUsername && store.getStudentChatBlock ? await store.getStudentChatBlock(studentUsername) : null;
+        res.json({
+            enabled: settings.chatEnabled && !chatBlock,
+            pausedUntil: settings.chatPausedUntil || null,
+            bot: settings.botEnabled && Boolean(studentUsername) && !chatBlock,
+            signedIn: Boolean(studentUsername),
+            chatBlocked: Boolean(chatBlock),
+            chatBlockedUntil: chatBlock?.blocked_until || null,
+            greeting: settings.greeting
+        });
     });
 
     api('/thread', 'get', async (req, res) => {
@@ -101,6 +110,15 @@ export function registerSupportApi(app) {
                 : { error: 'Support chat is switched off right now.' });
         }
         const who = await whoAmI(req, res);
+        const chatBlock = who.studentUsername && store.getStudentChatBlock ? await store.getStudentChatBlock(who.studentUsername) : null;
+        if (chatBlock) {
+            return res.status(403).json({
+                error: chatBlock.blocked_permanent || !chatBlock.blocked_until
+                    ? 'Your support chat access has been blocked by an administrator.'
+                    : `Your support chat access has been paused until ${new Date(chatBlock.blocked_until).toLocaleDateString('en-GB', { year: 'numeric', month: 'short', day: 'numeric' })}.`,
+                chatBlocked: true
+            });
+        }
         // Only a real string is a message: an object or a list would otherwise become the text "[object Object]".
         const text = cleanString(req.body?.text, 1000);
         if (!text) return res.status(400).json({ error: 'Write a message first.' });
@@ -161,6 +179,10 @@ export function registerSupportApi(app) {
     api('/handoff', 'post', async (req, res) => {
         if (!await security.rateLimit(req, res, 'support-handoff', 10, 60)) return;
         const who = await whoAmI(req, res);
+        const chatBlock = who.studentUsername && store.getStudentChatBlock ? await store.getStudentChatBlock(who.studentUsername) : null;
+        if (chatBlock) {
+            return res.status(403).json({ error: 'Your support chat access has been blocked by an administrator.', chatBlocked: true });
+        }
         const conversation = await support.findOpenConversation(who);
         if (!conversation) return res.status(404).json({ error: 'Send a message first.' });
         const messages = await support.listMessages(Number(conversation.id), { limit: 200 });

@@ -13,6 +13,12 @@ export default async function(req, res) {
         const store = req.app.locals.portalStore;
         if (!await adminMay(req, store, 'admin.students.manage')) return res.redirect(302, '/team/admin/login');
         if (req.method !== 'GET' && req.method !== 'POST') return res.status(405).send('Method not allowed.');
+        if (req.method === 'GET' && req.query?.template === 'csv') {
+            res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+            res.setHeader('Content-Disposition', 'attachment; filename="student-semester-import-template.csv"');
+            res.setHeader('Cache-Control', 'no-store');
+            return res.send('\uFEFFusername,index_number,semester\r\nsample_student,BST/20/B1/01,2\r\nsample_preacd,BST/21/B1/02,Pre-acd\r\n');
+        }
         await store.initialize();
         let body = '';
         if (req.method === 'POST') {

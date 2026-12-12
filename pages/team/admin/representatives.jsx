@@ -1,9 +1,10 @@
 import { escapeHtml } from '../../../lib/html.js';
 import { batchLabel } from '../../../lib/resource-batch.js';
-import { adminMay } from '../../../lib/admin-auth.js';
+import { adminMay, adminUsername } from '../../../lib/admin-auth.js';
 import { adminHead, adminTopbar, adminErrorPage } from '../../../lib/admin-layout.js';
 import { periodLabel } from '../../../lib/library-period.js';
 import { LINK_TYPE_LABELS, guessLinkType } from '../../../lib/representative-form.js';
+import { resolvePersonState, validateEraseConfirmation } from '../../../lib/people-state.js';
 
 function initials(name) {
     return String(name || 'R')
@@ -20,6 +21,33 @@ export default async function representativeManagementPage(req, res) {
         const store = req.app.locals.portalStore;
         if (!await adminMay(req, store, 'admin.representatives.manage')) return res.redirect(302, '/team/admin/login');
         await store.initialize();
+        if (req.method === 'POST') {
+            const actor = (await adminUsername(store)) || 'admin';
+            const b = req.body || {};
+            const repAction = typeof b.action === 'string' ? b.action : '';
+            const repUser = typeof b.username === 'string' ? b.username.trim() : '';
+            const go = (msg, type = 'success') => res.redirect(303, `/team/admin/representatives?${type === 'error' ? 'err' : 'ok'}=${encodeURIComponent(msg)}`);
+            if (!repUser) return go('Choose a valid representative.', 'error');
+            if (repAction === 'erase' && store.eraseRepresentative) {
+                if (!validateEraseConfirmation(b.confirmErase, repUser)) return go('Type ERASE to permanently remove representative history.', 'error');
+                if (await store.eraseRepresentative(repUser)) {
+                    await store.recordSecurityEvent({ eventType: 'representative_erased', severity: 'warning', actor, subject: repUser, detail: `Admin permanently erased representative ${repUser}.` });
+                    return go(`${repUser} representative access and history erased.`);
+                }
+                return go('Representative not found.', 'error');
+            }
+            if (['block', 'unblock', 'remove', 'reset'].includes(repAction) && store.setRepresentativeState) {
+                const days = b.blockFor === 'permanent' ? null : (/^\d{1,4}$/.test(String(b.blockFor || '')) ? Number(b.blockFor) : 7);
+                if (await store.setRepresentativeState(repUser, { action: repAction, days, reason: b.reason }, actor)) {
+                    await store.recordSecurityEvent({ eventType: `representative_${repAction}`, actor, subject: repUser, detail: `Admin ${repAction} representative ${repUser}.` });
+                    return go(`Representative ${repUser}: ${repAction} saved.`);
+                }
+                return go('Representative could not be updated.', 'error');
+            }
+            return go('That action is not known.', 'error');
+        }
+        const okMsg = typeof req.query?.ok === 'string' ? req.query.ok.slice(0, 200) : '';
+        const errMsg = typeof req.query?.err === 'string' ? req.query.err.slice(0, 200) : '';
         const [requests, submissions, conversations, categories] = await Promise.all([
             store.getAdminRepresentativeRequests(),
             store.listAdminRepresentativeSubmissions(),
@@ -42,8 +70,27 @@ export default async function representativeManagementPage(req, res) {
         const requestCards = requests.length ? requests.map(request => {
             const name = request.display_name || request.username;
             const isPending = request.status === 'pending';
-            const statusClass = request.status === 'approved' ? 'is-approved' : request.status === 'rejected' ? 'is-rejected' : 'is-pending';
-            const statusLabel = request.status === 'approved' ? 'Access granted' : request.status === 'rejected' ? 'Declined' : 'Needs your review';
+            const repState = resolvePersonState(request);
+            const isBlockedOrRemoved = repState.state === 'blocked_until' || repState.state === 'blocked_permanent' || repState.state === 'removed';
+            const statusClass = isBlockedOrRemoved ? 'is-rejected' : request.status === 'approved' ? 'is-approved' : request.status === 'rejected' ? 'is-rejected' : 'is-pending';
+            const statusLabel = isBlockedOrRemoved ? repState.label : request.status === 'approved' ? 'Access granted' : request.status === 'rejected' ? 'Declined' : 'Needs your review';
+            const stateControls = !isPending ? `<details class="admin-fold"><summary>Representative state controls (${escapeHtml(repState.label)})</summary>
+                <div class="admin-fold-body">
+                    ${isBlockedOrRemoved
+                        ? `<form method="POST" action="/team/admin/representatives"><input type="hidden" name="action" value="reset"><input type="hidden" name="username" value="${escapeHtml(request.username)}"><button class="admin-button" type="submit">Unblock / reset &amp; restore</button></form>`
+                        : `<form method="POST" action="/team/admin/representatives" class="admin-inline-form">
+                                <input type="hidden" name="action" value="block"><input type="hidden" name="username" value="${escapeHtml(request.username)}">
+                                <select name="blockFor" aria-label="Block length"><option value="1">1 day</option><option value="7" selected>7 days</option><option value="30">30 days</option><option value="permanent">Permanently</option></select>
+                                <input name="reason" maxlength="200" placeholder="Reason (optional)" aria-label="Reason">
+                                <button class="admin-secondary-button" type="submit">Block</button>
+                           </form>
+                           <form method="POST" action="/team/admin/representatives"><input type="hidden" name="action" value="remove"><input type="hidden" name="username" value="${escapeHtml(request.username)}"><button class="admin-secondary-button" type="submit">Remove (keep data)</button></form>`}
+                    <form method="POST" action="/team/admin/representatives" class="admin-inline-form">
+                        <input type="hidden" name="action" value="erase"><input type="hidden" name="username" value="${escapeHtml(request.username)}">
+                        <label>Type ERASE to delete forever <input name="confirmErase" placeholder="ERASE" required></label>
+                        <button class="admin-danger-button" type="submit">Erase representative</button>
+                    </form>
+                </div></details>` : '';
             return `<article class="rep-admin-request-card ${isPending ? 'is-awaiting' : ''}">
                 <div class="rep-admin-request-top">
                     <span class="rep-admin-avatar" aria-hidden="true">${escapeHtml(initials(name))}</span>
@@ -55,6 +102,7 @@ export default async function representativeManagementPage(req, res) {
                     <div><span>${request.assigned_degree_course ? 'Students in degree course' : 'Students in department'}</span><strong>${Number(request.student_count || 0).toLocaleString()}</strong><small>Student accounts in this ${request.assigned_degree_course ? 'degree course' : 'department'}</small></div>
                 </div>
                 ${isPending ? `<div class="rep-admin-request-actions"><p>Granting access lets this student share lecture videos and message the admin team.</p><div><button class="admin-button rep-admin-grant" type="button" data-request-decision="approve" data-username="${escapeHtml(request.username)}">Grant representative access</button><button class="admin-danger-button" type="button" data-request-decision="reject" data-username="${escapeHtml(request.username)}">Decline request</button></div></div>` : ''}
+                ${stateControls}
             </article>`;
         }).join('') : `<div class="rep-admin-empty"><span aria-hidden="true">✓</span><div><strong>No access requests yet</strong><p>New representative applications will appear here for review.</p></div></div>`;
 
@@ -104,6 +152,7 @@ export default async function representativeManagementPage(req, res) {
                     <a id="rep-tab-conversations" role="tab" aria-controls="representative-conversations" aria-selected="false" tabindex="-1" data-rep-admin-tab href="#representative-conversations">Admin conversations <b>${unreadMessages.toLocaleString()}</b></a>
                 </nav>
                 <div class="admin-alert rep-admin-notice" data-admin-rep-notice role="status" aria-live="polite" hidden></div>
+                ${okMsg ? `<div class="admin-alert success" role="status">${escapeHtml(okMsg)}</div>` : ''}${errMsg ? `<div class="admin-alert error" role="alert">${escapeHtml(errMsg)}</div>` : ''}
                 <section class="admin-settings-section rep-admin-section" id="representative-requests" role="tabpanel" aria-labelledby="rep-tab-requests" tabindex="0">
                     <div class="rep-admin-section-heading"><div><span class="rep-admin-eyebrow">REVIEW STUDENT APPLICATIONS</span><h2>Access &amp; permissions</h2><p>Check department details before granting representative access.</p></div><span class="rep-admin-section-count">${pendingRequests} awaiting review</span></div>
                     <div class="rep-admin-request-list">${requestCards}</div>

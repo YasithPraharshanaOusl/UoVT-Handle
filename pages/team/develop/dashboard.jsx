@@ -187,6 +187,14 @@ export default async function(req, res) {
         </section>
 
         <section class="dev-section">
+            ${sectionHead('Structure', 'Departments & degree courses', 'Active departments with degree course and student counts')}
+            <div class="dev-table-wrap"><table class="dev-table"><caption class="admin-sr-only">Departments and degree course counts</caption>
+                <thead><tr><th scope="col">Department</th><th scope="col">Faculty</th><th scope="col">Degree courses</th><th scope="col">Students</th></tr></thead>
+                <tbody id="departmentDegreesBody"><tr><td colspan="4" class="dev-empty">Loading department structure…</td></tr></tbody>
+            </table></div>
+        </section>
+
+        <section class="dev-section">
             ${sectionHead('Audit', 'Latest security events', '<a class="dev-btn is-ghost is-small" href="/team/develop/security">Open security centre</a>')}
             <div class="dev-table-wrap"><table class="dev-table"><caption class="admin-sr-only">Latest security events</caption>
                 <thead><tr><th scope="col">When</th><th scope="col">Event</th><th scope="col">Account / actor</th><th scope="col">Detail</th></tr></thead>
@@ -278,6 +286,24 @@ export default async function(req, res) {
                     meter.hidden = true;
                 }
                 renderSignupChart(data.registrations || []);
+                const deptBody = document.getElementById('departmentDegreesBody');
+                if (deptBody) {
+                    const rows = Array.isArray(data.departments) ? data.departments : [];
+                    if (!rows.length) {
+                        deptBody.innerHTML = '<tr><td colspan="4" class="dev-empty">No active departments recorded.</td></tr>';
+                    } else {
+                        deptBody.replaceChildren(...rows.map(row => {
+                            const tr = document.createElement('tr');
+                            const c1 = document.createElement('td'); c1.textContent = row.name || '—';
+                            const c2 = document.createElement('td'); c2.textContent = (row.faculty || '—') + (row.university ? ' · ' + row.university : '');
+                            const deg = Number(row.degree_count) || 0;
+                            const c3 = document.createElement('td'); c3.textContent = deg + (deg === 1 ? ' degree' : ' degrees');
+                            const c4 = document.createElement('td'); c4.textContent = numberFormat.format(Number(row.user_count) || 0);
+                            tr.append(c1, c2, c3, c4);
+                            return tr;
+                        }));
+                    }
+                }
                 document.getElementById('updatedAt').textContent = (force ? 'Live' : 'Cached') + ' · ' + new Date().toLocaleTimeString();
                 live.classList.remove('is-error');
                 error.hidden = true;

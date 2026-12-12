@@ -168,19 +168,19 @@ test('S-10: the dashboard panel stays hidden until there is something, shows htt
 
 // ---------- schema step v35 (both features)
 test('schema v35: the picture column and the per-student click index are in the migration and in all three install files', () => {
-    assert.match(read('lib/platform-schema.js'), /const PLATFORM_SCHEMA_VERSION = 'platform-schema-v35';/);
+    assert.match(read('lib/platform-schema.js'), /const PLATFORM_SCHEMA_VERSION = 'platform-schema-v36';/);
     assert.match(read('lib/platform-schema.js'), /ADD COLUMN IF NOT EXISTS subject_image_url TEXT/);
     assert.match(read('lib/platform-schema.js'), /portal_resource_clicks_user_date ON public\.portal_resource_clicks \(username, clicked_at DESC\)/);
     for (const file of ['database/install/postgres/002-schema.sql', 'supabase/schema.sql']) {
         const sql = read(file);
         assert.match(sql, /ALTER TABLE public\.portal_resources ADD COLUMN IF NOT EXISTS subject_image_url TEXT;/, file);
         assert.match(sql, /CREATE INDEX IF NOT EXISTS portal_resource_clicks_user_date ON public\.portal_resource_clicks \(username, clicked_at DESC\);/, file);
-        assert.ok(sql.indexOf('subject_image_url') < sql.indexOf("VALUES ('platform-schema-v35')"), 'before the migration is recorded');
+        assert.ok(sql.indexOf('subject_image_url') < sql.indexOf("VALUES ('platform-schema-v36')"), 'before the migration is recorded');
     }
     const mysql = read('database/install/mysql/002-schema.sql');
     assert.match(mysql, /`subject_image_url` TEXT NULL,/);
     assert.match(mysql, /KEY `portal_resource_clicks_user_date` \(`username`, `clicked_at`\),/);
-    assert.match(read('database/install/mysql/003-seed-data.sql'), /'platform-schema-v35'/);
+    assert.match(read('database/install/mysql/003-seed-data.sql'), /'platform-schema-v36'/);
     assert.equal(read('supabase/schema.sql'), read('database/install/postgres/002-schema.sql'), 'the two PostgreSQL files stay identical');
 });
 
@@ -234,4 +234,36 @@ test('S-08: the add-link page lists the sample pictures', async () => {
     const page = await submit({ subjectImageSample: '/subject-images/math.svg', subjectImageUrl: 'nonsense' });
     for (const sample of SAMPLE_PICTURES) assert.match(page.html, new RegExp('<option value="' + sample.value.replace(/[/.]/g, '\\$&') + '"'));
     assert.match(page.html, /<option value="\/subject-images\/math\.svg" selected>Maths<\/option>/, 'the chosen sample stays chosen after an error');
+});
+
+test('S-08: bulk CSV/Excel import reads optional picture column, validates it, and sets subject picture', async () => {
+    const calls = { bulk: [], images: [] };
+    const store = {
+        initialize: async () => {},
+        getSession: async () => 'admin',
+        getSystemSettings: async () => ({}),
+        getActiveDepartments: async () => [{ id: 1, name: 'BST', faculty: 'F', university: 'U' }],
+        getResourceCategories: async () => [{ slug: 'notes', label: 'Notes' }],
+        getAllDepartments: async () => [],
+        getDegreeCourses: async () => [], listDegreeCourses: async () => [],
+        bulkSaveResources: async (entries) => { calls.bulk.push(...entries); return { imported: entries.length, failed: 0, errors: [] }; },
+        setSubjectImage: async (...args) => { calls.images.push(args); return 1; },
+        recordSecurityEvent: async () => {}
+    };
+    const handler = await createPageRenderer({ rootDir: root, watchFiles: false }).load('team/admin/submit');
+    const out = { html: '', status: 200 };
+    const res = { send(b) { out.html = b; return this; }, status(c) { out.status = c; return this; }, redirect(c) { out.status = c; return this; }, setHeader() {}, json(b) { out.html = JSON.stringify(b); return this; } };
+    const req = {
+        method: 'POST', resourceTab: 'import',
+        body: { action: 'bulk-import', visibilityMode: 'public' },
+        bulkRows: [
+            { category: 'notes', semester: '2', title: 'Physics', linkType: 'drive', label: 'Pack', url: 'https://x.lk/p', picture: '/subject-images/science.svg' },
+            { category: 'notes', semester: '2', title: 'BadPic', linkType: 'drive', label: 'Pack', url: 'https://x.lk/b', picture: 'http://insecure.lk/a.png' }
+        ],
+        query: {}, headers: { cookie: 'adminSessionToken=abc' }, app: { locals: { portalStore: store } }
+    };
+    await handler(req, res);
+    assert.equal(calls.bulk.length, 1);
+    assert.deepEqual(calls.images, [['notes', '2', 'Physics', '/subject-images/science.svg']]);
+    assert.match(out.html, /1 imported, 1 failed/);
 });

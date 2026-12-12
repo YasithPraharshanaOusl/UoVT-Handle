@@ -200,6 +200,9 @@ export function registerRepresentativeApi(app) {
             await store.initialize();
             // What this representative may choose: the visible categories and the degree courses of their own department.
             const request = await store.getRepresentativeRequest(student.username);
+            if (request?.removed_at || request?.blocked_permanent || (request?.blocked_until && Date.parse(request.blocked_until) > Date.now())) {
+                return res.status(403).json({ error: 'Your representative access has been paused by an administrator.' });
+            }
             const [categories, courseRows] = await Promise.all([
                 store.getResourceCategories(),
                 typeof store.getAllDegreeCourseRows === 'function' ? store.getAllDegreeCourseRows() : []
@@ -227,6 +230,9 @@ export function registerRepresentativeApi(app) {
             if (!student) return res.status(401).json({ error: 'Sign in to see your submissions.' });
             await store.initialize();
             const request = await store.getRepresentativeRequest(student.username);
+            if (request?.removed_at || request?.blocked_permanent || (request?.blocked_until && Date.parse(request.blocked_until) > Date.now())) {
+                return res.status(403).json({ error: 'Your representative access has been paused by an administrator.' });
+            }
             if (request?.status !== 'approved') return res.status(403).json({ error: 'An admin must approve your representative request first.' });
             const status = ['all', 'pending', 'rejected', 'approved'].includes(req.query.status) ? req.query.status : 'all';
             const [result, categories] = await Promise.all([
@@ -261,6 +267,9 @@ export function registerRepresentativeApi(app) {
             const student = await getStudent(req);
             if (!student) return res.status(401).json({ error: 'Sign in to open representative chat.' });
             const request = await store.getRepresentativeRequest(student.username);
+            if (request?.removed_at || request?.blocked_permanent || (request?.blocked_until && Date.parse(request.blocked_until) > Date.now())) {
+                return res.status(403).json({ error: 'Your representative access has been paused by an administrator.' });
+            }
             if (request?.status !== 'approved') return res.status(403).json({ error: 'Representative access must be approved before opening chat.' });
             const after = Math.max(0, Number.parseInt(req.query.after, 10) || 0);
             // The list is also fetched in the background while another screen is open; only read=1 (the chat is on screen) marks messages read.

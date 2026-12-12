@@ -8,13 +8,14 @@ import { adminHead, adminTopbar, adminErrorPage } from '../../../lib/admin-layou
 import { icon } from '../../../lib/admin-ui.js';
 import { pageHeader, sectionTabs, flash, drawer } from '../../../lib/admin-sections.js';
 import { normalizeUsername } from '../../../lib/student-profile.js';
+import { validateEraseConfirmation } from '../../../lib/people-state.js';
 import { toCsv } from '../../../api/helpers.js';
 import { STUDENT_EXPORT_COLUMNS, studentExportRows, studentExportName, studentExportDetail } from '../../../lib/student-export.js';
 import { periodOptions, periodLabel } from '../../../lib/library-period.js';
 
 const SCOPES = [
     ['all', 'All accounts'], ['home', 'Home university'], ['other', 'Other universities'],
-    ['locked', 'Locked'], ['blocked', 'Blocked'], ['appeals', 'Review requests'], ['approval-pending', 'Awaiting approval'], ['disabled', 'Disabled'], ['pending', 'Campus pending']
+    ['locked', 'Locked'], ['blocked', 'Blocked'], ['removed', 'Removed'], ['appeals', 'Review requests'], ['approval-pending', 'Awaiting approval'], ['disabled', 'Disabled'], ['pending', 'Campus pending']
 ];
 const PAGE_SIZES = [25, 50, 100];
 
@@ -64,13 +65,42 @@ export default async function(req, res) {
                 ({ message, messageType } = await runStudentDetailsAction(store, req.app.locals.supportStore, req.body, actor));
             } else {
                 const username = normalizeUsername(req.body?.username);
-                if (!username || !['toggle-account', 'delete-account', 'approve-account', 'block-account', 'unblock-account', 'appeal-approve', 'appeal-decline', IDENTITY_ACTION].includes(action)) {
+                if (!username || !['toggle-account', 'delete-account', 'erase-account', 'remove-account', 'reset-account', 'block-chat', 'unblock-chat', 'approve-account', 'block-account', 'unblock-account', 'appeal-approve', 'appeal-decline', IDENTITY_ACTION].includes(action)) {
                     message = 'The requested user action is invalid.';
                     messageType = 'error';
                 } else if (action === 'block-account' || action === 'unblock-account' || action === 'appeal-approve' || action === 'appeal-decline') {
                     ({ message, messageType } = await runBlockAction(store, req.body, actor));
                 } else if (action === IDENTITY_ACTION) {
                     ({ message, messageType } = await runIdentityAction(store, req.app.locals.supportStore, req.body, actor));
+                } else if (action === 'block-chat' && store.blockStudentChat) {
+                    const days = req.body?.blockFor === 'permanent' ? null : (/^\d{1,4}$/.test(String(req.body?.blockFor || '')) ? Number(req.body.blockFor) : 7);
+                    const chatRes = await store.blockStudentChat(username, { days, reason: req.body?.blockReason }, actor);
+                    if (chatRes.ok) {
+                        await store.recordSecurityEvent({ eventType: 'student_chat_blocked', actor, subject: username, detail: `Blocked support chat for ${username}.` });
+                        message = `${username}'s support chat access is blocked.`;
+                    } else { message = 'That student account could not be found.'; messageType = 'error'; }
+                } else if (action === 'unblock-chat' && store.unblockStudentChat) {
+                    if (await store.unblockStudentChat(username)) {
+                        await store.recordSecurityEvent({ eventType: 'student_chat_unblocked', actor, subject: username, detail: `Unblocked support chat for ${username}.` });
+                        message = `${username} can use support chat again.`;
+                    } else { message = 'That student has no active support chat block.'; messageType = 'error'; }
+                } else if (action === 'remove-account' && store.removeUserSoft) {
+                    if (await store.removeUserSoft(username, req.body?.reason, actor)) {
+                        await store.recordSecurityEvent({ eventType: 'student_removed', actor, subject: username, detail: `Removed student ${username} (restorable).` });
+                        message = `${username} has been removed (account data kept and can be restored from Removed).`;
+                    } else { message = 'That student account could not be found.'; messageType = 'error'; }
+                } else if (action === 'reset-account' && store.resetUserState) {
+                    if (await store.resetUserState(username)) {
+                        await store.recordSecurityEvent({ eventType: 'student_restored', actor, subject: username, detail: `Restored and reset blocks/locks for ${username}.` });
+                        message = `${username} has been restored and is active again.`;
+                    } else { message = 'That student account could not be found.'; messageType = 'error'; }
+                } else if (action === 'erase-account') {
+                    if (!validateEraseConfirmation(req.body?.confirmErase, username)) {
+                        message = `Type ERASE (or ${username}) to erase this account permanently.`; messageType = 'error';
+                    } else if (await store.deleteUser(username)) {
+                        await store.recordSecurityEvent({ eventType: 'student_erased', severity: 'warning', actor, subject: username, detail: `Admin permanently erased student ${username}.` });
+                        message = `${username} and all their student data have been permanently erased.`;
+                    } else { message = 'That student account could not be found.'; messageType = 'error'; }
                 } else if (action === 'approve-account') {
                     const result = await store.approveUserAccount(username, actor, { unblockDevice: req.body?.unblockDevice === 'true' });
                     if (result.deviceUnblocked) req.app.locals.security.clearBlockCache();
@@ -116,6 +146,7 @@ const fmtDate = value => value ? new Date(value).toLocaleDateString('en-GB', { y
 const appealNote = user => [user.block_reason, user.appeal_message ? 'Asked for a review' : ''].filter(Boolean).join(' · ');
 
 function statusOf(user) {
+    if (user.removed_at) return { cls: 'is-bad', text: 'Removed', note: user.removed_reason || 'Hidden from students; can be restored' };
     if (user.account_locked) return { cls: 'is-bad', text: 'Locked', note: `${user.lock_reason || 'Too many failed logins'}${user.locked_device_ref ? ' · device ' + user.locked_device_ref : ''}` };
     if (user.account_approved === false) return { cls: 'is-warn', text: 'Awaiting approval', note: '' };
     if (user.account_active === false && user.blocked_permanent) return { cls: 'is-bad', text: 'Blocked permanently', note: appealNote(user) };
@@ -179,6 +210,11 @@ function renderUsersPage(users, universities, departments, filters) {
             active: user.account_active === false ? 'true' : 'false',
             toggleLabel: user.account_active === false ? 'Enable account' : 'Disable account',
             hasAppeal: Boolean(user.appeal_message), appealText: user.appeal_message || '',
+            isRemoved: Boolean(user.removed_at),
+            canRemove: !user.removed_at,
+            isChatBlocked: Boolean(user.chat_blocked_permanent || user.chat_blocked_until),
+            canChatBlock: !(user.chat_blocked_permanent || user.chat_blocked_until),
+            chatBlockText: user.chat_blocked_permanent ? 'Support chat blocked permanently' : user.chat_blocked_until ? 'Support chat blocked until ' + fmtDate(user.chat_blocked_until) : '',
             canApprove: Boolean(user.account_locked || user.account_approved === false),
             canUnblock: Boolean(user.account_locked && user.locked_device_blocked),
             statusText: status.text, statusNote: status.note, joined: fmtDate(user.created_at)
@@ -239,12 +275,47 @@ function renderUsersPage(users, universities, departments, filters) {
             <p><span data-fill-text="statusText"></span>. <span data-fill-text="statusNote"></span></p>
             <p>Use <b>Remove block</b> below to let them back in.</p>
         </div>
+        <div class="am-note-block" data-fill-show="canChatBlock" hidden>
+            <h3>Support chat access (CTL-02)</h3>
+            <p>Stop this student from using support chat without blocking their whole account.</p>
+            <form method="POST" action="/team/admin/users" class="am-form">
+                ${hiddenFilters(filters)}<input type="hidden" name="action" value="block-chat"><input type="hidden" name="username" value="">
+                <label>Block chat for<select name="blockFor"><option value="1">1 day</option><option value="7" selected>7 days</option><option value="30">30 days</option><option value="permanent">Permanently</option></select></label>
+                <label>Reason (optional)<input name="blockReason" maxlength="300" placeholder="Optional"></label>
+                <button class="admin-secondary-button" type="submit">Block support chat</button>
+            </form>
+        </div>
+        <div class="am-note-block" data-fill-show="isChatBlocked" hidden>
+            <h3>Support chat blocked</h3>
+            <p data-fill-text="chatBlockText"></p>
+            <form method="POST" action="/team/admin/users">
+                ${hiddenFilters(filters)}<input type="hidden" name="action" value="unblock-chat"><input type="hidden" name="username" value="">
+                <button class="admin-secondary-button" type="submit">Unblock support chat</button>
+            </form>
+        </div>
+        <div class="am-danger-zone" data-fill-show="canRemove" hidden>
+            <h3>Remove student (restorable)</h3>
+            <p>Hides the student from active lists and signs them out. Their data stays intact and can be restored from the Removed filter.</p>
+            <form method="POST" action="/team/admin/users">
+                ${hiddenFilters(filters)}<input type="hidden" name="action" value="remove-account"><input type="hidden" name="username" value="">
+                <button class="admin-secondary-button" type="submit">Remove student</button>
+            </form>
+        </div>
+        <div class="am-note-block" data-fill-show="isRemoved" hidden>
+            <h3>Removed student</h3>
+            <p>This student was removed. Restore them to active status and clear any blocks or locks.</p>
+            <form method="POST" action="/team/admin/users">
+                ${hiddenFilters(filters)}<input type="hidden" name="action" value="reset-account"><input type="hidden" name="username" value="">
+                <button class="admin-button" type="submit">Reset &amp; restore account</button>
+            </form>
+        </div>
         <div class="am-danger-zone">
-            <h3>Delete this student</h3>
-            <p>Removes the account and signs the student out everywhere. This cannot be undone.</p>
-            <form method="POST" action="/team/admin/users" data-confirm="Permanently delete this student account? This cannot be undone.">
-                ${hiddenFilters(filters)}<input type="hidden" name="action" value="delete-account"><input type="hidden" name="username" value="">
-                <button class="admin-danger-button" type="submit">${icon('trash', 15)}<span>Delete account</span></button>
+            <h3>Erase this student permanently</h3>
+            <p>Deletes the account and signs the student out everywhere. This cannot be undone.</p>
+            <form method="POST" action="/team/admin/users" data-confirm="Permanently erase this student account? This cannot be undone.">
+                ${hiddenFilters(filters)}<input type="hidden" name="action" value="erase-account"><input type="hidden" name="username" value="">
+                <label>Type ERASE to confirm<input name="confirmErase" placeholder="ERASE" required></label>
+                <button class="admin-danger-button" type="submit">${icon('trash', 15)}<span>Erase account forever</span></button>
             </form>
         </div>`;
     const footer = `

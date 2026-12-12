@@ -30,6 +30,7 @@ import { deepHealth } from './lib/health.js';
 import { SPECULATION_RULES_TAG } from './lib/speculation.js';
 import { createStatusChecker } from './lib/status-page.js';
 import { createMaintenanceGate } from './lib/maintenance-gate.js';
+import { activePauseUntil } from './lib/support-chat-pause.js';
 import * as adminUi from './lib/admin-ui.js';
 import { createSiteContent } from './lib/site-content.js';
 import { createRuntimeMonitor } from './lib/runtime-monitor.js';
@@ -216,7 +217,7 @@ app.locals.statusChecker = createStatusChecker({
         const store = app.locals.portalStore;
         const [report, maintenance] = await Promise.all([
             deepHealth({ pingPostgres: () => store.pingDatabase() }),
-            Promise.resolve().then(() => store.getSystemSettings()).then(settings => Boolean(settings?.maintenanceMode), () => false)
+            Promise.resolve().then(() => store.getSystemSettings()).then(settings => Boolean(settings?.maintenanceMode || activePauseUntil(settings?.adminPausedUntil)), () => false)
         ]);
         return { report, maintenance };
     }
@@ -311,6 +312,7 @@ const maintenanceGate = createMaintenanceGate({
     getSettings: () => app.locals.portalStore.getSystemSettings(),
     renderErrorPage
 });
+app.locals.maintenanceGate = maintenanceGate;
 app.use(maintenanceGate);
 
 // 3. Page handler. pages/*.jsx are compiled once (see lib/page-renderer.js) and then reused.
@@ -474,7 +476,9 @@ app.all('/team/admin/:action?', async (req, res, next) => {
         trash: 'team/admin/trash',
         audit: 'team/admin/audit',
         representatives: 'team/admin/representatives',
+        'support-staff': 'team/admin/support-staff',
         storage: 'team/admin/storage',
+        system: 'team/admin/system',
         sessions: 'team/admin/sessions',
         account: 'team/admin/account',
         translator: 'team/admin/translator',
@@ -492,6 +496,7 @@ app.all('/team/admin/:action?', async (req, res, next) => {
         site: 'team/admin/site',
         support: 'team/admin/support',
         'chat-control': 'team/admin/chat-control',
+        handoffs: 'team/admin/handoffs',
         collaboration: 'team/collaboration',
         login: 'team/admin/login',
         logout: 'team/admin/login'
@@ -588,7 +593,8 @@ async function parseBulkRows(file) {
                 linkType: normalized.linktype || normalized.type || 'default',
                 label: (normalized.label || normalized.linklabel || '').slice(0, 120),
                 url: normalized.url || normalized.linkurl || '',
-                batch: (normalized.batch || '').slice(0, 40)
+                batch: (normalized.batch || '').slice(0, 40),
+                picture: normalized.picture || normalized.subjectimageurl || normalized.image || normalized.imageurl || ''
             };
         });
     } catch (error) {

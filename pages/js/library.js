@@ -306,6 +306,10 @@
             markCopied();
         } catch (error) { /* clipboard blocked */ }
     }
+    const startHereBox = document.createElement('section');
+    startHereBox.id = 'libraryStartHere';
+    startHereBox.className = 'library-start-here';
+    startHereBox.hidden = true;
     const shelfBox = document.createElement('section');
     shelfBox.id = 'libraryShelf';
     shelfBox.className = 'library-shelf';
@@ -314,7 +318,67 @@
     newsBox.id = 'libraryNews';
     newsBox.className = 'library-news';
     newsBox.hidden = true;
-    results.before(shelfBox, newsBox);
+    results.before(startHereBox, shelfBox, newsBox);
+
+    function findEssentialSubject(slug, semStr) {
+        const bucket = portalData[slug];
+        if (!bucket || typeof bucket !== 'object') return null;
+        const yr = /^[1-8]$/.test(semStr) ? 'year:' + Math.ceil(Number(semStr) / 2) : null;
+        const keys = [semStr, yr, 'programme', '0'].filter(Boolean);
+        for (const k of keys) {
+            const list = bucket[k];
+            if (Array.isArray(list) && list.length && list[0].links?.length) {
+                const safe = list[0].links.find(l => isSafeResourceUrl(l.url));
+                if (safe) return { subject: list[0], link: safe };
+            }
+        }
+        return null;
+    }
+
+    function renderStartHere() {
+        const handbookHit = findEssentialSubject('degreeHandbook', state.semester);
+        const timetableHit = findEssentialSubject('timetable', state.semester);
+        const hasCategories = portalData && (Object.hasOwn(portalData, 'degreeHandbook') || Object.hasOwn(portalData, 'timetable'));
+        if (!hasCategories || (!handbookHit && !timetableHit)) {
+            startHereBox.hidden = true;
+            startHereBox.replaceChildren();
+            return;
+        }
+        const heading = document.createElement('h2');
+        heading.textContent = 'Start here';
+        const row = document.createElement('div');
+        row.className = 'library-start-row';
+        const buildCard = (label, hit, emptyCopy, slug) => {
+            const box = document.createElement('div');
+            box.className = 'library-start-item';
+            const title = document.createElement('strong');
+            title.textContent = label;
+            box.append(title);
+            if (hit) {
+                const a = document.createElement('a');
+                a.href = hit.link.url;
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+                a.className = 'btn resource-open';
+                a.textContent = hit.link.label || label;
+                a.addEventListener('click', () => {
+                    fetch('/api/resource-click', { method: 'POST', credentials: 'same-origin', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ resourceId: hit.link.id }) }).catch(() => {});
+                });
+                box.append(a);
+            } else {
+                const msg = document.createElement('small');
+                msg.textContent = emptyCopy;
+                box.append(msg);
+            }
+            return box;
+        };
+        row.append(
+            buildCard('Your degree handbook', handbookHit, 'Your degree handbook has not been added yet.', 'degreeHandbook'),
+            buildCard('Your timetable', timetableHit, 'Your timetable has not been added yet.', 'timetable')
+        );
+        startHereBox.replaceChildren(heading, row);
+        startHereBox.hidden = false;
+    }
 
     /** "My shelf": the links the student pinned, from any category, one tap away. */
     function renderShelf() {
@@ -681,6 +745,31 @@
         return line;
     }
 
+    function buildSubjectGrid(list) {
+        const grid = document.createElement('section');
+        grid.className = 'subject-grid';
+        grid.setAttribute('aria-label', 'Learning resources');
+        for (const subject of list) {
+            const card = document.createElement('article');
+            card.className = 'subject-card';
+            card.append(subjectPicture(subject));
+            const heading = document.createElement('h3');
+            heading.textContent = subject.title || 'Untitled subject';
+            const shown = (subject.links || []).filter(link => isSafeResourceUrl(link.url));
+            if (shown.length > 1) heading.append(textNode('span', 'subject-count', shown.length + ' links'));
+            card.append(heading);
+            const links = document.createElement('div');
+            links.className = 'resource-links';
+            for (const link of subject.links || []) {
+                if (!isSafeResourceUrl(link.url)) continue;
+                links.append(buildResourceItem(link, subject.title || ''));
+            }
+            card.append(links);
+            grid.append(card);
+        }
+        return grid;
+    }
+
     function renderResources() {
         if (!loaded) {
             showMessage('Loading the library…');
@@ -688,56 +777,65 @@
             return;
         }
         const query = searchInput.value.trim().toLocaleLowerCase();
-        const subjects = portalData[state.category]?.[state.semester] || [];
+        const catBucket = portalData[state.category] || {};
+        const subjects = catBucket[state.semester] || [];
+        const isNumSem = /^[1-8]$/.test(state.semester);
+        const yearNum = isNumSem ? Math.ceil(Number(state.semester) / 2) : null;
+        const yearSubjects = yearNum ? (catBucket['year:' + yearNum] || []) : [];
+        const progSubjects = (isNumSem || state.semester === '0') ? (catBucket['programme'] || []) : [];
+        const combinedSubjects = [...subjects, ...yearSubjects, ...progSubjects];
+
+        renderStartHere();
         renderShelf();
         renderNews();
-        renderTypeFilters(subjects);
-        const matchingSubjects = arrange(subjects.filter(subject => subjectMatches(subject, query)));
+        renderTypeFilters(combinedSubjects);
+        const matchingSemester = arrange(subjects.filter(subject => subjectMatches(subject, query)));
+        const matchingYear = arrange(yearSubjects.filter(subject => subjectMatches(subject, query)));
+        const matchingProg = arrange(progSubjects.filter(subject => subjectMatches(subject, query)));
+        const matchingCount = matchingSemester.length + matchingYear.length + matchingProg.length;
+
         const title = document.createElement('h2');
         title.className = 'subject-list-title';
         title.textContent = periodName(state.semester) + ' subjects';
         results.replaceChildren(title);
 
-        if (!subjects.length) {
+        if (!combinedSubjects.length) {
             const empty = document.createElement('div');
             empty.className = 'empty-state library-empty-state';
-            empty.textContent = state.semester === '0' ? 'No common resources have been added yet.' : 'No resources have been added for this ' + (state.semester === '9' ? 'period' : 'semester') + ' yet.';
+            empty.textContent = state.category === 'timetable'
+                ? 'Your timetable has not been added yet.'
+                : state.category === 'degreeHandbook'
+                    ? 'Your degree handbook has not been added yet.'
+                    : state.semester === '0'
+                        ? 'No common resources have been added yet.'
+                        : 'No resources have been added for this ' + (state.semester === '9' ? 'period' : 'semester') + ' yet.';
             results.append(empty);
-        } else if (!matchingSubjects.length) {
+        } else if (!matchingCount) {
             const empty = document.createElement('div');
             empty.className = 'empty-state library-empty-state';
             empty.textContent = 'No subjects match your search. Try another word.';
             results.append(empty);
         } else {
-            const grid = document.createElement('section');
-            grid.className = 'subject-grid';
-            grid.setAttribute('aria-label', 'Learning resources');
-            for (const subject of matchingSubjects) {
-                const card = document.createElement('article');
-                card.className = 'subject-card';
-                card.append(subjectPicture(subject));
-                const heading = document.createElement('h3');
-                heading.textContent = subject.title || 'Untitled subject';
-                const shown = (subject.links || []).filter(link => isSafeResourceUrl(link.url));
-                if (shown.length > 1) heading.append(textNode('span', 'subject-count', shown.length + ' links'));
-                card.append(heading);
-                const links = document.createElement('div');
-                links.className = 'resource-links';
-                for (const link of subject.links || []) {
-                    if (!isSafeResourceUrl(link.url)) continue;
-                    links.append(buildResourceItem(link, subject.title || ''));
-                }
-                card.append(links);
-                grid.append(card);
+            if (matchingSemester.length) results.append(buildSubjectGrid(matchingSemester));
+            if (matchingYear.length) {
+                const yrTitle = document.createElement('h2');
+                yrTitle.className = 'subject-list-title';
+                yrTitle.textContent = 'This year (Year ' + yearNum + ')';
+                results.append(yrTitle, buildSubjectGrid(matchingYear));
             }
-            results.append(grid);
+            if (matchingProg.length) {
+                const progTitle = document.createElement('h2');
+                progTitle.className = 'subject-list-title';
+                progTitle.textContent = 'Whole degree programme';
+                results.append(progTitle, buildSubjectGrid(matchingProg));
+            }
         }
 
         const elsewhere = elsewhereLine(query);
         if (elsewhere) results.append(elsewhere);
 
-        resultCount.textContent = matchingSubjects.length
-            + (matchingSubjects.length === 1 ? ' subject' : ' subjects');
+        resultCount.textContent = matchingCount
+            + (matchingCount === 1 ? ' subject' : ' subjects');
     }
 
     // The menu (portal-menu.js) puts the sections that are empty in this period last; it is told only when the period changes.

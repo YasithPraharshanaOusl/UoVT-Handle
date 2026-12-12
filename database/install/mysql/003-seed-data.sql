@@ -52,11 +52,12 @@ INSERT IGNORE INTO `portal_degree_courses` (`id`, `department_id`, `name`, `code
 
 -- portal_migrations (5 rows)
 INSERT IGNORE INTO `portal_migrations` (`migration_id`, `applied_at`) VALUES
-    ('platform-schema-v35', '2026-12-08 09:26:32.590'),
+    ('platform-schema-v36', '2026-12-08 09:26:32.590'),
     ('platform-schema-v4', '2026-12-08 09:26:32.594'),
     ('platform-schema-v5', '2026-12-08 09:26:32.594'),
     ('support-chat-schema-v1', '2026-12-08 09:26:32.626'),
-    ('support-schema-v2', '2026-12-08 09:26:32.598');
+    ('support-schema-v2', '2026-12-08 09:26:32.598'),
+    ('support-schema-v3', '2026-12-08 09:26:32.599');
 
 -- portal_resource_categories (8 rows)
 INSERT IGNORE INTO `portal_resource_categories` (`slug`, `label`, `icon`, `sort_order`, `active`, `system_category`, `created_at`) VALUES

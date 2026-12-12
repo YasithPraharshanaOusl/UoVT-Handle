@@ -217,16 +217,17 @@ export default async function (req, res) {
                     typeof store.getAllDegreeCourseRows === 'function' ? store.getAllDegreeCourseRows().catch(() => []) : []
                 ]);
                 const degreeCourseIds = mode === 'course' ? chosenCourseIds(req.body?.degreeCourseIds, pickableDegreeCourses(departments, courseRows)) : [];
-                const validMode = mode === 'public' || mode === 'selected' || mode === 'course';
-                const validSelection = mode === 'public' || (
+                const validMode = ['public', 'admin', 'selected', 'course'].includes(mode);
+                const validSelection = mode === 'public' || mode === 'admin' || (
                     mode === 'selected'
                     && departmentIds.length > 0
                     && departmentIds.every(id => departments.some(department => String(department.id) === id))
                 ) || (mode === 'course' && Boolean(degreeCourseIds) && degreeCourseIds.length > 0);
                 if (!resourceId || !validMode || !validSelection) {
-                    [message, messageType] = ['Choose Public, or select at least one active department or degree course.', 'error'];
+                    [message, messageType] = ['Choose Public, Only admin, or select at least one active department or degree course.', 'error'];
                 } else if (await store.updateResourceVisibility(resourceId, {
                     all: mode === 'public',
+                    adminOnly: mode === 'admin',
                     departmentIds: mode === 'selected' ? departmentIds : [],
                     degreeCourseIds: mode === 'course' ? degreeCourseIds : []
                 })) {
@@ -235,13 +236,15 @@ export default async function (req, res) {
                     [message, messageType] = ['Resource not found.', 'error'];
                 }
             } else if (action === 'add-resource-category') {
-                const category = await store.addResourceCategory(req.body?.label, req.body?.icon);
+                const sw = req.body?.semesterWise !== undefined ? req.body.semesterWise === 'true' : undefined;
+                const category = await store.addResourceCategory(req.body?.label, req.body?.icon, ...(sw === undefined ? [] : [{ semesterWise: sw }]));
                 [message, messageType] = category
                     ? ['Document category added.', 'success']
                     : ['Enter a unique category name between 2 and 80 characters.', 'error'];
             } else if (action === 'update-resource-category') {
                 const slug = typeof req.body?.slug === 'string' ? req.body.slug : '';
-                const category = await store.updateResourceCategory(slug, req.body?.label, req.body?.icon);
+                const sw = req.body?.semesterWise !== undefined ? req.body.semesterWise === 'true' : undefined;
+                const category = await store.updateResourceCategory(slug, req.body?.label, req.body?.icon, sw);
                 [message, messageType] = category
                     ? ['Document category updated.', 'success']
                     : ['This category could not be updated.', 'error'];

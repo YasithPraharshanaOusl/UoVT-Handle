@@ -791,3 +791,8 @@ body.is-tv-focus .navbar a:focus {
     }
 }
 
+.library-start-here { margin: 0 0 1rem; padding: 1rem; border: 1px solid var(--t-border, #cbd5e1); border-radius: var(--r-lg, 16px); background: var(--t-surface, #fff); }
+.library-start-here h2 { margin: 0 0 0.75rem; font-size: 1rem; color: var(--t-text, #0f172a); }
+.library-start-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; }
+.library-start-item { display: grid; gap: 0.35rem; padding: 0.75rem; border: 1px solid var(--t-border, #cbd5e1); border-radius: var(--r-md, 10px); background: var(--t-surface-muted, #f8fafc); }
+

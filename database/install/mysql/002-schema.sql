@@ -158,6 +158,9 @@ CREATE TABLE IF NOT EXISTS `portal_users` (
     `blocked_permanent` TINYINT(1) NOT NULL DEFAULT 0,
     `blocked_at` DATETIME(3) NULL,
     `block_reason` TEXT NULL,
+    `removed_at` DATETIME(3) NULL,
+    `removed_by` TEXT NULL,
+    `removed_reason` TEXT NULL,
     `announcements_read_at` DATETIME(3) NULL,
     `display_name` TEXT NULL,
     `self_deactivated_at` DATETIME(3) NULL,
@@ -283,13 +286,15 @@ CREATE TABLE IF NOT EXISTS `portal_email_verifications` (
 CREATE TABLE IF NOT EXISTS `portal_resources` (
     `id` BIGINT NOT NULL AUTO_INCREMENT,
     `category` VARCHAR(255) NOT NULL,
-    `semester` SMALLINT NOT NULL,
+    `semester` SMALLINT NULL,
+    `study_year` SMALLINT NULL,
     `subject_title` TEXT NOT NULL,
     `link_type` TEXT NOT NULL,
     `link_label` TEXT NOT NULL,
     `link_url` TEXT NOT NULL,
     `active` TINYINT(1) NOT NULL DEFAULT 1,
     `visible_to_all_departments` TINYINT(1) NOT NULL DEFAULT 0,
+    `admin_only` TINYINT(1) NOT NULL DEFAULT 0,
     `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     `added_by` TEXT NULL,
     `added_role` TEXT NULL,
@@ -298,14 +303,17 @@ CREATE TABLE IF NOT EXISTS `portal_resources` (
     `link_status_code` INT NULL,
     `link_checked_at` DATETIME(3) NULL,
     `subject_image_url` TEXT NULL,
-    `uq_unique_link` CHAR(40) GENERATED ALWAYS AS (SHA1(CONCAT_WS(CHAR(31), category, semester, LOWER(subject_title), link_url))) VIRTUAL INVISIBLE,
+    `uq_unique_link` CHAR(40) GENERATED ALWAYS AS (SHA1(CONCAT_WS(CHAR(31), category, COALESCE(semester, -1), COALESCE(study_year, 0), LOWER(subject_title), link_url))) VIRTUAL INVISIBLE,
     PRIMARY KEY (`id`),
     KEY `portal_resources_active_lookup` (`category`, `semester`),
+    KEY `portal_resources_period_lookup` (`category`, `semester`, `study_year`),
     KEY `portal_resources_batch_idx` (`category`, `batch`),
     UNIQUE KEY `portal_resources_unique_link` (`uq_unique_link`),
     CONSTRAINT `portal_resources_link_type_check` CHECK ((link_type IN ('yt', 'telegram', 'drive', 'whatsapp', 'default'))),
     CONSTRAINT `portal_resources_link_url_check` CHECK ((link_url LIKE 'https://%')),
-    CONSTRAINT `portal_resources_semester_check` CHECK (((semester >= 0) AND (semester <= 9)))
+    CONSTRAINT `portal_resources_semester_check` CHECK (((semester IS NULL) OR ((semester >= 0) AND (semester <= 9)))),
+    CONSTRAINT `portal_resources_study_year_check` CHECK (((study_year IS NULL) OR ((study_year >= 1) AND (study_year <= 4)))),
+    CONSTRAINT `portal_resources_period_exclusive` CHECK ((NOT ((semester IS NOT NULL) AND (study_year IS NOT NULL))))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `portal_link_reports` (
@@ -388,6 +396,12 @@ CREATE TABLE IF NOT EXISTS `portal_representative_requests` (
     `reviewed_at` DATETIME(3) NULL,
     `degree_course_id` BIGINT NULL,
     `updates_read_at` DATETIME(3) NULL,
+    `blocked_until` DATETIME(3) NULL,
+    `blocked_permanent` TINYINT(1) NOT NULL DEFAULT 0,
+    `removed_at` DATETIME(3) NULL,
+    `state_reason` TEXT NULL,
+    `state_by` TEXT NULL,
+    `state_at` DATETIME(3) NULL,
     PRIMARY KEY (`username`),
     KEY `portal_representative_requests_degree_course` (`degree_course_id`),
     CONSTRAINT `portal_representative_requests_degree_course_id_fkey` FOREIGN KEY (`degree_course_id`) REFERENCES `portal_degree_courses` (`id`) ON DELETE RESTRICT,
@@ -452,6 +466,7 @@ CREATE TABLE IF NOT EXISTS `portal_resource_categories` (
     `sort_order` INT NOT NULL DEFAULT 100,
     `active` TINYINT(1) NOT NULL DEFAULT 1,
     `system_category` TINYINT(1) NOT NULL DEFAULT 0,
+    `semester_wise` TINYINT(1) NOT NULL DEFAULT 1,
     `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     PRIMARY KEY (`slug`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -567,6 +582,12 @@ CREATE TABLE IF NOT EXISTS `portal_staff` (
     `created_by` TEXT NULL,
     `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     `approval` VARCHAR(255) NOT NULL DEFAULT 'approved',
+    `blocked_until` DATETIME(3) NULL,
+    `blocked_permanent` TINYINT(1) NOT NULL DEFAULT 0,
+    `removed_at` DATETIME(3) NULL,
+    `state_reason` TEXT NULL,
+    `state_by` TEXT NULL,
+    `state_at` DATETIME(3) NULL,
     `uq_username_unique` CHAR(40) GENERATED ALWAYS AS (SHA1(CONCAT_WS(CHAR(31), LOWER(username)))) VIRTUAL INVISIBLE,
     PRIMARY KEY (`id`),
     UNIQUE KEY `portal_staff_username_unique` (`uq_username_unique`),
@@ -763,6 +784,19 @@ CREATE TABLE IF NOT EXISTS `portal_workspace_messages` (
     KEY `portal_workspace_messages_created` (`created_at`, `id`),
     CONSTRAINT `portal_workspace_messages_body_check` CHECK (((CHAR_LENGTH(body) >= 1) AND (CHAR_LENGTH(body) <= 2000))),
     CONSTRAINT `portal_workspace_messages_sender_role_check` CHECK ((sender_role IN ('admin', 'developer')))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `portal_support_chat_blocks` (
+    `username` VARCHAR(255) NOT NULL,
+    `blocked_until` DATETIME(3) NULL,
+    `blocked_permanent` TINYINT(1) NOT NULL DEFAULT 0,
+    `reason` TEXT NULL,
+    `blocked_by` TEXT NULL,
+    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (`username`),
+    KEY `portal_support_chat_blocks_until` (`blocked_until`),
+    CONSTRAINT `portal_support_chat_blocks_username_fkey` FOREIGN KEY (`username`) REFERENCES `portal_users` (`username`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SET FOREIGN_KEY_CHECKS = 1;

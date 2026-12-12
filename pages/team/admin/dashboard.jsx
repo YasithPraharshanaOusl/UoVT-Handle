@@ -32,6 +32,7 @@ export default async function(req, res) {
                 <a class="admin-secondary-button" href="/team/admin/announcements">Post announcement</a>
                 <a class="admin-secondary-button" href="/team/admin/representatives#representative-requests">Representative requests</a>
             </div>
+            <p class="admin-helper-text" id="missingEssentialsLine" hidden></p>
         </section>`;
 
         return res.send(`<!DOCTYPE html>
@@ -59,64 +60,67 @@ ${adminHead('Overview')}
         <header class="admin-dashboard-heading">
             <div>
                 <h1>Overview</h1>
-                <p>Enrollment and account activity across every university.</p>
+                <p>Items needing your attention sit first; detailed figures and charts fold away below.</p>
             </div>
             <div class="admin-live-status"><span class="admin-live-dot"></span><span id="refreshStatus" aria-live="polite">Loading live statistics…</span><a class="admin-secondary-button" href="/team/admin/collaboration">Message Developer</a></div>
         </header>
         <div id="dashboardError" class="admin-alert" role="alert" hidden></div>
-        <section class="admin-stat-grid" aria-label="Student account totals">
-            <article class="admin-stat-card"><span>Total students</span><strong id="totalUsers">—</strong><small>Registered accounts</small></article>
-            <article class="admin-stat-card"><span>Home university students</span><strong id="homeUsers">—</strong><small>The home university</small></article>
-            <article class="admin-stat-card"><span>Other universities</span><strong id="otherUsers">—</strong><small>Registered outside the home university</small></article>
-            <article class="admin-stat-card"><span>Active accounts</span><strong id="activeUsers">—</strong><small id="disabledSummary">Disabled: —</small></article>
-            <article class="admin-stat-card"><span>Joined in 7 days</span><strong id="newUsersWeek">—</strong><small>New student accounts</small></article>
-            <article class="admin-stat-card"><span>Joined in 30 days</span><strong id="newUsersMonth">—</strong><small>New student accounts</small></article>
-            <a class="admin-stat-card admin-stat-card-link" href="/team/admin/campus-requests"><span>Campus verification</span><strong id="pendingOrganizationUsers">—</strong><small>Student accounts awaiting organization approval · review requests</small></a>
+        <section class="admin-stat-grid admin-action-row" aria-label="Items needing action">
+            <a class="admin-stat-card admin-stat-card-link" href="/team/admin/campus-requests"><span>Campus verification</span><strong id="pendingOrganizationUsers">—</strong><small>Student accounts awaiting campus approval</small></a>
+            <a class="admin-stat-card admin-stat-card-link" href="/team/admin/representatives#representative-requests"><span>Access requests waiting</span><strong id="pendingRepresentativeRequests">—</strong><small>Review representative approvals</small></a>
+            <a class="admin-stat-card admin-stat-card-link" href="/team/admin/representatives#representative-submissions"><span>Videos awaiting review</span><strong id="pendingRepresentativeVideos">—</strong><small>Review and publish lecture videos</small></a>
+            <a class="admin-stat-card admin-stat-card-link" href="/team/admin/representatives#representative-conversations"><span>Unread representative messages</span><strong id="unreadRepresentativeMessages">—</strong><small>Reply to representatives</small></a>
         </section>
-        <section class="admin-chart-card admin-representative-overview" aria-labelledby="representativeOverviewHeading">
-            <div class="admin-card-heading">
-                <div><h2 id="representativeOverviewHeading">Department representatives</h2><p>Review access requests, lecture videos, and admin conversations.</p></div>
-                <a class="admin-secondary-button" href="/team/admin/representatives">Open representative management</a>
-            </div>
-            <div class="admin-stat-grid" aria-label="Representative workspace totals">
-                <a class="admin-stat-card admin-stat-card-link" href="/team/admin/representatives#representative-requests"><span>Access requests waiting</span><strong id="pendingRepresentativeRequests">—</strong><small>Review representative approvals</small></a>
+        <details class="admin-fold">
+            <summary>Student &amp; representative totals <small>Registered, active, recent sign-ups &amp; approved representatives</small></summary>
+            <section class="admin-stat-grid" aria-label="Student account totals">
+                <article class="admin-stat-card"><span>Total students</span><strong id="totalUsers">—</strong><small>Registered accounts</small></article>
+                <article class="admin-stat-card"><span>Home university students</span><strong id="homeUsers">—</strong><small>The home university</small></article>
+                <article class="admin-stat-card"><span>Other universities</span><strong id="otherUsers">—</strong><small>Registered outside the home university</small></article>
+                <article class="admin-stat-card"><span>Active accounts</span><strong id="activeUsers">—</strong><small id="disabledSummary">Disabled: —</small></article>
+                <article class="admin-stat-card"><span>Joined in 7 days</span><strong id="newUsersWeek">—</strong><small>New student accounts</small></article>
+                <article class="admin-stat-card"><span>Joined in 30 days</span><strong id="newUsersMonth">—</strong><small>New student accounts</small></article>
                 <a class="admin-stat-card admin-stat-card-link" href="/team/admin/representatives#representative-conversations"><span>Approved representatives</span><strong id="approvedRepresentatives">—</strong><small>Open the representative conversations</small></a>
-                <a class="admin-stat-card admin-stat-card-link" href="/team/admin/representatives#representative-submissions"><span>Videos awaiting review</span><strong id="pendingRepresentativeVideos">—</strong><small>Review and publish lecture videos</small></a>
-                <a class="admin-stat-card admin-stat-card-link" href="/team/admin/representatives#representative-conversations"><span>Unread representative messages</span><strong id="unreadRepresentativeMessages">—</strong><small>Reply to representatives</small></a>
-            </div>
-        </section>
-        <section class="admin-dashboard-grid">
-            <article class="admin-chart-card">
-                <div class="admin-card-heading"><div><h2>Students by university</h2><p>Share of all registered accounts</p></div></div>
-                <div class="admin-donut-layout">
-                    <div class="admin-donut" id="universityDonut" role="img" aria-label="Student distribution by university"><span id="universityTotal">—</span></div>
-                    <ul class="admin-chart-legend" id="universityLegend"></ul>
-                </div>
-            </article>
-            <article class="admin-chart-card">
-                <div class="admin-card-heading"><div><h2>New signups</h2><p>Daily totals · last 14 days</p></div></div>
-                <div class="admin-registration-chart" id="registrationChart" role="img" aria-label="Daily student signups over the last 14 days"></div>
-            </article>
-            <article class="admin-chart-card">
-                <div class="admin-card-heading"><div><h2>Largest faculties</h2><p>Student accounts by selected faculty</p></div></div>
-                <div class="admin-bar-chart" id="facultyChart"></div>
-            </article>
-            <article class="admin-chart-card">
-                <div class="admin-card-heading"><div><h2>Largest departments</h2><p>Student accounts by selected department</p></div></div>
-                <div class="admin-bar-chart" id="departmentChart"></div>
-            </article>
-            <article class="admin-chart-card admin-chart-card-wide">
-                <div class="admin-card-heading"><div><h2>Popular resources</h2><p>Student clicks in the last 30 days</p></div></div>
-                <ol class="admin-popular-resources" id="popularResources"><li class="is-empty">Loading usage data…</li></ol>
-            </article>
-        </section>
-        <section class="admin-structure-summary" aria-label="Portal structure totals">
-            <h2>Portal structure</h2>
-            <div><span>Active universities</span><strong id="activeUniversities">—</strong></div>
-            <div><span>Active faculties</span><strong id="activeFaculties">—</strong></div>
-            <div><span>Active departments</span><strong id="activeDepartments">—</strong></div>
-            <div><span>Learning resources</span><strong id="totalResources">—</strong></div>
-        </section>
+            </section>
+        </details>
+        <details class="admin-fold">
+            <summary>Charts &amp; popular resources <small>Universities, 14-day sign-ups, faculties, departments &amp; top clicks</small></summary>
+            <section class="admin-dashboard-grid">
+                <article class="admin-chart-card">
+                    <div class="admin-card-heading"><div><h2>Students by university</h2><p>Share of all registered accounts</p></div></div>
+                    <div class="admin-donut-layout">
+                        <div class="admin-donut" id="universityDonut" role="img" aria-label="Student distribution by university"><span id="universityTotal">—</span></div>
+                        <ul class="admin-chart-legend" id="universityLegend"></ul>
+                    </div>
+                </article>
+                <article class="admin-chart-card">
+                    <div class="admin-card-heading"><div><h2>New signups</h2><p>Daily totals · last 14 days</p></div></div>
+                    <div class="admin-registration-chart" id="registrationChart" role="img" aria-label="Daily student signups over the last 14 days"></div>
+                </article>
+                <article class="admin-chart-card">
+                    <div class="admin-card-heading"><div><h2>Largest faculties</h2><p>Student accounts by selected faculty</p></div></div>
+                    <div class="admin-bar-chart" id="facultyChart"></div>
+                </article>
+                <article class="admin-chart-card">
+                    <div class="admin-card-heading"><div><h2>Largest departments</h2><p>Student accounts by selected department</p></div></div>
+                    <div class="admin-bar-chart" id="departmentChart"></div>
+                </article>
+                <article class="admin-chart-card admin-chart-card-wide">
+                    <div class="admin-card-heading"><div><h2>Popular resources</h2><p>Student clicks in the last 30 days</p></div></div>
+                    <ol class="admin-popular-resources" id="popularResources"><li class="is-empty">Loading usage data…</li></ol>
+                </article>
+            </section>
+        </details>
+        <details class="admin-fold">
+            <summary>Portal structure <small>Active universities, faculties, departments &amp; learning resources</small></summary>
+            <section class="admin-structure-summary" aria-label="Portal structure totals">
+                <h2>Portal structure</h2>
+                <div><span>Active universities</span><strong id="activeUniversities">—</strong></div>
+                <div><span>Active faculties</span><strong id="activeFaculties">—</strong></div>
+                <div><span>Active departments</span><strong id="activeDepartments">—</strong></div>
+                <div><span>Learning resources</span><strong id="totalResources">—</strong></div>
+            </section>
+        </details>
     </main>
     <script>
         const numberFormat = new Intl.NumberFormat();
@@ -281,7 +285,7 @@ ${adminHead('Overview')}
             // With one university the prefix says nothing, so it is only shown when there are several.
             const several = new Set((data.faculties || []).map(row => row.university)).size > 1;
             renderBars('facultyChart', data.faculties || [], row => row.name, several ? row => row.university : null);
-            renderBars('departmentChart', data.departments || [], row => row.name, row => (several ? row.university + ' · ' : '') + row.faculty);
+            renderBars('departmentChart', data.departments || [], row => row.name, row => (several ? row.university + ' · ' : '') + row.faculty + (Number.isFinite(Number(row.degree_count)) ? ' · ' + Number(row.degree_count) + (Number(row.degree_count) === 1 ? ' degree' : ' degrees') : ''));
             const popular = document.getElementById('popularResources');
             popular.replaceChildren();
             (data.analytics || []).forEach(item => {
@@ -292,6 +296,15 @@ ${adminHead('Overview')}
                 popular.append(row);
             });
             if (!popular.children.length) popular.innerHTML = '<li class="is-empty">No resource clicks recorded yet.</li>';
+            const missingEl = document.getElementById('missingEssentialsLine');
+            if (missingEl) {
+                const me = data.missingEssentials || {};
+                const parts = [];
+                if (Number(me.missing_handbooks) > 0) parts.push('handbook for ' + me.missing_handbooks + ' department' + (Number(me.missing_handbooks) === 1 ? '' : 's'));
+                if (Number(me.missing_timetables) > 0) parts.push('timetable for ' + me.missing_timetables + ' department' + (Number(me.missing_timetables) === 1 ? '' : 's'));
+                missingEl.textContent = parts.length ? 'Missing: ' + parts.join(' · ') + '.' : '';
+                missingEl.hidden = !parts.length;
+            }
             errorBox.hidden = true;
             status.textContent = source + ' · updated ' + new Date().toLocaleTimeString();
         }

@@ -102,7 +102,7 @@ export function RepresentativeScreens({ rep = {}, request = null, dashboard = nu
                 </section>
 
                 <section class="rep-screen" data-screen="send">
-                    <div class="rep-page-heading"><div><p class="rep-eyebrow">SHARE A LITTLE KNOWLEDGE</p><h1>Add learning resources</h1><p>Send the same details an admin would add: category, semester, link and who should see it. The admin reviews it before students do.</p></div><button class="rep-button secondary" type="button" data-view="dashboard">← &nbsp;Dashboard</button></div>
+                    <div class="rep-page-heading"><div><p class="rep-eyebrow">SHARE A LITTLE KNOWLEDGE</p><h1>Add learning resources</h1><p>Send the same details an admin would add: category (including degree handbooks and timetables), semester, link and who should see it. The admin reviews it before students do.</p></div><button class="rep-button secondary" type="button" data-view="dashboard">← &nbsp;Dashboard</button></div>
                     <div class="rep-send-layout"><div class="rep-panel rep-send-panel">
                         <div class="rep-form-tabs" role="tablist" aria-label="Submission type"><button class="active" type="button" role="tab" aria-selected="true" data-send-mode="single">One link</button><button type="button" role="tab" aria-selected="false" data-send-mode="bulk">Many links <small>BUNDLE</small></button><button type="button" role="tab" aria-selected="false" data-send-mode="mine">My submissions${rejectedCount ? ` <small class="rep-tab-badge" aria-label="${rejectedCount} need changes">${rejectedCount}</small>` : ''}</button></div>
                         <datalist id="rep-course-options">${courseOptions}</datalist>

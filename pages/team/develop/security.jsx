@@ -26,6 +26,15 @@ export default async function(req, res) {
                 security.clearBlockCache();
                 await store.recordSecurityEvent({ eventType: 'devices_unblocked_all', actor: username, detail: `${count} device block(s) removed.` });
                 message = `${count} device block(s) removed.`;
+            } else if (action === 'clear-all-throttles') {
+                if (req.body?.confirmation !== 'DELETE ALL') {
+                    message = 'Type DELETE ALL to clear all sign-in cool-downs.';
+                    messageType = 'error';
+                } else {
+                    await store.clearAuthThrottles([]);
+                    await store.recordSecurityEvent({ eventType: 'throttles_cleared_all', actor: username, detail: 'Developer cleared all sign-in cool-downs.' });
+                    message = 'All sign-in cool-downs cleared.';
+                }
             } else if (action === 'clear-throttle' && typeof req.body?.identity === 'string' && /^[a-z]+:[a-z]+:[a-f0-9]{64}$/.test(req.body.identity)) {
                 await store.clearAuthThrottles([req.body.identity]);
                 message = 'Sign-in cool-down cleared.';
@@ -125,12 +134,12 @@ export default async function(req, res) {
         </section>
 
         <section class="dev-section">
-            ${sectionHead('Blocked devices', `${overview.blockedDevices.length} blocked`, overview.blockedDevices.length ? postForm('unblock-all', {}, 'Unblock every device', 'dev-btn is-danger is-small', 'Remove ALL device blocks?') : '')}
+            ${sectionHead('Blocked devices', `${overview.blockedDevices.length} blocked`, overview.blockedDevices.length ? `${postForm('unblock-all', {}, 'Unblock every device', 'dev-btn is-danger is-small', 'Remove ALL device blocks?')} <a class="dev-btn is-ghost is-small" href="/team/develop/api/export?table=portal_blocked_devices&format=csv" download>Download CSV</a>` : '<a class="dev-btn is-ghost is-small" href="/team/develop/api/export?table=portal_blocked_devices&format=csv" download>Download CSV</a>')}
             <div class="dev-table-wrap"><table class="dev-table"><caption class="admin-sr-only">Blocked devices</caption><thead><tr><th scope="col">Ref</th><th scope="col">Reason</th><th scope="col">Blocked by</th><th scope="col">Last account</th><th scope="col">When</th><th scope="col"><span class="admin-sr-only">Action</span></th></tr></thead><tbody>${blockedRows}</tbody></table></div>
         </section>
 
         <section class="dev-section">
-            ${sectionHead('Cool-downs', 'Failed sign-in counters')}
+            ${sectionHead('Cool-downs', 'Failed sign-in counters', overview.throttles.length ? `<form action="/team/develop/security" method="POST" class="dev-inline-clear"><input type="hidden" name="action" value="clear-all-throttles"><input class="dev-input" name="confirmation" required pattern="DELETE ALL" placeholder="DELETE ALL" aria-label="Type DELETE ALL"><button class="dev-btn is-danger is-small" type="submit">Clear all</button></form>` : '')}
             <div class="dev-table-wrap"><table class="dev-table"><caption class="admin-sr-only">Sign-in limits in force</caption><thead><tr><th scope="col">Area</th><th scope="col">Source</th><th scope="col">Failures</th><th scope="col">State</th><th scope="col">Last failure</th><th scope="col"><span class="admin-sr-only">Action</span></th></tr></thead><tbody>${throttleRows}</tbody></table></div>
         </section>
 

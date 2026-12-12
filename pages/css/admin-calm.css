@@ -247,3 +247,24 @@ body:has(.admin-auth-container) { background: var(--t-bg, #f8fafc) radial-gradie
 .admin-visibility > .admin-choice { margin: var(--sp-2) 0; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--t-border); border-radius: var(--r-md); background: var(--t-surface); color: var(--t-text); }
 .admin-visibility > .admin-choice:has(input:checked) { border-color: var(--t-accent); background: var(--t-soft); }
 .admin-resource-management { margin-top: 0; }
+
+/* UX-07: calm dashboard — non-urgent totals, charts and structure fold away under one action-needed row. */
+.admin-fold { margin: 0 0 var(--sp-4); padding: var(--sp-4) var(--sp-5); border: 1px solid var(--t-border); border-radius: var(--r-lg); background: var(--t-surface); box-shadow: var(--elev-1); }
+.admin-fold > summary { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--sp-2) var(--sp-4); min-height: 44px; cursor: pointer; list-style: none; color: var(--t-text); font-size: 16px; font-weight: 700; }
+.admin-fold > summary::-webkit-details-marker { display: none; }
+.admin-fold > summary::after { content: "Show"; padding: var(--sp-1) var(--sp-3); border: 1px solid var(--t-border); border-radius: var(--r-pill); background: var(--t-surface-muted); color: var(--t-accent-dark); font-size: 13px; }
+.admin-fold[open] > summary::after { content: "Hide"; }
+.admin-fold[open] > summary { margin-bottom: var(--sp-4); }
+.admin-fold > summary > small { margin-right: auto; color: var(--t-muted); font-size: 13px; font-weight: 500; }
+.admin-fold > .admin-stat-grid, .admin-fold > .admin-dashboard-grid, .admin-fold > .admin-structure-summary { margin: 0; }
+
+/* CTL-08 / CTL-09: uniform five-button list bar & typed-confirm delete-all. */
+.admin-list-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin: 0 0 var(--sp-4); }
+.admin-list-delete-all { display: inline-block; }
+.admin-list-delete-all > summary { list-style: none; cursor: pointer; }
+.admin-list-delete-all > summary::-webkit-details-marker { display: none; }
+.admin-list-delete-box { margin-top: var(--sp-2); padding: var(--sp-4); border: 1px solid var(--t-border); border-radius: var(--r-md); background: var(--t-surface); display: grid; gap: var(--sp-2); }
+
+/* UXD-10: developer space calm polish (tokens & duration variables only). */
+body.dev-body :focus-visible { outline: 3px solid var(--t-focus); outline-offset: 2px; }
+body.dev-body .dev-card, body.dev-body .dev-stat, body.dev-body .dev-info-card { border-radius: var(--r-lg); transition: transform var(--dur-base) var(--ease); }

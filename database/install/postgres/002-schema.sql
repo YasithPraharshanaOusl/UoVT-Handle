@@ -541,7 +541,7 @@ ALTER TABLE public.portal_resources
     ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 
 CREATE UNIQUE INDEX IF NOT EXISTS portal_resources_unique_link
-    ON public.portal_resources (category, semester, LOWER(subject_title), link_url);
+    ON public.portal_resources (category, COALESCE(semester, -1), COALESCE(study_year, 0), LOWER(subject_title), link_url);
 
 CREATE TABLE IF NOT EXISTS public.portal_resource_departments (
     resource_id BIGINT NOT NULL REFERENCES public.portal_resources(id) ON DELETE CASCADE,
@@ -1037,7 +1037,55 @@ ALTER TABLE public.portal_resources ADD COLUMN IF NOT EXISTS subject_image_url T
 -- S-10: the clicks of one student, newest first ("continue where you left off"); portal_resource_clicks already holds the username.
 CREATE INDEX IF NOT EXISTS portal_resource_clicks_user_date ON public.portal_resource_clicks (username, clicked_at DESC);
 
-INSERT INTO public.portal_migrations (migration_id) VALUES ('platform-schema-v35') ON CONFLICT DO NOTHING;
+-- CTL-02 / CTL-04 / CTL-05 / DEG-06 / UX-05 / UX-06
+CREATE TABLE IF NOT EXISTS public.portal_support_chat_blocks (
+    username TEXT PRIMARY KEY REFERENCES public.portal_users(username) ON DELETE CASCADE ON UPDATE CASCADE,
+    blocked_until TIMESTAMPTZ,
+    blocked_permanent BOOLEAN NOT NULL DEFAULT FALSE,
+    reason TEXT,
+    blocked_by TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS portal_support_chat_blocks_until ON public.portal_support_chat_blocks (blocked_until) WHERE blocked_until IS NOT NULL;
+ALTER TABLE public.portal_support_chat_blocks ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.portal_users
+    ADD COLUMN IF NOT EXISTS removed_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS removed_by TEXT,
+    ADD COLUMN IF NOT EXISTS removed_reason TEXT;
+
+ALTER TABLE public.portal_representative_requests
+    ADD COLUMN IF NOT EXISTS blocked_until TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS blocked_permanent BOOLEAN NOT NULL DEFAULT FALSE,
+    ADD COLUMN IF NOT EXISTS removed_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS state_reason TEXT,
+    ADD COLUMN IF NOT EXISTS state_by TEXT,
+    ADD COLUMN IF NOT EXISTS state_at TIMESTAMPTZ;
+
+ALTER TABLE public.portal_resource_categories
+    ADD COLUMN IF NOT EXISTS semester_wise BOOLEAN NOT NULL DEFAULT TRUE;
+
+ALTER TABLE public.portal_resources
+    ADD COLUMN IF NOT EXISTS study_year SMALLINT,
+    ADD COLUMN IF NOT EXISTS admin_only BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE public.portal_resources ALTER COLUMN semester DROP NOT NULL;
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'portal_resources_study_year_range' AND conrelid = 'public.portal_resources'::regclass) THEN
+        ALTER TABLE public.portal_resources ADD CONSTRAINT portal_resources_study_year_range CHECK (study_year IS NULL OR study_year BETWEEN 1 AND 4);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'portal_resources_period_exclusive' AND conrelid = 'public.portal_resources'::regclass) THEN
+        ALTER TABLE public.portal_resources ADD CONSTRAINT portal_resources_period_exclusive CHECK (NOT (semester IS NOT NULL AND study_year IS NOT NULL));
+    END IF;
+    IF EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname = 'public' AND indexname = 'portal_resources_unique_link' AND indexdef NOT LIKE '%study_year%') THEN
+        DROP INDEX public.portal_resources_unique_link;
+    END IF;
+END $$;
+CREATE UNIQUE INDEX IF NOT EXISTS portal_resources_unique_link
+    ON public.portal_resources (category, COALESCE(semester, -1), COALESCE(study_year, 0), LOWER(subject_title), link_url);
+CREATE INDEX IF NOT EXISTS portal_resources_period_lookup ON public.portal_resources (category, semester, study_year) WHERE active;
+
+INSERT INTO public.portal_migrations (migration_id) VALUES ('platform-schema-v36') ON CONFLICT DO NOTHING;
 
 -- ---------------------------------------------------------------------------
 -- Session 2: student display name + editable About / Services / Contact pages.
@@ -1085,6 +1133,15 @@ CREATE UNIQUE INDEX IF NOT EXISTS portal_staff_username_unique ON public.portal_
 -- support-schema-v2: staff can request an account and wait for admin approval
 ALTER TABLE public.portal_staff ADD COLUMN IF NOT EXISTS approval TEXT NOT NULL DEFAULT 'approved' CHECK (approval IN ('pending', 'approved'));
 INSERT INTO public.portal_migrations (migration_id) VALUES ('support-schema-v2') ON CONFLICT DO NOTHING;
+-- support-schema-v3: unified people states for support accounts
+ALTER TABLE public.portal_staff
+    ADD COLUMN IF NOT EXISTS blocked_until TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS blocked_permanent BOOLEAN NOT NULL DEFAULT FALSE,
+    ADD COLUMN IF NOT EXISTS removed_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS state_reason TEXT,
+    ADD COLUMN IF NOT EXISTS state_by TEXT,
+    ADD COLUMN IF NOT EXISTS state_at TIMESTAMPTZ;
+INSERT INTO public.portal_migrations (migration_id) VALUES ('support-schema-v3') ON CONFLICT DO NOTHING;
 -- NOTE: the support CHAT can live in MongoDB (layout: mongodb/support-chat-schema.js) or in this database (the "Support chat" section at the end of this file).
 -- SUPPORT_CHAT_DB chooses; with no MongoDB connection string the chat uses these tables. portal_staff above holds the support-team ACCOUNTS either way.
 ALTER TABLE public.portal_staff ENABLE ROW LEVEL SECURITY;

@@ -54,3 +54,21 @@ test('styles use tokens only, motion uses the duration tokens, a waiting item ge
     assert.match(css, /\.admin-today-item strong \{ color: var\(--t-accent-dark,/);
     assert.ok(!/#[0-9a-fA-F]{3,8}\b(?![\w-])/.test(css.replace(/var\(--[a-z-]+,\s*#[0-9a-fA-F]{3,8}\)/g, '')), 'no raw hex');
 });
+
+test('UX-07: admin Overview shows one action row and folds detailed totals, charts and structure away', () => {
+    assert.match(page, /<section class="admin-stat-grid admin-action-row" aria-label="Items needing action">/);
+    assert.equal((page.match(/<details class="admin-fold">/g) || []).length, 3);
+    for (const id of ['pendingOrganizationUsers', 'pendingRepresentativeRequests', 'pendingRepresentativeVideos', 'unreadRepresentativeMessages', 'totalUsers', 'approvedRepresentatives', 'universityDonut', 'activeUniversities']) {
+        assert.ok(page.includes(`id="${id}"`), id);
+    }
+    assert.ok(css.includes('.admin-fold {') && css.includes('.admin-fold > summary {'));
+});
+
+test('UX-11: developer and admin overviews surface degree course counts per department', () => {
+    const store = read('lib/admin-dashboard-store.js');
+    assert.match(store, /portal_degree_courses[\s\S]*AS degree_count/);
+    const devDash = read('pages/team/develop/dashboard.jsx');
+    assert.match(devDash, /id="departmentDegreesBody"/);
+    assert.match(devDash, /Degree courses/);
+    assert.match(page, /row\.degree_count/);
+});

@@ -10,7 +10,9 @@ const DONE = Object.freeze({
     pause: 'Support chat is paused. It will open again by itself.',
     resume: 'Support chat is open again.',
     'switch-off': 'Support chat is switched off.',
-    'switch-on': 'Support chat is switched on.'
+    'switch-on': 'Support chat is switched on.',
+    'block-student': 'Support chat access blocked for that student.',
+    'unblock-student': 'Student support chat access restored.'
 });
 
 export default async function (req, res) {
@@ -35,16 +37,32 @@ export default async function (req, res) {
             } else if (action === 'switch-off' || action === 'switch-on') {
                 await support.saveSettings({ chatEnabled: action === 'switch-on', chatPausedUntil: null }, actor);
                 detail = action === 'switch-on' ? 'Chat switched on.' : 'Chat switched off.';
+            } else if (action === 'block-student' && store.blockStudentChat) {
+                const days = req.body?.blockFor === 'permanent' ? null : (/^\d{1,4}$/.test(String(req.body?.blockFor || '')) ? Number(req.body.blockFor) : 7);
+                const blocked = await store.blockStudentChat(req.body?.username, { days, reason: req.body?.reason }, actor);
+                if (!blocked.ok) return res.redirect(303, `${HERE}?error=student`);
+                detail = `Blocked support chat for ${blocked.username}${blocked.permanent ? ' permanently' : ` for ${days} day(s)`}.`;
+            } else if (action === 'unblock-student' && store.unblockStudentChat) {
+                const name = String(req.body?.username || '').trim();
+                if (!name || !await store.unblockStudentChat(name)) return res.redirect(303, `${HERE}?error=student`);
+                detail = `Unblocked support chat for ${name}.`;
             } else {
                 return res.redirect(303, `${HERE}?error=action`);
             }
             await store.recordSecurityEvent({ eventType: 'support_chat_control', actor, detail });
             return res.redirect(303, `${HERE}?done=${encodeURIComponent(action)}`);
         }
-        const settings = await support.getSettings();
+        const [settings, blockedStudents] = await Promise.all([
+            support.getSettings(),
+            store.listBlockedChatStudents ? store.listBlockedChatStudents() : []
+        ]);
         const status = chatState({ switchedOff: settings.chatSwitchedOff, pausedUntil: settings.chatPausedUntil });
         const done = Object.hasOwn(DONE, String(req.query?.done)) ? DONE[req.query.done] : '';
-        const error = req.query?.error === 'minutes' ? 'Choose how long the pause should last.' : (req.query?.error === 'action' ? 'That action is not known.' : '');
+        const error = req.query?.error === 'minutes'
+            ? 'Choose how long the pause should last.'
+            : req.query?.error === 'student'
+                ? 'That student username was not found.'
+                : (req.query?.error === 'action' ? 'That action is not known.' : '');
         const badge = { on: 'is-active', paused: 'is-warning', off: 'is-inactive' }[status.state];
         const word = { on: 'Open', paused: 'Paused', off: 'Switched off' }[status.state];
         const choices = PAUSE_CHOICES.map((choice, index) => `<label class="admin-choice"><input type="radio" name="minutes" value="${choice.minutes}"${index === 1 ? ' checked' : ''}> <span>${escapeHtml(choice.label)}</span></label>`).join('');
@@ -62,7 +80,23 @@ export default async function (req, res) {
     <p class="admin-page-intro">Pause or switch off the student support chat from here. Chats that are already open stay open for the team to answer.</p>
     ${done ? `<div class="admin-alert success" role="status">${escapeHtml(done)}</div>` : ''}${error ? `<div class="admin-alert error" role="alert">${escapeHtml(error)}</div>` : ''}
     <section class="admin-management-card admin-chat-card" aria-labelledby="chat-state"><h2 id="chat-state">Right now <span class="admin-status ${badge}">${word}</span></h2>
-    <p>${escapeHtml(status.text)}</p>${actions}</section></main></body></html>`);
+    <p>${escapeHtml(status.text)}</p>${actions}</section>
+    <section class="admin-management-card" aria-labelledby="blocked-chat-students">
+        <h2 id="blocked-chat-students">Blocked from support chat (${blockedStudents.length})</h2>
+        <p class="admin-helper-text">Stop one student from opening or sending support chat messages without blocking the whole site.</p>
+        <form method="POST" class="admin-inline-form">
+            <input type="hidden" name="action" value="block-student">
+            <label>Student username<input name="username" required maxlength="32" placeholder="username"></label>
+            <label>Duration<select name="blockFor"><option value="1">1 day</option><option value="7" selected>7 days</option><option value="30">30 days</option><option value="permanent">Permanently</option></select></label>
+            <label>Reason (optional)<input name="reason" maxlength="200" placeholder="Reason"></label>
+            <button class="admin-danger-button" type="submit">Block student chat</button>
+        </form>
+        ${blockedStudents.length ? `<ul class="am-list">${blockedStudents.map(item => `<li class="am-row">
+            <div class="am-row-main"><strong>${escapeHtml(item.username)}</strong><small>${item.blocked_permanent || !item.blocked_until ? 'Blocked permanently' : 'Until ' + new Date(item.blocked_until).toLocaleDateString('en-GB')}${item.reason ? ' · ' + escapeHtml(item.reason) : ''}</small></div>
+            <form method="POST"><input type="hidden" name="action" value="unblock-student"><input type="hidden" name="username" value="${escapeHtml(item.username)}"><button class="admin-secondary-button" type="submit">Unblock</button></form>
+        </li>`).join('')}</ul>` : '<p class="admin-helper-text">No individual students are blocked from support chat.</p>'}
+    </section>
+    </main></body></html>`);
     } catch (error) {
         console.error('Admin support chat control failed:', error);
         return res.status(500).send(adminErrorPage({ active: 'chatcontrol', requestId: req.id, message: 'The support chat settings could not be loaded or saved.' }));

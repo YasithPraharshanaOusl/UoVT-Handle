@@ -43,12 +43,12 @@ test('the factory returns exactly `ensure`, and the table list is still the same
     assert.equal(REEXPORTED, SUPPORT_TABLES);
 });
 
-test('a prepared database: the platform check first, then two cheap reads, no transaction, remembered', async () => {
-    const made = setup({ done: ['support-schema-v1', 'support-schema-v2'] });
+test('a prepared database: the platform check first, then cheap reads, no transaction, remembered', async () => {
+    const made = setup({ done: ['support-schema-v1', 'support-schema-v2', 'support-schema-v3'] });
     await made.schema.ensure();
     await made.schema.ensure();
     assert.equal(made.platformCalls(), 1);
-    assert.deepEqual(made.poolQueries.map(q => q.params[0]), ['support-schema-v1', 'support-schema-v2']);
+    assert.deepEqual(made.poolQueries.map(q => q.params[0]), ['support-schema-v1', 'support-schema-v2', 'support-schema-v3']);
     assert.equal(made.connects(), 0);
 });
 
@@ -73,17 +73,21 @@ test('a new database: one transaction with lock, table, unique index, session ty
     // After the commit, the second step adds the approval column and its marker.
     const after = made.poolQueries.map(q => q.sql);
     assert.ok(after.some(s => /ALTER TABLE public\.portal_staff ADD COLUMN IF NOT EXISTS approval TEXT NOT NULL DEFAULT 'approved'/.test(s)));
+    assert.ok(after.some(s => /ADD COLUMN IF NOT EXISTS blocked_until TIMESTAMPTZ/.test(s)));
     assert.ok(made.markers.has('support-schema-v1') === false, 'the first marker is written inside the transaction, not through the pool');
     assert.ok(made.markers.has('support-schema-v2'));
+    assert.ok(made.markers.has('support-schema-v3'));
 });
 
-test('only the second step is missing: no transaction, just the column and its marker', async () => {
+test('only the second and third steps are missing: no transaction, just the columns and their markers', async () => {
     const made = setup({ done: ['support-schema-v1'] });
     await made.schema.ensure();
     assert.equal(made.connects(), 0);
-    assert.equal(made.poolQueries.length, 4);
+    assert.equal(made.poolQueries.length, 7);
     assert.match(made.poolQueries[2].sql, /ADD COLUMN IF NOT EXISTS approval/);
     assert.deepEqual(made.poolQueries[3].params, ['support-schema-v2']);
+    assert.match(made.poolQueries[5].sql, /ADD COLUMN IF NOT EXISTS blocked_until/);
+    assert.deepEqual(made.poolQueries[6].params, ['support-schema-v3']);
 });
 
 test('a failed step rolls back, returns the connection, and the next call tries again', async () => {
@@ -101,7 +105,7 @@ test('a failing platform check is not remembered either, and calls made together
     await assert.rejects(down.schema.ensure(), /platform down/);
     await assert.rejects(down.schema.ensure(), /platform down/);
     assert.equal(down.platformCalls(), 2);
-    const together = setup({ done: ['support-schema-v1', 'support-schema-v2'] });
+    const together = setup({ done: ['support-schema-v1', 'support-schema-v2', 'support-schema-v3'] });
     await Promise.all([together.schema.ensure(), together.schema.ensure(), together.schema.ensure()]);
     assert.equal(together.platformCalls(), 1);
 });
@@ -110,9 +114,10 @@ test('the markers are the ones written in supabase/schema.sql', () => {
     const source = read('lib/support-schema.js');
     const sqlFile = read('supabase/schema.sql');
     const markers = [...new Set(source.match(/'support-schema-v\d+'/g))];
-    assert.deepEqual(markers, ["'support-schema-v1'", "'support-schema-v2'"]);
+    assert.deepEqual(markers, ["'support-schema-v1'", "'support-schema-v2'", "'support-schema-v3'"]);
     for (const marker of markers) assert.ok(sqlFile.includes(marker.slice(1, -1)), marker);
     assert.ok(sqlFile.includes("VALUES ('support-schema-v2')"));
+    assert.ok(sqlFile.includes("VALUES ('support-schema-v3')"));
 });
 
 test('the real support store looks the platform check up when it runs (a later replacement is used)', async () => {

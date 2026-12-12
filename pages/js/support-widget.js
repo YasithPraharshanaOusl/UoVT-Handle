@@ -178,6 +178,14 @@
         try {
             const response = await fetch('/api/support/status', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
             const payload = await response.json().catch(() => ({}));
+            if (response.ok && payload.chatBlocked) {
+                supportForm.hidden = true;
+                supportRetry.hidden = true;
+                setSupportMessage(payload.chatBlockedUntil
+                    ? 'Your support chat access is paused by an administrator.'
+                    : 'Your support chat access has been blocked by an administrator.');
+                return;
+            }
             if (response.ok && payload.enabled !== true && payload.pausedUntil) { showSupportPaused(payload.pausedUntil); return; }
             if (!response.ok || payload.enabled !== true) throw new Error('unavailable');
             supportRetry.hidden = true;
