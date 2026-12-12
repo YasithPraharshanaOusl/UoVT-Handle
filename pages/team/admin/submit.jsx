@@ -241,7 +241,12 @@ ${adminHead('Add learning resource')}
         ${message ? `<div class="admin-alert ${messageType}" role="${messageType === 'success' ? 'status' : 'alert'}">${escapeHtml(message)}</div>` : ''}
         ${importTab ? `        <section class="admin-bulk-import" aria-labelledby="bulkTitle">
             <h2 id="bulkTitle">Import a file</h2>
-            <p>Upload a CSV or Excel file with columns: <code>category, semester, title, linkType, label, url</code> and, if you like, <code>batch, picture</code>. <a href="/team/admin/import?template=csv" download>Download CSV template</a>. The semester is 1 to 8, <code>COM</code> (common to all semesters) or <code>Pre-acd</code>. Missing category or semester values use the defaults below. Only secure HTTPS links are accepted.</p>
+            <p class="admin-import-intro">Add up to 2,000 links from one CSV or Excel file. We check the file before you import it; only secure HTTPS links are accepted.</p>
+            <div class="admin-import-help">
+                <p><strong>Required columns:</strong> <code>title</code>, <code>label</code>, <code>url</code>. Optional: <code>category</code>, <code>semester</code>, <code>linkType</code>, <code>batch</code>, <code>picture</code>.</p>
+                <p>Semester: 1–8, <code>COM</code> (all semesters), or <code>Pre-acd</code>. Blank category or semester uses the defaults below.</p>
+                <a class="admin-secondary-button" href="/team/admin/import?template=csv" download>Download CSV template</a>
+            </div>
             <form method="POST" action="/team/admin/import" enctype="multipart/form-data">
                 <input type="hidden" name="action" value="bulk-import">
                 <div class="admin-step-grid">
@@ -253,21 +258,42 @@ ${adminHead('Add learning resource')}
                         <input id="defaultBatch" type="text" name="defaultBatch" maxlength="20" autocomplete="off" placeholder="For example: 20/21 or 24">
                         <p class="admin-field-hint">Used for rows that have no <code>batch</code> column.</p></div>
                 </div>
-                <div class="admin-form-group"><label for="bulkFile">CSV or Excel file</label>
-                    <input id="bulkFile" type="file" name="file" accept=".csv,.xlsx" required></div>
+                <div class="admin-form-group admin-upload-group">
+                    <span class="admin-upload-label">Choose your file</span>
+                    <label class="admin-upload-zone" for="bulkFile" data-upload-zone>
+                        <span class="admin-upload-icon" aria-hidden="true">↑</span>
+                        <strong>Drop a CSV or Excel file here</strong>
+                        <span>or choose a file from your device</span>
+                        <small>CSV or .xlsx · up to 5 MB · up to 2,000 links</small>
+                    </label>
+                    <input class="admin-upload-input" id="bulkFile" type="file" name="file" accept=".csv,.xlsx" aria-describedby="bulkFileHelp bulkFileFeedback" required>
+                    <p class="admin-field-hint" id="bulkFileHelp">Excel files are checked when imported. CSV files get a quick row and column check here first.</p>
+                    <div class="admin-upload-feedback" id="bulkFileFeedback" data-upload-feedback role="status" aria-live="polite" tabindex="-1" hidden></div>
+                </div>
                 ${visibilityFieldset('Who can see the imported links?', 'Public — all registered students', { mode: 'selected', departments: new Set(), courses: new Set() })}
-                <button class="admin-button" type="submit">Import file</button>
+                <div class="admin-import-submit">
+                    <p class="admin-field-hint">Every imported link uses the audience selected below. You can review any row-level errors after import.</p>
+                    <button class="admin-button" type="submit" data-import-submit>Choose a file to continue</button>
+                </div>
             </form>
         </section>` : `        <form method="POST" action="/team/admin/submit" id="resourceForm">
+            <nav class="admin-resource-progress" aria-label="Resource form progress" data-form-progress>
+                <div class="admin-resource-progress-head"><strong>Quick setup</strong><span data-progress-count aria-live="polite">0 of 3 steps ready</span></div>
+                <ol>
+                    ${[['stepWhat', 'Scope'], ['stepLink', 'Link details'], ['stepWho', 'Audience'], ['stepSave', 'Review']].map(([id, label], index) => `<li data-progress-item="${index + 1}"><a href="#${id}"><span class="admin-progress-number">${index + 1}</span><span class="admin-progress-label">${label}</span><span class="admin-progress-state" data-progress-state>To do</span></a></li>`).join('')}
+                </ol>
+            </nav>
             <section class="admin-step" aria-labelledby="stepWhat">
                 <div class="admin-step-head"><span class="admin-step-num" aria-hidden="true">1</span><h2 id="stepWhat">What is it, and when does it apply?</h2></div>
                 <div class="admin-step-grid">
                     <div class="admin-form-group"><label for="pageClass">Category</label>
                         <select id="pageClass" name="pageClass" required>${categoryOptions(kept.pageClass)}</select></div>
-                    <fieldset class="admin-form-group"><legend>Applies to</legend>
-                        <label class="admin-choice"><input type="radio" name="periodKind" value="semester"${keptPeriodKind === 'semester' ? ' checked' : ''}><span>A semester</span></label>
-                        <label class="admin-choice"><input type="radio" name="periodKind" value="year"${keptPeriodKind === 'year' ? ' checked' : ''}><span>A whole year (2 semesters)</span></label>
-                        <label class="admin-choice"><input type="radio" name="periodKind" value="programme"${keptPeriodKind === 'programme' ? ' checked' : ''}><span>Whole degree programme</span></label>
+                    <fieldset class="admin-form-group admin-period-fieldset"><legend>Applies to</legend>
+                        <div class="admin-period-options">
+                            <label class="admin-period-choice"><input type="radio" name="periodKind" value="semester"${keptPeriodKind === 'semester' ? ' checked' : ''}><span>A semester</span></label>
+                            <label class="admin-period-choice"><input type="radio" name="periodKind" value="year"${keptPeriodKind === 'year' ? ' checked' : ''}><span>A whole year <small>2 semesters</small></span></label>
+                            <label class="admin-period-choice"><input type="radio" name="periodKind" value="programme"${keptPeriodKind === 'programme' ? ' checked' : ''}><span>Whole degree programme</span></label>
+                        </div>
                     </fieldset>
                     <div class="admin-form-group" id="semesterPickerWrap"${keptPeriodKind === 'semester' ? '' : ' hidden'}><label for="semNumber">Semester</label>
                         <select id="semNumber" name="semNumber">${semesterOptions(kept.semNumber)}</select></div>
@@ -307,6 +333,14 @@ ${adminHead('Add learning resource')}
             <section class="admin-step admin-step-last" aria-labelledby="stepSave">
                 <div class="admin-step-head"><span class="admin-step-num" aria-hidden="true">4</span><h2 id="stepSave">Check and save</h2></div>
                 <p class="admin-summary" id="resourceSummary" role="status" aria-live="polite">Choose who can see this link.</p>
+                <article class="admin-student-preview" aria-label="Student card preview">
+                    <div class="admin-student-preview-head"><span>STUDENT PREVIEW</span><span data-preview-type>Resource</span></div>
+                    <p class="admin-student-preview-meta" data-preview-meta>Category · Semester</p>
+                    <h3 data-preview-title>Your resource title</h3>
+                    <p class="admin-student-preview-batch" data-preview-batch hidden></p>
+                    <span class="admin-student-preview-link" data-preview-link>Link button preview</span>
+                    <p class="admin-student-preview-audience" data-preview-audience>Choose an audience to see who can access this.</p>
+                </article>
                 <button class="admin-button" type="submit">Save resource</button>
             </section>
         </form>`}
@@ -404,6 +438,7 @@ ${adminHead('Add learning resource')}
             hint();
         }
     </script>
+    <script type="module" src="/js/admin-resource-form.js"></script>
 </body>
 </html>`);
     } catch (error) {

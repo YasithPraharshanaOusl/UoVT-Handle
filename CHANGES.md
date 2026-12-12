@@ -1,3 +1,9 @@
+## Friendlier Admin resource creation and file import
+
+- **Add one link:** added quick links to each setup step, live completion status, clearer study-period choices, and a live student-card preview of the title, category, period, batch, audience and HTTPS link label.
+- **Import a file:** added keyboard-accessible file selection with drag-and-drop, file type and size guidance, CSV header/row checks, HTTPS warnings, and direct access to the CSV template. XLSX uploads remain supported and are checked by the server.
+- Existing permissions, endpoints and server-side validation are unchanged. Focused UI/CSS tests pass; live browser and CSV/XLSX upload verification are pending.
+
 ## Admin support-request triage, detail actions, and related UI polish (HND-01..14)
 
 - **Support-request list (`pages/team/admin/handoffs.jsx`, `lib/handoff-view.js`):** adds open/answered/all summaries, bounded-count labels, search across request and student details, source/category filters, oldest-wait sorting, and fresh/warning/overdue indicators.

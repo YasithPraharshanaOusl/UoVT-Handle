@@ -1,6 +1,6 @@
 # ULLMS — Improvement Plan (Revision 2)
 
-> Status: **Plan + build log.** The plan itself changes no code; the code is built in versions, easiest items first — see *Build progress* below for what is already done (marked ✅ / ◐ in the tables). Versions 1 to 101 are implemented; Version 101's focused tests pass. Full-suite status and live database/browser verification are noted in the build log.
+> Status: **Plan + build log.** The plan itself changes no code; the code is built in versions, easiest items first — see *Build progress* below for what is already done (marked ✅ / ◐ in the tables). Versions 1 to 102 are implemented; the latest focused resource-entry and CSS tests pass. Full-suite status and live database/browser verification are noted in the build log.
 > Written: 2026-11-09 · Based on a read-through of the code in this zip (v2.0.0), the existing `ARCHITECTURE.md`, `README.md`, `ROADMAP_STATUS.md`, `CHANGES.md`, `ULLMS-UPDATE-REPORT.md`, a clean `npm test` run (114 pass, 1 skipped) and a real Chromium scan (Playwright) of the pages that render without a database.
 > Brand: the project is **ULLMS** (University Learning Links Management Space). It was renamed from its earlier name, and the text below was renamed with it (rows that describe old spelling fixes now read oddly; they are history).
 
@@ -2207,6 +2207,17 @@ You asked for everything except S-14 (that one needs a real browser). **Schema s
 
 **Not verified yet:**
 - Reopen uniqueness against live PostgreSQL/MySQL and MongoDB servers, and the authenticated Admin page in a real browser.
+
+### Version 102 — DONE (friendlier Admin resource creation and file import)
+
+| # | What was built | Files |
+|---|---|---|
+| ✅ Resource-entry guide | Added four jump links with live step readiness, clearer period choices, and a live student-card preview that reflects title, category, period, batch, audience, and HTTPS link label. | `pages/team/admin/submit.jsx`, `pages/js/admin-resource-form.js`, `pages/css/admin-calm.css` |
+| ✅ Import preflight | Added keyboard-accessible file selection and drag/drop, clear size/type guidance, CSV header and row review, HTTPS warnings, and direct template access. XLSX is accepted and clearly identified for server-side checking; existing upload and permission handling are unchanged. | `pages/team/admin/submit.jsx`, `pages/js/admin-resource-form.js`, `pages/js/admin-resource-csv.js` |
+
+**Tests:** focused resource form tests pass (**14 pass, 0 fail**); admin theme/CSS budget tests pass (**16 pass, 0 fail**). Full suite: **1,393 pass, 1 fail, 4 skipped**; the failure is the existing legacy UoVT seed/import spelling check. JSX syntax, client-script syntax, and the theme contrast check pass.
+
+**Not verified yet:** authenticated real-browser rendering and an actual CSV/XLSX upload against a live server.
 
 ---
 
