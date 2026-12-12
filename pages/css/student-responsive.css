@@ -647,6 +647,23 @@ body.is-tv-focus a.resource-open.btn {
     font-size: 15px;
 }
 
+body.is-tv-focus .resource-actions button {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 14px;
+}
+
+body.is-tv-focus .resource-actions .resource-info,
+body.is-tv-focus .resource-actions .resource-report {
+    width: auto;
+    min-width: 44px;
+    padding: 0 12px;
+    border-color: var(--t-border);
+    background: var(--t-surface-muted);
+    color: var(--t-text);
+}
+
 body.is-tv-focus .subject-grid {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
     gap: var(--sp-5, 24px);

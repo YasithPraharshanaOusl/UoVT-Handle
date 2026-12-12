@@ -503,6 +503,7 @@
         feedback.append(note, ...thumbs.map(([, button]) => button));
         for (const [value, button] of thumbs) {
             button.addEventListener('click', async () => {
+                const hadFocus = document.activeElement === button;
                 for (const [, other] of thumbs) other.disabled = true;
                 try {
                     const response = await fetch('/api/resource-rating', {
@@ -517,6 +518,7 @@
                     note.textContent = error.message;
                 } finally {
                     for (const [, other] of thumbs) other.disabled = false;
+                    if (hadFocus && document.contains(button)) button.focus();
                 }
             });
         }
@@ -532,6 +534,7 @@
         showPin();
         pinButton.addEventListener('click', async () => {
             const shouldPin = !pinnedIds.has(Number(link.id));
+            const hadFocus = document.activeElement === pinButton;
             pinButton.disabled = true;
             try {
                 const response = await fetch('/api/student-pins', {
@@ -550,6 +553,7 @@
                 pinButton.title = error.message;
             } finally {
                 pinButton.disabled = false;
+                if (hadFocus && document.contains(pinButton)) pinButton.focus();
             }
         });
 
@@ -559,6 +563,7 @@
         reportButton.title = 'Link not working? Tell the admin';
         reportButton.setAttribute('aria-label', 'Link not working? Tell the admin');
         reportButton.addEventListener('click', async () => {
+            const hadFocus = document.activeElement === reportButton;
             reportButton.disabled = true;
             try {
                 const response = await fetch('/api/resource-report', {
@@ -570,10 +575,12 @@
                 reportButton.textContent = '✓';
                 reportButton.title = 'Reported, thank you';
                 reportButton.setAttribute('aria-label', 'Reported, thank you');
+                if (hadFocus && document.contains(infoButton)) infoButton.focus();
             } catch (error) {
                 reportButton.title = error.message;
                 reportButton.setAttribute('aria-label', error.message);
                 reportButton.disabled = false;
+                if (hadFocus && document.contains(reportButton)) reportButton.focus();
             }
         });
 
@@ -593,6 +600,17 @@
         end.append(infoButton, reportButton);
 
         tools.append(feedback, pinButton, copyButton, end);
+        tools.addEventListener('keydown', event => {
+            if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+            const buttons = [...tools.querySelectorAll('button:not(:disabled)')];
+            const idx = buttons.indexOf(document.activeElement);
+            if (idx === -1) return;
+            const nextIdx = idx + (event.key === 'ArrowRight' ? 1 : -1);
+            if (nextIdx >= 0 && nextIdx < buttons.length) {
+                event.preventDefault();
+                buttons[nextIdx].focus();
+            }
+        });
         item.append(tools);
         return item;
     }

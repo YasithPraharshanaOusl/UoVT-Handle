@@ -486,7 +486,13 @@
                 const trigger = document.querySelector('.site-preference-trigger');
                 if (trigger && typeof trigger.click === 'function') trigger.click();
             });
-            tvNav.append(displayBtn);
+            const supportBtn = make('button', 'tv-quick-link', 'Support');
+            supportBtn.type = 'button';
+            supportBtn.addEventListener('click', () => {
+                const trigger = document.querySelector('.support-bot-trigger');
+                if (trigger && typeof trigger.click === 'function') trigger.click();
+            });
+            tvNav.append(displayBtn, supportBtn);
             bar.before(tvNav);
         }
     }
@@ -523,8 +529,16 @@
 
     function moveSpatialFocus(direction) {
         if (typeof document.querySelectorAll !== 'function') return;
-        const nodes = [...document.querySelectorAll('.portal-content a[href], .portal-content button:not(:disabled), .portal-content input:not(:disabled), .portal-content select:not(:disabled), .portal-content summary, .navbar a[href]')]
+        const overlay = typeof document.querySelector === 'function'
+            ? document.querySelector('#libraryDetails:not([hidden]), #bellPanel:not([hidden]), .site-preference-panel:not([hidden]), .support-panel:not([hidden])')
+            : null;
+        const selector = overlay
+            ? 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), summary'
+            : '.portal-content a[href], .portal-content button:not(:disabled), .portal-content input:not(:disabled), .portal-content select:not(:disabled), .portal-content summary, .navbar a[href]';
+        const scope = overlay || document;
+        const nodes = [...scope.querySelectorAll(selector)]
             .filter(el => {
+                if (!overlay && el.closest && el.closest('.bell-panel')) return false;
                 if (typeof el.getBoundingClientRect !== 'function') return false;
                 const r = el.getBoundingClientRect();
                 return r.width > 0 && r.height > 0;
