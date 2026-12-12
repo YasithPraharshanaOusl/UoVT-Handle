@@ -131,10 +131,23 @@
 }
 
 .admin-add-resource .admin-step {
-    padding: clamp(18px, 2.4vw, 28px);
+    padding: clamp(24px, 3vw, 32px);
     border-radius: var(--r-xl, var(--r-lg));
     background: var(--t-surface);
     box-shadow: var(--elev-1);
+}
+
+.admin-add-resource .admin-step[hidden] {
+    display: none !important;
+}
+
+.admin-add-resource form#resourceForm {
+    gap: var(--sp-4);
+}
+
+.admin-add-resource .admin-step .admin-form-group label,
+.admin-add-resource .admin-step .admin-visibility > .admin-choice {
+    font-size: 15px;
 }
 
 .admin-add-resource .admin-step-head h2 {
@@ -153,33 +166,86 @@
     align-items: start;
 }
 
-.admin-add-resource .admin-period-fieldset {
-    grid-column: span 2;
+.admin-add-resource .admin-scope-picker {
+    display: grid;
+    gap: var(--sp-3);
+    min-width: 0;
+    margin: 0;
     padding: var(--sp-4);
+    border: 1px solid var(--t-border);
+    border-radius: var(--r-lg);
     background: var(--t-surface-muted);
 }
 
-.admin-add-resource .admin-period-options {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+.admin-add-resource .admin-scope-picker > legend {
+    padding-inline: var(--sp-2);
+    color: var(--t-text);
+    font-size: 15px;
+    font-weight: 800;
 }
 
-.admin-add-resource .admin-period-choice {
-    align-items: center;
+.admin-add-resource .admin-scope-options {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-3);
+}
+
+.admin-add-resource .admin-scope-choice {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--sp-3);
     min-width: 0;
-    min-height: 64px;
-    padding: var(--sp-3);
+    min-height: 76px;
+    padding: var(--sp-4);
+    border: 1px solid var(--t-border);
+    border-radius: var(--r-md);
+    background: var(--t-surface);
+    color: var(--t-text);
+    cursor: pointer;
     transition: border-color var(--dur-base) var(--ease), background var(--dur-base) var(--ease), box-shadow var(--dur-base) var(--ease);
 }
 
-.admin-add-resource .admin-period-choice:hover {
+.admin-add-resource .admin-scope-choice:hover {
     border-color: var(--t-accent);
 }
 
-.admin-add-resource .admin-period-choice:has(input:checked) {
+.admin-add-resource .admin-scope-choice:has(input:checked) {
+    border-color: var(--t-accent);
+    background: var(--t-soft);
     box-shadow: inset 0 0 0 1px var(--t-accent);
 }
 
-.admin-add-resource .admin-period-choice input,
+.admin-add-resource .admin-scope-choice input {
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+    min-height: 0;
+    margin: 2px 0 0;
+    accent-color: var(--t-accent);
+}
+
+.admin-add-resource .admin-scope-choice > span {
+    display: grid;
+    gap: var(--sp-1);
+    min-width: 0;
+}
+
+.admin-add-resource .admin-scope-choice strong {
+    color: var(--t-text);
+    font-size: 15px;
+}
+
+.admin-add-resource .admin-scope-choice small {
+    color: var(--t-muted);
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.admin-add-resource [data-semester-picker][hidden],
+.admin-add-resource [data-default-semester-picker][hidden] {
+    display: none !important;
+}
+
 .admin-add-resource .admin-step .admin-visibility > .admin-choice input {
     flex: 0 0 18px;
     width: 18px;
@@ -230,15 +296,30 @@
 .admin-add-resource .admin-dept-scroll,
 .admin-add-resource .admin-course-scroll {
     display: grid;
-    gap: var(--sp-2);
-    max-height: 300px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+    gap: var(--sp-4);
     min-width: 0;
-    overflow: auto;
-    overscroll-behavior: contain;
-    padding: var(--sp-2);
-    border: 1px solid var(--t-border);
-    border-radius: var(--r-md);
-    background: var(--t-surface-muted);
+    padding: 0;
+}
+
+.admin-add-resource .admin-dept-scroll > .admin-selected-chips,
+.admin-add-resource .admin-course-scroll > .admin-selected-chips {
+    grid-column: 1 / -1;
+}
+
+.admin-add-resource .admin-dept-scroll .admin-dept-group,
+.admin-add-resource .admin-course-scroll .admin-dept-group {
+    box-sizing: border-box;
+    height: 100%;
+    padding: var(--sp-4);
+    border-radius: var(--r-lg);
+}
+
+.admin-add-resource .admin-dept-group .admin-choice,
+.admin-add-resource .admin-course-choices .admin-choice {
+    font-size: 15px;
+    line-height: 1.5;
 }
 
 .admin-add-resource .admin-course-tools {
@@ -273,6 +354,12 @@
     flex-wrap: wrap;
     gap: var(--sp-2);
     margin: 0;
+}
+
+.admin-add-resource .admin-selected-chip {
+    min-height: 34px;
+    padding-inline: var(--sp-3);
+    font-size: 14px;
 }
 
 .admin-add-resource .admin-selected-chips[hidden] {
@@ -360,6 +447,29 @@
     box-shadow: var(--elev-2);
 }
 
+.admin-add-resource .admin-resource-footer-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-2);
+}
+
+.admin-add-resource .admin-resource-footer-actions > * {
+    width: auto;
+    min-width: 128px;
+    min-height: 46px;
+    justify-content: center;
+}
+
+.admin-add-resource .admin-resource-footer-actions [hidden] {
+    display: none !important;
+}
+
+.admin-add-resource .admin-resource-footer button:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
 .admin-add-resource .admin-resource-save-summary {
     flex: 1 1 280px;
     margin: 0;
@@ -378,6 +488,7 @@
     display: grid;
     gap: var(--sp-2);
     width: 100%;
+    max-width: 340px;
     min-width: 0;
     margin: 0;
     padding: var(--sp-4);
@@ -390,8 +501,7 @@
 .admin-student-card-preview .subject-card-picture {
     display: block;
     width: 100%;
-    height: auto;
-    aspect-ratio: 16 / 9;
+    height: 128px;
     margin: 0;
     border-radius: var(--r-md);
     background: var(--t-soft);
@@ -540,13 +650,20 @@
     accent-color: var(--t-accent);
 }
 
-@media (max-width: 760px) {
+@media (max-width: 900px) {
     .admin-add-resource .admin-resource-progress ol {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .admin-add-resource .admin-period-fieldset {
-        grid-column: auto;
+    .admin-add-resource .admin-dept-scroll,
+    .admin-add-resource .admin-course-scroll {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 701px) {
+    .admin-add-resource .admin-scope-options {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
 
@@ -563,7 +680,12 @@
     }
 
     .admin-add-resource .admin-resource-progress ol,
-    .admin-add-resource .admin-period-options {
+    .admin-add-resource .admin-scope-options {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .admin-add-resource .admin-dept-scroll,
+    .admin-add-resource .admin-course-scroll {
         grid-template-columns: minmax(0, 1fr);
     }
 

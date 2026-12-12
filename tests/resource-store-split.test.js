@@ -66,6 +66,14 @@ test('one save runs in one transaction and gives the connection back', async () 
     assert.equal(made.released(), 1);
 });
 
+test('the Common tab is stored as semester zero, not as an unsplit programme resource', async () => {
+    const made = setup();
+    await made.store.saveResource('notes', '0', resource, { all: true, departmentIds: [] });
+    const insert = made.clientQueries.find(query => query.sql === 'INSERT INTO');
+    assert.equal(insert.params[1], 0);
+    assert.equal(insert.params[2], null);
+});
+
 test('a save to chosen departments checks they are active and links them', async () => {
     const made = setup();
     await made.store.saveResource('notes', '1', resource, { all: false, departmentIds: [4] });

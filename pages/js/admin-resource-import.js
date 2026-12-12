@@ -164,6 +164,43 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
         return form.querySelector('[name="visibilityMode"]:checked')?.value || 'selected';
     }
 
+    function defaultPeriodKind() {
+        return form.querySelector('[name="defaultPeriodKind"]:checked')?.value || 'semester';
+    }
+
+    function defaultSemesterValue() {
+        const scope = defaultPeriodKind();
+        return scope === 'common' ? '0'
+            : scope === 'pre-academic' ? '9'
+                : form.querySelector('#defaultSemester')?.value || '';
+    }
+
+    function updateDefaultScopeSelection() {
+        const scope = defaultPeriodKind();
+        const picker = form.querySelector('[data-default-semester-picker]');
+        const select = form.querySelector('#defaultSemester');
+        const fixed = form.querySelector('[data-default-fixed-semester]');
+        const needsSemester = scope === 'semester';
+        if (picker) picker.hidden = !needsSemester;
+        if (select) select.disabled = !needsSemester;
+        if (fixed) {
+            fixed.disabled = needsSemester;
+            fixed.value = scope === 'common' ? '0' : '9';
+        }
+    }
+
+    function updateDefaultSemesterCaption() {
+        updateDefaultScopeSelection();
+        const caption = form.querySelector('[data-default-semester-caption]');
+        if (!caption) return;
+        const scope = defaultPeriodKind();
+        const label = form.querySelector('#defaultSemester')?.selectedOptions[0]?.textContent || 'the selected semester';
+        const destination = scope === 'common' ? 'the Common tab'
+            : scope === 'pre-academic' ? 'the Pre-academic tab'
+                : `the ${label} tab`;
+        caption.textContent = `Used only when a row's semester is blank; those resources appear in ${destination}.`;
+    }
+
     function audienceSelection() {
         const mode = currentMode();
         const selector = mode === 'course' ? '[name="degreeCourseIds"]'
@@ -404,7 +441,14 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
         }
         const row = state.rows[index];
         const dialog = form.querySelector('[data-student-dialog]');
-        dialog.querySelector('[data-student-preview-meta]').textContent = `${row.category || form.querySelector('#defaultCategory')?.selectedOptions[0]?.textContent || 'Category'} · ${row.semester || form.querySelector('#defaultSemester')?.selectedOptions[0]?.textContent || 'Semester'}`;
+        const semester = String(row.semester || defaultSemesterValue());
+        const periodLabel = ['0', 'com', 'common', 'common (all semesters)'].includes(semester.trim().toLowerCase())
+            ? 'Common (all semesters)'
+            : ['9', 'pre', 'pre-acd', 'pre-academic'].includes(semester.trim().toLowerCase())
+                ? 'Pre-academic'
+                : /^\d$/.test(semester.trim()) ? `Semester ${semester.trim()}`
+                    : form.querySelector('#defaultSemester')?.selectedOptions[0]?.textContent || 'Semester';
+        dialog.querySelector('[data-student-preview-meta]').textContent = `${row.category || form.querySelector('#defaultCategory')?.selectedOptions[0]?.textContent || 'Category'} • ${periodLabel}`;
         renderStudentCardPreview(dialog.querySelector('[data-student-card-preview]'), row);
         dialog.querySelector('[data-student-preview-audience]').textContent = `Audience: ${audienceSelection().label}`;
         dialog.showModal();
@@ -717,6 +761,7 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
     });
     form.addEventListener('change', event => {
         if (event.target.matches('[name="visibilityMode"], [name="departmentIds"], [name="degreeCourseIds"], [name="universityIds"], [name="facultyIds"]')) updateSummary();
+        if (event.target.matches('#defaultSemester, [name="defaultPeriodKind"]')) updateDefaultSemesterCaption();
     });
     form.addEventListener('submit', event => {
         if (form.querySelector('[data-duplicate-mode]')?.value === 'skip') {
@@ -737,5 +782,6 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
     });
 
     setStep(1);
+    updateDefaultSemesterCaption();
     updateSummary();
 })();

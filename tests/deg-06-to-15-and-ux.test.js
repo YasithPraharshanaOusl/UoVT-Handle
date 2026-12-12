@@ -75,11 +75,12 @@ test('UX-06 / UX-05: visibleToStudentSql hides admin_only, and category store re
     assert.ok(queries.some(q => /SET semester_wise = \$2/.test(q.sql) && q.params[1] === false));
 });
 
-test('DEG-07 / UX-04 / UX-06 / UX-09 / DEG-12: submit page supports periodKind, university/faculty/admin visibility & non-ULLMS university', async () => {
+test('DEG-07 / UX-04 / UX-06 / UX-09 / DEG-12: submit page maps the semester selector and supports university/faculty/admin visibility', async () => {
     const keepAdmin = process.env.ADMIN_USERNAME;
     process.env.ADMIN_USERNAME = 'admin';
     try {
     const saved = [];
+    const bulkSaved = [];
     const store = {
         initialize: async () => {},
         getSession: async () => 'admin',
@@ -93,45 +94,86 @@ test('DEG-07 / UX-04 / UX-06 / UX-09 / DEG-12: submit page supports periodKind, 
         getResourceCategories: async () => [{ slug: 'degreeHandbook', label: 'Degree handbook', semester_wise: false }],
         getAllDegreeCourseRows: async () => [],
         saveResource: async (...args) => { saved.push(args); return true; },
+        bulkSaveResources: async entries => { bulkSaved.push(entries); return { imported: entries.length, failed: 0, errors: [] }; },
         recordSecurityEvent: async () => {}
     };
     const handler = await createPageRenderer({ rootDir: root, watchFiles: false }).load('team/admin/submit');
     const out = { html: '', status: 200 };
     const res = { send(b) { out.html = b; return this; }, status(c) { out.status = c; return this; }, redirect(c) { out.status = c; return this; }, setHeader() {} };
 
-    // POST university scope + year period (DEG-12 partner university)
+    // POST a semester-specific resource to a partner university.
     await handler({
         method: 'POST', query: {}, headers: { cookie: 'adminSessionToken=abc' },
         body: {
-            pageClass: 'degreeHandbook', periodKind: 'year', studyYear: '2',
+            pageClass: 'degreeHandbook', semNumber: '4',
             title: 'Year 2 Handbook', linkType: 'default', label: 'Open handbook', url: 'https://x.lk/h',
             visibilityMode: 'university', universityIds: ['2']
         },
         app: { locals: { portalStore: store } }
     }, res);
-    assert.deepEqual(saved[0][1], { kind: 'year', year: 2 });
+    assert.equal(saved[0][1], '4');
     assert.deepEqual(saved[0][3].universityIds, [2]);
 
-    // POST admin-only + programme period
+    // Both fixed scopes map to their canonical semester codes even if the hidden dropdown has a semester value.
     await handler({
         method: 'POST', query: {}, headers: { cookie: 'adminSessionToken=abc' },
         body: {
-            pageClass: 'degreeHandbook', periodKind: 'programme',
+            pageClass: 'degreeHandbook', periodKind: 'pre-academic', semNumber: '1',
+            title: 'Orientation Plan', linkType: 'default', label: 'Open orientation', url: 'https://x.lk/orientation',
+            visibilityMode: 'admin'
+        },
+        app: { locals: { portalStore: store } }
+    }, res);
+    assert.equal(saved[1][1], '9', 'Pre-academic is stored as semester nine');
+    await handler({
+        method: 'POST', query: {}, headers: { cookie: 'adminSessionToken=abc' },
+        body: {
+            pageClass: 'degreeHandbook', periodKind: 'common', semNumber: '1',
             title: 'Internal Plan', linkType: 'default', label: 'Plan', url: 'https://x.lk/internal',
             visibilityMode: 'admin'
         },
         app: { locals: { portalStore: store } }
     }, res);
-    assert.deepEqual(saved[1][1], { kind: 'programme' });
-    assert.equal(saved[1][3].adminOnly, true);
+    assert.equal(saved[2][1], '0', 'Common is stored as semester zero');
+    assert.equal(saved[2][3].adminOnly, true);
 
-    // GET renders Whole university, Whole faculty, Only admin, Applies to radios
+    // Blank import semester cells use the chosen fixed-scope fallback.
+    await handler({
+        method: 'POST', query: {}, headers: { cookie: 'adminSessionToken=abc' }, resourceTab: 'import',
+        body: { action: 'bulk-import', defaultPeriodKind: 'pre-academic', defaultSemester: '1', defaultCategory: 'degreeHandbook', visibilityMode: 'public' },
+        bulkRows: [{ title: 'Orientation notes', label: 'Open notes', url: 'https://x.lk/notes' }],
+        app: { locals: { portalStore: store } }
+    }, res);
+    assert.equal(bulkSaved[0][0].semester, '9');
+    await handler({
+        method: 'POST', query: {}, headers: { cookie: 'adminSessionToken=abc' }, resourceTab: 'import',
+        body: { action: 'bulk-import', defaultPeriodKind: 'common', defaultSemester: '1', defaultCategory: 'degreeHandbook', visibilityMode: 'public' },
+        bulkRows: [{ title: 'General notes', label: 'Open notes', url: 'https://x.lk/general' }],
+        app: { locals: { portalStore: store } }
+    }, res);
+    assert.equal(bulkSaved[1][0].semester, '0');
+
+    // Both forms render the three scope choices and only semesters 1–8 in the dropdown.
     await handler({ method: 'GET', query: {}, headers: { cookie: 'adminSessionToken=abc' }, app: { locals: { portalStore: store } } }, res);
-    assert.match(out.html, /name="periodKind" value="year"/);
-    assert.match(out.html, /name="periodKind" value="programme"/);
+    assert.match(out.html, /name="periodKind" value="semester"/);
+    assert.match(out.html, /name="periodKind" value="pre-academic"/);
+    assert.match(out.html, /name="periodKind" value="common"/);
+    const submitSemesterOptions = out.html.match(/<select id="semNumber" name="semNumber" aria-describedby="semesterCaption"[^>]*>([\s\S]*?)<\/select>/)?.[1] || '';
+    assert.match(submitSemesterOptions, /Semester 1/);
+    assert.match(submitSemesterOptions, /Semester 8/);
+    assert.doesNotMatch(submitSemesterOptions, /Common|Pre-academic/);
     assert.match(out.html, /name="visibilityMode" value="university"/);
     assert.match(out.html, /name="visibilityMode" value="faculty"/);
     assert.match(out.html, /name="visibilityMode" value="admin"/);
+
+    await handler({ method: 'GET', query: {}, headers: { cookie: 'adminSessionToken=abc' }, resourceTab: 'import', app: { locals: { portalStore: store } } }, res);
+    assert.match(out.html, /name="defaultPeriodKind" value="semester"/);
+    assert.match(out.html, /name="defaultPeriodKind" value="pre-academic"/);
+    assert.match(out.html, /name="defaultPeriodKind" value="common"/);
+    const importSemesterOptions = out.html.match(/<select id="defaultSemester" name="defaultSemester" aria-describedby="defaultSemesterHelp">([\s\S]*?)<\/select>/)?.[1] || '';
+    assert.match(importSemesterOptions, /Semester 1/);
+    assert.match(importSemesterOptions, /Semester 8/);
+    assert.doesNotMatch(importSemesterOptions, /Common|Pre-academic/);
     } finally {
         if (keepAdmin === undefined) delete process.env.ADMIN_USERNAME; else process.env.ADMIN_USERNAME = keepAdmin;
     }

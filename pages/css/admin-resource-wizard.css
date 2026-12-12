@@ -1,0 +1,253 @@
+/* The single-resource wizard and its shared audience selection dialog. */
+.admin-programme-common {
+    display: grid;
+    align-content: start;
+    gap: var(--sp-2);
+    padding: var(--sp-4);
+    border: 1px solid var(--t-border);
+    border-radius: var(--r-md);
+    background: var(--t-surface-muted);
+}
+
+.admin-programme-common[hidden],
+.admin-audience-trigger[hidden] {
+    display: none !important;
+}
+
+.admin-programme-common-label {
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    min-height: 42px;
+    padding: 0 var(--sp-4);
+    border: 1px solid var(--t-border);
+    border-radius: var(--r-md);
+    background: var(--t-surface);
+    color: var(--t-text);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.admin-programme-common .admin-field-hint {
+    margin: 0;
+}
+
+.admin-audience-trigger {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-3);
+    padding: 0 var(--sp-2) var(--sp-2);
+}
+
+.admin-audience-trigger .admin-secondary-button {
+    width: auto;
+    min-height: 44px;
+    padding-inline: var(--sp-4);
+}
+
+.admin-audience-trigger > span {
+    color: var(--t-muted);
+    font-size: 14px;
+}
+
+.admin-audience-dialog {
+    box-sizing: border-box;
+    width: min(1120px, 92vw);
+    max-width: 1120px;
+    max-height: min(90vh, 960px);
+    overflow: auto;
+    padding: 0;
+    border: 1px solid var(--t-border);
+    border-radius: var(--r-xl, var(--r-lg));
+    background: var(--t-surface);
+    color: var(--t-text);
+    box-shadow: var(--elev-2);
+}
+
+.admin-audience-dialog::backdrop {
+    background: rgb(15 23 42 / .62);
+    backdrop-filter: blur(2px);
+}
+
+.admin-audience-dialog-head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--sp-4);
+    padding: var(--sp-5) var(--sp-6);
+    border-bottom: 1px solid var(--t-border);
+    background: var(--t-surface);
+}
+
+.admin-audience-dialog-head h3 {
+    margin: 0;
+    color: var(--t-text);
+    font-size: 22px;
+}
+
+.admin-audience-dialog-head p {
+    margin: var(--sp-1) 0 0;
+    color: var(--t-muted);
+    font-size: 15px;
+}
+
+.admin-audience-dialog-body {
+    display: grid;
+    gap: var(--sp-4);
+    padding: var(--sp-5) var(--sp-6);
+}
+
+.admin-audience-dialog-body .admin-department-choices,
+.admin-audience-dialog-body .admin-course-choices {
+    display: grid;
+    gap: var(--sp-4);
+}
+
+.admin-audience-dialog-body .admin-department-choices[hidden],
+.admin-audience-dialog-body .admin-course-choices[hidden] {
+    display: none !important;
+}
+
+.admin-audience-dialog-body .admin-dept-tools,
+.admin-audience-dialog-body .admin-course-tools {
+    position: sticky;
+    top: 88px;
+    z-index: 1;
+    padding: var(--sp-3);
+    border: 1px solid var(--t-border);
+    border-radius: var(--r-lg);
+    background: var(--t-surface);
+    box-shadow: var(--elev-1);
+}
+
+.admin-audience-dialog-body .admin-dept-tools label,
+.admin-audience-dialog-body .admin-course-tools label {
+    display: grid;
+    flex: 1 1 420px;
+    gap: var(--sp-2);
+    color: var(--t-text);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.admin-audience-dialog-body .admin-dept-tools input,
+.admin-audience-dialog-body .admin-course-tools input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 50px;
+    padding: 0 var(--sp-4);
+    border: 1px solid var(--t-border);
+    border-radius: var(--r-md);
+    background: var(--t-surface);
+    color: var(--t-text);
+    font: inherit;
+}
+
+.admin-audience-dialog-body .admin-dept-count {
+    align-self: center;
+    color: var(--t-accent-dark);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.admin-audience-dialog-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--sp-2);
+    padding: var(--sp-4) var(--sp-6);
+    border-top: 1px solid var(--t-border);
+    background: var(--t-surface);
+}
+
+.admin-audience-dialog-actions > button {
+    width: auto;
+    min-width: 140px;
+    min-height: 46px;
+    padding-inline: var(--sp-4);
+}
+
+.admin-audience-validation {
+    flex: 1 1 100%;
+    min-height: 1.2em;
+    margin: 0;
+    color: var(--t-danger-text);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.admin-review-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--sp-6);
+}
+
+.admin-review-grid .admin-student-preview {
+    width: 100%;
+    max-width: 340px;
+}
+
+.admin-review-summary {
+    display: grid;
+    align-content: start;
+    gap: var(--sp-3);
+    min-width: 0;
+    padding: var(--sp-5);
+    border: 1px solid var(--t-border);
+    border-radius: var(--r-lg);
+    background: var(--t-surface-muted);
+}
+
+.admin-review-summary h3 {
+    margin: 0;
+    color: var(--t-text);
+    font-size: 18px;
+}
+
+.admin-review-summary > p {
+    margin: 0;
+}
+
+.admin-review-ready {
+    padding: var(--sp-3) var(--sp-4);
+    border-radius: var(--r-md);
+    background: var(--t-surface);
+    color: var(--t-text);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.admin-student-dialog .admin-student-card-preview {
+    max-width: 340px;
+    margin-inline: auto;
+}
+
+@media (max-width: 540px) {
+    .admin-review-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .admin-audience-dialog {
+        width: 92vw;
+        max-height: 92vh;
+    }
+
+    .admin-audience-dialog-head,
+    .admin-audience-dialog-body,
+    .admin-audience-dialog-actions {
+        padding-inline: var(--sp-4);
+    }
+
+    .admin-audience-dialog-actions > button {
+        flex: 1 1 120px;
+    }
+}

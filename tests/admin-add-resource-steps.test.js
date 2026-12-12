@@ -9,10 +9,15 @@ import { fileURLToPath } from 'node:url';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const page = fs.readFileSync(path.join(root, 'pages/team/admin/submit.jsx'), 'utf8');
 
-test('four numbered steps, each a labelled section, in the order what -> link -> who -> check', () => {
-    const steps = [...page.matchAll(/<section class="admin-step[^"]*" aria-labelledby="(\w+)">/g)].map(m => m[1]);
-    assert.deepEqual(steps, ['stepWhat', 'stepLink', 'stepWho', 'stepSave']);
-    for (const id of steps) assert.match(page, new RegExp(`<h2 id="${id}">`));
+test('four numbered wizard screens, one visible at a time, in the order scope -> link -> audience -> review', () => {
+    const steps = [...page.matchAll(/<section class="admin-step[^"]*" data-wizard-step="(\d)" aria-labelledby="(\w+)"( hidden)?>/g)];
+    assert.deepEqual(steps.map(match => [match[1], match[2], Boolean(match[3])]), [
+        ['1', 'stepWhat', false], ['2', 'stepLink', true], ['3', 'stepWho', true], ['4', 'stepSave', true]
+    ]);
+    for (const id of ['stepWhat', 'stepLink', 'stepWho', 'stepSave']) assert.match(page, new RegExp(`<h2 id="${id}">`));
+    assert.match(page, /data-wizard-back/);
+    assert.match(page, /data-wizard-next/);
+    assert.match(page, /data-wizard-save/);
 });
 
 test('the single-link form keeps every field name and the POST address the server reads', () => {
@@ -20,6 +25,26 @@ test('the single-link form keeps every field name and the POST address the serve
     assert.match(page, /<form method="POST" action="\/team\/admin\/submit" id="resourceForm">/);
     assert.match(page, /name="action" value="bulk-import"/);
     assert.match(page, /enctype="multipart\/form-data"/);
+    for (const [value, title, subtitle] of [
+        ['semester', 'A semester', 'For a specific semester (1 to 8)'],
+        ['pre-academic', 'Pre-academic', 'For orientation &amp; pre-academic resources'],
+        ['common', 'Common', 'For all semesters / general degree resources']
+    ]) {
+        assert.match(page, new RegExp(`name="periodKind" value="${value}"`));
+        assert.ok(page.includes(`<strong>${title}</strong><small>${subtitle}</small>`), title);
+    }
+    assert.match(page, /<select id="semNumber" name="semNumber" aria-describedby="semesterCaption"/);
+    assert.match(page, /common: false, pre: false/);
+    assert.match(page, /data-fixed-semester value="\$\{keptScope === 'common' \? '0' : '9'\}"/);
+    assert.match(page, /data-default-semester-caption/);
+    const formScript = fs.readFileSync(path.join(root, 'pages/js/admin-resource-form.js'), 'utf8');
+    assert.match(formScript, /Appears in the Common tab for resources that apply to all semesters\./);
+    assert.match(formScript, /Appears in the Pre-academic tab for orientation and foundation resources\./);
+    assert.match(page, /<select id="defaultSemester" name="defaultSemester" aria-describedby="defaultSemesterHelp"/);
+    for (const value of ['semester', 'pre-academic', 'common']) assert.match(page, new RegExp(`name="defaultPeriodKind" value="${value}"`));
+    const importScript = fs.readFileSync(path.join(root, 'pages/js/admin-resource-import.js'), 'utf8');
+    assert.match(importScript, /scope === 'common' \? '0'/);
+    assert.match(importScript, /scope === 'pre-academic' \? '9'/);
 });
 
 test('the three reads still start together and the https-only rule and message are unchanged', () => {

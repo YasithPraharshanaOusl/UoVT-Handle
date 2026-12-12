@@ -12,6 +12,7 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const page = read('pages/team/admin/submit.jsx');
 const script = read('pages/js/admin-resource-form.js');
 const importScript = read('pages/js/admin-resource-import.js');
+const wizardStyles = read('pages/css/admin-resource-wizard.css');
 const styles = read('pages/css/admin-calm.css');
 const presetsScript = read('pages/js/admin-resource-audience-presets.js');
 
@@ -24,9 +25,13 @@ test('single-link entry has jump links and live readiness for each step', () => 
     assert.match(page, /data-progress-count aria-live="polite"/);
     assert.match(script, /function stepReady\(index\)/);
     assert.match(script, /aria-current', 'step'/);
+    assert.match(script, /function setStep\(index/);
+    assert.match(script, /validateCurrentStep/);
+    assert.match(page, /data-wizard-step="4" aria-labelledby="stepSave" hidden/);
 });
 
 test('student preview reflects the title, category, study period, batch, and safe link destination', () => {
+    const entryStyles = read('pages/css/admin-resource-entry.css');
     assert.match(page, /aria-label="Student card preview"/);
     for (const marker of ['data-student-card-preview', 'data-preview-meta', 'data-preview-audience']) {
         assert.ok(page.includes(marker), marker);
@@ -40,6 +45,11 @@ test('student preview reflects the title, category, study period, batch, and saf
     assert.match(script, /renderStudentCardPreview/);
     assert.match(importScript, /renderStudentCardPreview/);
     assert.match(page, /data-resource-save-summary role="status" aria-live="polite"/);
+    assert.match(page, /class="admin-review-grid"/);
+    assert.match(page, /admin-review-summary/);
+    assert.match(entryStyles, /max-width: 340px/);
+    assert.match(entryStyles, /height: 128px/);
+    assert.match(wizardStyles, /\.admin-student-dialog \.admin-student-card-preview \{\s*max-width: 340px/);
     assert.match(script, /of \$\{steps\.length\} steps ready/);
     assert.match(page, /0 of 4 steps ready/);
 });
@@ -80,10 +90,11 @@ test('bulk import previews editable rows, blocks invalid or duplicate links, and
     assert.match(page, /Imports are limited to 2,000 resource rows/);
     assert.match(page, /importTab \? '<link href="\/css\/admin-resource-import\.css"/);
     assert.match(page, /<link href="\/css\/admin-resource-entry\.css" rel="stylesheet">/);
+    assert.match(page, /<link href="\/css\/admin-resource-wizard\.css" rel="stylesheet">/);
     assert.match(page, /importTab \? '<script type="module" src="\/js\/admin-resource-import\.js"/);
     const importStyles = read('pages/css/admin-resource-import.css');
     const entryStyles = read('pages/css/admin-resource-entry.css');
-    assert.match(importStyles, /max-height: 300px/);
+    assert.doesNotMatch(importStyles, /max-height:\s*300px/);
     assert.match(importStyles, /position: sticky/);
     assert.match(importStyles, /:fullscreen/);
     assert.match(importStyles, /label\.admin-upload-zone \{[^}]*display: grid/);
@@ -91,7 +102,14 @@ test('bulk import previews editable rows, blocks invalid or duplicate links, and
     assert.match(entryStyles, /text-decoration: none/);
     assert.match(entryStyles, /\.admin-student-card-preview \.subject-card-picture \{/);
     assert.match(entryStyles, /\.admin-course-choices\[hidden\][\s\S]*display: none !important/);
-    assert.match(entryStyles, /max-height: 300px/);
+    assert.doesNotMatch(entryStyles, /max-height:\s*300px/);
+    assert.match(wizardStyles, /width: min\(1120px, 92vw\)/);
+    assert.match(entryStyles, /grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
+    assert.match(page, /data-audience-dialog/);
+    assert.match(page, /data-audience-apply/);
+    assert.match(page, /Search departments or degree courses/);
+    assert.match(page, /data-audience-trigger="selected"/);
+    assert.match(page, /data-audience-trigger="course"/);
     assert.match(page, /data-selected-course-chips/);
     assert.match(page, /data-course-filter/);
     assert.match(page, /data-selected-dept-chips/);
@@ -100,9 +118,10 @@ test('bulk import previews editable rows, blocks invalid or duplicate links, and
     assert.match(importStyles, /overflow-x: clip/);
     assert.ok(!/#[0-9a-f]{3,8}\b/i.test(importStyles), 'import styles use theme tokens');
     assert.ok(!/#[0-9a-f]{3,8}\b/i.test(entryStyles), 'entry styles use theme tokens');
+    assert.ok(!/#[0-9a-f]{3,8}\b/i.test(wizardStyles), 'wizard styles use theme tokens');
 });
 
-test('degree-course audience picker has its own search, chips and bounded results list', () => {
+test('degree-course audience picker has its own search, chips and spacious results grid', () => {
     const html = renderCoursePicker([
         { id: 1, name: 'Software Technology', code: 'ST', departmentId: 7, departmentName: 'IT', faculty: 'Information Technology', university: 'ULLMS' },
         { id: 2, name: 'Network Technology', code: 'NT', departmentId: 7, departmentName: 'IT', faculty: 'Information Technology', university: 'ULLMS' }
@@ -111,7 +130,9 @@ test('degree-course audience picker has its own search, chips and bounded result
     assert.match(html, /data-course-filter/);
     assert.match(html, /data-selected-course-chips/);
     assert.match(html, /data-course-scroll/);
+    assert.match(html, /admin-audience-grid/);
     assert.match(html, /data-course-item/);
+    assert.doesNotMatch(read('pages/css/admin-resource-entry.css'), /max-height:\s*300px/);
 });
 
 test('CSV preflight parser respects quoted commas, escaped quotes, line breaks, and malformed input', () => {
@@ -126,9 +147,12 @@ test('CSV preflight parser respects quoted commas, escaped quotes, line breaks, 
 
 test('new form styling stays theme-token based and adapts to narrow screens', () => {
     const uxStyles = styles.slice(styles.indexOf('.admin-resource-progress ol'), styles.indexOf('/* Degree courses under a department'));
+    const entryStyles = read('pages/css/admin-resource-entry.css');
     assert.match(uxStyles, /@media \(max-width: 700px\)/);
-    assert.match(uxStyles, /\.admin-period-choice:has\(input:checked\)/);
+    assert.match(entryStyles, /\.admin-add-resource \.admin-scope-choice:has\(input:checked\)/);
+    assert.match(entryStyles, /grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
     assert.ok(!/#[0-9a-f]{3,8}\b/i.test(uxStyles));
+    assert.ok(!/#[0-9a-f]{3,8}\b/i.test(entryStyles));
     assert.match(uxStyles, /var\(--t-surface\)/);
     assert.match(uxStyles, /var\(--t-border\)/);
 });

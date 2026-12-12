@@ -75,9 +75,19 @@ If it says the **database connection certificate needs setting up**, copy your d
 
 ## Add a learning resource
 
+### Resource Scoping & Semester Routing Rules
+
+The Add resource and Import a file forms use exactly three scope choices:
+
+- **A semester** — choose Semester 1 through Semester 8. The student Learning Library shows the resource in that semester's tab.
+- **Pre-academic** — for orientation and pre-academic resources. It is stored as semester code `9` and appears in the Pre-academic tab.
+- **Common** — for resources shared across all semesters or that cannot be assigned to one semester. It is stored as semester code `0` and appears in the Common tab.
+
+The Semester dropdown is shown only for **A semester** and contains only Semester 1–8. For Pre-academic and Common, the selected scope supplies the matching semester code automatically, including when a single resource is saved or an import row has a blank semester cell. Do not add separate whole-year or whole-degree scope controls; these three choices are the complete resource-scoping model.
+
 1. Sign in with the admin username and password from `.env.local` at `/team/admin/login`. The admin home page is `/team/admin/dashboard`; its enrollment charts refresh automatically.
 2. Open **Universities & settings** to manage organizations and review pending campus requests. A home university is already set up (it is called “Home University” on a new database; rename it in the admin settings). Students can also request a missing campus, faculty or department during signup; approve a request to match/create its organization entries and unlock the related student profiles.
-3. Use **Add resource**, choose a category and semester, then enter the subject, button label and a complete `https://` link.
+3. Use **Add resource**, choose a category and scope, then enter the subject, button label and a complete `https://` link.
 4. Links default to **Selected departments**. You can assign one link to multiple departments, or choose **Public** to show it to every signed-in student, including students from other universities.
    The student library loads the signed-in student's resource list once per page visit; changing its category or semester switches locally in the browser without another server request.
 5. In **User management**, filter students by university, department, pending campus approval, account status or search text. The pending-campuses filter links directly to the grouped review queue in **Universities & settings**. Admins can disable accounts (which signs the student out) or permanently delete accounts after confirmation; large user lists are paginated.
