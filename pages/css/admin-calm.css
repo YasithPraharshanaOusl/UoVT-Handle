@@ -148,6 +148,30 @@ body:has(.admin-auth-container) { background: var(--t-bg, #f8fafc) radial-gradie
 .admin-summary { margin: 0; padding: var(--sp-3) var(--sp-4); border-left: 4px solid var(--t-accent); border-radius: var(--r-md); background: var(--t-soft); color: var(--t-text); font-weight: 600; }
 .admin-add-resource .admin-step-last .admin-button { justify-self: start; width: auto; min-width: 180px; }
 
+
+.admin-resource-progress ol { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-2); margin: var(--sp-2) 0 0; padding: 0; list-style: none; }
+.admin-resource-progress a { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); min-height: 48px; padding: var(--sp-2); border: 1px solid var(--t-border); border-radius: var(--r-md); color: var(--t-text); }
+.admin-period-fieldset { display: grid; grid-column: span 2; gap: var(--sp-2); min-width: 0; padding: var(--sp-3); border: 1px solid var(--t-border); border-radius: var(--r-md); background: var(--t-surface); }
+.admin-period-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-2); }
+.admin-period-choice { display: flex; align-items: flex-start; gap: var(--sp-2); min-height: 44px; padding: var(--sp-2); border: 1px solid var(--t-border); border-radius: var(--r-md); background: var(--t-surface); color: var(--t-text); cursor: pointer; }
+.admin-period-choice:has(input:checked) { border-color: var(--t-accent); background: var(--t-soft); }
+.admin-student-preview-batch { color: var(--t-muted); }
+.admin-student-preview { display: grid; gap: var(--sp-2); max-width: 620px; padding: var(--sp-4); border: 1px solid var(--t-border); border-radius: var(--r-lg); background: var(--t-surface); }
+.admin-student-preview-head { font-weight: 800; }
+.admin-student-preview-meta { margin: 0; color: var(--t-accent-dark); font-size: 13px; font-weight: 700; }
+.admin-student-preview h3 { margin: 0; color: var(--t-text); font-size: 18px; }
+.admin-student-preview-batch, .admin-student-preview-audience { margin: 0; }
+.admin-student-preview-link { justify-self: start; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); background: var(--t-surface-muted); color: var(--t-muted); font-weight: 700; }
+.admin-student-preview-link.is-ready { background: var(--t-accent-dark); color: var(--t-on-accent); }
+.admin-bulk-import .admin-import-help .admin-secondary-button { justify-self: start; width: auto; }
+.admin-upload-zone { display: grid; justify-items: center; gap: var(--sp-1); min-height: 130px; padding: var(--sp-4); border: 2px dashed var(--t-border); border-radius: var(--r-lg); background: var(--t-surface); color: var(--t-text); text-align: center; cursor: pointer; }
+.admin-upload-zone:hover, .admin-upload-zone.is-dragging, .admin-upload-group:has(.admin-upload-input:focus-visible) .admin-upload-zone { border-color: var(--t-accent); background: var(--t-soft); }
+.admin-upload-input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.admin-upload-feedback { display: grid; gap: var(--sp-1); padding: var(--sp-3); border-radius: var(--r-md); background: var(--t-surface); color: var(--t-text); }
+.admin-upload-feedback.has-errors { background: var(--t-danger-soft); color: var(--t-danger-text); }
+.admin-upload-feedback.has-warnings { background: var(--t-warning-soft); color: var(--t-warning-text); }
+@media (max-width: 700px) { .admin-resource-progress ol { grid-template-columns: repeat(2, 1fr); } .admin-period-fieldset { grid-column: auto; } .admin-period-options { grid-template-columns: 1fr; } }
+
 /* Degree courses under a department: closed by default, one line says what the department offers. */
 .admin-managed-department { flex-wrap: wrap; }
 .admin-managed-department[data-focus] { border-color: var(--t-accent); box-shadow: var(--elev-1); }
