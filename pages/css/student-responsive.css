@@ -33,13 +33,13 @@
     padding-right: 52px;
 }
 
-.student-tools-bar + .account-bell {
+.student-tools-bar ~ .account-bell {
     position: absolute;
     top: clamp(20px, 4vw, 48px);
     right: clamp(20px, 4vw, 48px);
 }
 
-.student-tools-bar + .account-bell + .account-hero {
+.student-tools-bar ~ .account-hero {
     padding-right: clamp(18px, 3vw, 28px);
 }
 
@@ -371,7 +371,7 @@
         padding-right: 52px;
     }
 
-    .student-tools-bar + .account-bell {
+    .student-tools-bar ~ .account-bell {
         top: var(--sp-4, 16px);
         right: var(--sp-4, 16px);
     }
@@ -395,6 +395,7 @@
 
     /* Swipeable horizontal semester pill strip with soft right-edge fade */
     .semester-tabs-list {
+        position: relative;
         flex-wrap: nowrap;
         overflow-x: auto;
         scroll-snap-type: x proximity;
@@ -490,12 +491,17 @@ body.is-tv-focus .portal-content {
     font-size: clamp(16px, 1.25vw, 20px);
 }
 
+body.is-tv-focus .account-hero,
+body.is-tv-focus .completion-card {
+    clear: both;
+}
+
 body.is-tv-focus .account-hero {
     margin-bottom: var(--sp-4, 16px);
     padding: var(--sp-4, 16px) var(--sp-5, 24px);
 }
 
-body.is-tv-focus .student-tools-bar + .account-bell {
+body.is-tv-focus .student-tools-bar ~ .account-bell {
     top: clamp(24px, 3.5vw, 56px);
     right: clamp(24px, 3.5vw, 56px);
 }
@@ -505,6 +511,12 @@ body.is-tv-focus .tv-quick-nav {
     flex-wrap: wrap;
     gap: var(--sp-2, 8px);
     margin: 0 0 var(--sp-3, 12px);
+}
+
+@media (min-width: 900px) {
+    body.is-tv-focus .tv-quick-nav {
+        float: left;
+    }
 }
 
 .tv-quick-link {
@@ -580,14 +592,27 @@ body.is-tv-focus .tv-search-done {
 }
 
 body.is-tv-focus .tv-category-bar {
+    position: relative;
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
     gap: var(--sp-2, 8px);
     margin: var(--sp-3, 12px) 0 var(--sp-4, 16px);
+    padding: var(--sp-3, 12px) var(--sp-4, 16px);
+    border: 1px solid var(--t-border);
+    border-radius: var(--r-lg, 16px);
+    background: var(--t-surface);
+    box-shadow: var(--elev-1);
+}
+
+body.is-tv-focus .tv-category-bar::-webkit-scrollbar {
+    display: none;
 }
 
 .tv-category-chip {
     display: inline-flex;
+    flex: 0 0 auto;
     align-items: center;
     gap: 6px;
     min-height: 44px;
@@ -681,18 +706,18 @@ body.is-tv-focus .navbar a:focus {
         padding-right: 60px;
     }
 
-    .student-tools-bar + .account-bell {
+    .student-tools-bar ~ .account-bell {
         top: clamp(28px, 3vw, 56px);
         right: clamp(28px, 3vw, 56px);
     }
 
-    .student-tools-bar + .account-bell .bell-button {
+    .student-tools-bar ~ .account-bell .bell-button {
         width: 52px;
         height: 52px;
     }
 
     .account-hero,
-    .student-tools-bar + .account-bell + .account-hero {
+    .student-tools-bar ~ .account-hero {
         padding: var(--sp-5, 24px) var(--sp-6, 32px);
     }
 

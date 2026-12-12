@@ -463,7 +463,7 @@
         shortcutsButton.addEventListener('click', () => openShortcuts(shortcutsButton));
         bar.append(focusButton, shortcutsButton);
         bellSlot.before(bar);
-        if (!document.getElementById('tvQuickNav') && typeof bar.after === 'function') {
+        if (!document.getElementById('tvQuickNav') && typeof bar.before === 'function') {
             const tvNav = make('nav', 'tv-quick-nav');
             tvNav.id = 'tvQuickNav';
             tvNav.setAttribute('aria-label', 'TV quick navigation');
@@ -483,7 +483,7 @@
                 if (trigger && typeof trigger.click === 'function') trigger.click();
             });
             tvNav.append(displayBtn);
-            bar.after(tvNav);
+            bar.before(tvNav);
         }
     }
 
@@ -492,17 +492,28 @@
         window.addEventListener('ullms-open-shortcuts', event => openShortcuts(event?.detail?.trigger || shortcutsButton));
     }
 
-    // D-pad / keyboard Up & Down movement inside the student sidebar links
+    // D-pad / keyboard navigation inside the student sidebar links (Up/Down within menu, Right into page content)
     const sidebar = document.querySelector('.portal-sidebar');
     if (sidebar) {
         sidebar.addEventListener('keydown', event => {
+            if (event.key === 'ArrowRight') {
+                const target = document.querySelector('.portal-content .semester-tab.active, .portal-content .dash-quick-btn, .portal-content input, .portal-content a[href], .portal-content button:not(:disabled)');
+                if (target && typeof target.focus === 'function') {
+                    event.preventDefault();
+                    target.focus();
+                }
+                return;
+            }
             if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
             const links = [...sidebar.querySelectorAll('a[href], button[type="submit"], summary')].filter(el => el.offsetParent !== null);
             const idx = links.indexOf(document.activeElement);
             if (idx === -1) return;
             event.preventDefault();
             const next = links[(idx + (event.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length];
-            if (next) next.focus();
+            if (next) {
+                next.focus();
+                if (typeof next.scrollIntoView === 'function') next.scrollIntoView({ block: 'nearest' });
+            }
         });
     }
 
@@ -599,6 +610,17 @@
                 event.preventDefault();
                 moveSpatialFocus(event.key);
                 return;
+            }
+        }
+        if (!focusMode && !event.defaultPrevented && event.key === 'ArrowLeft' && !textInput && tag !== 'SELECT' && sidebar && (!shade || shade.hidden)) {
+            const insideContent = target && typeof target.closest === 'function' && target.closest('.portal-content');
+            if (insideContent) {
+                const backToMenu = sidebar.querySelector('a.active, a[href]');
+                if (backToMenu && backToMenu.offsetParent !== null) {
+                    event.preventDefault();
+                    backToMenu.focus();
+                    return;
+                }
             }
         }
         if (focusMode && event.key === 'Enter' && target?.id === 'resourceSearch') {

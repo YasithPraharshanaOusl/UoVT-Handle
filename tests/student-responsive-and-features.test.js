@@ -31,7 +31,7 @@ test('student-responsive.css uses theme tokens only, has no !important, and cove
     // No float overlap on top utility bar / bell, and dashboard overview stacks on tablet & mobile
     assert.ok(!/\.student-tools-bar\s*\{[^}]*float:\s*right/.test(css), 'tools bar must not float right beside hero');
     assert.match(css, /\.student-tools-bar\s*\{[^}]*padding-right:\s*52px/);
-    assert.match(css, /\.student-tools-bar\s*\+\s*\.account-bell/);
+    assert.match(css, /\.student-tools-bar\s*~\s*\.account-bell/);
     assert.match(css, /@media \(max-width: 960px\)[\s\S]*\.dash-overview-grid[\s\S]*grid-template-columns:\s*minmax\(0, 1fr\)/);
 
     const accountCss = read('pages/css/account.css');

@@ -64,6 +64,25 @@
             tvCategoryBar.replaceChildren();
             return;
         }
+        const existing = [...tvCategoryBar.children];
+        const sameOrder = existing.length === categoryLinks.length
+            && categoryLinks.every((link, i) => existing[i]?.dataset?.tvCategory === link.dataset.category);
+        if (sameOrder) {
+            categoryLinks.forEach((link, i) => {
+                const chip = existing[i];
+                const slug = link.dataset.category;
+                const selected = slug === state.category;
+                const empty = typeof link.className === 'string' && /\bis-empty\b/.test(link.className);
+                chip.className = 'tv-category-chip' + (selected ? ' is-active' : '') + (empty ? ' is-empty' : '');
+                chip.setAttribute('aria-pressed', String(selected));
+                if (selected && tvCategoryBar.scrollWidth > tvCategoryBar.clientWidth && typeof chip.offsetLeft === 'number') {
+                    tvCategoryBar.scrollLeft = Math.max(0, chip.offsetLeft - (tvCategoryBar.clientWidth - chip.offsetWidth) / 2);
+                }
+            });
+            return;
+        }
+        const hadFocus = typeof document !== 'undefined' && tvCategoryBar.contains && tvCategoryBar.contains(document.activeElement);
+        let activeChip = null;
         const chips = categoryLinks.map((link, index) => {
             const slug = link.dataset.category;
             const selected = slug === state.category;
@@ -72,6 +91,7 @@
             chip.type = 'button';
             chip.dataset.tvCategory = slug;
             chip.setAttribute('aria-pressed', String(selected));
+            if (selected) activeChip = chip;
             chip.addEventListener('click', () => {
                 state.category = slug;
                 renderSelection();
@@ -79,20 +99,26 @@
             chip.addEventListener('keydown', event => {
                 if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
                 event.preventDefault();
-                const all = tvCategoryBar.children;
+                const all = [...tvCategoryBar.children];
+                const cur = all.indexOf(chip);
+                if (cur === -1) return;
                 const nextIndex = event.key === 'Home' ? 0
                     : event.key === 'End' ? all.length - 1
-                    : (index + (event.key === 'ArrowRight' ? 1 : -1) + all.length) % all.length;
+                    : (cur + (event.key === 'ArrowRight' ? 1 : -1) + all.length) % all.length;
                 const target = all[nextIndex];
                 if (target) {
                     target.focus();
                     state.category = target.dataset.tvCategory;
-                    renderSelection();
+                    renderSelection('replace');
                 }
             });
             return chip;
         });
         tvCategoryBar.replaceChildren(...chips);
+        if (activeChip && tvCategoryBar.scrollWidth > tvCategoryBar.clientWidth && typeof activeChip.offsetLeft === 'number') {
+            tvCategoryBar.scrollLeft = Math.max(0, activeChip.offsetLeft - (tvCategoryBar.clientWidth - activeChip.offsetWidth) / 2);
+        }
+        if (hadFocus && activeChip && typeof activeChip.focus === 'function') activeChip.focus();
     }
 
     function resourceButtonStyle(type) {
@@ -734,7 +760,8 @@
             const url = new URL(window.location.href);
             url.searchParams.set('class', state.category);
             url.searchParams.set('semNumber', state.semester);
-            window.history.pushState({ ...state }, '', url);
+            if (updateUrl === 'replace') window.history.replaceState({ ...state }, '', url);
+            else window.history.pushState({ ...state }, '', url);
         }
         announcePeriod();
     }
@@ -764,7 +791,7 @@
             if (target) {
                 target.focus();
                 state.semester = target.dataset.semester;
-                renderSelection();
+                renderSelection('replace');
             }
         });
     });
