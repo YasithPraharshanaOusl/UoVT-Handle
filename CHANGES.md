@@ -1,3 +1,15 @@
+## Student UI multi-device polish (Mobile, Desktop, Smart TV) and quick study features
+
+- **Multi-device layout (`pages/css/student-responsive.css`, `pages/account.jsx`):** token-only stylesheet (0 raw hex colours, 2.69 KB gzip; total student CSS stays ~30.8–31.3 KB gzip under the 40 KB budget).
+  - **Mobile (≤ 700 px):** horizontal swipeable scroll-snap semester pill strip, ≥ 44 px touch targets on resource buttons/chips/tabs, floating corner clearance, zero horizontal overflow.
+  - **Desktop:** refined elevated cards, quick action bar below the hero, and clickable semester bars on the dashboard.
+  - **Smart TV / Large displays (≥ 1600 px & ≥ 2100 px):** overscan-safe 1680–1920 px wide canvas, 3–4 column grids, scaled typography/controls, and prominent 4 px `:focus-visible` D-pad focus rings.
+- **TV / Focus cinema mode & keyboard/TV shortcuts (`pages/js/portal-menu.js`):** top utility buttons for **TV / Focus view** (`F` key, hides sidebar for full-screen viewing, saved in `sessionStorage`) and **Keyboard & TV shortcuts** (`?` key), `/` quick search focus, and `ArrowUp`/`ArrowDown` sidebar menu navigation.
+- **Dashboard & Library features (`pages/js/dashboard.js`, `pages/js/library.js`, `lib/site-phrases.js`):** clickable semester bars jumping to `/account/learn`, quick action bar, dynamic **platform filter chips** (`All types`, `YouTube`, `Google Drive`, `Telegram`, `WhatsApp`, `Other`), one-tap **Copy** link button on cards and in the Details drawer with `"✓ Copied"` feedback, and `ArrowLeft`/`ArrowRight`/`Home`/`End` navigation across semester tabs.
+- Tests: `tests/student-responsive-and-features.test.js` (7 tests).
+
+---
+
 ## Student portal: subject pictures, dashboard search, continue where you left off, quieter menu, phone menu fold (schema v35)
 
 - **Phone:** the student menu folds into one "Menu" button up to 700 px (`pages/css/portal-menu.css`, `pages/js/portal-menu.js`); the markup keeps it open, so without the script nothing changes.

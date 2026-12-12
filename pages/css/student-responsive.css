@@ -1,0 +1,490 @@
+/* Student UI polish across mobile, desktop, and Smart TV / large displays.
+   Tokens only (0 raw hex colours), loaded on dashboard, learning library, and settings after account.css. */
+
+/* ---- Shared layout & safety ---- */
+.main-layout,
+.portal-content {
+    overflow-x: clip;
+}
+
+/* Smooth focus visibility across cards, links, tabs, and buttons (keyboard & Smart TV D-pad friendly). */
+.portal-content :is(a, button, input, select, summary):focus-visible,
+.portal-sidebar :is(a, button, summary):focus-visible {
+    outline: 3px solid var(--t-focus, var(--t-accent, #1d4ed8));
+    outline-offset: 3px;
+}
+
+.portal-content :is(a, button, input, select, summary, article),
+.portal-sidebar :is(a, button, summary) {
+    scroll-margin-top: 84px;
+    scroll-margin-bottom: 84px;
+}
+
+/* ---- Top utility bar next to the announcements bell (TV / Focus toggle & Shortcuts) ---- */
+.student-tools-bar {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-2, 8px);
+    float: right;
+    margin: 0 var(--sp-2, 8px) var(--sp-2, 8px) 0;
+}
+
+.student-tool-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 var(--sp-3, 12px);
+    border: 1px solid var(--t-border, #cbd5e1);
+    border-radius: var(--r-pill, 999px);
+    background: var(--t-surface, #fff);
+    color: var(--t-text, #18324d);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: var(--elev-1, 0 1px 2px rgba(15, 23, 42, 0.08));
+    transition: border-color var(--dur-fast, 120ms) var(--ease, ease), background-color var(--dur-fast, 120ms) var(--ease, ease), transform var(--dur-fast, 120ms) var(--ease, ease);
+}
+
+.student-tool-btn:hover {
+    border-color: var(--t-accent, #2563eb);
+    background: var(--t-soft, #dbeafe);
+    color: var(--t-accent-dark, #1d4ed8);
+}
+
+.student-tool-btn[aria-pressed="true"] {
+    border-color: var(--t-accent, #2563eb);
+    background: var(--t-accent, #2563eb);
+    color: var(--t-on-accent, #fff);
+}
+
+/* ---- Dashboard quick action bar ---- */
+.dash-quick-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-2, 8px);
+    margin: 0 0 var(--sp-5, 24px);
+}
+
+.dash-quick-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-2, 8px);
+    min-height: 44px;
+    padding: 0 var(--sp-4, 16px);
+    border: 1px solid var(--t-border, #cbd5e1);
+    border-radius: var(--r-pill, 999px);
+    background: var(--t-surface, #fff);
+    color: var(--t-text, #18324d);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: var(--elev-1, 0 1px 2px rgba(15, 23, 42, 0.08));
+    transition: transform var(--dur-fast, 120ms) var(--ease, ease), border-color var(--dur-fast, 120ms) var(--ease, ease), background-color var(--dur-fast, 120ms) var(--ease, ease);
+}
+
+.dash-quick-btn.is-primary {
+    border-color: var(--t-accent, #2563eb);
+    background: var(--t-accent, #2563eb);
+    color: var(--t-on-accent, #fff);
+}
+
+.dash-quick-btn:hover {
+    transform: translateY(-1px);
+    border-color: var(--t-accent, #2563eb);
+}
+
+.dash-quick-btn:not(.is-primary):hover {
+    background: var(--t-soft, #dbeafe);
+    color: var(--t-accent-dark, #1d4ed8);
+}
+
+.dash-quick-btn[aria-pressed="true"] {
+    border-color: var(--t-accent, #2563eb);
+    background: var(--t-soft, #dbeafe);
+    color: var(--t-accent-dark, #1d4ed8);
+}
+
+/* ---- Clickable semester bars on dashboard ---- */
+.dash-bars li {
+    position: relative;
+    padding: 6px 10px;
+    border-radius: var(--r-md, 10px);
+    transition: background-color var(--dur-fast, 120ms) var(--ease, ease);
+}
+
+.dash-bars li:hover {
+    background: var(--t-surface-muted, #f1f5f9);
+}
+
+.dash-bars li a.dash-bar-label {
+    color: inherit;
+    text-decoration: none;
+    font-weight: 700;
+}
+
+.dash-bars li a.dash-bar-label::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+}
+
+.dash-bars li a.dash-bar-label:hover {
+    color: var(--t-accent-dark, #1d4ed8);
+}
+
+/* ---- Desktop refined surfaces & cards ---- */
+.dash-profile-card,
+.dash-stat,
+.dash-panel,
+.semester-tabs,
+.resource-tools,
+.subject-card {
+    background: var(--t-surface, #fff);
+    border-color: var(--t-border, #cbd5e1);
+    box-shadow: var(--elev-1, 0 1px 2px rgba(15, 23, 42, 0.08));
+}
+
+.dash-profile-card {
+    background: linear-gradient(150deg, var(--t-soft, #dbeafe), var(--t-surface, #fff) 58%);
+}
+
+.subject-card {
+    transition: transform var(--dur-base, 200ms) var(--ease, ease), box-shadow var(--dur-base, 200ms) var(--ease, ease), border-color var(--dur-base, 200ms) var(--ease, ease);
+}
+
+.subject-card:hover,
+.subject-card:focus-within {
+    border-color: var(--t-accent, #2563eb);
+    box-shadow: var(--elev-2, 0 4px 12px rgba(15, 23, 42, 0.12));
+}
+
+/* ---- Learning library platform filter chips & copy button ---- */
+.library-type-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-2, 8px);
+    width: 100%;
+    flex-basis: 100%;
+    padding-top: var(--sp-3, 12px);
+    border-top: 1px dashed var(--t-border, #cbd5e1);
+}
+
+.library-type-filters[hidden] {
+    display: none;
+}
+
+.library-type-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 38px;
+    padding: 0 var(--sp-3, 12px);
+    border: 1px solid var(--t-border, #cbd5e1);
+    border-radius: var(--r-pill, 999px);
+    background: var(--t-surface-muted, #f1f5f9);
+    color: var(--t-text, #18324d);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: border-color var(--dur-fast, 120ms) var(--ease, ease), background-color var(--dur-fast, 120ms) var(--ease, ease), color var(--dur-fast, 120ms) var(--ease, ease);
+}
+
+.library-type-chip:hover {
+    border-color: var(--t-accent, #2563eb);
+    background: var(--t-soft, #dbeafe);
+    color: var(--t-accent-dark, #1d4ed8);
+}
+
+.library-type-chip.is-active {
+    border-color: var(--t-accent, #2563eb);
+    background: var(--t-accent, #2563eb);
+    color: var(--t-on-accent, #fff);
+}
+
+.resource-tools {
+    flex-wrap: wrap;
+}
+
+.resource-actions .resource-copy.is-copied {
+    border-color: var(--t-success, #15803d);
+    background: var(--t-success-soft, #dcfce7);
+    color: var(--t-success-text, #14532d);
+    font-weight: 700;
+}
+
+.library-details-copy {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--sp-2, 8px);
+    min-height: 44px;
+    padding: 0 var(--sp-4, 16px);
+    border: 1px solid var(--t-border, #cbd5e1);
+    border-radius: var(--r-md, 10px);
+    background: var(--t-surface-muted, #f1f5f9);
+    color: var(--t-text, #18324d);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.library-details-copy:hover {
+    border-color: var(--t-accent, #2563eb);
+    background: var(--t-soft, #dbeafe);
+    color: var(--t-accent-dark, #1d4ed8);
+}
+
+.library-details-copy.is-copied {
+    border-color: var(--t-success, #15803d);
+    background: var(--t-success-soft, #dcfce7);
+    color: var(--t-success-text, #14532d);
+}
+
+/* ---- Keyboard & TV shortcuts modal ---- */
+.student-shortcuts-shade {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-modal, 400);
+    display: grid;
+    place-items: center;
+    padding: var(--sp-4, 16px);
+    background: var(--t-overlay, rgba(15, 23, 42, 0.55));
+}
+
+.student-shortcuts-shade[hidden] {
+    display: none;
+}
+
+.student-shortcuts-dialog {
+    width: min(100%, 460px);
+    padding: var(--sp-5, 24px);
+    border: 1px solid var(--t-border, #cbd5e1);
+    border-radius: var(--r-lg, 16px);
+    background: var(--t-surface, #fff);
+    color: var(--t-text, #18324d);
+    box-shadow: var(--elev-3, 0 12px 32px rgba(15, 23, 42, 0.18));
+}
+
+.student-shortcuts-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-3, 12px);
+    margin-bottom: var(--sp-4, 16px);
+}
+
+.student-shortcuts-head h2 {
+    margin: 0;
+    font-size: 19px;
+}
+
+.student-shortcuts-close {
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--t-border, #cbd5e1);
+    border-radius: var(--r-pill, 999px);
+    background: var(--t-surface-muted, #f1f5f9);
+    color: var(--t-text, #18324d);
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.student-shortcuts-list {
+    display: grid;
+    gap: var(--sp-3, 12px);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.student-shortcuts-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-3, 12px);
+    padding: var(--sp-2, 8px) 0;
+    border-bottom: 1px solid var(--t-border, #cbd5e1);
+    font-size: 14px;
+}
+
+.student-shortcuts-list li:last-child {
+    border-bottom: 0;
+}
+
+.student-shortcuts-key {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    min-height: 30px;
+    padding: 2px var(--sp-2, 8px);
+    border: 1px solid var(--t-border, #cbd5e1);
+    border-radius: var(--r-sm, 6px);
+    background: var(--t-surface-muted, #f1f5f9);
+    color: var(--t-accent-dark, #1d4ed8);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+/* ---- Mobile experience (up to 700px) ---- */
+@media (max-width: 700px) {
+    .portal-content {
+        padding: var(--sp-4, 16px) var(--sp-4, 16px) max(96px, calc(env(safe-area-inset-bottom) + 84px));
+    }
+
+    .student-tools-bar {
+        float: none;
+        display: flex;
+        justify-content: flex-end;
+        margin: 0 0 var(--sp-2, 8px);
+    }
+
+    .account-bell {
+        float: right;
+    }
+
+    /* Swipeable horizontal semester pill strip so tabs never crowd mobile screens */
+    .semester-tabs-list {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scroll-snap-type: x proximity;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding: 2px 2px var(--sp-2, 8px);
+    }
+
+    .semester-tabs-list::-webkit-scrollbar {
+        display: none;
+    }
+
+    .semester-tab {
+        flex: 0 0 auto;
+        min-width: 78px;
+        min-height: 44px;
+        scroll-snap-align: start;
+    }
+
+    /* Full 44px touch targets on phones */
+    .resource-actions button,
+    .resource-actions .resource-info,
+    .resource-actions .resource-report,
+    .library-type-chip,
+    .pin-filters button,
+    .announcement-dismiss {
+        min-height: 44px;
+        min-width: 44px;
+    }
+
+    .dash-quick-bar {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .dash-quick-btn {
+        justify-content: center;
+        text-align: center;
+        padding: var(--sp-2, 8px) var(--sp-3, 12px);
+    }
+}
+
+/* ---- TV / Focus Cinema Mode (toggled by button or 'F' key) ---- */
+body.is-tv-focus .portal-sidebar {
+    display: none;
+}
+
+body.is-tv-focus .portal-content {
+    width: min(100%, 1760px);
+    padding: clamp(24px, 3vw, 48px);
+}
+
+body.is-tv-focus .subject-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+    gap: var(--sp-5, 24px);
+}
+
+body.is-tv-focus .dash-categories {
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+/* ---- Smart TV & Large Screen Experience (1600px+ & 4K 2100px+) ---- */
+@media (min-width: 1600px) {
+    .portal-sidebar {
+        flex: 0 0 290px;
+        padding: var(--sp-6, 32px) var(--sp-5, 24px);
+    }
+
+    .portal-content {
+        width: min(100%, 1680px);
+        padding: clamp(28px, 3vw, 56px);
+        font-size: 1.0625rem;
+    }
+
+    .account-hero {
+        padding: var(--sp-5, 24px) var(--sp-6, 32px);
+    }
+
+    .account-hero h1 {
+        font-size: clamp(26px, 2vw, 34px);
+    }
+
+    .subject-grid {
+        grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+        gap: var(--sp-5, 24px);
+    }
+
+    .dash-categories {
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: var(--sp-4, 16px);
+    }
+
+    .semester-tab,
+    .dash-quick-btn,
+    .student-tool-btn,
+    a.resource-open.btn {
+        min-height: 52px;
+        font-size: 16px;
+    }
+
+    /* Unmistakable TV D-pad focus cursor across the room */
+    .portal-content :is(a, button, summary):focus-visible,
+    .portal-sidebar :is(a, button, summary):focus-visible {
+        outline: 4px solid var(--t-focus, var(--t-accent, #1d4ed8));
+        outline-offset: 4px;
+        transform: translateY(-2px) scale(1.015);
+        box-shadow: var(--elev-3, 0 12px 32px rgba(15, 23, 42, 0.18));
+    }
+}
+
+@media (min-width: 2100px) {
+    .portal-content {
+        width: min(100%, 1920px);
+        font-size: 1.1875rem;
+    }
+
+    .subject-grid {
+        grid-template-columns: repeat(auto-fill, minmax(390px, 1fr));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .student-tool-btn,
+    .dash-quick-btn,
+    .dash-bars li,
+    .subject-card,
+    .library-type-chip {
+        transition: none;
+    }
+}
+

@@ -83,8 +83,9 @@
     const NEW_DAYS = 7;
     const NEWS_DAYS = 30; // "since your last visit" never reaches back further than this
     const SORTS = [['az', 'A to Z'], ['helpful', 'Most helpful'], ['newest', 'Newest first']];
-    const view = { sort: 'az', onlyNew: false };
+    const view = { sort: 'az', onlyNew: false, kind: 'all' };
     try { const kept = sessionStorage.getItem('ullms-library-sort'); if (SORTS.some(item => item[0] === kept)) view.sort = kept; } catch (error) { /* storage blocked */ }
+    const linkKindKey = link => (KINDS[link.type] ? link.type : 'default');
     const addedTime = link => { const time = Date.parse(link.addedAt || ''); return Number.isFinite(time) ? time : 0; };
     const isNewLink = link => addedTime(link) > Date.now() - NEW_DAYS * DAY;
     const isNewSinceVisit = link => lastVisitAt > 0 && addedTime(link) > Math.max(lastVisitAt, Date.now() - NEWS_DAYS * DAY);
@@ -97,6 +98,7 @@
     /** The subjects to show, in the chosen order (links inside a subject follow the same order). */
     function arrange(subjects) {
         let list = subjects.map(subject => ({ ...subject, links: subject.links || [] }));
+        if (view.kind !== 'all') list = list.map(subject => ({ ...subject, links: subject.links.filter(link => linkKindKey(link) === view.kind) })).filter(subject => subject.links.length);
         if (view.onlyNew) list = list.map(subject => ({ ...subject, links: subject.links.filter(isNewSinceVisit) })).filter(subject => subject.links.length);
         if (view.sort === 'helpful') {
             list = list.map(subject => ({ ...subject, links: [...subject.links].sort(byHelp) }));
@@ -124,6 +126,70 @@
         });
         label.append(select);
         toolsBox.insertBefore(label, resultCount);
+    }
+    const typeFiltersBox = document.createElement('div');
+    typeFiltersBox.id = 'libraryTypeFilters';
+    typeFiltersBox.className = 'library-type-filters';
+    typeFiltersBox.setAttribute('role', 'group');
+    typeFiltersBox.setAttribute('aria-label', 'Filter by platform');
+    typeFiltersBox.hidden = true;
+    if (toolsBox) toolsBox.append(typeFiltersBox);
+
+    function renderTypeFilters(subjects) {
+        if (!toolsBox) return;
+        const counts = new Map();
+        for (const subject of subjects) {
+            for (const link of subject.links || []) {
+                if (!isSafeResourceUrl(link.url)) continue;
+                const key = linkKindKey(link);
+                counts.set(key, (counts.get(key) || 0) + 1);
+            }
+        }
+        if (view.kind !== 'all' && !counts.get(view.kind)) view.kind = 'all';
+        if (counts.size < 2) {
+            typeFiltersBox.hidden = true;
+            typeFiltersBox.replaceChildren();
+            return;
+        }
+        const totalLinks = [...counts.values()].reduce((sum, count) => sum + count, 0);
+        const order = [['all', 'All types', '', totalLinks], ...Object.entries(KINDS).map(([key, info]) => [key, info.name, info.icon, counts.get(key) || 0]), ['default', 'Other', '↗', counts.get('default') || 0]]
+            .filter(item => item[0] === 'all' || item[3] > 0);
+        typeFiltersBox.replaceChildren(...order.map(([key, name, icon, count]) => {
+            const chip = textNode('button', 'library-type-chip' + (view.kind === key ? ' is-active' : ''), (icon ? icon + ' ' : '') + name + ' (' + count + ')');
+            chip.type = 'button';
+            chip.setAttribute('aria-pressed', String(view.kind === key));
+            chip.addEventListener('click', () => { view.kind = key; renderResources(); });
+            return chip;
+        }));
+        typeFiltersBox.hidden = false;
+    }
+
+    function copyResourceUrl(url, button, idleLabel) {
+        const markCopied = () => {
+            button.classList.add('is-copied');
+            button.textContent = '✓ Copied';
+            setTimeout(() => {
+                if (!button.isConnected) return;
+                button.classList.remove('is-copied');
+                button.textContent = idleLabel;
+            }, 2000);
+        };
+        if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            navigator.clipboard.writeText(url).then(markCopied).catch(() => {});
+            return;
+        }
+        try {
+            const box = document.createElement('textarea');
+            box.value = url;
+            box.setAttribute('readonly', '');
+            box.style.position = 'fixed';
+            box.style.opacity = '0';
+            document.body.append(box);
+            box.select();
+            document.execCommand('copy');
+            box.remove();
+            markCopied();
+        } catch (error) { /* clipboard blocked */ }
     }
     const shelfBox = document.createElement('section');
     shelfBox.id = 'libraryShelf';
@@ -229,6 +295,10 @@
         open.append(textNode('span', 'resource-open-label', (kind.verb || 'Open') + (kind.name ? ' on ' + kind.name : ' resource')), textNode('span', 'resource-open-go', '→'));
         open.addEventListener('click', () => { fetch('/api/resource-click', { method: 'POST', credentials: 'same-origin', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ resourceId: link.id }) }).catch(() => {}); });
 
+        const detailsCopy = textNode('button', 'library-details-copy', 'Copy link');
+        detailsCopy.type = 'button';
+        detailsCopy.addEventListener('click', () => copyResourceUrl(link.url, detailsCopy, 'Copy link'));
+
         const where = [categoryLabels[state.category] || state.category, periodName(state.semester), subjectTitle].filter(Boolean);
         const rows = [
             ['Name', link.label || 'Resource'],
@@ -255,7 +325,7 @@
         const origin = link.batch || whoBy
             ? textNode('p', 'library-details-origin', 'Uploaded' + (whoBy ? ' by ' + whoBy : '') + (link.batch ? ' for the ' + link.batch + ' batch' : '') + '.')
             : null;
-        details.replaceChildren(...[head, open, origin, list].filter(Boolean));
+        details.replaceChildren(...[head, open, detailsCopy, origin, list].filter(Boolean));
         detailsReturn = trigger || null;
         detailsShade.hidden = false;
         details.hidden = false;
@@ -392,6 +462,12 @@
             }
         });
 
+        const copyButton = textNode('button', 'resource-copy', 'Copy');
+        copyButton.type = 'button';
+        copyButton.title = 'Copy link address';
+        copyButton.setAttribute('aria-label', 'Copy link for ' + (link.label || 'this resource'));
+        copyButton.addEventListener('click', () => copyResourceUrl(link.url, copyButton, 'Copy'));
+
         const infoButton = textNode('button', 'resource-info', 'i');
         infoButton.type = 'button';
         infoButton.title = 'Details: who added it, for which batch, and when';
@@ -401,7 +477,7 @@
         end.className = 'resource-actions-end';
         end.append(infoButton, reportButton);
 
-        tools.append(feedback, pinButton, end);
+        tools.append(feedback, pinButton, copyButton, end);
         item.append(tools);
         return item;
     }
@@ -482,6 +558,7 @@
         const subjects = portalData[state.category]?.[state.semester] || [];
         renderShelf();
         renderNews();
+        renderTypeFilters(subjects);
         const matchingSubjects = arrange(subjects.filter(subject => subjectMatches(subject, query)));
         const title = document.createElement('h2');
         title.className = 'subject-list-title';
@@ -574,11 +651,26 @@
         renderSelection();
     });
     window.addEventListener('ullms-menu-ready', () => renderSelection(false));
-    semesterLinks.forEach(link => link.addEventListener('click', event => {
-        event.preventDefault();
-        state.semester = link.dataset.semester;
-        renderSelection();
-    }));
+    semesterLinks.forEach((link, index) => {
+        link.addEventListener('click', event => {
+            event.preventDefault();
+            state.semester = link.dataset.semester;
+            renderSelection();
+        });
+        link.addEventListener('keydown', event => {
+            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+            event.preventDefault();
+            const nextIndex = event.key === 'Home' ? 0
+                : event.key === 'End' ? semesterLinks.length - 1
+                : (index + (event.key === 'ArrowRight' ? 1 : -1) + semesterLinks.length) % semesterLinks.length;
+            const target = semesterLinks[nextIndex];
+            if (target) {
+                target.focus();
+                state.semester = target.dataset.semester;
+                renderSelection();
+            }
+        });
+    });
     searchInput.addEventListener('input', () => {
         renderResources();
         try {

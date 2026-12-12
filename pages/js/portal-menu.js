@@ -354,3 +354,149 @@
             .catch(() => { window.location.reload(); });
     });
 })();
+
+// Student multi-device convenience: TV / Focus cinema mode, keyboard & Smart TV remote shortcuts, and sidebar D-pad navigation.
+(function setupStudentExperience() {
+    if (!document.body || typeof document.addEventListener !== 'function') return;
+    const FOCUS_KEY = 'ullms-focus-mode';
+    const bellSlot = document.getElementById('accountBell');
+    let focusMode = false;
+    try { focusMode = sessionStorage.getItem(FOCUS_KEY) === '1'; } catch (error) { /* storage blocked */ }
+
+    const make = (tag, className, text) => {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined) node.textContent = text;
+        return node;
+    };
+
+    let focusButton = null;
+    let shortcutsButton = null;
+    let shade = null;
+    let returnFocus = null;
+
+    function syncFocusUi() {
+        document.body.classList.toggle('is-tv-focus', focusMode);
+        if (focusButton) {
+            focusButton.setAttribute('aria-pressed', String(focusMode));
+            focusButton.textContent = focusMode ? 'Exit TV view' : 'TV / Focus view';
+        }
+        if (typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+            window.dispatchEvent(new CustomEvent('ullms-focus-change', { detail: { focusMode } }));
+        }
+    }
+
+    function setFocusMode(next) {
+        focusMode = !!next;
+        try { sessionStorage.setItem(FOCUS_KEY, focusMode ? '1' : '0'); } catch (error) { /* storage blocked */ }
+        syncFocusUi();
+    }
+
+    function openShortcuts(trigger) {
+        if (!shade) {
+            shade = make('div', 'student-shortcuts-shade');
+            shade.hidden = true;
+            const dialog = make('section', 'student-shortcuts-dialog');
+            dialog.setAttribute('role', 'dialog');
+            dialog.setAttribute('aria-modal', 'true');
+            dialog.setAttribute('aria-labelledby', 'studentShortcutsTitle');
+            const head = make('header', 'student-shortcuts-head');
+            const title = make('h2', '', 'Keyboard & TV shortcuts');
+            title.id = 'studentShortcutsTitle';
+            const closeBtn = make('button', 'student-shortcuts-close', '×');
+            closeBtn.type = 'button';
+            closeBtn.setAttribute('aria-label', 'Close shortcuts');
+            closeBtn.addEventListener('click', closeShortcuts);
+            head.append(title, closeBtn);
+            const list = make('ul', 'student-shortcuts-list');
+            const rows = [
+                ['/', 'Jump to search'],
+                ['F', 'Toggle TV / Focus view'],
+                ['← / →', 'Switch semester tab'],
+                ['↑ / ↓', 'Move through menu items'],
+                ['?', 'Open this shortcuts guide'],
+                ['Esc', 'Close open panel']
+            ];
+            for (const [key, label] of rows) {
+                const li = make('li');
+                li.append(make('span', '', label), make('kbd', 'student-shortcuts-key', key));
+                list.append(li);
+            }
+            dialog.append(head, list);
+            shade.append(dialog);
+            shade.addEventListener('click', event => { if (event.target === shade) closeShortcuts(); });
+            document.body.append(shade);
+        }
+        returnFocus = trigger || document.activeElement;
+        shade.hidden = false;
+        const closeBtn = shade.querySelector('.student-shortcuts-close');
+        if (closeBtn) closeBtn.focus();
+    }
+
+    function closeShortcuts() {
+        if (!shade || shade.hidden) return;
+        shade.hidden = true;
+        if (returnFocus && typeof returnFocus.focus === 'function' && document.contains(returnFocus)) returnFocus.focus();
+        returnFocus = null;
+    }
+
+    if (bellSlot && typeof bellSlot.before === 'function' && !document.getElementById('studentToolsBar')) {
+        const bar = make('div', 'student-tools-bar');
+        bar.id = 'studentToolsBar';
+        focusButton = make('button', 'student-tool-btn', 'TV / Focus view');
+        focusButton.type = 'button';
+        focusButton.setAttribute('aria-pressed', 'false');
+        focusButton.addEventListener('click', () => setFocusMode(!focusMode));
+        shortcutsButton = make('button', 'student-tool-btn', '? Shortcuts');
+        shortcutsButton.type = 'button';
+        shortcutsButton.setAttribute('aria-label', 'Keyboard & TV shortcuts');
+        shortcutsButton.addEventListener('click', () => openShortcuts(shortcutsButton));
+        bar.append(focusButton, shortcutsButton);
+        bellSlot.before(bar);
+    }
+
+    if (typeof window.addEventListener === 'function') {
+        window.addEventListener('ullms-focus-toggle', () => setFocusMode(!focusMode));
+        window.addEventListener('ullms-open-shortcuts', event => openShortcuts(event?.detail?.trigger || shortcutsButton));
+    }
+
+    // D-pad / keyboard Up & Down movement inside the student sidebar links
+    const sidebar = document.querySelector('.portal-sidebar');
+    if (sidebar) {
+        sidebar.addEventListener('keydown', event => {
+            if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+            const links = [...sidebar.querySelectorAll('a[href], button[type="submit"], summary')].filter(el => el.offsetParent !== null);
+            const idx = links.indexOf(document.activeElement);
+            if (idx === -1) return;
+            event.preventDefault();
+            const next = links[(idx + (event.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length];
+            if (next) next.focus();
+        });
+    }
+
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && shade && !shade.hidden) {
+            closeShortcuts();
+            return;
+        }
+        const tag = event.target?.tagName;
+        const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || event.target?.isContentEditable;
+        if (typing || event.ctrlKey || event.metaKey || event.altKey) return;
+        if (event.key === '/') {
+            const search = document.getElementById('resourceSearch') || document.getElementById('dashSearch');
+            if (search) {
+                event.preventDefault();
+                search.focus();
+                if (typeof search.select === 'function') search.select();
+            }
+        } else if (event.key === 'f' || event.key === 'F') {
+            event.preventDefault();
+            setFocusMode(!focusMode);
+        } else if (event.key === '?') {
+            event.preventDefault();
+            openShortcuts(document.activeElement);
+        }
+    });
+
+    syncFocusUi();
+})();

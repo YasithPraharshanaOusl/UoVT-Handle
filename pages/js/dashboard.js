@@ -91,8 +91,48 @@
         }));
 
         lastAnswer = data;
+        drawQuickBar(semester);
         drawBars();
         drawRecent(data.recent);
+    }
+
+    function drawQuickBar(semester) {
+        if (typeof root.querySelector !== 'function') return;
+        let bar = document.getElementById('dashQuickBar');
+        if (!bar) {
+            const hero = root.querySelector('.account-hero');
+            if (!hero || typeof hero.after !== 'function') return;
+            bar = make('nav', 'dash-quick-bar');
+            bar.id = 'dashQuickBar';
+            bar.setAttribute('aria-label', 'Quick actions');
+            hero.after(bar);
+        }
+        const openLib = make('a', 'dash-quick-btn is-primary', 'Open ' + periodName(semester).toLowerCase() + ' library →');
+        openLib.href = '/account/learn?semNumber=' + encodeURIComponent(semester);
+        const searchBtn = make('button', 'dash-quick-btn', 'Search subjects');
+        searchBtn.type = 'button';
+        searchBtn.addEventListener('click', () => {
+            const input = document.getElementById('dashSearch');
+            if (input) { input.focus(); if (typeof input.scrollIntoView === 'function') input.scrollIntoView({ block: 'center' }); }
+        });
+        const settingsBtn = make('a', 'dash-quick-btn', 'Profile & settings');
+        settingsBtn.href = '/account/settings';
+        let focusOn = false;
+        try { focusOn = sessionStorage.getItem('ullms-focus-mode') === '1'; } catch (error) { /* storage blocked */ }
+        const tvBtn = make('button', 'dash-quick-btn', focusOn ? 'Exit TV view' : 'TV / Focus view');
+        tvBtn.type = 'button';
+        tvBtn.setAttribute('aria-pressed', String(focusOn));
+        tvBtn.addEventListener('click', () => {
+            if (typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') window.dispatchEvent(new CustomEvent('ullms-focus-toggle'));
+        });
+        if (typeof window.addEventListener === 'function') {
+            window.addEventListener('ullms-focus-change', event => {
+                const active = !!(event && event.detail && event.detail.focusMode);
+                tvBtn.setAttribute('aria-pressed', String(active));
+                tvBtn.textContent = active ? 'Exit TV view' : 'TV / Focus view';
+            });
+        }
+        bar.replaceChildren(openLib, searchBtn, settingsBtn, tvBtn);
     }
 
     function ago(iso) {
@@ -152,7 +192,9 @@
             fill.style.width = Math.round((item.subjects / most) * 100) + '%';
             const track = make('span', 'dash-bar-track');
             track.append(fill);
-            row.append(make('span', 'dash-bar-label', item.semester === 9 ? 'Pre-acd' : 'Sem ' + item.semester), track, make('span', 'dash-bar-value', String(item.subjects)));
+            const barLabel = make('a', 'dash-bar-label', item.semester === 9 ? 'Pre-acd' : 'Sem ' + item.semester);
+            barLabel.href = '/account/learn?semNumber=' + encodeURIComponent(item.semester);
+            row.append(barLabel, track, make('span', 'dash-bar-value', String(item.subjects)));
             return row;
         }));
     }

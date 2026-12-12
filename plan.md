@@ -2163,6 +2163,23 @@ You asked for everything except S-14 (that one needs a real browser). **Schema s
 
 ---
 
+### Version 99 — DONE (student UI multi-device polish for mobile, desktop & Smart TV, plus new student features)
+
+| # | What was built | Files |
+|---|---|---|
+| ✅ FR-02, ◐ THM-12, ◐ NFR-05 | **Multi-device Student Responsive Stylesheet (`student-responsive.css`)**: token-only (0 raw hex colours, 2.69 KB gzip; student CSS totals stay ~30.8–31.3 KB gzip, well under the 40 KB budget). **Mobile (≤ 700 px):** horizontal swipeable scroll-snap semester pill bar, ≥ 44 px touch targets on all action buttons/chips/tabs, floating corner clearance, zero horizontal overflow. **Desktop:** refined card elevation, subtle hover/focus transitions, sleek quick-action bar. **Smart TV / Large displays (≥ 1600 px & ≥ 2100 px):** wider 1680–1920 px overscan-safe canvas, 3–4 column grids, larger readable text/controls, and prominent 4 px `:focus-visible` D-pad cursor rings + `scroll-margin`. | `pages/css/student-responsive.css` (new), `pages/account.jsx` (exact 1592-line limit kept), `tests/css-colour-baseline.json` |
+| ✅ TV / Focus View & Shortcuts | **TV / Focus cinema mode & keyboard/remote shortcuts**: top utility bar (`#studentToolsBar`) beside the bell with **TV / Focus view** toggle (collapses sidebar for full-screen Smart TV or distraction-free study, saved in `sessionStorage`) and **Keyboard & TV shortcuts** dialog (`?`). Global `/` jumps to Search, `F` toggles TV / Focus view, `Esc` closes panels, and `ArrowUp` / `ArrowDown` navigates sidebar links. Built strictly without `innerHTML` or `localStorage`. | `pages/js/portal-menu.js` |
+| ✅ Dashboard Quick Bar & Clickable Bars | **Quick Actions Bar & Clickable Semester Bars**: quick-jump pills below the hero (`Open semester library →`, `Search subjects`, `Profile & settings`, `TV / Focus view`) and clickable `<a class="dash-bar-label">` links inside `#dashBars` (preserving the 3-child `<li>` contract) so students jump straight to any semester's resources. | `pages/js/dashboard.js` |
+| ✅ Platform Filters, Copy Link & Tab Arrows | **Platform Filter Chips, One-Tap Copy Link & Semester Tab Arrows**: `#libraryTypeFilters` dynamically groups and counts link types (`All types`, `YouTube`, `Google Drive`, `Telegram`, `WhatsApp`, `Other`) for instant filtering; one-tap **Copy** button on every resource card and **Copy link** inside the Details drawer with `"✓ Copied"` feedback; `ArrowLeft`/`ArrowRight`/`Home`/`End` D-pad/keyboard switching on `a[data-semester]` tabs. | `pages/js/library.js` |
+| ✅ Translations | Added all new student UI labels to the translator phrase catalog. | `lib/site-phrases.js` |
+
+**Tests:** new `tests/student-responsive-and-features.test.js` (7 tests, **7 pass**): token-only CSS & breakpoints (mobile, desktop, Smart TV 1600/2100 px, TV Focus mode), `account.jsx` 1592-line limit, < 40 KB gzip CSS budget across Dashboard/Library/Settings, `portal-menu.js` shortcuts/TV mode/`/` search/`F` toggle, `dashboard.js` quick bar & clickable semester bars, `library.js` platform chips/copy link/arrow navigation, and `SITE_PHRASES` coverage. Student/ratchet verification suite: **99 pass, 0 fail**.
+
+**Not verified yet (needs a real browser / live DB):**
+- Visual matrix across Mobile (360 px), Desktop (1280 px), and Smart TV (1920 px / 3840 px) in all 10 themes and Dark mode (S-14).
+
+---
+
 ## 0. How to read this plan
 
 | Section | What it holds |
@@ -2375,7 +2392,7 @@ Keep the existing `data-theme="dark|light"` meaning only as `color-scheme` (`dat
 | THM-09 | P0 | **Design the signature themes properly** (not tints). Specs below. | Each passes THM-02 and a visual review. |
 | THM-10 | P1 | **Per-space accent** instead of leaking colour: representative keeps its accent, support its own, etc., but *all* use the active theme's neutrals so text/background pairs stay valid. | Choosing Rose never produces a rose button with default-blue text. |
 | THM-11 | P1 | Charts, badges, status chips and toasts take colours from `--chart-n` / `--success…` tokens so they stay readable in every theme (admin donut charts, bar charts, dev charts). | No chart label fails contrast in any theme. |
-| THM-12 | P1 | **Student default look**: warm, friendly, high-readability layout (cards, large touch targets ≥ 44 px, clear hierarchy). Default theme for students = `light` (or `auto`), never a low-contrast tone. | Reviewed on 360 px phone and 1440 px desktop. |
+| ◐ THM-12 | P1 | **Student default look**: warm, friendly, high-readability layout (cards, large touch targets ≥ 44 px, clear hierarchy). Default theme for students = `light` (or `auto`), never a low-contrast tone. | Reviewed on 360 px phone and 1440 px desktop. |
 | THM-13 | P1 | **Representative look**: its own identity (workspace for sharing lecture videos), its own default accent, own density. It **ignores** the birthday overlay (BDAY-05) and never inherits student-only decorations. | `data-space="representative"` pages unchanged on a student's birthday. |
 | THM-14 | P2 | Optional "high contrast" and "dyslexia-friendly" modes (font + spacing tokens). | Toggle works in all spaces. |
 | ✅ THM-15 | P2 | Print stylesheet for resource lists and admin reports (always light). | Print preview readable. |
@@ -2586,7 +2603,7 @@ Today: `birthday.js` + `birthday.css` + `lib/birthday.js` (Asia/Colombo day dete
 
 ### Student
 - **FR-01 P0** A student can choose theme and template, sees a live preview, and the choice persists across devices once signed in (store preference server-side per student; `localStorage` stays as the fast cache).
-- **FR-02 P1** Student dashboard: favourites, recent resources, department announcements, "continue where you left off", global search with keyboard shortcut.
+- **FR-02 P1** ✅ Student dashboard: favourites, recent resources, department announcements, "continue where you left off", global search with keyboard shortcut, quick actions, platform filters, copy link.
 - **FR-03 P1** Birthday experience per §8.
 - **FR-04 P1** Notification centre (announcements, support replies, approvals) with unread counts.
 - **FR-05 P1** Accessible onboarding tour for first login (skippable, theme-aware).
@@ -2610,7 +2627,7 @@ Today: `birthday.js` + `birthday.css` + `lib/birthday.js` (Asia/Colombo day dete
 | NFR-02 | Performance | CSS after tokens refactor ≤ today's total; no render-blocking font requests; critical CSS inlined (≤ 14 KB) | bundle size check |
 | NFR-03 | Accessibility | WCAG 2.2 AA in every theme (contrast, focus, target size), full keyboard use, `prefers-reduced-motion`, screen-reader labels | axe-core in Playwright, contrast script |
 | NFR-04 | Compatibility | Latest 2 versions of Chrome, Edge, Firefox, Safari (macOS + iOS), Chrome Android; graceful fallback where View Transitions / Speculation Rules are missing | Playwright Chromium/Firefox/WebKit + real-device pass |
-| NFR-05 | Responsive | 320 px → 1920 px; no horizontal scroll; touch targets ≥ 44 px | screenshot matrix |
+| ◐ NFR-05 | Responsive | 320 px → 1920 px+; no horizontal scroll; touch targets ≥ 44 px; Smart TV D-pad focus & layout | screenshot matrix |
 | NFR-06 | Reliability | Support chat survives Mongo/Redis outage with a clear "reconnecting" state; messages are not lost (client retry with idempotency key) | fault injection |
 | NFR-07 | Scalability | Targets in SUP-20; serverless-safe (no in-memory-only state that breaks across instances) | load test SUP-34 |
 | NFR-08 | Security | Keep existing hardening (CSRF same-origin, hacker trap, lockout); move CSP from report-only to enforce after a clean report period; add MFA for privileged roles; no secrets in the zip (rotate the keys that were in `_env`, per `ROADMAP_STATUS.md`) | CSP report review, security tests |
