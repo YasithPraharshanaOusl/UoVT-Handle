@@ -65,10 +65,10 @@ export default function SignupForm() {
                                     <select id="degreeYears" name="degreeYears" disabled></select>
                                 </div>
                                 <div class="form-group">
-                                    <label for="degreeSemesters">Semesters in a year</label>
+                                    <label for="degreeSemesters">Terms per year</label>
                                     <select id="degreeSemesters" name="degreeSemesters" disabled></select>
                                 </div>
-                                <small class="field-help degree-plan-note">Years times semesters in a year can be at most 8.</small>
+                                <small class="field-help degree-plan-note">Choose 1–6 years and 1–4 terms a year, up to 16 semesters total.</small>
                             </div>
                             <div class="form-group">
                                 <label for="degreeField">3. Name of your degree (the part after “in”)</label>
@@ -88,7 +88,10 @@ export default function SignupForm() {
                     <select id="currentSemester" name="currentSemester" required>
                         <option value="" selected disabled>Choose your semester</option>
                         <option value="9" data-keep="1">Pre-academic (before Semester 1)</option>
-                        ${Array.from({ length: 8 }, (_, index) => `<option value="${index + 1}">Semester ${index + 1}</option>`).join('')}
+                        ${Array.from({ length: 16 }, (_, index) => {
+                            const semester = index + 1;
+                            return `<option value="${semester >= 9 ? semester + 1 : semester}">Semester ${semester}</option>`;
+                        }).join('')}
                     </select>
                 </div>
                 <div class="form-group">

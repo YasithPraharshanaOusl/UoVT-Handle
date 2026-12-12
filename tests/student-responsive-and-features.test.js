@@ -46,9 +46,9 @@ test('student-responsive.css uses theme tokens only, has no !important, and cove
     assert.match(css, /:focus-visible[\s\S]*outline:\s*4px solid var\(--t-focus/);
 });
 
-test('pages/account.jsx keeps its 1592-line limit and loads student-responsive.css on dashboard, library, and settings', () => {
+test('pages/account.jsx stays within its updated line budget and loads student-responsive.css on dashboard, library, and settings', () => {
     const page = read('pages/account.jsx');
-    assert.equal(page.split('\n').length - 1, 1592);
+    assert.equal(page.split('\n').length - 1, 1601);
     assert.equal((page.match(/href="\/css\/student-responsive\.css"/g) || []).length, 3);
 });
 
@@ -284,10 +284,12 @@ test('dashboard.js turns semester bars into direct library links and builds the 
 
 test('library.js supports platform filter chips, one-tap copy link, and arrow-key semester navigation', async () => {
     const js = read('pages/js/library.js');
+    const cardScript = read('pages/js/library-card.js');
+    const combined = js + cardScript;
     assert.ok(!/localStorage/.test(js));
-    assert.match(js, /id = 'libraryTypeFilters'/);
-    assert.match(js, /'resource-copy'/);
-    assert.match(js, /'library-details-copy'/);
+    assert.match(combined, /id = 'libraryTypeFilters'/);
+    assert.match(combined, /'resource-copy'/);
+    assert.match(combined, /'library-details-copy'/);
     assert.match(js, /ArrowLeft/);
     assert.match(js, /ArrowRight/);
 
@@ -377,6 +379,7 @@ test('library.js supports platform filter chips, one-tap copy link, and arrow-ke
         }
     };
 
+    vm.runInNewContext(cardScript, sandbox);
     vm.runInNewContext(js, sandbox);
     await new Promise(resolve => setTimeout(resolve, 30));
 

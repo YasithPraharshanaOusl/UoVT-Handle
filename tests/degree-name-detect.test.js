@@ -48,7 +48,11 @@ test('the length can be written in the name and wins over the standard one', () 
     assert.deepEqual(brief(detect('BET (3 year) in Mechanics and metal trades')), { award: 'BET', kind: 'other', years: 3, perYear: 2, field: '0715', fieldOther: '' });
     assert.equal(detect('Bachelor of Science (Honours) 3 years in Physics').years, 3);
     assert.equal(detect('Bachelor of Science two-year in Physics').years, 2);
-    assert.equal(detect('Bachelor of Science 4 year 3 semesters a year in Physics').years, null, '4 x 3 = 12 semesters does not fit the library: the admin chooses');
+    assert.deepEqual(
+        [detect('Bachelor of Science 4 year 3 semesters a year in Physics').years,
+            detect('Bachelor of Science 4 year 3 semesters a year in Physics').semestersPerYear],
+        [4, 3], '4 x 3 = 12 semesters fits the supported plan range'
+    );
 });
 
 test('no Honours or General in the name: the kind is Other and the length is left to the admin', () => {
@@ -95,7 +99,7 @@ test('kind Other with no award and no name keeps only the length (the form opens
     assert.equal(read.details.years, 3);
     assert.equal(read.details.awardName, null);
     assert.equal(read.details.fieldName, null);
-    assert.match(detailsFromBody({ studyMode: 'other', durationYears: '4', semestersPerYear: '3' }).error, /at most 8 semesters/);
+    assert.match(detailsFromBody({ studyMode: 'other', durationYears: '6', semestersPerYear: '3' }).error, /at most 16 semesters/);
     // an award or a name still needs the full set, as before
     assert.match(detailsFromBody({ studyMode: 'other', award: 'BSC', durationYears: '4' }).error, /Choose the name of your degree/);
     assert.deepEqual(detailsFromBody({ name: 'x' }), { details: null });

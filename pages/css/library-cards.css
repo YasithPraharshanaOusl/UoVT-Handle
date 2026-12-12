@@ -2,6 +2,20 @@
    Tokens only, so every theme and dark mode stay readable. The button colour per kind (YouTube red, Telegram blue ...) still comes from global.css. */
 .subject-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: var(--sp-4); }
 
+.subject-card {
+    margin: 0;
+    padding: 22px;
+    border: 1px solid var(--t-border, #e2eaf5);
+    border-radius: 18px;
+    background: linear-gradient(155deg, var(--t-surface), var(--t-surface-muted));
+    box-shadow: 0 9px 24px rgba(15, 23, 42, .045);
+    transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+.subject-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--t-accent);
+    box-shadow: 0 16px 34px rgba(15, 23, 42, .09);
+}
 .subject-card h3 { font-size: 17px; line-height: 1.4; }
 
 .resource-links { display: grid; gap: var(--sp-4); margin-top: var(--sp-4); }

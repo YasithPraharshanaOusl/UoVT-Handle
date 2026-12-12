@@ -73,9 +73,20 @@ test('both install folders give each table the same columns', () => {
     }
 });
 
+test('both database schemas support degree plans through 16 semesters without changing Common or Pre-academic codes', () => {
+    assert.match(postgres, /duration_years BETWEEN 1 AND 6/);
+    assert.match(postgres, /duration_years \* semesters_per_year <= 16/);
+    assert.match(postgres, /current_semester BETWEEN 1 AND 17/);
+    assert.match(postgres, /semester BETWEEN 0 AND 17/);
+    assert.match(mysql, /duration_years <= 6/);
+    assert.match(mysql, /duration_years \* semesters_per_year\) <= 16/);
+    assert.match(mysql, /current_semester <= 17/);
+    assert.match(mysql, /semester <= 17/);
+});
+
 test('the MySQL files are made for phpMyAdmin: database creation first, then tables, nothing is dropped', () => {
     const files = readdirSync(join(root, 'database/install/mysql')).sort();
-    assert.deepEqual(files, ['001-create-database.sql', '002-schema.sql', '003-seed-data.sql']);
+    assert.deepEqual(files, ['001-create-database.sql', '002-schema.sql', '003-seed-data.sql', '004-flexible-degree-checks.sql']);
     for (const file of files) {
         const text = read(`database/install/mysql/${file}`);
         assert.ok(!/\bDROP\s+(TABLE|DATABASE|SCHEMA)\b/i.test(text.replace(/--[^\n]*/g, '')), `${file} never drops anything`);
@@ -86,6 +97,11 @@ test('the MySQL files are made for phpMyAdmin: database creation first, then tab
     assert.ok(!/CREATE TABLE (?!IF NOT EXISTS)/.test(mysql), 'every CREATE TABLE is IF NOT EXISTS: the file can be imported again');
     assert.ok(!/CREATE TABLE (?!IF NOT EXISTS)/.test(postgres.replace(/--[^\n]*/g, '')));
     assert.match(read('database/install/mysql/003-seed-data.sql'), /INSERT IGNORE INTO/, 'the starter rows can be imported again without duplicates');
+    const upgrade = read('database/install/mysql/004-flexible-degree-checks.sql');
+    assert.match(upgrade, /portal_degree_courses_duration_years_check CHECK \(duration_years IS NULL OR duration_years BETWEEN 1 AND 6\)/);
+    assert.match(upgrade, /portal_degree_courses_study_plan_check CHECK \(duration_years IS NULL OR duration_years \* semesters_per_year <= 16\)/);
+    assert.match(upgrade, /portal_users_current_semester_check CHECK \(current_semester BETWEEN 1 AND 17\)/);
+    assert.match(upgrade, /portal_resources_semester_check CHECK \(semester IS NULL OR semester BETWEEN 0 AND 17\)/);
 });
 
 test('the PostgreSQL files are the Supabase file: nothing is dropped, and importing twice is harmless', () => {

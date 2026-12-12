@@ -30,28 +30,41 @@ test('single-link entry has jump links and live readiness for each step', () => 
     assert.match(page, /data-wizard-step="4" aria-labelledby="stepSave" hidden/);
 });
 
-test('student preview reflects the title, category, study period, batch, and safe link destination', () => {
+test('student preview reuses the live library card renderer and provides a balanced review checklist', () => {
     const entryStyles = read('pages/css/admin-resource-entry.css');
     assert.match(page, /aria-label="Student card preview"/);
     for (const marker of ['data-student-card-preview', 'data-preview-meta', 'data-preview-audience']) {
         assert.ok(page.includes(marker), marker);
     }
+    assert.match(page, /class="admin-preview-badge">STUDENT PREVIEW/);
+    for (const step of ['0', '1', '2']) assert.match(page, new RegExp(`data-review-edit="${step}"`));
     const preview = read('pages/js/admin-student-card-preview.js');
-    assert.match(preview, /subject-card-picture/);
-    assert.match(preview, /resource-open-icon/);
-    assert.match(preview, /Helpful\?/);
-    assert.match(preview, /resource-pin/);
-    assert.match(preview, /resource-copy/);
+    assert.match(preview, /buildSubjectCard/);
+    assert.match(preview, /buildResourceItem\(link, \{ preview: true \}\)\.item/);
+    assert.match(preview, /includeInvalidLinks: true/);
+    assert.doesNotMatch(preview, /subject-card-picture|resource-open-icon|Helpful\?/);
     assert.match(script, /renderStudentCardPreview/);
+    assert.match(script, /data-review-item/);
+    assert.match(script, /data-review-edit/);
     assert.match(importScript, /renderStudentCardPreview/);
     assert.match(page, /data-resource-save-summary role="status" aria-live="polite"/);
     assert.match(page, /class="admin-review-grid"/);
     assert.match(page, /admin-review-summary/);
-    assert.match(entryStyles, /max-width: 340px/);
-    assert.match(entryStyles, /height: 128px/);
-    assert.match(wizardStyles, /\.admin-student-dialog \.admin-student-card-preview \{\s*max-width: 340px/);
-    assert.match(script, /of \$\{steps\.length\} steps ready/);
+    assert.match(page, /data-review-item="0"/);
+    assert.match(entryStyles, /max-width: 360px/);
+    assert.match(wizardStyles, /grid-template-columns: minmax\(0, 360px\) minmax\(0, 1fr\)/);
+    assert.match(wizardStyles, /@media \(min-width: 1200px\)\s*\{\s*\.admin-review-grid\s*\{[^}]*grid-template-columns: minmax\(0, 360px\) minmax\(0, 1fr\)/);
+    assert.match(wizardStyles, /@media \(max-height: 850px\)\s*\{\s*\.admin-add-resource \.admin-resource-footer\s*\{\s*position: static/);
+    assert.match(wizardStyles, /\.admin-student-dialog \[data-student-card-preview\] \.subject-card/);
+    assert.match(page, /href="#stepWhat" data-review-edit="0"/);
+    assert.match(script, /function audienceSummary\(\)/);
+    assert.equal((page.match(/data-preview-audience/g) || []).length, 1, 'Step 4 keeps one concise audience summary instead of duplicating it');
+    assert.doesNotMatch(page, /data-review-readiness/);
     assert.match(page, /0 of 4 steps ready/);
+    assert.match(page, /<link href="\/css\/library-cards\.css" rel="stylesheet">/);
+    assert.match(read('pages/account.jsx'), /<script src="\/js\/library-card\.js" defer><\/script>/);
+    assert.match(read('pages/account.jsx'), /<link href="\/css\/library-cards\.css" rel="stylesheet">/);
+    assert.doesNotMatch(entryStyles, /\.admin-student-card-preview \.subject-card-picture/);
 });
 
 test('bulk import supports keyboard-accessible file selection, drag and drop, and CSV preflight', () => {
@@ -91,6 +104,7 @@ test('bulk import previews editable rows, blocks invalid or duplicate links, and
     assert.match(page, /importTab \? '<link href="\/css\/admin-resource-import\.css"/);
     assert.match(page, /<link href="\/css\/admin-resource-entry\.css" rel="stylesheet">/);
     assert.match(page, /<link href="\/css\/admin-resource-wizard\.css" rel="stylesheet">/);
+    assert.match(page, /<link href="\/css\/library-cards\.css" rel="stylesheet">/);
     assert.match(page, /importTab \? '<script type="module" src="\/js\/admin-resource-import\.js"/);
     const importStyles = read('pages/css/admin-resource-import.css');
     const entryStyles = read('pages/css/admin-resource-entry.css');
@@ -100,7 +114,6 @@ test('bulk import previews editable rows, blocks invalid or duplicate links, and
     assert.match(importStyles, /label\.admin-upload-zone \{[^}]*display: grid/);
     assert.match(entryStyles, /max-width: 1100px/);
     assert.match(entryStyles, /text-decoration: none/);
-    assert.match(entryStyles, /\.admin-student-card-preview \.subject-card-picture \{/);
     assert.match(entryStyles, /\.admin-course-choices\[hidden\][\s\S]*display: none !important/);
     assert.doesNotMatch(entryStyles, /max-height:\s*300px/);
     assert.match(wizardStyles, /width: min\(1120px, 92vw\)/);

@@ -32,9 +32,13 @@ test('what the export writes is read back exactly (a round trip)', () => {
     assert.deepEqual(file.rows.map(r => [r.username, r.semester]), [['a', 3], ['b', 9]]);
 });
 
-test('semester words: 1 to 8, Sem 3, Semester 3, Pre-acd; COM, 0, 10, 3.5, text are refused', () => {
-    for (const [text, value] of [['3', 3], [' 8 ', 8], ['Sem 3', 3], ['sem3', 3], ['Semester 2', 2], ['Pre-acd', 9], ['pre-academic', 9], ['9', 9]]) assert.equal(readStudentSemester(text), value, text);
-    for (const text of ['COM', 'common', '0', '10', '3.5', 'three', '', '  ', null, undefined, 'Sem', 'Sem 9']) assert.equal(readStudentSemester(text), null, String(text));
+test('semester words and numbers cover semesters 1-16; Common is refused and plain 9 remains Pre-academic', () => {
+    for (const [text, value] of [
+        ['3', 3], [' 8 ', 8], ['Sem 3', 3], ['sem3', 3], ['Semester 2', 2],
+        ['Semester 9', 10], ['Sem 10', 11], ['16', 17], ['Pre-acd', 9],
+        ['pre-academic', 9], ['9', 9]
+    ]) assert.equal(readStudentSemester(text), value, text);
+    for (const text of ['COM', 'common', '0', '17', '3.5', 'three', '', '  ', null, undefined, 'Sem']) assert.equal(readStudentSemester(text), null, String(text));
 });
 
 test('the file needs a key column and a semester column, rows and a sensible size', () => {
@@ -53,8 +57,8 @@ test('the file needs a key column and a semester column, rows and a sensible siz
 
 test('rows: an empty semester is skipped quietly; a bad one or no key is a problem with its line number', () => {
     const file = readStudentImport('username,semester\na,3\nb,\nc,COM\n,4\nd,Sem 9\ne,2');
-    assert.deepEqual(file.rows.map(r => [r.line, r.username, r.semester]), [[2, 'a', 3], [7, 'e', 2]]);
-    assert.deepEqual(file.problems.map(p => p.line), [4, 5, 6]);
+    assert.deepEqual(file.rows.map(r => [r.line, r.username, r.semester]), [[2, 'a', 3], [6, 'd', 10], [7, 'e', 2]]);
+    assert.deepEqual(file.problems.map(p => p.line), [4, 5]);
     assert.match(file.problems[0].message, /"COM" is not a semester/);
     assert.match(file.problems[1].message, /No username or index number/);
 });
@@ -65,7 +69,7 @@ const found = (...list) => ({ byUsername: new Map(list.map(s => [s.username, s])
 test('the plan: changes, already-correct, unknown, too-high for the degree, repeated student', () => {
     const lookup = found(student('a', 2), student('b', 3), student('c', 1, 6));
     const rows = [{ line: 2, username: 'a', index: '', semester: 3 }, { line: 3, username: 'b', index: '', semester: 3 }, { line: 4, username: 'zzz', index: '', semester: 3 },
-        { line: 5, username: 'c', index: '', semester: 7 }, { line: 6, username: 'a', index: '', semester: 4 }, { line: 7, username: 'c', index: '', semester: 9 }];
+        { line: 5, username: 'c', index: '', semester: 10 }, { line: 6, username: 'a', index: '', semester: 4 }, { line: 7, username: 'c', index: '', semester: 9 }];
     const plan = planStudentImport(rows, lookup);
     assert.deepEqual(plan.changes, [{ line: 2, username: 'a', from: 'Sem 2', to: 'Sem 3', semester: 3 }, { line: 7, username: 'c', from: 'Sem 1', to: 'Pre-acd', semester: 9 }]);
     assert.equal(plan.same, 1);

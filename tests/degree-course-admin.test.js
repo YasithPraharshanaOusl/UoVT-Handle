@@ -43,14 +43,17 @@ test('add: reads the form strictly and calls the store once', async () => {
     const result = await runDegreeCourseAction(store, { action: 'add-degree-course', departmentId: '2', name: '  MAPT (Honours) ', code: 'mapt-h', durationYears: '4' });
     assert.equal(result.messageType, 'success');
     assert.equal(result.departmentId, 2);
-    assert.deepEqual(store.calls, [['add', 2, '  MAPT (Honours) ', { code: 'mapt-h', durationYears: 4, details: null }]]);
+    assert.deepEqual(store.calls, [['add', 2, '  MAPT (Honours) ', {
+        code: 'mapt-h', durationYears: 4,
+        details: { awardCode: null, awardName: null, studyMode: null, years: 4, semestersPerYear: 2, fieldCode: null, fieldName: null, isced: null, title: '' }
+    }]]);
 });
 
-test('add: an empty length means the default 4 years; a length that is not 1-4 is refused before the store', async () => {
+test('add: an empty length means the default 4 years; a length that is not 1-6 is refused before the store', async () => {
     const store = fakeStore();
     await runDegreeCourseAction(store, { action: 'add-degree-course', departmentId: '2', name: 'Course', durationYears: '' });
     assert.equal(store.calls[0][3].durationYears, null);
-    for (const bad of ['5', '0', '1e1', 'abc', ' 3 x']) {
+    for (const bad of ['7', '0', '1e1', 'abc', ' 3 x']) {
         const refused = await runDegreeCourseAction(store, { action: 'add-degree-course', departmentId: '2', name: 'Course', durationYears: bad });
         assert.equal(refused.messageType, 'error', bad);
     }
@@ -73,7 +76,11 @@ test('update: the focus is the department of the saved row; a taken name is a se
     const ok = await runDegreeCourseAction(store, { action: 'update-degree-course', id: '5', name: 'MAPT (General)', code: '', durationYears: '3' });
     assert.equal(ok.messageType, 'success');
     assert.equal(ok.departmentId, 2);
-    assert.deepEqual(store.calls[0], ['update', 5, { name: 'MAPT (General)', code: '', durationYears: 3, details: null, previousNames: null }]);
+    assert.deepEqual(store.calls[0], ['update', 5, {
+        name: 'MAPT (General)', code: '', durationYears: 3,
+        details: { awardCode: null, awardName: null, studyMode: null, years: 3, semestersPerYear: 2, fieldCode: null, fieldName: null, isced: null, title: '' },
+        previousNames: null
+    }]);
     const taken = await runDegreeCourseAction(fakeStore({ updateDegreeCourse: async () => null }), { action: 'update-degree-course', id: '5', name: 'Same', departmentId: '2' });
     assert.equal(taken.messageType, 'error');
     assert.equal(taken.departmentId, 2, 'the department stays open after a failed save');
@@ -139,9 +146,9 @@ test('the block: closed by default, open after a change, every value escaped, ev
     assert.ok(!/Only one degree is on/.test(renderDegreeCourses(dept, [row(), row({ id: 11, name: 'Other' })])));
 });
 
-test('the length list offers 1 to 4 years and 1 to 4 semesters a year, and keeps the saved values', () => {
+test('the length list offers 1 to 6 years and 1 to 4 terms a year, and keeps the saved values', () => {
     const html = renderDegreeCourses(dept, [row({ duration_years: 2, semesters_per_year: 3 })]);
-    for (const years of [4, 3, 1]) assert.match(html, new RegExp(`<option value="${years}">${years} years?</option>`));
+    for (const years of [6, 4, 3, 1]) assert.match(html, new RegExp(`<option value="${years}">${years} years?</option>`));
     assert.match(html, /<option value="2" selected>2 years<\/option>/);
     assert.match(html, /<option value="3" selected>3 a year<\/option>/);
     assert.match(renderDegreeCourses(dept, [row({ duration_years: null })]), /<option value="4" selected>4 years<\/option>/);
@@ -153,6 +160,10 @@ test('the course form carries the degree parts: award, kind, years, semesters, f
     assert.match(html, /<option value="0613" selected>Software and applications development and analysis \(0613\)<\/option>/);
     assert.match(html, /Bachelor of Technology \(Honours\) in Software and applications development and analysis/);
     assert.match(html, /ISCED-F 0613/);
+    assert.match(html, /General \(3 years × 2 terms\)/);
+    assert.match(html, /Honours \/ Accord \(4 years × 2 terms\)/);
+    assert.match(html, /Medicine \(6 years × 2 terms\)/);
+    assert.match(html, /Custom \(up to 16 semesters\)/);
     const typed = renderDegreeCourses(dept, [row({ award_name: 'Bachelor of Pottery', study_mode: 'general', field_name: 'Clay <b>Craft</b>' })]);
     assert.match(typed, /<option value="__other__" selected>Other \(type it\)<\/option>/);
     assert.match(typed, /value="Bachelor of Pottery"/);
@@ -160,11 +171,14 @@ test('the course form carries the degree parts: award, kind, years, semesters, f
 });
 test('the admin form reads the degree parts strictly: nothing set keeps the old form working, a bad part is one plain sentence', async () => {
     assert.deepEqual(detailsFromBody({ name: 'x' }), { details: null });
+    assert.equal(detailsFromBody({ durationYears: '5', semestersPerYear: '2' }).details.semestersPerYear, 2,
+        'the course plan is saved even when optional award/name details are unset');
+    assert.match(detailsFromBody({ durationYears: '6', semestersPerYear: '3' }).error, /at most 16 semesters/);
     const good = detailsFromBody({ award: 'BTECH', studyMode: 'honours', durationYears: '4', semestersPerYear: '2', field: '0613' });
     assert.equal(good.details.title, 'Bachelor of Technology (Honours) in Software and applications development and analysis');
     assert.equal(good.details.fieldCode, '0613');
     assert.match(detailsFromBody({ award: 'NOPE', studyMode: 'honours' }).error, /Choose your degree award/);
-    assert.match(detailsFromBody({ award: 'BSC', studyMode: 'general', durationYears: '4', semestersPerYear: '3', field: '0511' }).error, /at most 8 semesters/);
+    assert.match(detailsFromBody({ award: 'BSC', studyMode: 'general', durationYears: '6', semestersPerYear: '3', field: '0511' }).error, /at most 16 semesters/);
     const store = fakeStore();
     const added = await runDegreeCourseAction(store, { action: 'add-degree-course', departmentId: '2', name: '', award: 'BED', studyMode: 'honours', durationYears: '4', semestersPerYear: '2', field: '__other__', fieldOther: 'English Language Teaching' });
     assert.equal(added.messageType, 'success');

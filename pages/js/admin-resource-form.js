@@ -9,7 +9,7 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
         const backButton = form.querySelector('[data-wizard-back]');
         const nextButton = form.querySelector('[data-wizard-next]');
         const saveButton = form.querySelector('[data-wizard-save]');
-        const reviewReadiness = form.querySelector('[data-review-readiness]');
+        const reviewStatus = form.querySelector('[data-review-status]');
         const title = form.querySelector('#title');
         const category = form.querySelector('#pageClass');
         const semester = form.querySelector('#semNumber');
@@ -20,6 +20,21 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
         const selectedAudience = () => form.querySelector('[name="visibilityMode"]:checked')?.value || '';
         let activeStep = 0;
         form.noValidate = true;
+
+        function audienceSummary() {
+            const mode = selectedAudience();
+            if (mode === 'public') return 'Public (all registered students)';
+            if (mode === 'admin') return 'Only admin';
+            const selector = mode === 'course' ? '[name="degreeCourseIds"]'
+                : mode === 'university' ? '[name="universityIds"]'
+                    : mode === 'faculty' ? '[name="facultyIds"]' : '[name="departmentIds"]';
+            const selectedCount = form.querySelectorAll(`${selector}:checked`).length;
+            if (mode === 'university') return selectedCount === 1 ? 'Whole university' : `${selectedCount} universities`;
+            if (mode === 'faculty') return selectedCount === 1 ? 'Whole faculty' : `${selectedCount} faculties`;
+            if (mode === 'course') return `${selectedCount} ${selectedCount === 1 ? 'degree course' : 'degree courses'}`;
+            if (mode === 'selected') return `${selectedCount} ${selectedCount === 1 ? 'department' : 'departments'}`;
+            return 'Choose an audience';
+        }
 
         function periodValue() {
             const scope = selectedScope();
@@ -71,7 +86,6 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
             const urlValue = form.querySelector('#url')?.value.trim() || '';
             const picture = form.querySelector('#subjectImageUrl')?.value.trim()
                 || form.querySelector('#subjectImageSample')?.value || '';
-            const summary = form.querySelector('#resourceSummary')?.textContent.trim() || '';
 
             renderStudentCardPreview(form.querySelector('[data-student-card-preview]'), {
                 title: titleText,
@@ -82,7 +96,7 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
                 batch
             });
             text('[data-preview-meta]', `${categoryText} • ${periodLabel()}`);
-            text('[data-preview-audience]', summary || 'Choose an audience to see who can access this.');
+            text('[data-preview-audience]', `Will appear under ${categoryText} · ${periodLabel()} · Audience: ${audienceSummary()}`);
         }
 
         function stepReady(index) {
@@ -105,7 +119,7 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
                         : mode === 'course' ? '.admin-course-choices' : '.admin-department-choices');
                 return Boolean(mode && wrap && [...wrap.querySelectorAll('input[type="checkbox"]')].some(input => input.checked));
             }
-            return steps.slice(0, 3).every((_, stepIndex) => stepReady(stepIndex));
+            return activeStep === 3;
         }
 
         function updateProgress() {
@@ -122,25 +136,30 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
             });
             const saveSummary = form.querySelector('[data-resource-save-summary]');
             if (saveSummary) {
-                const mode = selectedAudience();
-                const selector = mode === 'course' ? '[name="degreeCourseIds"]'
-                    : mode === 'university' ? '[name="universityIds"]'
-                        : mode === 'faculty' ? '[name="facultyIds"]' : '[name="departmentIds"]';
-                const selectedCount = form.querySelectorAll(`${selector}:checked`).length;
-                const audience = mode === 'public' ? 'Public'
-                    : mode === 'admin' ? 'Admin only'
-                        : mode === 'university' ? (selectedCount === 1 ? 'Whole university' : `${selectedCount} universities`)
-                            : mode === 'faculty' ? (selectedCount === 1 ? 'Whole faculty' : `${selectedCount} faculties`)
-                                : mode === 'course' ? `${selectedCount} ${selectedCount === 1 ? 'course' : 'courses'}`
-                                    : `${selectedCount} ${selectedCount === 1 ? 'department' : 'departments'}`;
                 const ready = complete.slice(0, 3).every(Boolean);
-                saveSummary.textContent = `${ready ? 'Ready to save' : 'Complete the required fields to save'} · Audience: ${audience}`;
+                saveSummary.textContent = `${ready ? 'Ready to save' : 'Complete the required fields to save'} · Audience: ${audienceSummary()}`;
             }
-            if (reviewReadiness) {
-                const ready = complete.filter(Boolean).length;
-                reviewReadiness.textContent = ready === steps.length
-                    ? 'All four steps are ready to save.'
-                    : `${ready} of ${steps.length} steps ready. Complete the remaining fields before saving.`;
+            const reviewDetails = [
+                `${category?.selectedOptions[0]?.textContent || 'Choose a category'} · ${periodLabel()}`,
+                `${title?.value.trim() || 'Add a title'} · ${form.querySelector('#label')?.value.trim() || 'Add a button label'}`,
+                audienceSummary(),
+                'Review the student card before saving.'
+            ];
+            form.querySelectorAll('[data-review-item]').forEach((item, index) => {
+                const ready = Boolean(complete[index]);
+                item.classList.toggle('is-ready', ready);
+                const detail = item.querySelector('[data-review-detail]');
+                const state = item.querySelector('[data-review-state]');
+                if (detail) detail.textContent = reviewDetails[index];
+                if (state) state.textContent = ready ? 'Ready' : 'To do';
+            });
+            if (reviewStatus) {
+                const ready = complete.slice(0, 3).every(Boolean);
+                reviewStatus.classList.toggle('is-ready', ready);
+                reviewStatus.classList.toggle('is-warning', !ready);
+                reviewStatus.textContent = ready
+                    ? 'Ready to save · All required information is complete.'
+                    : `Missing information · ${complete[0] ? complete[1] ? 'Choose an audience before saving.' : 'Add a resource title, button label, and secure URL.' : 'Choose a category and scope before saving.'}`;
             }
             if (nextButton) nextButton.disabled = !stepReady(activeStep);
             if (saveButton) saveButton.disabled = !complete.slice(0, 3).every(Boolean);
@@ -185,6 +204,10 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
         form.querySelectorAll('[data-progress-item] a').forEach((link, index) => link.addEventListener('click', event => {
             event.preventDefault();
             setStep(index, { focus: true });
+        }));
+        form.querySelectorAll('[data-review-edit]').forEach(link => link.addEventListener('click', event => {
+            event.preventDefault();
+            setStep(Number(link.dataset.reviewEdit), { focus: true });
         }));
         backButton?.addEventListener('click', () => setStep(activeStep - 1, { focus: true }));
         nextButton?.addEventListener('click', () => {

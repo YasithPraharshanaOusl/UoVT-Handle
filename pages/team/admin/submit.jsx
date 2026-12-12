@@ -1,6 +1,7 @@
 import { escapeHtml } from '../../../lib/html.js';
 import { adminMay, adminUsername } from '../../../lib/admin-auth.js';
-import { periodOptions, readPeriod } from '../../../lib/library-period.js';
+import { periodOptions, readPeriod, readSemesterInput } from '../../../lib/library-period.js';
+import { maxConfiguredSemesterCount } from '../../../lib/study-period.js';
 import { adminHead, adminTopbar, adminErrorPage } from '../../../lib/admin-layout.js';
 import { pickableDegreeCourses, chosenCourseIds, renderCoursePicker } from '../../../lib/resource-audience.js';
 import { cleanIdList } from '../../../lib/resource-scope.js';
@@ -42,6 +43,7 @@ export default async function(req, res) {
                 : []
         ]);
         const courses = pickableDegreeCourses(departments, degreeRows);
+        const semesterLimit = maxConfiguredSemesterCount(degreeRows);
         const activeUniversities = (universities || []).filter(u => u.active !== false);
         const activeFaculties = (faculties || []).filter(f => f.active !== false && f.university_active !== false);
         // What the form chose: Common, only admin, a university, a faculty, selected departments, or selected degree courses.
@@ -93,10 +95,14 @@ export default async function(req, res) {
                 rows.forEach((row, index) => {
                     const batch = batchOf(row.batch, req.body?.defaultBatch);
                     const picture = readSubjectImage(row.picture);
+                    const categoryCell = String(row.category ?? '').trim();
+                    const semesterCell = String(row.semester ?? '').trim();
+                    const parsedSemester = semesterCell ? readSemesterInput(semesterCell) : null;
                     const entry = {
-                        category: categories.some(category => category.slug === row.category)
-                            ? row.category : String(req.body?.defaultCategory || ''),
-                        semester: readPeriod(row.semester) !== null ? String(readPeriod(row.semester)) : defaultSemester,
+                        category: categoryCell || String(req.body?.defaultCategory || ''),
+                        semester: semesterCell
+                            ? parsedSemester === null ? '' : String(parsedSemester)
+                            : defaultSemester,
                         title: row.title,
                         batch: batch.ok ? batch.value : null,
                         subjectImageUrl: picture.ok ? picture.value : '',
@@ -193,7 +199,11 @@ export default async function(req, res) {
             : String(kept.defaultSemester) === '9' ? 'pre-academic'
                 : String(kept.defaultSemester) === '0' ? 'common' : 'semester';
         const categoryOptions = (selected) => categories.map(category => `<option value="${escapeHtml(category.slug)}" data-semester-wise="${category.semester_wise !== false ? 'true' : 'false'}"${category.slug === selected ? ' selected' : ''}>${escapeHtml(category.label)}</option>`).join('');
-        const semesterOptions = selected => periodOptions(selected === undefined || selected === null || !/^[1-8]$/.test(String(selected)) ? '1' : selected, { common: false, pre: false });
+        const semesterOptions = selected => {
+            const period = readPeriod(String(selected ?? ''), { common: false, pre: false });
+            const validSemesterCode = period !== null && (period <= 8 || period >= 10);
+            return periodOptions(validSemesterCode ? period : '1', { common: false, pre: false, last: semesterLimit });
+        };
         const linkTypeOptions = [['yt', 'YouTube playlist'], ['telegram', 'Telegram group / channel'], ['drive', 'Google Drive notes'], ['whatsapp', 'WhatsApp group'], ['default', 'Other website']]
             .map(([value, text]) => `<option value="${value}"${value === kept.linkType ? ' selected' : ''}>${text}</option>`).join('');
         // Departments grouped by faculty, so a long list is easy to scan; each group can be ticked or cleared at once.
@@ -266,6 +276,7 @@ ${adminHead('Add learning resource')}
 <link href="/css/admin-resource-entry.css" rel="stylesheet">
 ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : ''}
 <link href="/css/admin-resource-wizard.css" rel="stylesheet">
+<link href="/css/library-cards.css" rel="stylesheet">
 </head>
 <body>
     ${adminTopbar('submit')}
@@ -329,7 +340,7 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
                         <fieldset class="admin-scope-picker" data-default-scope-picker>
                             <legend>Applies to</legend>
                             <div class="admin-scope-options">
-                                <label class="admin-scope-choice"><input type="radio" name="defaultPeriodKind" value="semester"${keptDefaultScope === 'semester' ? ' checked' : ''}><span><strong>A semester</strong><small>For a specific semester (1 to 8)</small></span></label>
+                                <label class="admin-scope-choice"><input type="radio" name="defaultPeriodKind" value="semester"${keptDefaultScope === 'semester' ? ' checked' : ''}><span><strong>A semester</strong><small>For a semester in the selected degree plan</small></span></label>
                                 <label class="admin-scope-choice"><input type="radio" name="defaultPeriodKind" value="pre-academic"${keptDefaultScope === 'pre-academic' ? ' checked' : ''}><span><strong>Pre-academic</strong><small>For orientation &amp; pre-academic resources</small></span></label>
                                 <label class="admin-scope-choice"><input type="radio" name="defaultPeriodKind" value="common"${keptDefaultScope === 'common' ? ' checked' : ''}><span><strong>Common</strong><small>For all semesters / general degree resources</small></span></label>
                             </div>
@@ -401,7 +412,7 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
                 <fieldset class="admin-scope-picker" data-resource-scope-picker>
                     <legend>Applies to</legend>
                     <div class="admin-scope-options">
-                        <label class="admin-scope-choice"><input type="radio" name="periodKind" value="semester"${keptScope === 'semester' ? ' checked' : ''}><span><strong>A semester</strong><small>For a specific semester (1 to 8)</small></span></label>
+                        <label class="admin-scope-choice"><input type="radio" name="periodKind" value="semester"${keptScope === 'semester' ? ' checked' : ''}><span><strong>A semester</strong><small>For a semester in the selected degree plan</small></span></label>
                         <label class="admin-scope-choice"><input type="radio" name="periodKind" value="pre-academic"${keptScope === 'pre-academic' ? ' checked' : ''}><span><strong>Pre-academic</strong><small>For orientation &amp; pre-academic resources</small></span></label>
                         <label class="admin-scope-choice"><input type="radio" name="periodKind" value="common"${keptScope === 'common' ? ' checked' : ''}><span><strong>Common</strong><small>For all semesters / general degree resources</small></span></label>
                     </div>
@@ -448,14 +459,20 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
                 <div class="admin-step-head"><span class="admin-step-num" aria-hidden="true">4</span><h2 id="stepSave">Check and save</h2></div>
                 <div class="admin-review-grid">
                     <article class="admin-student-preview" aria-label="Student card preview">
+                        <span class="admin-preview-badge">STUDENT PREVIEW</span>
                         <p class="admin-student-preview-meta" data-preview-meta>Category · Semester</p>
                         <div data-student-card-preview></div>
                     </article>
                     <aside class="admin-review-summary" aria-label="Audience and readiness summary">
                         <h3>Audience &amp; readiness</h3>
-                        <p class="admin-summary" id="resourceSummary" role="status" aria-live="polite">Choose who can see this link.</p>
-                        <p class="admin-student-preview-audience" data-preview-audience>Choose an audience to see who can access this.</p>
-                        <p class="admin-review-ready" data-review-readiness aria-live="polite"></p>
+                        <p class="admin-review-status is-warning" data-review-status role="status" aria-live="polite">Missing information · Complete the required fields before saving.</p>
+                        <p class="admin-summary" id="resourceSummary" role="status" aria-live="polite" data-preview-audience>Will appear under the selected category and semester for the chosen audience.</p>
+                        <ul class="admin-review-checklist" aria-label="Resource checklist">
+                            <li data-review-item="0"><span class="admin-review-check" aria-hidden="true"></span><span><strong>Step 1: Scope &amp; category</strong><small data-review-detail>Choose a category and scope</small></span><a href="#stepWhat" data-review-edit="0">Edit</a><span class="admin-review-state" data-review-state>To do</span></li>
+                            <li data-review-item="1"><span class="admin-review-check" aria-hidden="true"></span><span><strong>Step 2: Resource title &amp; URL</strong><small data-review-detail>Add the resource title and a secure link</small></span><a href="#stepLink" data-review-edit="1">Edit</a><span class="admin-review-state" data-review-state>To do</span></li>
+                            <li data-review-item="2"><span class="admin-review-check" aria-hidden="true"></span><span><strong>Step 3: Audience selection</strong><small data-review-detail>Choose who can see this resource</small></span><a href="#stepWho" data-review-edit="2">Edit</a><span class="admin-review-state" data-review-state>To do</span></li>
+                            <li data-review-item="3"><span class="admin-review-check" aria-hidden="true"></span><span><strong>Step 4: Preview confirmed</strong><small data-review-detail>Review the student card before saving</small></span><a href="#stepSave" data-review-edit="3">Review</a><span class="admin-review-state" data-review-state>To do</span></li>
+                        </ul>
                     </aside>
                 </div>
             </section>
@@ -641,6 +658,7 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
             hint();
         }
     </script>
+    <script src="/js/library-card.js" defer></script>
     <script type="module" src="/js/admin-resource-form.js"></script>
     ${importTab ? '<script type="module" src="/js/admin-resource-import.js"></script><script type="module" src="/js/admin-resource-audience-presets.js"></script>' : ''}
 </body>

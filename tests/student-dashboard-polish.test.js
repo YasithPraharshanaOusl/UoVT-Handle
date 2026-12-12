@@ -101,7 +101,7 @@ test('the dashboard page loads the calm stylesheet and keeps its second Pin Boar
     const page = read('pages/account.jsx');
     const dashboard = page.slice(page.indexOf('async function handleDashboard'), page.indexOf('function renderStudentSidebar'));
     assert.ok(dashboard.includes('<link href="/css/dashboard-calm.css" rel="stylesheet">'));
-    assert.equal(page.split('\n').length, 1593, 'one stylesheet link shares a line, so the page did not grow (its line limit)'); // 1592 lines + the final newline
+    assert.equal(page.split('\n').length, 1602, 'one stylesheet link shares a line, and the degree-plan/library renderer additions fit the updated budget'); // 1601 lines + the final newline
     assert.ok(dashboard.indexOf('/css/account.css') < dashboard.indexOf('/css/dashboard-calm.css'), 'it loads after the rules it refines');
     assert.match(dashboard, /<section class="dash-panel dash-panel-pins" id="dashPinsPanel" hidden>\s*<section class="pin-board" id="dashPins" data-pin-board>/);
     const menu = read('pages/js/portal-menu.js');

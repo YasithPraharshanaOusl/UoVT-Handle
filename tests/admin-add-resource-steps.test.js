@@ -26,7 +26,7 @@ test('the single-link form keeps every field name and the POST address the serve
     assert.match(page, /name="action" value="bulk-import"/);
     assert.match(page, /enctype="multipart\/form-data"/);
     for (const [value, title, subtitle] of [
-        ['semester', 'A semester', 'For a specific semester (1 to 8)'],
+        ['semester', 'A semester', 'For a semester in the selected degree plan'],
         ['pre-academic', 'Pre-academic', 'For orientation &amp; pre-academic resources'],
         ['common', 'Common', 'For all semesters / general degree resources']
     ]) {

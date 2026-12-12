@@ -186,22 +186,25 @@
 
 .admin-review-grid {
     display: grid;
-    grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     align-items: start;
     gap: var(--sp-6);
 }
 
 .admin-review-grid .admin-student-preview {
     width: 100%;
-    max-width: 340px;
+    max-width: 360px;
+    gap: var(--sp-1);
+    padding: var(--sp-2);
 }
 
 .admin-review-summary {
     display: grid;
     align-content: start;
-    gap: var(--sp-3);
+    gap: var(--sp-2);
     min-width: 0;
-    padding: var(--sp-5);
+    min-height: 0;
+    padding: var(--sp-4);
     border: 1px solid var(--t-border);
     border-radius: var(--r-lg);
     background: var(--t-surface-muted);
@@ -218,17 +221,122 @@
 }
 
 .admin-review-ready {
+    width: fit-content;
     padding: var(--sp-3) var(--sp-4);
     border-radius: var(--r-md);
-    background: var(--t-surface);
+    background: var(--t-soft);
     color: var(--t-text);
     font-size: 14px;
     font-weight: 700;
 }
 
-.admin-student-dialog .admin-student-card-preview {
-    max-width: 340px;
+.admin-review-checklist {
+    display: grid;
+    gap: var(--sp-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.admin-review-checklist li {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: var(--sp-1);
+    padding: var(--sp-2);
+    border: 1px solid var(--t-border);
+    border-radius: var(--r-md);
+    background: var(--t-surface);
+}
+
+.admin-review-checklist li > span:nth-child(2) {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+
+.admin-review-checklist strong {
+    color: var(--t-text);
+    font-size: 13px;
+}
+
+.admin-review-checklist small {
+    color: var(--t-muted);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.admin-review-summary .admin-summary {
+    padding: var(--sp-2) var(--sp-3);
+    font-size: 13px;
+}
+
+.admin-review-check {
+    color: var(--t-muted);
+    font-size: 20px;
+    font-weight: 800;
+}
+
+.admin-review-checklist .is-ready .admin-review-check {
+    color: var(--t-success-text);
+}
+
+.admin-review-checklist .is-ready .admin-review-check::before {
+    content: "✓";
+}
+
+.admin-review-state {
+    color: var(--t-muted);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.admin-review-checklist .is-ready .admin-review-state {
+    color: var(--t-success-text);
+}
+
+.admin-review-status {
+    margin: 0;
+    padding: var(--sp-3) var(--sp-4);
+    border-left: 4px solid var(--t-warning-text);
+    border-radius: var(--r-md);
+    background: var(--t-warning-soft);
+    color: var(--t-warning-text);
+    font-weight: 700;
+}
+
+.admin-review-status.is-ready {
+    border-left-color: var(--t-success-text);
+    background: var(--t-success-soft);
+    color: var(--t-success-text);
+}
+
+.admin-review-checklist a {
+    color: var(--t-accent-dark);
+    font-size: 13px;
+    font-weight: 700;
+    text-underline-offset: 3px;
+}
+
+.admin-add-resource .admin-step-last {
+    padding: 16px;
+}
+
+.admin-student-dialog [data-student-card-preview] .subject-card {
+    max-width: 360px;
     margin-inline: auto;
+}
+
+@media (min-width: 1200px) {
+    .admin-review-grid {
+        grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+    }
+}
+
+@media (max-height: 850px) {
+    .admin-add-resource .admin-resource-footer {
+        position: static;
+    }
 }
 
 @media (max-width: 540px) {

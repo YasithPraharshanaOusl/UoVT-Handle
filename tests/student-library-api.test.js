@@ -112,7 +112,7 @@ test('the learn page holds no library data: no database call, no data in the pag
     const page = read('pages/account.jsx');
     const learn = page.slice(page.indexOf("if (action !== 'learn')"), page.indexOf("console.error('Account route error:'"));
     assert.doesNotMatch(learn, /getDatabase|getPortalDatabase|serializeForScript|portalData|headingMarkup|pinnedIds|<script>/);
-    assert.match(learn, /<script src="\/js\/library\.js" defer><\/script>/);
+    assert.match(learn, /<script src="\/js\/library-card\.js" defer><\/script>\s*<script src="\/js\/library\.js" defer><\/script>/);
     assert.match(learn, /id="library" data-category=.*data-semester=.*data-cache-key=/);
     assert.match(read('pages/js/portal-menu.js'), /link\.dataset\.category = category\.slug;\s*link\.dataset\.label = category\.label;/);
 });
@@ -146,6 +146,7 @@ function runLibrary({ fetchImpl, stored = null }) {
         window: { location: { href: 'https://x.test/account/learn', assign: u => { where.assigned = u; } }, history: { pushState() {} }, addEventListener() {} }
     };
     sandbox.window.fetch = fetchImpl;
+    vm.runInNewContext(read('pages/js/library-card.js'), sandbox);
     vm.runInNewContext(read('pages/js/library.js'), sandbox);
     return { results, count, heading, memory, where };
 }

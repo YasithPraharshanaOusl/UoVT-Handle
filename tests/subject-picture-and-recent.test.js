@@ -82,8 +82,8 @@ test('S-08: the admin drawer has the sample picker and the address box, and the 
 });
 
 test('S-08: the card builds a lazy, referrer-free, decorative picture and falls back to the default one', () => {
-    const script = read('pages/js/library.js');
-    assert.match(script, /card\.append\(subjectPicture\(subject\)\);/);
+    const script = read('pages/js/library-card.js');
+    assert.match(script, /card\.append\(buildSubjectPicture\(subject\)\);/);
     assert.match(script, /\/\^https:\\\/\\\/\[\^\\s"'<>\]\+\$\/\.test\(given\)/);
     assert.match(script, /image\.alt = ''/);
     assert.match(script, /image\.loading = 'lazy'/);
@@ -168,19 +168,19 @@ test('S-10: the dashboard panel stays hidden until there is something, shows htt
 
 // ---------- schema step v35 (both features)
 test('schema v35: the picture column and the per-student click index are in the migration and in all three install files', () => {
-    assert.match(read('lib/platform-schema.js'), /const PLATFORM_SCHEMA_VERSION = 'platform-schema-v36';/);
+    assert.match(read('lib/platform-schema.js'), /const PLATFORM_SCHEMA_VERSION = 'platform-schema-v37';/);
     assert.match(read('lib/platform-schema.js'), /ADD COLUMN IF NOT EXISTS subject_image_url TEXT/);
     assert.match(read('lib/platform-schema.js'), /portal_resource_clicks_user_date ON public\.portal_resource_clicks \(username, clicked_at DESC\)/);
     for (const file of ['database/install/postgres/002-schema.sql', 'supabase/schema.sql']) {
         const sql = read(file);
         assert.match(sql, /ALTER TABLE public\.portal_resources ADD COLUMN IF NOT EXISTS subject_image_url TEXT;/, file);
         assert.match(sql, /CREATE INDEX IF NOT EXISTS portal_resource_clicks_user_date ON public\.portal_resource_clicks \(username, clicked_at DESC\);/, file);
-        assert.ok(sql.indexOf('subject_image_url') < sql.indexOf("VALUES ('platform-schema-v36')"), 'before the migration is recorded');
+        assert.ok(sql.indexOf('subject_image_url') < sql.indexOf("VALUES ('platform-schema-v37')"), 'before the migration is recorded');
     }
     const mysql = read('database/install/mysql/002-schema.sql');
     assert.match(mysql, /`subject_image_url` TEXT NULL,/);
     assert.match(mysql, /KEY `portal_resource_clicks_user_date` \(`username`, `clicked_at`\),/);
-    assert.match(read('database/install/mysql/003-seed-data.sql'), /'platform-schema-v36'/);
+    assert.match(read('database/install/mysql/003-seed-data.sql'), /'platform-schema-v37'/);
     assert.equal(read('supabase/schema.sql'), read('database/install/postgres/002-schema.sql'), 'the two PostgreSQL files stay identical');
 });
 

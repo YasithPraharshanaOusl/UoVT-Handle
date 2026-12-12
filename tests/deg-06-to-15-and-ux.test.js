@@ -92,7 +92,7 @@ test('DEG-07 / UX-04 / UX-06 / UX-09 / DEG-12: submit page maps the semester sel
         getUniversities: async () => [{ id: 1, name: 'ULLMS', active: true }, { id: 2, name: 'Open Partner Uni', active: true }],
         getFaculties: async () => [{ id: 5, name: 'Industrial', university: 'ULLMS', active: true, university_active: true }],
         getResourceCategories: async () => [{ slug: 'degreeHandbook', label: 'Degree handbook', semester_wise: false }],
-        getAllDegreeCourseRows: async () => [],
+        getAllDegreeCourseRows: async () => [{ active: true, duration_years: 5, semesters_per_year: 2 }],
         saveResource: async (...args) => { saved.push(args); return true; },
         bulkSaveResources: async entries => { bulkSaved.push(entries); return { imported: entries.length, failed: 0, errors: [] }; },
         recordSecurityEvent: async () => {}
@@ -153,14 +153,31 @@ test('DEG-07 / UX-04 / UX-06 / UX-09 / DEG-12: submit page maps the semester sel
     }, res);
     assert.equal(bulkSaved[1][0].semester, '0');
 
-    // Both forms render the three scope choices and only semesters 1–8 in the dropdown.
+    // CSV academic numbers are not stored codes: plain 9 remains Pre-academic, while "Semester 9" is term 9.
+    // Defaults apply only to blank cells; invalid nonblank values do not silently become the default.
+    await handler({
+        method: 'POST', query: {}, headers: { cookie: 'adminSessionToken=abc' }, resourceTab: 'import',
+        body: { action: 'bulk-import', defaultSemester: '2', defaultCategory: 'degreeHandbook', visibilityMode: 'public' },
+        bulkRows: [
+            { category: 'degreeHandbook', semester: '10', title: 'Semester ten', label: 'Open', url: 'https://x.lk/ten' },
+            { category: 'degreeHandbook', semester: 'Semester 9', title: 'Semester nine', label: 'Open', url: 'https://x.lk/nine' },
+            { category: 'degreeHandbook', semester: '', title: 'Defaulted', label: 'Open', url: 'https://x.lk/defaulted' },
+            { category: 'degreeHandbook', semester: 'bad', title: 'Invalid semester', label: 'Open', url: 'https://x.lk/invalid' },
+            { category: 'not-a-category', semester: '', title: 'Invalid category', label: 'Open', url: 'https://x.lk/category' }
+        ],
+        app: { locals: { portalStore: store } }
+    }, res);
+    assert.deepEqual(bulkSaved[2].map(entry => entry.semester), ['11', '10', '2']);
+
+    // Both forms render the three scope choices and the highest configured degree semester.
     await handler({ method: 'GET', query: {}, headers: { cookie: 'adminSessionToken=abc' }, app: { locals: { portalStore: store } } }, res);
     assert.match(out.html, /name="periodKind" value="semester"/);
     assert.match(out.html, /name="periodKind" value="pre-academic"/);
     assert.match(out.html, /name="periodKind" value="common"/);
     const submitSemesterOptions = out.html.match(/<select id="semNumber" name="semNumber" aria-describedby="semesterCaption"[^>]*>([\s\S]*?)<\/select>/)?.[1] || '';
     assert.match(submitSemesterOptions, /Semester 1/);
-    assert.match(submitSemesterOptions, /Semester 8/);
+    assert.match(submitSemesterOptions, /Semester 10/);
+    assert.doesNotMatch(submitSemesterOptions, /Semester 11/);
     assert.doesNotMatch(submitSemesterOptions, /Common|Pre-academic/);
     assert.match(out.html, /name="visibilityMode" value="university"/);
     assert.match(out.html, /name="visibilityMode" value="faculty"/);
@@ -246,6 +263,7 @@ test('DEG-08: library.js renders This semester, This year, Whole degree programm
         URL, URLSearchParams, CustomEvent: class { constructor(t) { this.type = t; } }, setTimeout, clearTimeout
     };
     ctx.window.document = doc;
+    vm.runInNewContext(read('pages/js/library-card.js'), ctx);
     vm.runInNewContext(read('pages/js/library.js'), ctx);
 
     return new Promise(resolve => setTimeout(() => {

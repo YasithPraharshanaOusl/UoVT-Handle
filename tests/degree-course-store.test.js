@@ -81,7 +81,7 @@ test('the degree list is shown when a department has one or more active courses;
     assert.equal(shouldAskDegreeCourse(resolveCourses(dept, [row(1, 'A', { active: false }), row(2, 'B', { active: false })])), false, 'all turned off = none');
     assert.equal(shouldAskDegreeCourse(null), false);
 });
-test('a course carries its degree parts and a plan of years x semesters a year (at most 8)', () => {
+test('a course carries its degree parts and its plan of years × terms/year (at most 16)', () => {
     const [course] = resolveCourses({ id: 7, name: 'Dept' }, [row(1, 'Plain', { duration_years: 4, award_code: 'BTECH', award_name: 'Bachelor of Technology', study_mode: 'honours', field_name: 'Software Technology', field_code: '0613', semesters_per_year: 2 })]);
     assert.equal(course.title, 'Bachelor of Technology (Honours) in Software Technology');
     assert.equal(course.semesters.length, 8);
@@ -89,8 +89,8 @@ test('a course carries its degree parts and a plan of years x semesters a year (
     const [short] = resolveCourses({ id: 7, name: 'Dept' }, [row(2, 'Three', { duration_years: 3, semesters_per_year: 2 })]);
     assert.equal(short.semesters.length, 6);
     assert.equal(short.title, 'Three', 'a course with no award keeps its own name as the title');
-    const [odd] = resolveCourses({ id: 7, name: 'Dept' }, [row(3, 'Too long', { duration_years: 4, semesters_per_year: 3 })]);
-    assert.equal(odd.semesters.length, 8, 'a plan the library cannot show falls back to the years rule');
+    const [trimester] = resolveCourses({ id: 7, name: 'Dept' }, [row(3, 'Trimester', { duration_years: 4, semesters_per_year: 3 })]);
+    assert.equal(trimester.semesters.length, 12, 'terms/year determine the full plan');
 });
 
 test('names and codes are cleaned the way the unique index reads them', () => {
@@ -171,7 +171,9 @@ test('bad input never reaches the database: short or odd names, bad years, bad i
     assert.equal(await made.store.addDegreeCourse(7, 'A'), null);
     assert.equal(await made.store.addDegreeCourse(7, '   '), null);
     assert.equal(await made.store.addDegreeCourse(7, { toString: () => 'Evil' }), null);
-    assert.equal(await made.store.addDegreeCourse(7, 'Good name', { durationYears: 5 }), null);
+    await made.store.addDegreeCourse(7, 'Good name', { durationYears: 5 });
+    assert.deepEqual(made.queries[0].params, [7, 'Good name', null, 5, null, null, null, 2, null, null, []],
+        'a duration-only course plan is valid and defaults to two terms a year');
     assert.equal(await made.store.addDegreeCourse(7, 'Good name', { durationYears: 0 }), null);
     assert.equal(await made.store.addDegreeCourse(7, 'Good name', { durationYears: 'x' }), null);
     assert.equal(await made.store.addDegreeCourse('abc', 'Good name'), null);
@@ -183,7 +185,7 @@ test('bad input never reaches the database: short or odd names, bad years, bad i
     assert.equal(await made.store.setDegreeCourseActive('x', true), false);
     assert.equal(await made.store.setDegreeCourseActive(1, 'true'), false, 'a real boolean is needed');
     assert.equal(await made.store.setDegreeCourseActive(1, 1), false);
-    assert.equal(made.queries.length, 0);
+    assert.equal(made.queries.length, 1, 'only the valid duration-only plan reaches the database');
 });
 
 test('a name or code in a hostile shape stays a parameter, never part of the statement', async () => {
@@ -265,7 +267,7 @@ test('the table is in lib/platform-schema.js and supabase/schema.sql with the sa
         assert.match(text, /department_id BIGINT NOT NULL REFERENCES public\.portal_departments\(id\) ON DELETE RESTRICT/, file);
         assert.match(text, /name TEXT NOT NULL CHECK \(char_length\(BTRIM\(name\)\) BETWEEN 2 AND 120\)/, file);
         assert.match(text, /code TEXT CHECK \(code IS NULL OR char_length\(code\) <= 24\)/, file);
-        assert.match(text, /duration_years SMALLINT CHECK \(duration_years BETWEEN 1 AND 4\)/, file);
+        assert.match(text, /duration_years SMALLINT CHECK \(duration_years BETWEEN 1 AND 6\)/, file);
         assert.match(text, /active BOOLEAN NOT NULL DEFAULT TRUE/, file);
         assert.match(text, /CREATE UNIQUE INDEX IF NOT EXISTS portal_degree_courses_department_name_unique ON public\.portal_degree_courses \(department_id, LOWER\(REGEXP_REPLACE\(BTRIM\(name\), '\[\[:space:\]\]\+', ' ', 'g'\)\)\)/, file);
     }
@@ -274,8 +276,8 @@ test('the table is in lib/platform-schema.js and supabase/schema.sql with the sa
 });
 
 test('the schema version was raised in both places, so a database that is already prepared runs the new statements once', () => {
-    assert.match(read('lib/platform-schema.js'), /const PLATFORM_SCHEMA_VERSION = 'platform-schema-v36';/);
-    assert.match(read('supabase/schema.sql'), /VALUES \('platform-schema-v36'\) ON CONFLICT DO NOTHING/);
+    assert.match(read('lib/platform-schema.js'), /const PLATFORM_SCHEMA_VERSION = 'platform-schema-v37';/);
+    assert.match(read('supabase/schema.sql'), /VALUES \('platform-schema-v37'\) ON CONFLICT DO NOTHING/);
     assert.doesNotMatch(read('supabase/schema.sql'), /platform-schema-v16/);
 });
 

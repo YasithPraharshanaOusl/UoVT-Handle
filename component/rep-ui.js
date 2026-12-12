@@ -19,7 +19,7 @@ export function RepresentativeScreens({ rep = {}, request = null, dashboard = nu
     const pendingCount = value(dashboard?.pending_count);
     const unreadCount = value(dashboard?.unread_count);
     const monthlyVideos = value(dashboard?.monthly_videos);
-    const semesterOptions = periodOptions('', { escape: escapeHTML });
+    const semesterOptions = periodOptions('', { last: 8, escape: escapeHTML });
     const categoryOptions = categories.map(category => `<option value="${escapeHTML(category.slug)}"${category.slug === 'lectureVideo' ? ' selected' : ''}>${escapeHTML(category.label)}</option>`).join('');
     const categoryLabel = slug => categories.find(category => category.slug === slug)?.label || '';
     const linkTypeOptions = LINK_TYPES.map(type => `<option value="${type}">${escapeHTML(LINK_TYPE_LABELS[type])}</option>`).join('');

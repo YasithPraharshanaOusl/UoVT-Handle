@@ -6,8 +6,9 @@ import { getLibraryDatabase } from '../lib/library-data.js';
 import { degreeCourseField } from '../lib/degree-course-field.js';
 import { formatDashboardDate } from '../lib/dashboard-stats.js';
 import { studentSemesterOptions, campusRegistrationField } from '../lib/student-form-fields.js';
-import { PERIOD_PRE, readPeriod, periodLabel, PERIOD_ORDER } from '../lib/library-period.js';
+import { PERIOD_PRE, readPeriod, periodLabel, PERIOD_COMMON, semesterCode, semesterNumber } from '../lib/library-period.js';
 import { normalizeUsername, normalizeUniversityEmail, validateStudentProfile, isStudentProfileComplete } from '../lib/student-profile.js';
+import { maxStudentSemesterCount } from '../lib/study-period.js';
 import { changeRecoveryEmail, renderRecoveryEmailForm } from '../lib/recovery-email.js';
 import { emailNoticeMode, fillEmailHelp } from '../lib/signup-email-notice.js';
 import { startSession, makeSessionCookie, getSessionToken, getSessionUsername, effectiveSettings, verifyPassword, accountAreaClosed } from '../lib/student-signin.js';
@@ -50,7 +51,13 @@ export default async function(req, res) {
         // The page holds no data: the menu (categories, Pin Board, announcements) comes from GET /api/student/portal and the library from
         // GET /api/student/library. The category in the address is only checked for its shape here; the scripts check it against the menu.
         const pageClass = /^[A-Za-z0-9_-]{1,40}$/.test(String(req.query.class || '')) ? String(req.query.class) : '';
-        const semNumber = String(readPeriod(String(req.query.semNumber ?? '1')) ?? 1); // 0 = COM, 1-8, 9 = Pre-acd
+        const maxSemesters = maxStudentSemesterCount(studentProfile);
+        const requestedSemester = readPeriod(String(req.query.semNumber ?? '1'));
+        const currentSemester = readPeriod(studentProfile.current_semester, { common: false }) ?? 1;
+        const requestedNumber = semesterNumber(requestedSemester);
+        const semNumber = String(requestedSemester !== null
+            && (requestedSemester === PERIOD_COMMON || requestedSemester === PERIOD_PRE || requestedNumber <= maxSemesters)
+            ? requestedSemester : currentSemester); // 0 = Common, 9 = Pre-academic, 10-17 encode semesters 9-16
         const appVersion = req.app.locals.appVersion || 'dev';
         const cacheSuffix = String(appVersion) + '-' + String(studentProfile.username || username);
 
@@ -80,7 +87,7 @@ export default async function(req, res) {
             <div class="content-heading" aria-live="polite">
                 ${content.getPageHeader(pageClass)}
             </div>
-            ${content.renderSemesterTabs(semNumber, pageClass)}
+            ${content.renderSemesterTabs(semNumber, pageClass, maxSemesters)}
             <section class="resource-tools" aria-label="Search resources">
                 <label for="resourceSearch">Find a subject
                     <input id="resourceSearch" type="search" placeholder="Search subjects..." autocomplete="off">
@@ -92,6 +99,7 @@ export default async function(req, res) {
     </div>
     <footer.comp></footer.comp>
     <script src="/js/portal-menu.js" defer></script>
+    <script src="/js/library-card.js" defer></script>
     <script src="/js/library.js" defer></script>
 </body>
 </html>`);
@@ -583,7 +591,7 @@ async function handleDashboard(req, res, store) {
                 <div class="dash-grid" id="dashStats" aria-label="Account statistics"></div>
             </section>
             <section class="dash-panel">
-                <h2 id="dashLibraryTitle">Your semester ${semester} library</h2><form class="dash-search" action="/account/learn" method="get" role="search"><label class="dash-search-label" for="dashSearch">Search the library</label><input id="dashSearch" type="search" name="q" maxlength="80" placeholder="Search subjects…" autocomplete="off"><input type="hidden" name="semNumber" value="${semester}"><button type="submit">Search</button></form>
+                <h2 id="dashLibraryTitle">Your ${escapeHtml(periodLabel(semester))} library</h2><form class="dash-search" action="/account/learn" method="get" role="search"><label class="dash-search-label" for="dashSearch">Search the library</label><input id="dashSearch" type="search" name="q" maxlength="80" placeholder="Search subjects…" autocomplete="off"><input type="hidden" name="semNumber" value="${semester}"><button type="submit">Search</button></form>
                 <div class="dash-categories" id="dashCategories"></div>
             </section>
             <section class="dash-panel dash-panel-pins" id="dashPinsPanel" hidden>
@@ -1516,15 +1524,16 @@ class content {
         return headers[pageClass] || '<h2>Welcome!</h2><p>Choose a collection from the menu.</p>';
     }
 
-    static renderSemesterTabs(semNumber, pageClass) {
+    static renderSemesterTabs(semNumber, pageClass, lastSemester = 8) {
         let html = '<section class="semester-tabs">';
         html += '<div class="semester-tabs-heading"><div><p class="control-eyebrow">YOUR STUDY PLAN</p><h3>Choose a period:</h3></div><p>Switch instantly without reloading the library.</p></div>';
         html += '<div class="semester-tabs-list">';
         
-        // COM (common to every semester) and Pre-acd come first, then Sem 1 to Sem 8.
-        for (const i of PERIOD_ORDER) {
+        // Common and Pre-academic come first, then the semesters in this student's configured degree plan.
+        const periods = [PERIOD_COMMON, PERIOD_PRE, ...Array.from({ length: lastSemester }, (_, index) => semesterCode(index + 1))];
+        for (const i of periods) {
             const isActive = String(semNumber) === String(i);
-            const name = i === 0 ? 'COM' : i === 9 ? 'Pre-acd' : `Sem ${i}`;
+            const name = i === PERIOD_COMMON ? 'Common' : i === PERIOD_PRE ? 'Pre-academic' : `Semester ${semesterNumber(i)}`;
             html += `<a href="/account/learn?class=${encodeURIComponent(pageClass)}&amp;semNumber=${i}" data-semester="${i}" class="semester-tab${isActive ? ' active' : ''}"${isActive ? ' aria-current="page"' : ''}>${name}</a>`;
         }
 

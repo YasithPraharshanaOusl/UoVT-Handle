@@ -73,11 +73,13 @@ test('the SQL says "set for this place or anything inside it" with one placehold
     assert.doesNotMatch(audienceClause('department', 1), /visible_to_all_departments/, 'public links are not "set for" a place');
 });
 
-test('the semester filter accepts 0 to 9 and nothing else', () => {
+test('the semester filter accepts Common, Pre-academic, and codes through Semester 16', () => {
     assert.equal(readSemesterFilter('0'), 0);
     assert.equal(readSemesterFilter('9'), 9);
     assert.equal(readSemesterFilter('3'), 3);
-    for (const bad of ['', undefined, null, '10', '-1', 'a', '1;', ' ']) assert.equal(readSemesterFilter(bad), null, JSON.stringify(bad));
+    assert.equal(readSemesterFilter('10'), 10);
+    assert.equal(readSemesterFilter('17'), 17);
+    for (const bad of ['', undefined, null, '18', '-1', 'a', '1;', ' ']) assert.equal(readSemesterFilter(bad), null, JSON.stringify(bad));
 });
 
 function storeWith(rows = []) {

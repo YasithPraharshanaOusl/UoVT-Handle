@@ -10,14 +10,15 @@ import { createOrganizationReviewStore } from '../lib/organization-review-store.
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
 const flat = text => text.replace(/\s+/g, ' ');
 
-test('Honours and General need no years: the standard length is used (4 and 3 years, two semesters a year)', () => {
+test('Honours and General need no years: the standard length is used (4 and 3 years, two terms a year)', () => {
     const base = { award: 'BTECH', field: '0613' };
     const honours = readDegreeDetails({ ...base, studyMode: 'honours', years: '', semestersPerYear: '' }).details;
     assert.deepEqual([honours.years, honours.semestersPerYear], [4, 2]);
     const general = readDegreeDetails({ ...base, studyMode: 'general' }).details;
     assert.deepEqual([general.years, general.semestersPerYear], [3, 2]);
     assert.equal(readDegreeDetails({ ...base, studyMode: 'general', years: '3', semestersPerYear: '2' }).details.years, 3, 'a form that sends the years still works');
-    assert.match(readDegreeDetails({ ...base, studyMode: 'honours', years: '4', semestersPerYear: '3' }).error, /at most 8 semesters/);
+    assert.deepEqual([readDegreeDetails({ ...base, studyMode: 'honours', years: '4', semestersPerYear: '3' }).details.years,
+        readDegreeDetails({ ...base, studyMode: 'honours', years: '4', semestersPerYear: '3' }).details.semestersPerYear], [4, 3]);
 });
 
 test('only Other needs the years and the semesters in a year', () => {

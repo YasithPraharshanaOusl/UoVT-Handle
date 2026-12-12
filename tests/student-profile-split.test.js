@@ -6,6 +6,7 @@ import {
     GENDER_OPTIONS, normalizeUsername, validateStudentProfile, normalizeOrganizationRequestName, isStudentProfileComplete,
     normalizeUniversityIndexNo, normalizeUniversityEmail, normalizeTelephone, isValidBirthDate
 } from '../lib/student-profile.js';
+import { maxStudentSemesterCount } from '../lib/study-period.js';
 
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
 const lineCount = text => text.split('\n').length - (text.endsWith('\n') ? 1 : 0);
@@ -60,6 +61,17 @@ test('a good profile is accepted and cleaned', () => {
         currentSemester: 3, campusRegisteredOn: null,
         gender: 'female', dateOfBirth: '2002-05-17', telephone: '+94 77 123 4567', universityEmail: 'kasun@university.example'
     });
+});
+
+test('student semester choices follow configured course/custom plans and default to eight without a plan', () => {
+    assert.equal(maxStudentSemesterCount({ degree_course_id: 1, duration_years: 5, semesters_per_year: 2 }), 10);
+    assert.equal(maxStudentSemesterCount({ degree_custom: { years: 4, semestersPerYear: 4 } }), 16);
+    assert.equal(maxStudentSemesterCount({}), 8);
+    const laterTerm = validateStudentProfile({
+        ...good, degreeYears: '5', degreeSemesters: '2', currentSemester: '10'
+    }, options);
+    assert.equal(laterTerm.error, undefined);
+    assert.equal(laterTerm.profile.currentSemester, 10, 'period code 10 is Semester 9, not Pre-academic');
 });
 
 test('every refusal gives its own message, in the same order as before', () => {

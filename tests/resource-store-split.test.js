@@ -99,11 +99,12 @@ test('the bulk import accepts 1 to 2,000 rows, reports bad rows by sheet row num
     assert.equal((await made.store.bulkSaveResources(new Array(2000).fill({}), visibility)).failed, 2000);
     const mixed = await made.store.bulkSaveResources([
         { category: 'notes', semester: 1, title: 'Maths', link: { type: 'pdf', label: 'N', url: 'https://x.y/a' } },
-        { category: 'notes', semester: 10, title: 'Bad semester', link: { label: 'N', url: 'u' } }
+        { category: 'notes', semester: 10, title: 'Semester 9', link: { type: 'yt', label: 'N', url: 'https://x.y/b' } }
     ], visibility);
-    assert.equal(mixed.imported, 1);
-    assert.equal(mixed.failed, 1);
-    assert.match(mixed.errors[0], /^Row 3: Missing category/);
+    assert.equal(mixed.imported, 2);
+    assert.equal(mixed.failed, 0);
+    assert.ok(made.clientQueries.some(query => query.sql === 'INSERT INTO' && query.params[1] === 10),
+        'Semester 9 is stored under period code 10');
     const many = await made.store.bulkSaveResources(new Array(40).fill({}), visibility);
     assert.equal(many.failed, 40);
     assert.equal(many.errors.length, 25);

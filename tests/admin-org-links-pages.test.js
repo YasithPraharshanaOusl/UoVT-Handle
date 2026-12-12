@@ -55,12 +55,12 @@ test('only live departments can be picked for a link', () => {
     assert.ok(!renderLinksPage({ ...linkCtx, departments: [department, dead] }).includes('Closed dept'));
 });
 
-test('student fields: semester 1 to 8 or 9 (Pre-academic), usernames cleaned, de-duplicated and capped', () => {
+test('student fields: semesters 1 to 16 or 9 (Pre-academic), usernames cleaned, de-duplicated and capped', () => {
     assert.equal(readSemester(''), null);
     assert.equal(readSemester('3'), 3);
     assert.equal(readSemester('9'), 9);
     assert.equal(readSemester('0'), undefined, 'COM is never a student semester');
-    assert.equal(readSemester('10'), undefined);
+    assert.equal(readSemester('10'), 10);
     assert.equal(readSemester('abc'), undefined);
     assert.deepEqual(readUsernames(['Ann', 'ann', ' bob ']).length <= 2, true);
     assert.equal(readUsernames(Array.from({ length: MAX_BULK_STUDENTS + 50 }, (_, i) => 'user' + i)).length, MAX_BULK_STUDENTS);

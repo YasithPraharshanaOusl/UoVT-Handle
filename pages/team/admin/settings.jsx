@@ -156,7 +156,7 @@ export default async function (req, res) {
                 const linkUrl = normalizeHttpsUrl(req.body?.linkUrl);
                 const category = typeof req.body?.category === 'string' ? req.body.category : '';
                 const period = readPeriod(String(req.body?.semester ?? ''));
-                const semester = period === null ? '' : String(period); // '0' = COM, 1-8, '9' = Pre-acd (the string '0' is still a value)
+                const semester = period === null ? '' : String(period); // '0' = COM, 1-8 / 10-17 = academic terms, '9' = Pre-acad
                 const knownCategories = await store.getResourceCategories({ includeInactive: true });
                 const batchRead = readBatch(req.body?.batch);
                 // The picture of the subject (S-08): an address wins over the sample; both empty means the default picture.

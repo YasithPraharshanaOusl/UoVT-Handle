@@ -28,7 +28,9 @@
     const lengthNote = form.querySelector('[data-degree-length]');
     const semesterSelect = document.getElementById('currentSemester');
     const OTHER = '__other__';
-    const MAX_SEMESTERS = 8;
+    const MAX_SEMESTERS = 16;
+    const semesterCode = value => value >= 9 ? value + 1 : value;
+    const semesterNumber = code => code >= 10 ? code - 1 : code;
     let data;
     // A saved degree whose length is not the standard one of its kind (an older sign-up) keeps the Years menus, so nothing is changed by surprise.
     let customLength = false;
@@ -143,7 +145,7 @@
         field.add(new Option('Other — not in this list, I will type it', OTHER));
     }
 
-    // Years x semesters in a year may not be more than the 8 semesters the library shows.
+    // Years x terms in a year may not be more than the 16 semesters the library supports.
     function limitPlan() {
         const total = Number(years.value) || 0;
         [...perYear.options].forEach(option => { option.disabled = total * Number(option.value) > MAX_SEMESTERS; });
@@ -208,15 +210,15 @@
         return total <= MAX_SEMESTERS ? total : MAX_SEMESTERS;
     }
 
-    // "Current semester" follows the degree: a 3-year degree has 6 semesters.
+    // "Current semester" follows the degree; code 9 stays reserved for Pre-academic.
     function limitSemesters(total) {
         if (!semesterSelect) return;
         const kept = semesterSelect.value;
         const first = semesterSelect.options[0] && semesterSelect.options[0].value === '' ? semesterSelect.options[0] : null;
         const fixed = [...semesterSelect.options].filter(option => option.dataset.keep); // Pre-academic stays whatever the degree length is
         semesterSelect.replaceChildren(...(first ? [first] : []), ...fixed);
-        for (let value = 1; value <= total; value += 1) semesterSelect.add(new Option('Semester ' + value, String(value)));
-        semesterSelect.value = kept && (Number(kept) <= total || fixed.some(option => option.value === kept)) ? kept : '';
+        for (let value = 1; value <= total; value += 1) semesterSelect.add(new Option('Semester ' + value, String(semesterCode(value))));
+        semesterSelect.value = kept && (fixed.some(option => option.value === kept) || semesterNumber(Number(kept)) <= total) ? kept : '';
         if (!semesterSelect.value && !first) semesterSelect.value = String(total);
     }
 

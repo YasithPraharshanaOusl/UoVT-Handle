@@ -51,8 +51,12 @@
         return card;
     }
 
-    // The library periods: 1-8 are semesters, 9 is Pre-academic, 0 is COM (common to all).
-    const periodName = value => (String(value) === '9' ? 'Pre-academic' : String(value) === '0' ? 'Common' : 'Semester ' + value);
+    // Code 9 stays Pre-academic; semesters 9-16 use storage codes 10-17.
+    const periodName = value => {
+        const code = Number(value);
+        return code === 9 ? 'Pre-academic' : code === 0 ? 'Common'
+            : 'Semester ' + (code >= 10 ? code - 1 : code);
+    };
     function render(data) {
         const stats = data.stats || {};
         const semester = String(data.semester || '1');
@@ -192,7 +196,8 @@
             fill.style.width = Math.round((item.subjects / most) * 100) + '%';
             const track = make('span', 'dash-bar-track');
             track.append(fill);
-            const barLabel = make('a', 'dash-bar-label', item.semester === 9 ? 'Pre-acd' : 'Sem ' + item.semester);
+            const barLabel = make('a', 'dash-bar-label', Number(item.semester) === 9 ? 'Pre-acd'
+                : 'Sem ' + (Number(item.semester) >= 10 ? Number(item.semester) - 1 : item.semester));
             barLabel.href = '/account/learn?semNumber=' + encodeURIComponent(item.semester);
             row.append(barLabel, track, make('span', 'dash-bar-value', String(item.subjects)));
             return row;

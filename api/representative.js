@@ -1,6 +1,6 @@
 import { adminMay, adminUsername } from '../lib/admin-auth.js';
 import { parseId, cleanString as cleanTextStrict } from '../lib/api-validate.js';
-import { readPeriod, periodLabel } from '../lib/library-period.js';
+import { readPeriod, periodLabel, semesterNumber } from '../lib/library-period.js';
 import { LINK_TYPES, AUDIENCES, departmentCourseChoices } from '../lib/representative-form.js';
 import { readBatch } from '../lib/resource-batch.js';
 
@@ -42,7 +42,8 @@ function courseAndSemesterProblems(entry, full) {
     const problems = [];
     if (!cleanText(entry?.course, 160)) problems.push(full ? 'Add the subject or title.' : 'Add the course name.');
     if (full) {
-        if (readPeriod(String(entry?.semester ?? '')) === null) problems.push('Choose a semester: COM, Pre-acd or 1 to 8.');
+        const period = readPeriod(String(entry?.semester ?? ''));
+        if (period === null || (period !== 0 && period !== 9 && semesterNumber(period) > 8)) problems.push('Choose a semester: COM, Pre-acd or 1 to 8.');
     } else {
         const semester = parseId(entry?.semester); // true, [3], " 3 " and "3.0" are not semesters
         if (!semester || semester > 8) problems.push('Choose a semester from 1 to 8.');

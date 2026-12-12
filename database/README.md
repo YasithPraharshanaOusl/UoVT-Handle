@@ -74,21 +74,22 @@ List names in `DB_CONNECTIONS=reports,archive` and give each its own settings wi
 | `001-create-database.sql` — `CREATE DATABASE IF NOT EXISTS ullms` (utf8mb4, `utf8mb4_unicode_ci`) | `001-create-database.sql` — the database is created by the command; the file is for a manual `psql` |
 | `002-schema.sql` — every table, key, index, check, with `CREATE TABLE IF NOT EXISTS` | `002-schema.sql` — the same tables (identical to `../supabase/schema.sql`), with Row Level Security |
 | `003-seed-data.sql` — starter faculties, departments, degree courses, categories, languages (`INSERT IGNORE`) | (the starter rows are inside `002`) |
+| `004-flexible-degree-checks.sql` — repeatably upgrades existing degree and semester checks | runtime schema migration |
 
-Nothing is dropped or truncated, ever, and the commands are safe to repeat; an existing database keeps its data. **The app never builds the first tables by itself** and never drops anything at start-up: on MySQL a missing table gives `PORTAL_DATABASE_NOT_READY` ("run `npm run setup:db`"); on PostgreSQL later additions are applied by the app itself (the same additive statements as before). Other commands: `npm run setup:db -- check` (engine, version, answer time) and `npm run setup:db -- describe` (what is set, never a password).
+No tables are dropped or truncated, and the commands are safe to repeat; an existing database keeps its data. The MySQL upgrade replaces only named CHECK constraints so older databases accept the expanded plan and semester ranges. **The app never builds the first tables by itself**: on MySQL a missing table gives `PORTAL_DATABASE_NOT_READY` ("run `npm run setup:db`"); on PostgreSQL later additions are applied by the app itself. Other commands: `npm run setup:db -- check` (engine, version, answer time) and `npm run setup:db -- describe` (what is set, never a password).
 
 ### With phpMyAdmin (XAMPP / WAMP)
 
 1. Start Apache and MySQL in the XAMPP / WAMP control panel and open phpMyAdmin (`http://localhost/phpmyadmin`).
 2. **SQL** tab → paste `database/install/mysql/001-create-database.sql` → **Go**. (Or create a database named `ullms` with collation `utf8mb4_unicode_ci`.)
-3. Pick the `ullms` database on the left → **Import** → choose `002-schema.sql` → **Go**; then **Import** `003-seed-data.sql` → **Go**.
+3. Pick the `ullms` database on the left → **Import** → choose `002-schema.sql` → **Go**; then import `003-seed-data.sql` and `004-flexible-degree-checks.sql`.
 4. In `ullms.conf` / `.env.local` set nothing (the local default is exactly this), or `DATABASE_URL=mysql://root:@127.0.0.1:3306/ullms`, set `ADMIN_USERNAME` / `ADMIN_PASSWORD`, and run `npm run dev`.
 
 Importing again is harmless. If an import stops on a size limit, raise `upload_max_filesize` / `post_max_size` in `php.ini`, or use `npm run setup:db`, which has no such limit.
 
 ### Changing the tables later (migrations)
 
-Migrations only **add**: a new `CREATE TABLE IF NOT EXISTS`, `ADD COLUMN IF NOT EXISTS` (PostgreSQL) or the matching statement in the install file (MySQL), never a drop, a rename that loses data, or a type change that rewrites rows without a backup note. The MySQL files are *generated* from what PostgreSQL really built, so the engines cannot describe different tables: load `install/postgres/002-schema.sql` into a throw-away PostgreSQL database and run `REF_DATABASE_URL=postgresql://… node scripts/build-mysql-schema.js` (maintainers only; it needs `pg`). `tests/install-files.test.js` fails when the two folders list different tables or columns.
+Migrations preserve tables and data. A MySQL upgrade may replace a named CHECK constraint when its accepted range changes; it never drops a table, renames data away, or rewrites stored rows. The MySQL schema files are *generated* from what PostgreSQL really built, so the engines cannot describe different tables: load `install/postgres/002-schema.sql` into a throw-away PostgreSQL database and run `REF_DATABASE_URL=postgresql://… node scripts/build-mysql-schema.js` (maintainers only; it needs `pg`). `tests/install-files.test.js` fails when the two folders list different tables or columns.
 
 ## What the MySQL translation covers — and what it refuses
 

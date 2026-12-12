@@ -2,6 +2,7 @@
 // GET /api/student/library. A copy of the last answer is kept in sessionStorage so moving between tabs is instant; the fresh answer
 // replaces it a moment later. Everything the data holds is written with textContent (never as markup).
 (function () {
+    const { KINDS, buildSubjectCard, buildResourceItem: createResourceItem, isSafeResourceUrl } = window.ullmsLibraryCard;
     const root = document.getElementById('library');
     if (!root) return;
     const cacheKey = root.dataset.cacheKey || 'ullms-library-v4';
@@ -109,24 +110,13 @@
         if (hadFocus && activeChip && typeof activeChip.focus === 'function') activeChip.focus();
     }
 
-    function resourceButtonStyle(type) {
-        return ({
-            yt: 'btn-yt',
-            telegram: 'btn-telegram',
-            drive: 'btn-drive',
-            whatsapp: 'btn-whatsapp'
-        })[type] || 'btn-default';
-    }
-
-    const KINDS = {
-        yt: { name: 'YouTube', icon: '▶', verb: 'Watch' },
-        telegram: { name: 'Telegram', icon: '➤', verb: 'Open' },
-        drive: { name: 'Google Drive', icon: '▤', verb: 'Open' },
-        whatsapp: { name: 'WhatsApp', icon: '✆', verb: 'Join' }
+    // Code 9 remains Pre-academic; semesters 9-16 use period codes 10-17.
+    const semesterFromCode = value => Number(value) >= 10 ? Number(value) - 1 : Number(value);
+    const periodName = value => (String(value) === '9' ? 'Pre-academic' : String(value) === '0' ? 'Common (all semesters)' : 'Semester ' + semesterFromCode(value));
+    const isSemesterCode = value => {
+        const code = Number(value);
+        return Number.isInteger(code) && ((code >= 1 && code <= 8) || (code >= 10 && code <= 17));
     };
-
-    // 0 = COM (common to every semester), 9 = Pre-academic, 1-8 = semesters.
-    const periodName = value => (String(value) === '9' ? 'Pre-academic' : String(value) === '0' ? 'Common (all semesters)' : 'Semester ' + value);
 
     function textNode(tag, className, text) {
         const node = document.createElement(tag);
@@ -280,7 +270,7 @@
     function findEssentialSubject(slug, semStr) {
         const bucket = portalData[slug];
         if (!bucket || typeof bucket !== 'object') return null;
-        const yr = /^[1-8]$/.test(semStr) ? 'year:' + Math.ceil(Number(semStr) / 2) : null;
+        const yr = isSemesterCode(semStr) ? 'year:' + Math.ceil(semesterFromCode(semStr) / 2) : null;
         for (const k of [semStr, yr, 'programme', '0'].filter(Boolean)) {
             const list = bucket[k];
             const safe = Array.isArray(list) && list[0]?.links?.find(l => isSafeResourceUrl(l.url));
@@ -436,26 +426,13 @@
     document.addEventListener('keydown', event => { if (event.key === 'Escape' && !details.hidden) closeDetails(); });
 
     function buildResourceItem(link, subjectTitle = '') {
-        const kind = KINDS[link.type] || { name: '', icon: '↗', verb: 'Open' };
-        const item = textNode('div', 'resource-item', '');
-        const anchor = blankAnchor(link.url, 'btn resource-open ' + resourceButtonStyle(link.type));
-        const text = textNode('span', 'resource-open-text', '');
-        const labelLine = textNode('strong', 'resource-open-label', link.label || 'Open resource');
-        if (isNewLink(link)) labelLine.append(textNode('span', 'resource-new', 'NEW'));
-        text.append(labelLine, textNode('small', 'resource-open-kind', (kind.name ? kind.verb + ' on ' + kind.name : 'Opens in a new tab') + (link.batch ? ' · Batch ' + link.batch : '')));
-        anchor.append(textNode('span', 'resource-open-icon', kind.icon), text, textNode('span', 'resource-open-go', '→'));
-        anchor.addEventListener('click', () => trackOpen(link.id));
-        item.append(anchor);
-        if (!link.id) return item;
-
-        const tools = textNode('div', 'resource-actions', ''), feedback = textNode('span', 'resource-feedback', ''), note = textNode('small', 'resource-feedback-note', 'Helpful?');
-        const thumbs = [['true', '👍', 'Mark helpful'], ['false', '👎', 'Mark not helpful']].map(([value, face, label]) => {
-            const upVotes = Number(link.up) || 0;
-            const button = textNode('button', value === 'true' && upVotes > 0 ? 'has-count' : '', value === 'true' && upVotes > 0 ? face + ' ' + upVotes : face);
-            button.type = 'button'; button.setAttribute('aria-label', label);
-            return [value, button];
+        const { item, anchor, tools, feedback, note, thumbs, pinButton, copyButton, infoButton, reportButton } = createResourceItem(link, {
+            isNew: isNewLink(link),
+            pinned: pinnedIds.has(Number(link.id))
         });
-        feedback.append(note, ...thumbs.map(([, button]) => button));
+        anchor.addEventListener('click', () => trackOpen(link.id));
+        if (!link.id) { tools.remove(); return item; }
+
         for (const [value, button] of thumbs) {
             button.addEventListener('click', async () => {
                 const hadFocus = document.activeElement === button;
@@ -470,7 +447,6 @@
                 }
             });
         }
-        const pinButton = document.createElement('button'); pinButton.type = 'button';
         const showPin = () => {
             const pinned = pinnedIds.has(Number(link.id));
             pinButton.className = 'resource-pin' + (pinned ? ' is-pinned' : '');
@@ -492,8 +468,6 @@
                 if (hadFocus && document.contains(pinButton)) pinButton.focus();
             }
         });
-        const reportButton = textNode('button', 'resource-report', '⚠'); reportButton.type = 'button';
-        reportButton.title = 'Link not working? Tell the admin'; reportButton.setAttribute('aria-label', 'Link not working? Tell the admin');
         reportButton.addEventListener('click', async () => {
             const hadFocus = document.activeElement === reportButton; reportButton.disabled = true;
             try {
@@ -506,14 +480,8 @@
                 if (hadFocus && document.contains(reportButton)) reportButton.focus();
             }
         });
-        const copyButton = textNode('button', 'resource-copy', 'Copy'); copyButton.type = 'button';
-        copyButton.title = 'Copy link address'; copyButton.setAttribute('aria-label', 'Copy link for ' + (link.label || 'this resource'));
         copyButton.addEventListener('click', () => copyResourceUrl(link.url, copyButton, 'Copy'));
-        const infoButton = textNode('button', 'resource-info', 'i'); infoButton.type = 'button';
-        infoButton.title = 'Details: who added it, for which batch, and when'; infoButton.setAttribute('aria-label', 'Details of ' + (link.label || 'this resource'));
         infoButton.addEventListener('click', () => openDetails(link, subjectTitle, infoButton));
-        const end = textNode('span', 'resource-actions-end', ''); end.append(infoButton, reportButton);
-        tools.append(feedback, pinButton, copyButton, end);
         tools.addEventListener('keydown', event => {
             if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
             const buttons = [...tools.querySelectorAll('button:not(:disabled)')], idx = buttons.indexOf(document.activeElement);
@@ -521,37 +489,7 @@
             const nextIdx = idx + (event.key === 'ArrowRight' ? 1 : -1);
             if (nextIdx >= 0 && nextIdx < buttons.length) { event.preventDefault(); buttons[nextIdx].focus(); }
         });
-        item.append(tools);
         return item;
-    }
-
-    function isSafeResourceUrl(value) {
-        try {
-            return new URL(value).protocol === 'https:';
-        } catch {
-            return false;
-        }
-    }
-
-    // The picture on top of a subject card (S-08): the one the admin chose (a sample picture or a secure address), else the default picture.
-    // It is decorative (the title says what the card is), loads lazily and sends no referrer; if it cannot load, the default picture takes its place.
-    const DEFAULT_PICTURE = '/subject-images/default.svg';
-    function subjectPicture(subject) {
-        const image = document.createElement('img');
-        const given = typeof subject.image === 'string' ? subject.image : '';
-        const usable = /^https:\/\/[^\s"'<>]+$/.test(given) || /^\/subject-images\/[a-z]+\.svg$/.test(given);
-        image.className = 'subject-card-picture';
-        image.src = usable ? given : DEFAULT_PICTURE;
-        image.alt = '';
-        image.loading = 'lazy';
-        image.decoding = 'async';
-        image.width = 320;
-        image.height = 180;
-        image.referrerPolicy = 'no-referrer';
-        if (typeof image.addEventListener === 'function') {
-            image.addEventListener('error', () => { if (image.getAttribute('src') !== DEFAULT_PICTURE) image.src = DEFAULT_PICTURE; });
-        }
-        return image;
     }
 
     const subjectMatches = (subject, query) => [subject.title, ...(subject.links || []).map(link => link.label)].join(' ').toLocaleLowerCase().includes(query);
@@ -596,22 +534,7 @@
         grid.className = 'subject-grid';
         grid.setAttribute('aria-label', 'Learning resources');
         for (const subject of list) {
-            const card = document.createElement('article');
-            card.className = 'subject-card';
-            card.append(subjectPicture(subject));
-            const heading = document.createElement('h3');
-            heading.textContent = subject.title || 'Untitled subject';
-            const shown = (subject.links || []).filter(link => isSafeResourceUrl(link.url));
-            if (shown.length > 1) heading.append(textNode('span', 'subject-count', shown.length + ' links'));
-            card.append(heading);
-            const links = document.createElement('div');
-            links.className = 'resource-links';
-            for (const link of subject.links || []) {
-                if (!isSafeResourceUrl(link.url)) continue;
-                links.append(buildResourceItem(link, subject.title || ''));
-            }
-            card.append(links);
-            grid.append(card);
+            grid.append(buildSubjectCard(subject, link => buildResourceItem(link, subject.title || '')));
         }
         return grid;
     }
@@ -625,8 +548,8 @@
         const query = searchInput.value.trim().toLocaleLowerCase();
         const catBucket = portalData[state.category] || {};
         const subjects = catBucket[state.semester] || [];
-        const isNumSem = /^[1-8]$/.test(state.semester);
-        const yearNum = isNumSem ? Math.ceil(Number(state.semester) / 2) : null;
+        const isNumSem = isSemesterCode(state.semester);
+        const yearNum = isNumSem ? Math.ceil(semesterFromCode(state.semester) / 2) : null;
         const yearSubjects = yearNum ? (catBucket['year:' + yearNum] || []) : [];
         const progSubjects = (isNumSem || state.semester === '0') ? (catBucket['programme'] || []) : [];
         const combinedSubjects = [...subjects, ...yearSubjects, ...progSubjects];
