@@ -912,6 +912,24 @@ html[data-text-size="xlarge"] { font-size: 125%; }
 /* Keyboard users always see where they are */
 :focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
 html[data-theme="dark"] :focus-visible { outline-color: #93c5fd; }
+body.is-tv-focus a:focus,
+body.is-tv-focus button:focus,
+body.is-tv-focus input:focus,
+body.is-tv-focus select:focus,
+body.is-tv-focus textarea:focus,
+body.is-tv-focus summary:focus {
+    outline: 4px solid var(--t-focus, #1d4ed8);
+    outline-offset: 3px;
+}
+body.is-tv-focus a,
+body.is-tv-focus button,
+body.is-tv-focus input,
+body.is-tv-focus select,
+body.is-tv-focus textarea,
+body.is-tv-focus summary {
+    scroll-margin-top: 96px;
+    scroll-margin-bottom: 96px;
+}
 
 /* Respect the operating-system "reduce motion" setting */
 @media (prefers-reduced-motion: reduce) {

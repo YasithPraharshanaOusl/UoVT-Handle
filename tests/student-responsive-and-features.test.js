@@ -420,3 +420,55 @@ test('new student UI strings are registered in lib/site-phrases.js for translati
     }
 });
 
+test('tv-dpad.js provides Smart TV & arrow-key navigation on public and sign-in/up pages without innerHTML or localStorage', () => {
+    const js = read('pages/js/tv-dpad.js');
+    assert.ok(!/innerHTML|insertAdjacentHTML|localStorage/.test(js));
+    const srv = read('server.js');
+    assert.match(srv, /\/js\/tv-dpad\.js/);
+
+    const listeners = {};
+    const classes = new Set();
+    let focused = null;
+    const authWrap = { className: 'student-auth-layout' };
+    const makeField = (tagName, type, rect) => {
+        const node = {
+            tagName, type: type || '', checked: false, listeners: {},
+            closest: sel => (sel.includes('.student-auth-layout') ? authWrap : null),
+            getBoundingClientRect: () => rect,
+            focus() { focused = node; doc.activeElement = node; },
+            dispatchEvent() { }
+        };
+        return node;
+    };
+    const userInput = makeField('INPUT', 'text', { left: 40, right: 340, top: 100, bottom: 144, width: 300, height: 44 });
+    const passInput = makeField('INPUT', 'password', { left: 40, right: 340, top: 170, bottom: 214, width: 300, height: 44 });
+    const trustBox = makeField('INPUT', 'checkbox', { left: 40, right: 60, top: 240, bottom: 260, width: 20, height: 20 });
+    const doc = {
+        activeElement: userInput,
+        body: { classList: { toggle(n, f) { if (f) classes.add(n); else classes.delete(n); } } },
+        getElementById: () => null,
+        querySelector: () => null,
+        querySelectorAll: () => [userInput, passInput, trustBox],
+        addEventListener: (n, fn) => { (listeners[n] ||= []).push(fn); }
+    };
+    const sandbox = {
+        navigator: { userAgent: 'Mozilla/5.0 (Linux; Android TV; BRAVIA 4K)' },
+        sessionStorage: { getItem: () => null, setItem() { } },
+        CustomEvent: class { constructor(n, o) { this.type = n; this.detail = o?.detail; } },
+        Event: class { constructor(n) { this.type = n; } },
+        document: doc,
+        window: { addEventListener() { }, dispatchEvent() { } }
+    };
+    vm.runInNewContext(js, sandbox);
+    assert.equal(classes.has('is-tv-focus'), true, 'Smart TV auto-detected on public/auth pages');
+
+    listeners.keydown.forEach(fn => fn({ key: 'ArrowDown', target: userInput, defaultPrevented: false, preventDefault() { } }));
+    assert.equal(focused, passInput, 'ArrowDown moves from username input to password input');
+
+    listeners.keydown.forEach(fn => fn({ key: 'ArrowDown', target: passInput, defaultPrevented: false, preventDefault() { } }));
+    assert.equal(focused, trustBox, 'ArrowDown moves from password input to checkbox');
+
+    listeners.keydown.forEach(fn => fn({ key: 'Enter', target: trustBox, defaultPrevented: false, preventDefault() { } }));
+    assert.equal(trustBox.checked, true, 'Enter toggles checkbox on TV remote');
+});
+
