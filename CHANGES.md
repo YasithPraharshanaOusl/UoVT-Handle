@@ -1556,3 +1556,4 @@ Status after Update 5. P = priority (1 do soon, 2 later, 3 when needed). "You" m
 - `/team/admin/handoffs` returned 500: `pages/team/admin/handoffs.jsx` imports `lib/relative-time.js`, which did not exist. Added it (ago/agoText), `component/team-ui.js` now re-exports from it.
 - New `tests/imports-resolve.test.js`: every relative import must resolve.
 - Stale tests updated to the current code (admin shell counts, store-split names, starter seed rename, schema v36).
+- `/team/admin/handoffs`: styled with the existing admin classes (filter chips, cards, status pills, forms); the old classes had no CSS.

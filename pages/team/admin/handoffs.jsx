@@ -75,8 +75,8 @@ export default async function (req, res) {
         const doneMsg = Object.hasOwn(DONE, String(req.query?.done)) ? DONE[req.query.done] : '';
         const errMsg = Object.hasOwn(ERROR, String(req.query?.error)) ? ERROR[req.query.error] : '';
 
-        const filters = `<nav class="admin-filter-pills" aria-label="Filter support requests">${STATUSES.map(item =>
-            `<a class="admin-filter-pill${item === status ? ' is-active' : ''}" href="${HERE}?s=${item}">${item === 'open' ? 'Open' : item === 'answered' ? 'Answered' : 'All'}</a>`
+        const filters = `<nav class="am-chips" aria-label="Filter support requests">${STATUSES.map(item =>
+            `<a class="am-chip-link"${item === status ? ' aria-current="true"' : ''} href="${HERE}?s=${item}">${item === 'open' ? 'Open' : item === 'answered' ? 'Answered' : 'All'}</a>`
         ).join('')}</nav>`;
 
         const renderRow = row => {
@@ -89,8 +89,8 @@ export default async function (req, res) {
                 : '';
             const thread = isDetail
                 ? `<div class="admin-handoff-thread" aria-label="Escalation messages">${(row.messages || [{ sender: row.created_by, role: 'support', body: row.body, created_at: row.created_at }]).map(msg =>
-                    `<div class="admin-management-card">
-                        <p><strong>${e(msg.sender || (msg.role === 'admin' ? 'Admin' : msg.role === 'student' ? 'Student' : 'Support'))}</strong> <span class="admin-status is-neutral">${e(msg.role || 'support')}</span> <small>${agoText(msg.created_at)}</small></p>
+                    `<div class="am-card">
+                        <p><strong>${e(msg.sender || (msg.role === 'admin' ? 'Admin' : msg.role === 'student' ? 'Student' : 'Support'))}</strong> <span class="am-pill">${e(msg.role || 'support')}</span> <small>${agoText(msg.created_at)}</small></p>
                         <p>${e(msg.body)}</p>
                     </div>`).join('')}</div>`
                 : `<p>${e(row.body)}</p><p><a class="admin-secondary-button" href="${HERE}?id=${row.id}">Open conversation</a></p>`;
@@ -102,7 +102,7 @@ export default async function (req, res) {
                 : '';
 
             const replyForm = row.status === 'open'
-                ? `<form method="POST" action="${HERE}" class="admin-form">
+                ? `<form method="POST" action="${HERE}" class="am-form">
                     <input type="hidden" name="action" value="reply"><input type="hidden" name="id" value="${row.id}">
                     <label>${row.kind === 'student_to_support' ? 'Internal note for the support team' : 'Reply to support'}
                         <textarea name="body" rows="3" maxlength="1000" required></textarea>
@@ -112,7 +112,7 @@ export default async function (req, res) {
                 : '';
 
             const answerForm = row.status === 'open' && row.conversation_id
-                ? `<form method="POST" action="${HERE}" class="admin-form">
+                ? `<form method="POST" action="${HERE}" class="am-form">
                     <input type="hidden" name="action" value="answer"><input type="hidden" name="id" value="${row.id}">
                     <label>${row.kind === 'student_to_support' ? 'Final answer to the student' : 'Send final answer to the student and close'}
                         <textarea name="resolution" rows="3" maxlength="1000" required></textarea>
@@ -121,10 +121,10 @@ export default async function (req, res) {
                    </form>`
                 : '';
 
-            return `<article class="admin-management-card">
-                <div class="admin-section-heading">
+            return `<article class="am-card">
+                <div class="am-card-head">
                     <h2>${e(row.title)}</h2>
-                    <span class="admin-status ${row.status === 'open' ? 'is-warning' : 'is-active'}">${e(row.status)}</span>
+                    <span class="am-pill ${row.status === 'open' ? 'is-warn' : 'is-ok'}">${e(row.status)}</span>
                 </div>
                 <p class="admin-helper-text">${meta} · ${agoText(row.created_at)}</p>
                 ${studentDetails}
@@ -141,7 +141,7 @@ export default async function (req, res) {
     <p class="admin-page-intro">Review escalations from students and the support team and answer directly from the admin panel.</p>
     ${doneMsg ? `<div class="admin-alert success" role="status">${e(doneMsg)}</div>` : ''}${errMsg ? `<div class="admin-alert error" role="alert">${e(errMsg)}</div>` : ''}
     ${openId ? `<p><a href="${HERE}">&larr; Back to all support requests</a></p>` : filters}
-    ${rows.length ? rows.map(renderRow).join('') : '<section class="admin-management-card"><p class="admin-helper-text">No support requests match this filter.</p></section>'}
+    ${rows.length ? rows.map(renderRow).join('') : '<section class="am-card"><p class="admin-helper-text">No support requests match this filter.</p></section>'}
     </main></body></html>`);
     } catch (error) {
         console.error('Admin handoffs error:', error);
