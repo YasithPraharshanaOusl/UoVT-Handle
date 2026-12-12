@@ -365,13 +365,17 @@
     if (!document.body || typeof document.addEventListener !== 'function') return;
     const FOCUS_KEY = 'ullms-focus-mode';
     const bellSlot = document.getElementById('accountBell');
-    const TV_UA = /SmartTV|SMART-TV|Tizen|Web0S|WebOS|BRAVIA|GoogleTV|Android TV|AFT[A-Z0-9]|NetCast|Viera|Hisense|Roku|Xbox|PlayStation/i;
-    let focusMode = false;
-    try {
-        const savedFocus = sessionStorage.getItem(FOCUS_KEY);
-        if (savedFocus === '1' || savedFocus === '0') focusMode = savedFocus === '1';
-        else if (typeof navigator !== 'undefined' && TV_UA.test(navigator.userAgent || '')) focusMode = true;
-    } catch (error) { /* storage blocked */ }
+    const TV_UA = /SmartTV|SMART-TV|Tizen|Web0S|WebOS|BRAVIA|GoogleTV|Android TV|AFT[A-Z0-9]|NetCast|Viera|Hisense|Roku|Xbox|PlayStation|HbbTV|CE-HTML|CrKey|OMI\/|MIBOX|SHIELD|Large Screen/i;
+    const isSmartTv = () => {
+        if (typeof navigator !== 'undefined' && TV_UA.test(navigator.userAgent || '')) return true;
+        if (typeof window.matchMedia === 'function') {
+            try { return window.matchMedia('(hover: none) and (pointer: none) and (min-width: 800px)').matches; } catch (error) { return false; }
+        }
+        return false;
+    };
+    let savedFocus = null;
+    try { savedFocus = sessionStorage.getItem(FOCUS_KEY); } catch (error) { /* storage blocked */ }
+    let focusMode = (savedFocus === '1' || savedFocus === '0') ? (savedFocus === '1') : isSmartTv();
 
     const make = (tag, className, text) => {
         const node = document.createElement(tag);
