@@ -1,0 +1,349 @@
+/* Resource entry pages: keep the existing admin shell, but give both entry modes a consistent finish. */
+.admin-topbar ~ .admin-container.admin-add-resource {
+    box-sizing: border-box;
+    max-width: 1100px;
+    min-width: 0;
+}
+
+.admin-add-resource,
+.admin-add-resource > *,
+.admin-add-resource form,
+.admin-add-resource .admin-step,
+.admin-add-resource .admin-step-grid,
+.admin-add-resource .admin-resource-access {
+    min-width: 0;
+}
+
+.admin-add-resource > .am-page-head {
+    margin-bottom: var(--sp-4);
+}
+
+.admin-add-resource > .am-page-head h1 {
+    font-size: clamp(26px, 3vw, 34px);
+    letter-spacing: -0.025em;
+}
+
+.admin-add-resource > .am-tabs {
+    width: fit-content;
+    max-width: 100%;
+    gap: var(--sp-1);
+    padding: var(--sp-1);
+    overflow: auto hidden;
+    border: 1px solid var(--t-border);
+    border-radius: var(--r-lg);
+    background: var(--t-surface);
+    box-shadow: var(--elev-1);
+}
+
+.admin-add-resource > .am-tabs .am-tab {
+    min-height: 42px;
+    padding-inline: var(--sp-4);
+    border-radius: var(--r-md);
+}
+
+.admin-add-resource > .am-tabs .am-tab[aria-current="page"] {
+    background: var(--t-soft);
+    color: var(--t-accent-dark);
+}
+
+.admin-add-resource > .am-tabs .am-tab[aria-current="page"]::after {
+    display: none;
+}
+
+.admin-add-resource .admin-resource-progress {
+    display: grid;
+    gap: var(--sp-2);
+}
+
+.admin-add-resource .admin-resource-progress-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--sp-1) var(--sp-3);
+    color: var(--t-muted);
+    font-size: 13px;
+}
+
+.admin-add-resource .admin-resource-progress-head strong {
+    color: var(--t-text);
+    font-size: 15px;
+}
+
+.admin-add-resource .admin-resource-progress ol {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--sp-2);
+    margin: 0;
+}
+
+.admin-add-resource .admin-resource-progress li {
+    min-width: 0;
+}
+
+.admin-add-resource .admin-resource-progress a {
+    min-width: 0;
+    min-height: 54px;
+    flex-wrap: nowrap;
+    text-decoration: none;
+    background: var(--t-surface);
+    transition: border-color var(--dur-base) var(--ease), background var(--dur-base) var(--ease), box-shadow var(--dur-base) var(--ease);
+}
+
+.admin-add-resource .admin-resource-progress a:hover {
+    border-color: var(--t-accent);
+    box-shadow: var(--elev-1);
+}
+
+.admin-add-resource .admin-progress-number {
+    display: grid;
+    place-items: center;
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--r-pill);
+    background: var(--t-surface-muted);
+    color: var(--t-muted);
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.admin-add-resource [data-progress-item].is-ready .admin-progress-number,
+.admin-add-resource [data-progress-item]:has(a[aria-current="step"]) .admin-progress-number {
+    background: var(--t-accent-dark);
+    color: var(--t-on-accent);
+}
+
+.admin-add-resource .admin-progress-label {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--t-text);
+    font-size: 13px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.admin-add-resource .admin-progress-state {
+    margin-left: auto;
+    color: var(--t-muted);
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.admin-add-resource .admin-step {
+    padding: clamp(18px, 2.4vw, 28px);
+    border-radius: var(--r-xl, var(--r-lg));
+    background: var(--t-surface);
+    box-shadow: var(--elev-1);
+}
+
+.admin-add-resource .admin-step-head h2 {
+    font-size: clamp(19px, 2vw, 22px);
+    letter-spacing: -0.015em;
+}
+
+.admin-add-resource .admin-step-num {
+    width: 36px;
+    height: 36px;
+    box-shadow: var(--elev-1);
+}
+
+.admin-add-resource .admin-step-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    align-items: start;
+}
+
+.admin-add-resource .admin-period-fieldset {
+    grid-column: span 2;
+    padding: var(--sp-4);
+    background: var(--t-surface-muted);
+}
+
+.admin-add-resource .admin-period-options {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.admin-add-resource .admin-period-choice {
+    align-items: center;
+    min-width: 0;
+    min-height: 64px;
+    padding: var(--sp-3);
+    transition: border-color var(--dur-base) var(--ease), background var(--dur-base) var(--ease), box-shadow var(--dur-base) var(--ease);
+}
+
+.admin-add-resource .admin-period-choice:hover {
+    border-color: var(--t-accent);
+}
+
+.admin-add-resource .admin-period-choice:has(input:checked) {
+    box-shadow: inset 0 0 0 1px var(--t-accent);
+}
+
+.admin-add-resource .admin-period-choice input,
+.admin-add-resource .admin-step .admin-visibility > .admin-choice input {
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+    min-height: 0;
+    margin: 0;
+    accent-color: var(--t-accent);
+}
+
+.admin-add-resource .admin-step .admin-visibility {
+    display: grid;
+    gap: var(--sp-2);
+    padding: var(--sp-4);
+    border-radius: var(--r-lg);
+}
+
+.admin-add-resource .admin-step .admin-visibility > .admin-choice {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    min-height: 50px;
+    margin: 0;
+    padding: var(--sp-3) var(--sp-4);
+    border: 1px solid var(--t-border);
+    border-radius: var(--r-md);
+    background: var(--t-surface);
+    cursor: pointer;
+    transition: border-color var(--dur-base) var(--ease), background var(--dur-base) var(--ease);
+}
+
+.admin-add-resource .admin-step .admin-visibility > .admin-choice:has(input:checked) {
+    border-color: var(--t-accent);
+    background: var(--t-soft);
+    color: var(--t-accent-dark);
+}
+
+.admin-add-resource .admin-step .admin-summary {
+    border-radius: var(--r-md);
+}
+
+.admin-add-resource .admin-student-preview {
+    max-width: 720px;
+    padding: clamp(18px, 2vw, 24px);
+    border-radius: var(--r-lg);
+    box-shadow: var(--elev-1);
+}
+
+.admin-add-resource .admin-student-preview-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-2);
+}
+
+.admin-add-resource .admin-student-preview-head span:first-child {
+    color: var(--t-muted);
+    font-size: 11px;
+    letter-spacing: .08em;
+}
+
+.admin-add-resource .admin-student-preview-head span:last-child {
+    padding: var(--sp-1) var(--sp-2);
+    border-radius: var(--r-pill);
+    background: var(--t-soft);
+    color: var(--t-accent-dark);
+    font-size: 12px;
+}
+
+.admin-add-resource .admin-step-last > .admin-button {
+    justify-self: start;
+    width: auto;
+    min-width: 190px;
+    min-height: 48px;
+}
+
+.admin-add-resource .admin-course-choices {
+    display: grid;
+    gap: var(--sp-3);
+    min-width: 0;
+}
+
+.admin-add-resource .admin-course-choices > .admin-field-hint {
+    margin: 0;
+    padding: var(--sp-3) var(--sp-4);
+    border-radius: var(--r-md);
+    background: var(--t-surface-muted);
+}
+
+.admin-add-resource .admin-course-choices > .admin-dept-group {
+    display: grid;
+    gap: var(--sp-1);
+    min-width: 0;
+    padding: var(--sp-3) var(--sp-4);
+    border-color: var(--t-border);
+    border-radius: var(--r-lg);
+    background: var(--t-surface);
+}
+
+.admin-add-resource .admin-course-choices > .admin-dept-group legend {
+    max-width: 100%;
+    padding-inline: var(--sp-2);
+    color: var(--t-text);
+    font-size: 14px;
+}
+
+.admin-add-resource .admin-course-choices > .admin-dept-group legend small {
+    color: var(--t-muted);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.admin-add-resource .admin-course-choices .admin-choice {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--sp-2);
+    min-width: 0;
+    margin: 0;
+    padding: var(--sp-2);
+    border-radius: var(--r-sm);
+    color: var(--t-text);
+}
+
+.admin-add-resource .admin-course-choices .admin-choice:hover {
+    background: var(--t-surface-muted);
+}
+
+.admin-add-resource .admin-course-choices .admin-choice input {
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+    min-height: 0;
+    margin: 2px 0 0;
+    accent-color: var(--t-accent);
+}
+
+@media (max-width: 760px) {
+    .admin-add-resource .admin-resource-progress ol {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .admin-add-resource .admin-period-fieldset {
+        grid-column: auto;
+    }
+}
+
+@media (max-width: 540px) {
+    .admin-add-resource > .am-tabs {
+        width: 100%;
+    }
+
+    .admin-add-resource > .am-tabs .am-tab {
+        flex: 1 1 0;
+        justify-content: center;
+        padding-inline: var(--sp-2);
+        font-size: 13px;
+    }
+
+    .admin-add-resource .admin-resource-progress ol,
+    .admin-add-resource .admin-period-options {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .admin-add-resource .admin-resource-progress a {
+        min-height: 48px;
+    }
+}

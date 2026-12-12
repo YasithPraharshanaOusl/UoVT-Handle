@@ -70,12 +70,20 @@ test('bulk import previews editable rows, blocks invalid or duplicate links, and
     assert.match(server, /matrix\.length > BULK_MAX_ROWS \+ 1\) return \{ rows: \[\], tooManyRows: true \}/);
     assert.match(page, /Imports are limited to 2,000 resource rows/);
     assert.match(page, /importTab \? '<link href="\/css\/admin-resource-import\.css"/);
+    assert.match(page, /<link href="\/css\/admin-resource-entry\.css" rel="stylesheet">/);
     assert.match(page, /importTab \? '<script type="module" src="\/js\/admin-resource-import\.js"/);
     const importStyles = read('pages/css/admin-resource-import.css');
+    const entryStyles = read('pages/css/admin-resource-entry.css');
     assert.match(importStyles, /max-height: 320px/);
     assert.match(importStyles, /position: sticky/);
     assert.match(importStyles, /:fullscreen/);
+    assert.match(importStyles, /label\.admin-upload-zone \{[^}]*display: grid/);
+    assert.match(entryStyles, /max-width: 1100px/);
+    assert.match(entryStyles, /text-decoration: none/);
+    assert.match(entryStyles, /admin-student-preview-head \{/);
+    assert.match(importStyles, /overflow-x: clip/);
     assert.ok(!/#[0-9a-f]{3,8}\b/i.test(importStyles), 'import styles use theme tokens');
+    assert.ok(!/#[0-9a-f]{3,8}\b/i.test(entryStyles), 'entry styles use theme tokens');
 });
 
 test('CSV preflight parser respects quoted commas, escaped quotes, line breaks, and malformed input', () => {

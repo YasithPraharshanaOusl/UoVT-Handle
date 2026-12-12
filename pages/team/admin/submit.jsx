@@ -239,6 +239,7 @@ export default async function(req, res) {
 <html lang="en">
 <head>
 ${adminHead('Add learning resource')}
+<link href="/css/admin-resource-entry.css" rel="stylesheet">
 ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : ''}
 </head>
 <body>
