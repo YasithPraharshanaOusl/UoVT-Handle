@@ -5,6 +5,7 @@ import { adminMay, adminUsername } from '../../../lib/admin-auth.js';
 import { adminHead, adminTopbar, adminErrorPage } from '../../../lib/admin-layout.js';
 import { resolvePersonState, validateEraseConfirmation } from '../../../lib/people-state.js';
 import { listActionBar } from '../../../lib/list-toolbar.js';
+import { pageHeader } from '../../../lib/admin-sections.js';
 import { toCsv } from '../../../api/helpers.js';
 
 const HERE = '/team/admin/support-staff';
@@ -34,9 +35,13 @@ export default async function (req, res) {
             res.setHeader('Content-Type', 'text/csv; charset=utf-8');
             res.setHeader('Content-Disposition', 'attachment; filename="support-team.csv"');
             res.setHeader('Cache-Control', 'no-store');
+            const columns = ['id', 'username', 'display_name', 'email', 'role', 'approval', 'active', 'blocked_permanent', 'blocked_until', 'removed_at'];
             return res.send('\uFEFF' + toCsv(
-                ['id', 'username', 'display_name', 'email', 'role', 'approval', 'active', 'blocked_permanent', 'blocked_until', 'removed_at'],
-                staffRows.map(r => [r.id, r.username, r.display_name, r.email || '', r.role, r.approval, r.active, Boolean(r.blocked_permanent), r.blocked_until || '', r.removed_at || ''])
+                columns,
+                staffRows.map(r => ({
+                    id: r.id, username: r.username, display_name: r.display_name, email: r.email || '', role: r.role, approval: r.approval,
+                    active: r.active, blocked_permanent: Boolean(r.blocked_permanent), blocked_until: r.blocked_until || '', removed_at: r.removed_at || ''
+                }))
             ));
         }
         const actor = (await adminUsername(store)) || 'admin';
@@ -166,6 +171,7 @@ export default async function (req, res) {
         const activeList = rows.filter(r => r.approval !== 'pending' && !r.removed_at);
         const removedList = rows.filter(r => r.approval !== 'pending' && Boolean(r.removed_at));
         const full = slots.free <= 0;
+        const blockedCount = activeList.filter(r => ['blocked_until', 'blocked_permanent'].includes(resolvePersonState(r).state)).length;
 
         const renderMember = r => {
             const st = resolvePersonState(r);
@@ -206,8 +212,14 @@ export default async function (req, res) {
         };
 
         return res.send(`<!doctype html><html lang="en"><head>${adminHead('Support team')}</head><body>${adminTopbar('staff')}
-    <main id="admin-main" tabindex="-1" class="admin-container"><h1>Support team</h1>
-    <p class="admin-page-intro">Approve new support accounts, pause or block members, restore removed accounts, or erase accounts without leaving the admin panel.</p>
+    <main id="admin-main" tabindex="-1" class="admin-container">
+    ${pageHeader({ eyebrow: 'People', title: 'Support team', intro: 'Approve new support accounts, pause or block members, restore removed accounts, or erase accounts without leaving the admin panel.' })}
+    <div class="am-grid hnd-stats" aria-label="Support team summary">
+        <div class="am-stat${full ? ' is-warn' : ''}"><strong>${slots.used} / ${slots.limit}</strong><span>Active support accounts</span><small>${full ? 'The team is full. Raise the limit to add more.' : `${slots.free} place${slots.free === 1 ? '' : 's'} free`}</small></div>
+        <div class="am-stat${waiting.length ? ' is-warn' : ''}"><strong>${waiting.length}</strong><span>Waiting for approval</span><small>${waiting.length ? 'Approve or decline below' : 'Nobody is waiting'}</small></div>
+        <div class="am-stat"><strong>${blockedCount}</strong><span>Blocked</span><small>Signed out until unblocked</small></div>
+        <div class="am-stat"><strong>${removedList.length}</strong><span>Removed</span><small>Data kept, can be restored</small></div>
+    </div>
     ${listActionBar({
         add: { href: '#add-support-member', label: 'Add member' },
         download: { href: `${HERE}?export=csv`, label: 'Download CSV' },

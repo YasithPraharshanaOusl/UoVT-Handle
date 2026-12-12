@@ -1,3 +1,11 @@
+## Admin support-request triage, detail actions, and related UI polish (HND-01..14)
+
+- **Support-request list (`pages/team/admin/handoffs.jsx`, `lib/handoff-view.js`):** adds open/answered/all summaries, bounded-count labels, search across request and student details, source/category filters, oldest-wait sorting, and fresh/warning/overdue indicators.
+- **Request detail and actions (`pages/team/admin/handoffs.jsx`, `pages/js/admin-handoffs.js`):** shows the message thread, request facts, previous/next navigation, student shortcuts, saved replies, character counts, and keyboard submit. Internal notes stay private; final answers go to student chat; closing without a reply sends nothing; answered requests can be reopened.
+- **Backend and export:** SQL and MongoDB backends reopen requests while handling uniqueness conflicts cleanly. Filtered CSV export is audited and formula-safe.
+- **Related Admin UI:** Support-team CSV export now uses named row fields; support staff, chat control, and system pages use consistent headers, summary cards, and token-based styling.
+- **Tests:** focused handoff, support, support-staff, and admin-accessibility checks pass. Live database and authenticated-browser checks remain pending; the full test suite still reports an existing brand-spelling failure in legacy seed/import files.
+
 ## Degree/period resource scoping (DEG-06..15, UX-01/04/05/06/09) and Admin & Developer control suite (CTL-02..10, UXD-10, schema v36 / support-schema-v3)
 
 - **Admin timed system pause (`CTL-03`, `pages/team/admin/system.jsx`, `lib/maintenance-gate.js`, `lib/permissions.js`):** Admins can pause ULLMS with a duration and message (guarded by `admin.system.control`); public and student routes return `503` with `Retry-After: 60`, while `/status`, `/team/*`, and `/api/cron/*` stay accessible and traffic auto-resumes when the timer expires.

@@ -3,6 +3,7 @@
 import { escapeHtml } from '../../../lib/html.js';
 import { adminMay, adminUsername } from '../../../lib/admin-auth.js';
 import { adminHead, adminTopbar, adminErrorPage } from '../../../lib/admin-layout.js';
+import { pageHeader } from '../../../lib/admin-sections.js';
 import {
     PAUSE_CHOICES,
     parsePauseMinutes,
@@ -81,8 +82,8 @@ export default async function (req, res) {
                     <button class="admin-button" type="submit">Pause the system</button></form>`;
 
         return res.send(`<!doctype html><html lang="en"><head>${adminHead('System pause')}</head><body>${adminTopbar('system')}
-    <main id="admin-main" tabindex="-1" class="admin-container"><h1>System pause</h1>
-    <p class="admin-page-intro">Pause the whole portal for students and guests for a set time. Admin, developer sign-in, the status page and scheduled clean-up stay open.</p>
+    <main id="admin-main" tabindex="-1" class="admin-container">
+    ${pageHeader({ eyebrow: 'System', title: 'System pause', intro: 'Pause the whole portal for students and guests for a set time. Admin, developer sign-in, the status page and scheduled clean-up stay open.' })}
     ${done ? `<div class="admin-alert success" role="status">${escapeHtml(done)}</div>` : ''}${error ? `<div class="admin-alert error" role="alert">${escapeHtml(error)}</div>` : ''}
     <section class="admin-management-card admin-chat-card" aria-labelledby="system-state"><h2 id="system-state">Right now <span class="admin-status ${badge}">${escapeHtml(word)}</span></h2>
     <p>${escapeHtml(status.text)}</p>${actions}</section></main></body></html>`);

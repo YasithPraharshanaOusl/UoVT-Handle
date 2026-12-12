@@ -195,6 +195,22 @@ for (const serverUrl of servers) {
             assert.equal(await support.addHandoffMessage(studentTicket, { sender: 'admin', role: 'admin', body: 'too late' }), false); // a finished escalation takes no more replies
         });
 
+        await t.test('answered student escalations can reopen without violating the one-open rule', async () => {
+            const chat = await support.createConversation({ studentUsername: 'reopen-test' });
+            const first = await support.createStudentEscalation({ conversation: chat, reason: 'First request.' });
+            assert.ok(await support.resolveHandoff(first, 'Handled.', 'admin'));
+            assert.equal(await support.reopenHandoff(first), true);
+            assert.equal((await support.listHandoffs('open')).some(item => item.id === first), true);
+            assert.equal(await support.reopenHandoff(first), false, 'an already-open request cannot be reopened again');
+            assert.ok(await support.resolveHandoff(first, 'Handled again.', 'admin'));
+
+            const second = await support.createStudentEscalation({ conversation: chat, reason: 'Follow-up request.' });
+            assert.notEqual(second, first);
+            assert.equal(await support.reopenHandoff(first), false, 'an older answer cannot displace the newer open escalation');
+            assert.equal((await support.listHandoffs('open')).filter(item => item.conversation_id === chat.id).length, 1);
+            assert.ok(await support.resolveHandoff(second, 'Handled.', 'admin'));
+        });
+
         await t.test('only one open escalation per chat, even when two arrive together', async () => {
             const chat = await support.createConversation({ studentUsername: 'twice' });
             const [a, b] = await Promise.all([

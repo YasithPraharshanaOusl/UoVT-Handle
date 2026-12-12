@@ -175,6 +175,22 @@ test('support chat on MongoDB', { skip }, async t => {
         });
     });
 
+    await t.test('answered student escalations can reopen without violating the one-open rule', async () => {
+        const chat = await support.createConversation({ studentUsername: 'reopen-test' });
+        const first = await support.createStudentEscalation({ conversation: chat, reason: 'First request.' });
+        assert.ok(await support.resolveHandoff(first, 'Handled.', 'admin'));
+        assert.equal(await support.reopenHandoff(first), true);
+        assert.equal((await support.listHandoffs('open')).some(item => item.id === first), true);
+        assert.equal(await support.reopenHandoff(first), false, 'an already-open request cannot be reopened again');
+        assert.ok(await support.resolveHandoff(first, 'Handled again.', 'admin'));
+
+        const second = await support.createStudentEscalation({ conversation: chat, reason: 'Follow-up request.' });
+        assert.notEqual(second, first);
+        assert.equal(await support.reopenHandoff(first), false, 'an older answer cannot displace the newer open escalation');
+        assert.equal((await support.listHandoffs('open')).filter(item => item.conversation_id === chat.id).length, 1);
+        assert.ok(await support.resolveHandoff(second, 'Handled.', 'admin'));
+    });
+
     await t.test('stats', async () => {
         const stats = await support.getStats();
         assert.equal(stats.waiting, 1); // the guest chat
