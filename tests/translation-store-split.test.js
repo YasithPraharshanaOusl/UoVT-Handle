@@ -7,7 +7,7 @@ import { createPortalStore } from '../lib/portal-store.js';
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
 
 const NAMES = ['getTranslations', 'getTranslationStats', 'getTranslationMap', 'getSiteLanguages', 'saveSiteLanguage',
-    'setSiteLanguageEnabled', 'saveTranslation', 'deleteTranslation', 'deleteTranslations'];
+    'setSiteLanguageEnabled', 'saveTranslation', 'deleteTranslation', 'deleteTranslations', 'addBuiltInPhrases'];
 
 function setup(...results) {
     const queries = [];
@@ -24,7 +24,7 @@ function setup(...results) {
     return { store, queries, memoCalls, cleared: () => cleared };
 }
 
-test('the factory returns the nine public functions and keeps the map loader private', () => {
+test('the factory returns the ten public functions and keeps the map loader private', () => {
     const { store } = setup();
     assert.deepEqual(Object.keys(store).sort(), [...NAMES].sort());
 });
@@ -97,7 +97,7 @@ test('deleting phrases: one by id; many are made unique, positive whole numbers,
     assert.equal(none.queries.length, 0);
 });
 
-test('the real store still offers all nine, the store no longer defines them, and it stays under its lowered limit', () => {
+test('the real store still offers all ten, the store no longer defines them, and it stays under its lowered limit', () => {
     const real = createPortalStore({ PoolClass: class { } });
     for (const name of NAMES) assert.equal(typeof real[name], 'function', name);
     const store = read('lib/portal-store.js');

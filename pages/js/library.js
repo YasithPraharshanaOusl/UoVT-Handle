@@ -110,12 +110,15 @@
         if (hadFocus && activeChip && typeof activeChip.focus === 'function') activeChip.focus();
     }
 
-    // Code 9 remains Pre-academic; semesters 9-16 use period codes 10-17.
+    // Code 9 remains Pre-academic; periods 9-24 use storage codes 10-25. The period name comes from the student's degree.
     const semesterFromCode = value => Number(value) >= 10 ? Number(value) - 1 : Number(value);
-    const periodName = value => (String(value) === '9' ? 'Pre-academic' : String(value) === '0' ? 'Common (all semesters)' : 'Semester ' + semesterFromCode(value));
+    const termLabel = root.dataset.termLabel || 'Semester';
+    // A "whole study year" resource belongs to every period of that year; a year has as many periods as the student's degree says (2 when unknown).
+    const periodsPerYear = Math.min(6, Math.max(1, Number.parseInt(root.dataset.periodsPerYear, 10) || 2));
+    const periodName = value => (String(value) === '9' ? 'Pre-academic' : String(value) === '0' ? 'Common (all ' + (termLabel === 'Semester' ? 'semesters' : 'periods') + ')' : termLabel + ' ' + semesterFromCode(value));
     const isSemesterCode = value => {
         const code = Number(value);
-        return Number.isInteger(code) && ((code >= 1 && code <= 8) || (code >= 10 && code <= 17));
+        return Number.isInteger(code) && ((code >= 1 && code <= 8) || (code >= 10 && code <= 25));
     };
 
     function textNode(tag, className, text) {
@@ -270,7 +273,7 @@
     function findEssentialSubject(slug, semStr) {
         const bucket = portalData[slug];
         if (!bucket || typeof bucket !== 'object') return null;
-        const yr = isSemesterCode(semStr) ? 'year:' + Math.ceil(semesterFromCode(semStr) / 2) : null;
+        const yr = isSemesterCode(semStr) ? 'year:' + Math.ceil(semesterFromCode(semStr) / periodsPerYear) : null;
         for (const k of [semStr, yr, 'programme', '0'].filter(Boolean)) {
             const list = bucket[k];
             const safe = Array.isArray(list) && list[0]?.links?.find(l => isSafeResourceUrl(l.url));
@@ -320,7 +323,10 @@
         const list = document.createElement('ul');
         for (const entry of found) {
             const anchor = blankAnchor(entry.link.url);
-            anchor.append(textNode('strong', '', entry.link.label || 'Open resource'), textNode('small', '', (entry.subject || '') + ' · ' + (categoryLabels[entry.category] || entry.category) + ' · ' + periodName(entry.semester)));
+            // Three separate pieces, so the page translator can translate the category name and the period name on their own.
+            const detail = textNode('small', '', '');
+            detail.append(textNode('span', '', entry.subject || ''), ' · ', textNode('span', '', categoryLabels[entry.category] || entry.category), ' · ', textNode('span', '', periodName(entry.semester)));
+            anchor.append(textNode('strong', '', entry.link.label || 'Open resource'), detail);
             anchor.addEventListener('click', () => trackOpen(entry.link.id));
             const li = document.createElement('li'); li.append(anchor); list.append(li);
         }
@@ -549,7 +555,7 @@
         const catBucket = portalData[state.category] || {};
         const subjects = catBucket[state.semester] || [];
         const isNumSem = isSemesterCode(state.semester);
-        const yearNum = isNumSem ? Math.ceil(semesterFromCode(state.semester) / 2) : null;
+        const yearNum = isNumSem ? Math.ceil(semesterFromCode(state.semester) / periodsPerYear) : null;
         const yearSubjects = yearNum ? (catBucket['year:' + yearNum] || []) : [];
         const progSubjects = (isNumSem || state.semester === '0') ? (catBucket['programme'] || []) : [];
         const combinedSubjects = [...subjects, ...yearSubjects, ...progSubjects];
@@ -565,7 +571,7 @@
             const msg = state.category === 'timetable' ? 'Your timetable has not been added yet.'
                 : state.category === 'degreeHandbook' ? 'Your degree handbook has not been added yet.'
                 : state.semester === '0' ? 'No common resources have been added yet.'
-                : 'No resources have been added for this ' + (state.semester === '9' ? 'period' : 'semester') + ' yet.';
+                : 'No resources have been added for this ' + (state.semester === '9' ? 'period' : termLabel.toLowerCase()) + ' yet.';
             results.append(textNode('div', 'empty-state library-empty-state', msg));
         } else if (!matchingCount) {
             results.append(textNode('div', 'empty-state library-empty-state', 'No subjects match your search. Try another word.'));
@@ -666,7 +672,7 @@
         const category = url.searchParams.get('class');
         const semester = url.searchParams.get('semNumber');
         if (allowedCategories.has(category)) state.category = category;
-        if (/^[0-9]$/.test(semester || '')) state.semester = semester;
+        if (semester === '0' || semester === '9' || isSemesterCode(semester)) state.semester = semester;
         renderSelection(false);
     });
 

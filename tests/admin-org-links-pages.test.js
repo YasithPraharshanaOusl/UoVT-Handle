@@ -77,5 +77,5 @@ test('bulk actions: need a selection, deleting needs the tick, moving needs a de
     assert.equal(calls.length, 2);
     assert.equal((await runBulkStudentAction(store, { bulk: 'move', usernames: ['aaa'] }, 'admin')).messageType, 'error');
     assert.match((await runBulkStudentAction(store, { bulk: 'move', usernames: ['aaa'], targetDepartmentId: '5' }, 'admin')).message, /moved/);
-    assert.match((await runBulkStudentAction(store, { bulk: 'semester', usernames: ['aaa', 'bbb'], semester: '4' }, 'admin')).message, /semester 4/);
+    assert.match((await runBulkStudentAction(store, { bulk: 'semester', usernames: ['aaa', 'bbb'], semester: '4' }, 'admin')).message, /study period|period 4/);
 });

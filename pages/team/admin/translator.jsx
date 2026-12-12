@@ -97,6 +97,7 @@ export default async function(req, res) {
             : 'alphabetical';
         const pageSize = parsePageSize(req.method === 'POST' ? req.body?.pageSize : req.query?.pageSize);
         const requestedPage = parsePage(req.method === 'POST' ? req.body?.page : req.query?.page);
+        if (selectedLanguage) await store.addBuiltInPhrases?.(); // phrases added by a newer version reach a database that was prepared earlier
         const [stats, result] = selectedLanguage
             ? await Promise.all([
                 store.getTranslationStats(selectedLanguage),

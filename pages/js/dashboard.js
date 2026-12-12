@@ -51,14 +51,17 @@
         return card;
     }
 
-    // Code 9 stays Pre-academic; semesters 9-16 use storage codes 10-17.
+    // Code 9 stays Pre-academic; periods 9-24 use storage codes 10-25. The period name comes with the answer.
+    let termLabel = 'Semester';
+    const shortTerm = () => (termLabel === 'Semester' ? 'Sem' : termLabel);
     const periodName = value => {
         const code = Number(value);
         return code === 9 ? 'Pre-academic' : code === 0 ? 'Common'
-            : 'Semester ' + (code >= 10 ? code - 1 : code);
+            : termLabel + ' ' + (code >= 10 ? code - 1 : code);
     };
     function render(data) {
         const stats = data.stats || {};
+        termLabel = String(data.termLabel || 'Semester');
         const semester = String(data.semester || '1');
         nodes.dashName.textContent = 'Hi, ' + data.name + '!';
         nodes.dashSubtitle.textContent = periodName(semester) + ' · ' + data.department + (data.university ? ' · ' + data.university : '');
@@ -181,13 +184,14 @@
     function drawBars() {
         const data = lastAnswer;
         if (!data) return;
+        termLabel = String(data.termLabel || 'Semester');
         const semester = String(data.semester || '1');
         const bySemester = Array.isArray(data.bySemester) ? data.bySemester : [];
         const most = Math.max(1, ...bySemester.map(item => item.subjects));
         const onlyFilled = !!(barsSwitch && barsSwitch.checked);
         const rows = onlyFilled ? bySemester.filter(item => item.subjects > 0) : bySemester;
         if (!rows.length) {
-            nodes.dashBars.replaceChildren(make('li', 'dash-bars-empty', 'No material has been added for any semester yet.'));
+            nodes.dashBars.replaceChildren(make('li', 'dash-bars-empty', 'No material has been added for any ' + termLabel.toLowerCase() + ' yet.'));
             return;
         }
         nodes.dashBars.replaceChildren(...rows.map(item => {
@@ -197,7 +201,7 @@
             const track = make('span', 'dash-bar-track');
             track.append(fill);
             const barLabel = make('a', 'dash-bar-label', Number(item.semester) === 9 ? 'Pre-acd'
-                : 'Sem ' + (Number(item.semester) >= 10 ? Number(item.semester) - 1 : item.semester));
+                : shortTerm() + ' ' + (Number(item.semester) >= 10 ? Number(item.semester) - 1 : item.semester));
             barLabel.href = '/account/learn?semNumber=' + encodeURIComponent(item.semester);
             row.append(barLabel, track, make('span', 'dash-bar-value', String(item.subjects)));
             return row;

@@ -66,7 +66,7 @@ test('the migration, the store and the admin card all use the new details', () =
     const read = file => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
     for (const file of ['lib/platform-schema.js', 'supabase/schema.sql']) {
         assert.match(read(file), /ADD COLUMN IF NOT EXISTS category TEXT NOT NULL DEFAULT 'lectureVideo'/);
-        assert.match(read(file), /portal_representative_submissions_period CHECK \(semester BETWEEN 0 AND 9\)/);
+        assert.match(read(file), /portal_representative_submissions_period CHECK \(semester BETWEEN 0 AND 25\)/);
     }
     const store = read('lib/representative-store.js');
     assert.match(store, /submission\.category \|\| 'lectureVideo'/);

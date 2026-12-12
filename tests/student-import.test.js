@@ -32,13 +32,13 @@ test('what the export writes is read back exactly (a round trip)', () => {
     assert.deepEqual(file.rows.map(r => [r.username, r.semester]), [['a', 3], ['b', 9]]);
 });
 
-test('semester words and numbers cover semesters 1-16; Common is refused and plain 9 remains Pre-academic', () => {
+test('semester words and numbers cover semesters 1-24; Common is refused and plain 9 remains Pre-academic', () => {
     for (const [text, value] of [
         ['3', 3], [' 8 ', 8], ['Sem 3', 3], ['sem3', 3], ['Semester 2', 2],
         ['Semester 9', 10], ['Sem 10', 11], ['16', 17], ['Pre-acd', 9],
         ['pre-academic', 9], ['9', 9]
     ]) assert.equal(readStudentSemester(text), value, text);
-    for (const text of ['COM', 'common', '0', '17', '3.5', 'three', '', '  ', null, undefined, 'Sem']) assert.equal(readStudentSemester(text), null, String(text));
+    for (const text of ['COM', 'common', '0', '25', '3.5', 'three', '', '  ', null, undefined, 'Sem']) assert.equal(readStudentSemester(text), null, String(text));
 });
 
 test('the file needs a key column and a semester column, rows and a sensible size', () => {
@@ -59,7 +59,7 @@ test('rows: an empty semester is skipped quietly; a bad one or no key is a probl
     const file = readStudentImport('username,semester\na,3\nb,\nc,COM\n,4\nd,Sem 9\ne,2');
     assert.deepEqual(file.rows.map(r => [r.line, r.username, r.semester]), [[2, 'a', 3], [6, 'd', 10], [7, 'e', 2]]);
     assert.deepEqual(file.problems.map(p => p.line), [4, 5]);
-    assert.match(file.problems[0].message, /"COM" is not a semester/);
+    assert.match(file.problems[0].message, /"COM" is not a study period/);
     assert.match(file.problems[1].message, /No username or index number/);
 });
 
@@ -105,7 +105,7 @@ test('the store finds students by username or index in lower case and builds the
     const lookup = await made.store.findStudentsForImport([{ line: 2, username: 'nimal', index: '', semester: 3 }, { line: 3, username: '', index: 'ICT/21/001', semester: 3 }]);
     assert.deepEqual(made.queries[0].params, [['nimal'], ['ict/21/001']]);
     assert.match(made.queries[0].sql, /LOWER\(student\.username\) = ANY\(\$1::TEXT\[\]\) OR LOWER\(student\.university_index_no\) = ANY\(\$2::TEXT\[\]\)/);
-    assert.deepEqual(lookup.byUsername.get('nimal'), { username: 'nimal', current_semester: 2, max_semester: 6 });
+    assert.deepEqual(lookup.byUsername.get('nimal'), { username: 'nimal', current_semester: 2, max_semester: 6, term_label: 'Semester' });
     assert.equal(lookup.byIndex.get('ict/21/001').length, 1);
     const none = fakeStore();
     await none.store.findStudentsForImport([]);
@@ -119,7 +119,7 @@ test('applying changes only the semester column of changed students, in one stat
     assert.match(made.queries[0].sql, /UPDATE portal_users AS student SET current_semester = change\.semester/);
     assert.match(made.queries[0].sql, /current_semester IS DISTINCT FROM change\.semester/);
     assert.doesNotMatch(made.queries[0].sql.replace(/current_semester/g, ''), /password|email|department|degree|university/i, 'nothing else is touched');
-    assert.deepEqual(made.events, [{ eventType: 'students_imported', actor: 'amal', detail: '2 students moved to a new semester from a CSV file (7 rows in the file).' }]);
+    assert.deepEqual(made.events, [{ eventType: 'students_imported', actor: 'amal', detail: '2 students moved to a new study period from a CSV file (7 rows in the file).' }]);
     const empty = fakeStore();
     assert.deepEqual(await empty.store.applyStudentSemesters([], 'amal', 0), { applied: 0 });
     assert.deepEqual(empty.queries, []);

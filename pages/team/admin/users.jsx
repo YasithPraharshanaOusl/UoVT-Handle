@@ -12,6 +12,8 @@ import { validateEraseConfirmation } from '../../../lib/people-state.js';
 import { toCsv } from '../../../api/helpers.js';
 import { STUDENT_EXPORT_COLUMNS, studentExportRows, studentExportName, studentExportDetail } from '../../../lib/student-export.js';
 import { periodOptions, periodLabel } from '../../../lib/library-period.js';
+import { termLabelOfProfile } from '../../../lib/term-structure.js';
+import { maxStudentSemesterCount } from '../../../lib/study-period.js';
 
 const SCOPES = [
     ['all', 'All accounts'], ['home', 'Home university'], ['other', 'Other universities'],
@@ -203,6 +205,7 @@ function renderUsersPage(users, universities, departments, filters) {
             _title: user.username, _subtitle: user.university || 'No university selected',
             username: user.username, newUsername: user.username, newEmail: user.university_email || '', indexNo: user.university_index_no || '',
             semester: user.current_semester ? String(user.current_semester) : '', newDepartmentId: '',
+            periodTermLabel: termLabelOfProfile(user), periodCount: maxStudentSemesterCount(user),
             currentDepartment: [user.university, user.faculty, user.department].filter(Boolean).join(' › ') || 'Not set',
             isBlocked: Boolean(user.blocked_permanent || (user.account_active === false && user.blocked_until)),
             canBlock: !(user.blocked_permanent || (user.account_active === false && user.blocked_until)),
@@ -224,7 +227,7 @@ function renderUsersPage(users, universities, departments, filters) {
             <td data-label="Student"><button type="button" class="am-name-link" data-drawer-open="student-drawer" data-fill="${escapeHtml(JSON.stringify(fill))}">${escapeHtml(user.username)}</button>
                 <small>${escapeHtml(user.university_index_no || 'Index number not set')}</small></td>
             <td data-label="University"><span>${escapeHtml(user.university || 'Not selected')}</span><small>${escapeHtml(where)}</small></td>
-            <td data-label="Semester">${user.current_semester ? escapeHtml(periodLabel(user.current_semester)) : '—'}</td>
+            <td data-label="Study period">${user.current_semester ? escapeHtml(periodLabel(user.current_semester, termLabelOfProfile(user))) : '—'}</td>
             <td data-label="Status"><span class="am-pill ${status.cls}">${escapeHtml(status.text)}</span>${status.note ? `<small>${escapeHtml(status.note)}</small>` : ''}</td>
             <td data-label="Joined">${escapeHtml(fmtDate(user.created_at))}</td>
             <td class="am-actions-cell"><button type="button" class="admin-secondary-button" data-drawer-open="student-drawer" data-fill="${escapeHtml(JSON.stringify(fill))}">${icon('edit', 15)}<span>Edit</span></button></td>
@@ -242,7 +245,7 @@ function renderUsersPage(users, universities, departments, filters) {
             <p class="am-section-title">Study details</p>
             <div class="am-form-row">
                 <label>Index number<input name="indexNo" maxlength="40"></label>
-                <label>Current semester<select name="semester"><option value="">Keep as it is</option>${periodOptions('', { common: false })}</select></label>
+                <label>Current study period<select name="semester" data-period-select><option value="">Keep as it is</option>${periodOptions('', { common: false, termLabel: 'Period' })}</select></label>
             </div>
             <label>Move to another department<select name="newDepartmentId">${departmentOptions(departments, null, { keep: 'Keep current department' })}</select>
                 <small>Now: <span data-fill-text="currentDepartment"></span>. The university and faculty follow the department.</small></label>
@@ -339,13 +342,13 @@ function renderUsersPage(users, universities, departments, filters) {
             <form method="POST" action="/team/admin/users" data-bulk-form data-confirm="Apply this change to every selected student?">
                 ${hiddenFilters(filters)}<input type="hidden" name="action" value="${STUDENT_BULK_ACTION}"><input type="hidden" name="selectMatching" value="" data-bulk-matching-input>
                 <select name="bulk" data-bulk-kind aria-label="What to do">
-                    <option value="move">Move to department</option><option value="semester">Set current semester</option>
+                    <option value="move">Move to department</option><option value="semester">Set current study period</option>
                     <option value="enable">Enable accounts</option><option value="disable">Disable accounts</option>
                     <option value="block">Block accounts</option><option value="unblock">Remove blocks</option>
                     <option value="approve">Approve accounts</option><option value="delete">Delete accounts</option>
                 </select>
                 <select name="targetDepartmentId" data-bulk-extra="move" aria-label="Department">${departmentOptions(departments, null, { keep: 'Choose department…' })}</select>
-                <select name="semester" data-bulk-extra="semester" aria-label="Semester">${periodOptions('1', { common: false })}</select>
+                <select name="semester" data-bulk-extra="semester" aria-label="Study period">${periodOptions('1', { common: false, termLabel: 'Period' })}</select>
                 <select name="blockFor" data-bulk-extra="block" aria-label="Block for how long">${BLOCK_CHOICES.filter(([value]) => value !== 'custom').map(([value, label]) => `<option value="${value}"${value === '7' ? ' selected' : ''}>${label}</option>`).join('')}</select>
                 <label class="am-confirm" data-bulk-extra="delete"><input type="checkbox" name="confirmDelete" value="yes"> Yes, delete them permanently</label>
                 <button class="admin-button" type="submit">Apply</button>
@@ -394,7 +397,7 @@ ${adminHead('Students')}
             <div class="am-table-wrap">
                 <table class="am-table">
                     <caption class="admin-sr-only">Student accounts matching the filters</caption>
-                    <thead><tr><th scope="col" class="am-check"><input type="checkbox" data-bulk-all aria-label="Select every student on this page"></th><th scope="col">Student</th><th scope="col">University / department</th><th scope="col">Semester</th><th scope="col">Status</th><th scope="col">Joined</th><th scope="col"><span class="admin-sr-only">Edit</span></th></tr></thead>
+                    <thead><tr><th scope="col" class="am-check"><input type="checkbox" data-bulk-all aria-label="Select every student on this page"></th><th scope="col">Student</th><th scope="col">University / department</th><th scope="col">Study period</th><th scope="col">Status</th><th scope="col">Joined</th><th scope="col"><span class="admin-sr-only">Edit</span></th></tr></thead>
                     <tbody>${rows || '<tr><td colspan="7"><p class="am-empty is-bare">No student accounts match these filters. Try a different search, or clear the filters.</p></td></tr>'}</tbody>
                 </table>
             </div>

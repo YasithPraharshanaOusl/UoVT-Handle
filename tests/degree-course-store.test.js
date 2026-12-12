@@ -48,7 +48,7 @@ test('a department with no course rows has ONE implicit course: the department i
     assert.deepEqual(courses[0], {
         id: null, implicit: true, departmentId: 5, name: 'Building Services Technology', code: null,
         durationYears: null, semesters: [1, 2, 3, 4, 5, 6, 7, 8], title: 'Building Services Technology',
-        awardCode: null, awardName: null, studyMode: null, semestersPerYear: 2, fieldName: null, fieldCode: null
+        awardCode: null, awardName: null, studyMode: null, semestersPerYear: 2, termLabel: 'Semester', fieldName: null, fieldCode: null
     });
     assert.deepEqual(resolveCourses({ id: 5, name: 'X' }), resolveCourses({ id: 5, name: 'X' }, null), 'no rows given at all');
 });
@@ -149,7 +149,7 @@ test('adding a course: clean name, only under an active department, faculty and 
     const made = setup({ rows: [row(1, 'General Degree', { duration_years: 3 })], rowCount: 1 }, { rows: [], rowCount: 0 });
     const added = await made.store.addDegreeCourse('7', '  General   Degree ', { code: 'g d', durationYears: '3' });
     assert.equal(added.name, 'General Degree');
-    assert.deepEqual(made.queries[0].params, [7, 'General Degree', 'GD', 3, null, null, null, 2, null, null, []]);
+    assert.deepEqual(made.queries[0].params, [7, 'General Degree', 'GD', 3, null, null, null, 2, null, null, [], 'Semester']);
     assert.match(made.queries[0].sql, /department\.active = TRUE AND faculty\.active = TRUE AND university\.active = TRUE/);
     assert.match(made.queries[0].sql, /ON CONFLICT DO NOTHING/);
     assert.match(made.queries[0].sql, /MAX\(existing\.sort_order\) \+ 10/);
@@ -161,9 +161,9 @@ test('adding a course: clean name, only under an active department, faculty and 
 test('a course with no years and no code stores NULL for both; four years is stored as 4', async () => {
     const made = setup({ rows: [row(1, 'A')] }, { rows: [row(2, 'B', { duration_years: 4 })] });
     await made.store.addDegreeCourse(7, 'Plain course');
-    assert.deepEqual(made.queries[0].params, [7, 'Plain course', null, null, null, null, null, 2, null, null, []]);
+    assert.deepEqual(made.queries[0].params, [7, 'Plain course', null, null, null, null, null, 2, null, null, [], 'Semester']);
     await made.store.addDegreeCourse(7, 'Honours', { durationYears: 4 });
-    assert.deepEqual(made.queries[1].params, [7, 'Honours', null, 4, null, null, null, 2, null, null, []]);
+    assert.deepEqual(made.queries[1].params, [7, 'Honours', null, 4, null, null, null, 2, null, null, [], 'Semester']);
 });
 
 test('bad input never reaches the database: short or odd names, bad years, bad ids', async () => {
@@ -172,7 +172,7 @@ test('bad input never reaches the database: short or odd names, bad years, bad i
     assert.equal(await made.store.addDegreeCourse(7, '   '), null);
     assert.equal(await made.store.addDegreeCourse(7, { toString: () => 'Evil' }), null);
     await made.store.addDegreeCourse(7, 'Good name', { durationYears: 5 });
-    assert.deepEqual(made.queries[0].params, [7, 'Good name', null, 5, null, null, null, 2, null, null, []],
+    assert.deepEqual(made.queries[0].params, [7, 'Good name', null, 5, null, null, null, 2, null, null, [], 'Semester'],
         'a duration-only course plan is valid and defaults to two terms a year');
     assert.equal(await made.store.addDegreeCourse(7, 'Good name', { durationYears: 0 }), null);
     assert.equal(await made.store.addDegreeCourse(7, 'Good name', { durationYears: 'x' }), null);
@@ -276,8 +276,8 @@ test('the table is in lib/platform-schema.js and supabase/schema.sql with the sa
 });
 
 test('the schema version was raised in both places, so a database that is already prepared runs the new statements once', () => {
-    assert.match(read('lib/platform-schema.js'), /const PLATFORM_SCHEMA_VERSION = 'platform-schema-v37';/);
-    assert.match(read('supabase/schema.sql'), /VALUES \('platform-schema-v37'\) ON CONFLICT DO NOTHING/);
+    assert.match(read('lib/platform-schema.js'), /const PLATFORM_SCHEMA_VERSION = 'platform-schema-v38';/);
+    assert.match(read('supabase/schema.sql'), /VALUES \('platform-schema-v38'\) ON CONFLICT DO NOTHING/);
     assert.doesNotMatch(read('supabase/schema.sql'), /platform-schema-v16/);
 });
 

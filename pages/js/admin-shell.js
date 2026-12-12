@@ -133,6 +133,19 @@
                 if (typeof value === 'string' && /^https:\/\//i.test(value)) node.setAttribute('href', value); else node.removeAttribute('href');
             });
         });
+        // A period menu shared by every student: name its options after this student's degree ("Trimester 3") and hide the ones the degree does not have.
+        if (data.periodTermLabel) {
+            const count = Number(data.periodCount) || 8;
+            $$('select[data-period-select] option', drawer).forEach(option => {
+                const match = /^(?:Period|.+?) (\d+)$/.exec(option.dataset.base || option.textContent);
+                if (!match) return;
+                option.dataset.base = option.dataset.base || option.textContent;
+                const number = Number(match[1]);
+                option.textContent = data.periodTermLabel + ' ' + number;
+                option.hidden = number > count;
+                option.disabled = number > count;
+            });
+        }
         drawer.dispatchEvent(new CustomEvent('drawer-filled'));
     }
 

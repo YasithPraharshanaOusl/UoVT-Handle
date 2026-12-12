@@ -9,7 +9,7 @@ import { AUDIT_EVENTS, AUDIT_TYPES, auditEntryFor, auditLabel, recordAdminAudit,
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
 
 // ---------- COM (0) and Pre-acd (9) ----------
-test('readPeriod: stored codes preserve Common, Pre-academic, and semesters 1-16', () => {
+test('readPeriod: stored codes preserve Common, Pre-academic, and semesters 1-24', () => {
     assert.equal(readPeriod('3'), 3);
     assert.equal(readPeriod(' 8 '), 8);
     assert.equal(readPeriod(5), 5);
@@ -22,8 +22,8 @@ test('readPeriod: stored codes preserve Common, Pre-academic, and semesters 1-16
     assert.equal(readPeriod('10'), 10);
     assert.equal(readPeriod('Semester 9'), 10);
     assert.equal(readPeriod('Semester 16'), 17);
-    assert.equal(readPeriod('Semester 17'), null);
-    for (const bad of ['18', '-1', '3.5', 'abc', '', true, null, undefined, [3], {}, 3.5, NaN]) assert.equal(readPeriod(bad), null, String(bad));
+    assert.equal(readPeriod('Semester 25'), null);
+    for (const bad of ['26', '-1', '3.5', 'abc', '', true, null, undefined, [3], {}, 3.5, NaN]) assert.equal(readPeriod(bad), null, String(bad));
 });
 
 test('CSV semester cells distinguish semantic semester numbers from stored period codes', () => {
@@ -32,7 +32,7 @@ test('CSV semester cells distinguish semantic semester numbers from stored perio
     assert.equal(readSemesterInput('Semester 9'), 10);
     assert.equal(readSemesterInput('10'), 11);
     assert.equal(readSemesterInput('Semester 16'), 17);
-    assert.equal(readSemesterInput('17'), null);
+    assert.equal(readSemesterInput('25'), null);
 });
 
 test('a student can be Pre-academic but never COM; COM and Pre-acd can be switched off', () => {
@@ -51,7 +51,7 @@ test('labels, tab order and option lists', () => {
     assert.equal(periodLabel(4), 'Semester 4');
     assert.equal(periodLabel('x'), '');
     assert.deepEqual([0, 9, 4, 10, 17].map(periodShort), ['COM', 'Pre-acd', 'Sem 4', 'Sem 9', 'Sem 16']);
-    assert.deepEqual(PERIOD_ORDER, [0, 9, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17]);
+    assert.deepEqual(PERIOD_ORDER, [0, 9, 1, 2, 3, 4, 5, 6, 7, 8, ...Array.from({ length: 16 }, (_, i) => i + 10)]);
     const admin = periodOptions('3');
     assert.match(admin, /<option value="0">Common/);
     assert.match(admin, /<option value="9">Pre-academic/);
@@ -66,7 +66,7 @@ test('student forms offer Pre-academic first (kept when the degree changes the l
     const options = studentSemesterOptions('9');
     assert.match(options, /^<option value="9" data-keep="1" selected>Pre-academic/);
     assert.doesNotMatch(options, /value="0"/);
-    assert.equal((options.match(/<option/g) || []).length, 17);
+    assert.equal((options.match(/<option/g) || []).length, 25);
     const field = campusRegistrationField('2026-10-01', text => text);
     assert.match(field, /name="campusRegisteredOn"/);
     assert.match(field, /value="2026-10-01"/);
@@ -81,15 +81,15 @@ test('the learn page tabs are dynamic and scripts accept the encoded period code
     assert.match(account, /Array\.from\(\{ length: lastSemester \}/);
     assert.match(account, /maxStudentSemesterCount\(studentProfile\)/);
     assert.match(account, /readPeriod\(String\(req\.query\.semNumber/);
-    assert.match(read('pages/js/library.js'), /\/\^\[0-9\]\$\/\.test\(semester/);
-    assert.match(read('pages/js/portal-menu.js'), /\^\[0-9\]\$/);
+    assert.match(read('pages/js/library.js'), /isSemesterCode\(semester\)/);
+    assert.match(read('pages/js/portal-menu.js'), /2\[0-5\]/);
 });
 
 test('schema: both files widen the semester checks, keep who added a resource and the campus registration date', () => {
     for (const file of ['lib/platform-schema.js', 'supabase/schema.sql']) {
         const text = read(file);
-        assert.match(text, /portal_resources_semester_range CHECK \(semester BETWEEN 0 AND 17\)/, file);
-        assert.match(text, /current_semester BETWEEN 1 AND 17\) NOT VALID/, file);
+        assert.match(text, /portal_resources_semester_range CHECK \(semester BETWEEN 0 AND 25\)/, file);
+        assert.match(text, /current_semester BETWEEN 1 AND 25\) NOT VALID/, file);
         assert.match(text, /ADD COLUMN IF NOT EXISTS added_by TEXT, ADD COLUMN IF NOT EXISTS added_role TEXT/, file);
         assert.match(text, /ADD COLUMN IF NOT EXISTS campus_registered_on DATE/, file);
     }

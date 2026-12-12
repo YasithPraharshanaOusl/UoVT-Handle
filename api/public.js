@@ -6,6 +6,7 @@ import { parseId, parseFlag } from '../lib/api-validate.js';
 import { renderMain } from '../lib/site-pages.js';
 import { SITE_KEYS } from '../lib/site-content.js';
 import { getSessionUsername } from '../lib/student-signin.js';
+import { builtInTranslations } from '../lib/site-phrases-si.js';
 
 export function registerPublicApi(app) {
     // The 503 of a public list must never be kept by a browser or CDN like the list itself.
@@ -101,7 +102,8 @@ export function registerPublicApi(app) {
             const requestedLocale = typeof req.query.locale === 'string' ? req.query.locale : 'en';
             const locale = languages.some(language => language.code === requestedLocale) ? requestedLocale : 'en';
             const translations = await app.locals.portalStore.getTranslationMap(locale);
-            const map = Object.fromEntries(translations.map(item => [item.source_text, item.translated_text]));
+            // Built-in Sinhala for the study-period words comes first, so a translation an admin saved always replaces it.
+            const map = { ...builtInTranslations(locale), ...Object.fromEntries(translations.map(item => [item.source_text, item.translated_text])) };
             res.setHeader('Cache-Control', PUBLIC_CACHE);
             return res.json({ locale, translations: map });
         } catch (error) {

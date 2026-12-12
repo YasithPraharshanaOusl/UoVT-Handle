@@ -7,10 +7,10 @@ import {
     semestersFor, yearsFor, periodOf, periodLabel, periodsForStudent, isVisibleInPeriod, maxConfiguredSemesterCount
 } from '../lib/study-period.js';
 
-test('the constants keep the 4×2 default and support up to six years / sixteen semesters', () => {
+test('the constants keep the 4×2 default and support up to six years / twenty-four periods', () => {
     assert.equal(SEMESTERS_PER_YEAR, 2);
     assert.equal(MAX_YEARS, 6);
-    assert.equal(MAX_SEMESTER, 16);
+    assert.equal(MAX_SEMESTER, 24);
     assert.equal(DEFAULT_DURATION_YEARS, 4);
 });
 
@@ -22,7 +22,8 @@ test('legacy study-year grouping = ceil(semester / 2) for semesters 1-16', () =>
 });
 
 test('semestersOfYear is the inverse of yearOfSemester', () => {
-    assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8].map(semestersOfYear), [[1, 2], [3, 4], [5, 6], [7, 8], [9, 10], [11, 12], [13, 14], [15, 16]]);
+    // an arrow, because .map(semestersOfYear) would pass the index as the periods per year
+    assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8].map(year => semestersOfYear(year)), [[1, 2], [3, 4], [5, 6], [7, 8], [9, 10], [11, 12], [13, 14], [15, 16]]);
     for (let semester = 1; semester <= 16; semester += 1) {
         assert.ok(semestersOfYear(yearOfSemester(semester)).includes(semester), `semester ${semester}`);
     }
@@ -89,7 +90,7 @@ test('periodOf reads a resource row: semester, year or the whole programme', () 
 test('a row with both a semester and a year, or an invalid one, has no period (the database refuses it too)', () => {
     assert.equal(periodOf({ semester: 3, study_year: 2 }), null);
     assert.deepEqual(periodOf({ semester: 16 }), { kind: 'semester', semester: 16 });
-    assert.equal(periodOf({ semester: 17 }), null);
+    assert.equal(periodOf({ semester: 25 }), null);
     assert.equal(periodOf({ study_year: 9 }), null);
     assert.equal(periodOf({ semester: 'x' }), null);
     assert.deepEqual(periodOf(null), periodOf(undefined));

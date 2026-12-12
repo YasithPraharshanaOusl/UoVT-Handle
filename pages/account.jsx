@@ -8,7 +8,7 @@ import { formatDashboardDate } from '../lib/dashboard-stats.js';
 import { studentSemesterOptions, campusRegistrationField } from '../lib/student-form-fields.js';
 import { PERIOD_PRE, readPeriod, periodLabel, PERIOD_COMMON, semesterCode, semesterNumber } from '../lib/library-period.js';
 import { normalizeUsername, normalizeUniversityEmail, validateStudentProfile, isStudentProfileComplete } from '../lib/student-profile.js';
-import { maxStudentSemesterCount } from '../lib/study-period.js';
+import { maxStudentSemesterCount, periodsPerYearOf } from '../lib/study-period.js'; import { termLabelOfProfile, termWord } from '../lib/term-structure.js';
 import { changeRecoveryEmail, renderRecoveryEmailForm } from '../lib/recovery-email.js';
 import { emailNoticeMode, fillEmailHelp } from '../lib/signup-email-notice.js';
 import { startSession, makeSessionCookie, getSessionToken, getSessionUsername, effectiveSettings, verifyPassword, accountAreaClosed } from '../lib/student-signin.js';
@@ -51,7 +51,7 @@ export default async function(req, res) {
         // The page holds no data: the menu (categories, Pin Board, announcements) comes from GET /api/student/portal and the library from
         // GET /api/student/library. The category in the address is only checked for its shape here; the scripts check it against the menu.
         const pageClass = /^[A-Za-z0-9_-]{1,40}$/.test(String(req.query.class || '')) ? String(req.query.class) : '';
-        const maxSemesters = maxStudentSemesterCount(studentProfile);
+        const maxSemesters = maxStudentSemesterCount(studentProfile), termLabel = termLabelOfProfile(studentProfile);
         const requestedSemester = readPeriod(String(req.query.semNumber ?? '1'));
         const currentSemester = readPeriod(studentProfile.current_semester, { common: false }) ?? 1;
         const requestedNumber = semesterNumber(requestedSemester);
@@ -76,18 +76,18 @@ export default async function(req, res) {
     <nav.comp></nav.comp>
     <div class="main-layout">
         ${renderStudentSidebar({ active: pageClass, semester: semNumber, shell: cacheSuffix })}
-        <main class="content portal-content" id="library" data-category="${escapeHtml(pageClass)}" data-semester="${semNumber}" data-cache-key="${escapeHtml('ullms-library-v4-' + String(appVersion) + '-' + String(studentProfile.username || username))}">
+        <main class="content portal-content" id="library" data-category="${escapeHtml(pageClass)}" data-semester="${semNumber}" data-term-label="${escapeHtml(termLabel)}" data-periods-per-year="${periodsPerYearOf(studentProfile)}" data-cache-key="${escapeHtml('ullms-library-v4-' + String(appVersion) + '-' + String(studentProfile.username || username))}">
             <div class="account-bell" id="accountBell"></div>
             <section class="account-hero">
                 <p class="account-eyebrow">ULLMS STUDENT LEARNING PORTAL</p>
                 <h1>Learning library</h1>
-                <p>Choose a collection and semester to explore your study resources.</p>
+                <p>Choose a collection and ${escapeHtml(termLabel.toLowerCase())} to explore your study resources.</p>
             </section>
             <div id="menuNotices"></div>
             <div class="content-heading" aria-live="polite">
                 ${content.getPageHeader(pageClass)}
             </div>
-            ${content.renderSemesterTabs(semNumber, pageClass, maxSemesters)}
+            ${content.renderSemesterTabs(semNumber, pageClass, maxSemesters, termLabel)}
             <section class="resource-tools" aria-label="Search resources">
                 <label for="resourceSearch">Find a subject
                     <input id="resourceSearch" type="search" placeholder="Search subjects..." autocomplete="off">
@@ -591,15 +591,15 @@ async function handleDashboard(req, res, store) {
                 <div class="dash-grid" id="dashStats" aria-label="Account statistics"></div>
             </section>
             <section class="dash-panel">
-                <h2 id="dashLibraryTitle">Your ${escapeHtml(periodLabel(semester))} library</h2><form class="dash-search" action="/account/learn" method="get" role="search"><label class="dash-search-label" for="dashSearch">Search the library</label><input id="dashSearch" type="search" name="q" maxlength="80" placeholder="Search subjects…" autocomplete="off"><input type="hidden" name="semNumber" value="${semester}"><button type="submit">Search</button></form>
+                <h2 id="dashLibraryTitle">Your ${escapeHtml(periodLabel(semester, termLabelOfProfile(profile)))} library</h2><form class="dash-search" action="/account/learn" method="get" role="search"><label class="dash-search-label" for="dashSearch">Search the library</label><input id="dashSearch" type="search" name="q" maxlength="80" placeholder="Search subjects…" autocomplete="off"><input type="hidden" name="semNumber" value="${semester}"><button type="submit">Search</button></form>
                 <div class="dash-categories" id="dashCategories"></div>
             </section>
             <section class="dash-panel dash-panel-pins" id="dashPinsPanel" hidden>
                 <section class="pin-board" id="dashPins" data-pin-board></section>
             </section>
             <section class="dash-panel">
-                <h2>Subjects available per semester</h2><label class="dash-switch"><input type="checkbox" role="switch" id="dashBarsOnly"> <span>Only semesters with material</span></label>
-                <ul class="dash-bars" id="dashBars" aria-label="Subjects per semester"></ul>
+                <h2>Subjects available per ${escapeHtml(termLabelOfProfile(profile).toLowerCase())}</h2><label class="dash-switch"><input type="checkbox" role="switch" id="dashBarsOnly"> <span>Only ${escapeHtml(termLabelOfProfile(profile).toLowerCase())}s with material</span></label>
+                <ul class="dash-bars" id="dashBars" aria-label="Subjects per period"></ul>
             </section>
         </main>
     </div>
@@ -649,7 +649,7 @@ function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, session
     const dob = profile.date_of_birth instanceof Date ? profile.date_of_birth.toISOString().slice(0, 10) : String(profile.date_of_birth || '').slice(0, 10);
     const semester = Number(form?.currentSemester ?? profile.current_semester);
     const gender = form?.gender ?? profile.gender;
-    const semesterOptions = studentSemesterOptions(semester);
+    const semesterOptions = studentSemesterOptions(semester, undefined, termLabelOfProfile(profile));
     const campusDate = value('campusRegisteredOn', String(profile.campus_registered_on || '').slice(0, 10));
     const genderOptions = [['female', 'Female'], ['male', 'Male'], ['other', 'Other'], ['prefer_not_to_say', 'Prefer not to say']]
         .map(([id, label]) => `<option value="${id}"${gender === id ? ' selected' : ''}>${label}</option>`).join('');
@@ -722,9 +722,9 @@ function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, session
                     ${degreeCourseField()}
                     <small data-organization-status aria-live="polite" hidden></small>
                 </fieldset>
-                <div class="form-group"><label for="currentSemester">Current semester</label>
+                <div class="form-group"><label for="currentSemester">Current ${escapeHtml(termWord(termLabelOfProfile(profile)))}</label>
                     <select id="currentSemester" name="currentSemester" required aria-describedby="semester-help">${semesterOptions}</select>
-                    <small id="semester-help" class="field-help">Choose the semester you are currently studying, or Pre-academic if you have not started Semester 1.</small></div>
+                    <small id="semester-help" class="field-help">Choose the ${escapeHtml(termWord(termLabelOfProfile(profile)))} you are currently studying, or Pre-academic if you have not started ${escapeHtml(termLabelOfProfile(profile))} 1.</small></div>
                 ${campusRegistrationField(campusDate, text => text)}
                 <div class="form-group"><label for="gender">Gender</label>
                     <select id="gender" name="gender" required aria-describedby="gender-help">${genderOptions}</select>
@@ -1524,16 +1524,16 @@ class content {
         return headers[pageClass] || '<h2>Welcome!</h2><p>Choose a collection from the menu.</p>';
     }
 
-    static renderSemesterTabs(semNumber, pageClass, lastSemester = 8) {
+    static renderSemesterTabs(semNumber, pageClass, lastSemester = 8, termLabel = 'Semester') {
         let html = '<section class="semester-tabs">';
         html += '<div class="semester-tabs-heading"><div><p class="control-eyebrow">YOUR STUDY PLAN</p><h3>Choose a period:</h3></div><p>Switch instantly without reloading the library.</p></div>';
         html += '<div class="semester-tabs-list">';
         
-        // Common and Pre-academic come first, then the semesters in this student's configured degree plan.
-        const periods = [PERIOD_COMMON, PERIOD_PRE, ...Array.from({ length: lastSemester }, (_, index) => semesterCode(index + 1))];
+        // Pre-academic and Common come first, then the periods in this student's configured degree plan.
+        const periods = [PERIOD_PRE, PERIOD_COMMON, ...Array.from({ length: lastSemester }, (_, index) => semesterCode(index + 1))];
         for (const i of periods) {
             const isActive = String(semNumber) === String(i);
-            const name = i === PERIOD_COMMON ? 'Common' : i === PERIOD_PRE ? 'Pre-academic' : `Semester ${semesterNumber(i)}`;
+            const name = i === PERIOD_COMMON ? 'Common' : i === PERIOD_PRE ? 'Pre-academic' : escapeHtml(periodLabel(i, termLabel));
             html += `<a href="/account/learn?class=${encodeURIComponent(pageClass)}&amp;semNumber=${i}" data-semester="${i}" class="semester-tab${isActive ? ' active' : ''}"${isActive ? ' aria-current="page"' : ''}>${name}</a>`;
         }
 

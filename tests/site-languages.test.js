@@ -85,7 +85,10 @@ test('translation API uses an enabled locale and falls back to English for disab
     await routes.get('/api/translations')({ query: { locale: 'fr' } }, disabledResponse);
 
     assert.deepEqual(requested, ['si', 'en']);
-    assert.deepEqual(sinhalaResponse.body, { locale: 'si', translations: { Home: 'Sinhala home' } });
+    // v2.3: the built-in Sinhala for the study-period words comes with the saved translations; a saved translation is never replaced by it.
+    assert.equal(sinhalaResponse.body.locale, 'si');
+    assert.equal(sinhalaResponse.body.translations.Home, 'Sinhala home');
+    assert.ok(sinhalaResponse.body.translations['Current {term}']);
     assert.deepEqual(disabledResponse.body, { locale: 'en', translations: { Home: 'Home' } });
 });
 

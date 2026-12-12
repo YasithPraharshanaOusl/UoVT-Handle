@@ -153,7 +153,7 @@ test('one listed degree is chosen for the student; a department with none asks t
     assert.equal(none.profile.degreeCourseId, null, 'a course of another department is ignored');
     assert.equal(none.profile.degreeCustom.studyMode, 'honours');
     assert.match(validateStudentProfile({ ...noDegree, departmentId: '101' }, options).error, /degree award/);
-    assert.match(validateStudentProfile({ ...good, departmentId: '101', degreeYears: '6', degreeSemesters: '3' }, options).error, /at most 16 semesters/);
+    assert.match(validateStudentProfile({ ...good, departmentId: '101', degreeYears: '6', degreeSemesters: '5' }, options).error, /at most 24 periods/);
     assert.match(validateStudentProfile({ ...good, departmentId: '101', degreeMode: 'general', degreeYears: '3', currentSemester: '7' }, options).error, /1 to 6/);
 });
 test('the three sign-up pages carry the degree block, the options give every active course and the catalogue', () => {

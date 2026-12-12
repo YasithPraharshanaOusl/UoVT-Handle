@@ -1,7 +1,8 @@
 import { adminMay, adminUsername } from '../lib/admin-auth.js';
 import { parseId, cleanString as cleanTextStrict } from '../lib/api-validate.js';
 import { readPeriod, periodLabel, semesterNumber } from '../lib/library-period.js';
-import { LINK_TYPES, AUDIENCES, departmentCourseChoices } from '../lib/representative-form.js';
+import { termWord, termTitle } from '../lib/term-structure.js';
+import { LINK_TYPES, AUDIENCES, departmentCourseChoices, representativeTermScope } from '../lib/representative-form.js';
 import { readBatch } from '../lib/resource-batch.js';
 
 const SESSION_COOKIE = 'sessionToken';
@@ -38,12 +39,13 @@ export function resourceLinkProblem(value) {
 }
 
 // Course and semester are checked on their own so the message names the field that is wrong (one sentence per problem).
-function courseAndSemesterProblems(entry, full) {
+function courseAndSemesterProblems(entry, full, context = null) {
     const problems = [];
     if (!cleanText(entry?.course, 160)) problems.push(full ? 'Add the subject or title.' : 'Add the course name.');
     if (full) {
         const period = readPeriod(String(entry?.semester ?? ''));
-        if (period === null || (period !== 0 && period !== 9 && semesterNumber(period) > 8)) problems.push('Choose a semester: COM, Pre-acd or 1 to 8.');
+        const lastPeriod = Number.isInteger(context?.maxPeriods) && context.maxPeriods >= 1 ? Math.min(context.maxPeriods, 24) : 8;
+        if (period === null || (period !== 0 && period !== 9 && semesterNumber(period) > lastPeriod)) problems.push(`Choose a ${termWord(context?.termLabel === undefined ? 'Semester' : context.termLabel)}: COM, Pre-acd or 1 to ${lastPeriod}.`);
     } else {
         const semester = parseId(entry?.semester); // true, [3], " 3 " and "3.0" are not semesters
         if (!semester || semester > 8) problems.push('Choose a semester from 1 to 8.');
@@ -76,7 +78,7 @@ function parseSubmission(entry, context) {
     const full = entry?.linkType !== undefined; // the full form always sends a link type; older clients do not
     const problems = [];
     if (!cleanText(entry?.title, 120)) problems.push(full ? 'Add the button label.' : 'Add a title for the video.');
-    problems.push(...courseAndSemesterProblems(entry, full));
+    problems.push(...courseAndSemesterProblems(entry, full, context));
     const url = cleanText(entry?.url, 2048);
     const linkProblem = full ? resourceLinkProblem(url) : videoLinkProblem(url);
     if (linkProblem) problems.push(linkProblem);
@@ -106,7 +108,7 @@ export function parseRepresentativeSubmissions(body = {}, context = null) {
         if (links.length > MAX_SUBMISSIONS) return { error: `Add at most ${MAX_SUBMISSIONS} ${noun} at a time (you added ${links.length}).` };
         const shared = { batch: body.batch, course: body.course, semester: body.semester, note: body.note || '', category: body.category, linkType: body.linkType, audienceMode: body.audienceMode, degreeCourseIds: body.degreeCourseIds };
         const sharedBatch = full ? readBatch(shared.batch) : { ok: true };
-        const sharedProblems = [...courseAndSemesterProblems(shared, full), ...(full ? fullProblems(shared, context).problems : []), ...(sharedBatch.ok ? [] : [sharedBatch.error])];
+        const sharedProblems = [...courseAndSemesterProblems(shared, full, context), ...(full ? fullProblems(shared, context).problems : []), ...(sharedBatch.ok ? [] : [sharedBatch.error])];
         if (sharedProblems.length) return { error: sharedProblems.join(' ') };
         const entries = links.map((line, index) => {
             const { label, url } = splitBulkLine(line);
@@ -124,11 +126,11 @@ export function parseRepresentativeSubmissions(body = {}, context = null) {
 const STATUS_WORDS = { pending: 'Under review', approved: 'Published', rejected: 'Needs changes', resent: 'Sent again' };
 
 // One submission as the page needs it: the raw values for "Send again" and the words for the list.
-export function submissionView(row, categories = []) {
+export function submissionView(row, categories = [], termLabel = 'Semester') {
     const status = row.status === 'rejected' && row.resent_at ? 'resent' : row.status;
     const categoryLabel = categories.find(category => category.slug === row.category)?.label || '';
     return {
-        id: Number(row.id), title: row.title, course: row.course, semester: row.semester, semesterLabel: periodLabel(row.semester),
+        id: Number(row.id), title: row.title, course: row.course, semester: row.semester, semesterLabel: periodLabel(row.semester, termTitle(termLabel)),
         category: row.category, categoryLabel, batch: row.batch || '', linkType: row.link_type || '', url: row.link_url, note: row.note || '',
         audienceMode: row.audience_mode, degreeCourseIds: (row.audience_course_ids || []).map(Number),
         status, statusLabel: STATUS_WORDS[status] || STATUS_WORDS.pending,
@@ -210,7 +212,8 @@ export function registerRepresentativeApi(app) {
             ]);
             const context = {
                 categories: categories.map(category => category.slug),
-                courseIds: departmentCourseChoices(courseRows, request?.department_id).map(course => course.id)
+                courseIds: departmentCourseChoices(courseRows, request?.department_id).map(course => course.id),
+                ...(() => { const scope = representativeTermScope(courseRows, request?.department_id, request?.degree_course_id ?? null); return { maxPeriods: scope.periodCount, termLabel: scope.termLabel }; })()
             };
             const parsed = parseRepresentativeSubmissions(req.body, context);
             if (parsed.error) return res.status(400).json({ error: parsed.error });
@@ -236,11 +239,13 @@ export function registerRepresentativeApi(app) {
             }
             if (request?.status !== 'approved') return res.status(403).json({ error: 'An admin must approve your representative request first.' });
             const status = ['all', 'pending', 'rejected', 'approved'].includes(req.query.status) ? req.query.status : 'all';
-            const [result, categories] = await Promise.all([
+            const [result, categories, courseRows] = await Promise.all([
                 store.listRepresentativeSubmissions(student.username, { status, before: parseId(req.query.before) || 0, limit: 20 }),
-                store.getResourceCategories({ includeInactive: true })
+                store.getResourceCategories({ includeInactive: true }),
+                typeof store.getAllDegreeCourseRows === 'function' ? store.getAllDegreeCourseRows().catch(() => []) : []
             ]);
-            return res.json({ status, counts: result.counts, nextBefore: result.nextBefore, submissions: result.submissions.map(row => submissionView(row, categories)) });
+            const scope = representativeTermScope(courseRows, request?.department_id, request?.degree_course_id ?? null);
+            return res.json({ status, counts: result.counts, nextBefore: result.nextBefore, submissions: result.submissions.map(row => submissionView(row, categories, scope.termLabel)) });
         } catch (error) {
             return errorResponse(res, error, 'Your submissions could not be loaded. Please try again.');
         }

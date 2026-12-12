@@ -1,6 +1,6 @@
 import RepresentativeLayout from './layout.jsx';
 import { RepresentativeScreens } from '../../../component/rep-ui.js';
-import { departmentCourseChoices } from '../../../lib/representative-form.js';
+import { departmentCourseChoices, representativeTermScope } from '../../../lib/representative-form.js';
 
 export default async function representativePage(req, res) {
     const store = req.app.locals.portalStore;
@@ -31,8 +31,11 @@ export default async function representativePage(req, res) {
             university: workspace.request?.university || profile.university,
             status: workspace.request?.status || ''
         };
+        const termScope = representativeTermScope(courseRows, workspace.request?.department_id ?? profile.department_id, workspace.request?.degree_course_id ?? profile.degree_course_id ?? null);
         const children = RepresentativeScreens({
             rep,
+            termLabel: termScope.termLabel,
+            periodCount: termScope.periodCount,
             request: workspace.request,
             dashboard: workspace.dashboard,
             submissions: workspace.submissions,

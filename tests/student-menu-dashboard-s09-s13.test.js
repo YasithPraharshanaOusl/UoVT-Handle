@@ -149,7 +149,7 @@ test('S-11: the library tells the menu only when the period changes, and the ope
 
 // ---------- S-13: the bars switch
 test('S-13: the switch sits next to the bars heading and the bars redraw from the kept answer', () => {
-    assert.match(page, /<h2>Subjects available per semester<\/h2><label class="dash-switch"><input type="checkbox" role="switch" id="dashBarsOnly">/);
+    assert.match(page, /<h2>Subjects available per [^\n]*<\/h2><label class="dash-switch"><input type="checkbox" role="switch" id="dashBarsOnly">/);
     const script = read('pages/js/dashboard.js');
     assert.match(script, /bySemester\.filter\(item => item\.subjects > 0\)/);
     assert.match(script, /Math\.max\(1, \.\.\.bySemester\.map/, 'the scale stays that of the whole list');

@@ -99,7 +99,7 @@ test('kind Other with no award and no name keeps only the length (the form opens
     assert.equal(read.details.years, 3);
     assert.equal(read.details.awardName, null);
     assert.equal(read.details.fieldName, null);
-    assert.match(detailsFromBody({ studyMode: 'other', durationYears: '6', semestersPerYear: '3' }).error, /at most 16 semesters/);
+    assert.match(detailsFromBody({ studyMode: 'other', durationYears: '6', semestersPerYear: '5' }).error, /at most 24 periods/);
     // an award or a name still needs the full set, as before
     assert.match(detailsFromBody({ studyMode: 'other', award: 'BSC', durationYears: '4' }).error, /Choose the name of your degree/);
     assert.deepEqual(detailsFromBody({ name: 'x' }), { details: null });

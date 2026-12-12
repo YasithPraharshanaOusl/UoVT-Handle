@@ -163,7 +163,7 @@ test('the course form carries the degree parts: award, kind, years, semesters, f
     assert.match(html, /General \(3 years × 2 terms\)/);
     assert.match(html, /Honours \/ Accord \(4 years × 2 terms\)/);
     assert.match(html, /Medicine \(6 years × 2 terms\)/);
-    assert.match(html, /Custom \(up to 16 semesters\)/);
+    assert.match(html, /Custom \(up to 24 periods\)/);
     const typed = renderDegreeCourses(dept, [row({ award_name: 'Bachelor of Pottery', study_mode: 'general', field_name: 'Clay <b>Craft</b>' })]);
     assert.match(typed, /<option value="__other__" selected>Other \(type it\)<\/option>/);
     assert.match(typed, /value="Bachelor of Pottery"/);
@@ -173,12 +173,12 @@ test('the admin form reads the degree parts strictly: nothing set keeps the old 
     assert.deepEqual(detailsFromBody({ name: 'x' }), { details: null });
     assert.equal(detailsFromBody({ durationYears: '5', semestersPerYear: '2' }).details.semestersPerYear, 2,
         'the course plan is saved even when optional award/name details are unset');
-    assert.match(detailsFromBody({ durationYears: '6', semestersPerYear: '3' }).error, /at most 16 semesters/);
+    assert.match(detailsFromBody({ durationYears: '6', semestersPerYear: '5' }).error, /at most 24 periods/);
     const good = detailsFromBody({ award: 'BTECH', studyMode: 'honours', durationYears: '4', semestersPerYear: '2', field: '0613' });
     assert.equal(good.details.title, 'Bachelor of Technology (Honours) in Software and applications development and analysis');
     assert.equal(good.details.fieldCode, '0613');
     assert.match(detailsFromBody({ award: 'NOPE', studyMode: 'honours' }).error, /Choose your degree award/);
-    assert.match(detailsFromBody({ award: 'BSC', studyMode: 'general', durationYears: '6', semestersPerYear: '3', field: '0511' }).error, /at most 16 semesters/);
+    assert.match(detailsFromBody({ award: 'BSC', studyMode: 'general', durationYears: '6', semestersPerYear: '5', field: '0511' }).error, /at most 24 periods/);
     const store = fakeStore();
     const added = await runDegreeCourseAction(store, { action: 'add-degree-course', departmentId: '2', name: '', award: 'BED', studyMode: 'honours', durationYears: '4', semestersPerYear: '2', field: '__other__', fieldOther: 'English Language Teaching' });
     assert.equal(added.messageType, 'success');

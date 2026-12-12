@@ -80,6 +80,7 @@ CREATE TABLE IF NOT EXISTS `portal_degree_courses` (
     `award_name` TEXT NULL,
     `study_mode` TEXT NULL,
     `semesters_per_year` SMALLINT NOT NULL DEFAULT 2,
+    `term_label` VARCHAR(30) NULL,
     `field_name` TEXT NULL,
     `field_code` TEXT NULL,
     `previous_names` JSON NOT NULL DEFAULT (JSON_ARRAY()) COMMENT 'ullms:json',
@@ -95,8 +96,8 @@ CREATE TABLE IF NOT EXISTS `portal_degree_courses` (
     CONSTRAINT `portal_degree_courses_field_name_check` CHECK (((field_name IS NULL) OR (CHAR_LENGTH(field_name) <= 100))),
     CONSTRAINT `portal_degree_courses_name_check` CHECK (((CHAR_LENGTH(TRIM(name)) >= 2) AND (CHAR_LENGTH(TRIM(name)) <= 120))),
     CONSTRAINT `portal_degree_courses_previous_names_check` CHECK ((JSON_LENGTH(previous_names) <= 10)),
-    CONSTRAINT `portal_degree_courses_semesters_per_year_check` CHECK (((semesters_per_year >= 1) AND (semesters_per_year <= 4))),
-    CONSTRAINT `portal_degree_courses_study_plan_check` CHECK (((duration_years IS NULL) OR ((duration_years * semesters_per_year) <= 16))),
+    CONSTRAINT `portal_degree_courses_semesters_per_year_check` CHECK (((semesters_per_year >= 1) AND (semesters_per_year <= 6))),
+    CONSTRAINT `portal_degree_courses_study_plan_check` CHECK (((duration_years IS NULL) OR ((duration_years * semesters_per_year) <= 24))),
     CONSTRAINT `portal_degree_courses_study_mode_check` CHECK (((study_mode IS NULL) OR (study_mode IN ('honours', 'general', 'other'))))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -183,7 +184,7 @@ CREATE TABLE IF NOT EXISTS `portal_users` (
     CONSTRAINT `portal_users_department_id_fkey` FOREIGN KEY (`department_id`) REFERENCES `portal_departments` (`id`) ON DELETE RESTRICT,
     CONSTRAINT `portal_users_organization_request_id_fkey` FOREIGN KEY (`organization_request_id`) REFERENCES `portal_organization_requests` (`id`) ON DELETE SET NULL,
     CONSTRAINT `portal_users_university_id_fkey` FOREIGN KEY (`university_id`) REFERENCES `portal_universities` (`id`) ON DELETE RESTRICT,
-    CONSTRAINT `portal_users_current_semester_check` CHECK (((current_semester >= 1) AND (current_semester <= 17))),
+    CONSTRAINT `portal_users_current_semester_check` CHECK (((current_semester >= 1) AND (current_semester <= 25))),
     CONSTRAINT `portal_users_degree_custom_check` CHECK (((degree_custom IS NULL) OR (JSON_TYPE(degree_custom) = 'OBJECT'))),
     CONSTRAINT `portal_users_gender_check` CHECK ((gender IN ('female', 'male', 'other', 'prefer_not_to_say')))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -312,7 +313,7 @@ CREATE TABLE IF NOT EXISTS `portal_resources` (
     UNIQUE KEY `portal_resources_unique_link` (`uq_unique_link`),
     CONSTRAINT `portal_resources_link_type_check` CHECK ((link_type IN ('yt', 'telegram', 'drive', 'whatsapp', 'default'))),
     CONSTRAINT `portal_resources_link_url_check` CHECK ((link_url LIKE 'https://%')),
-    CONSTRAINT `portal_resources_semester_check` CHECK (((semester IS NULL) OR ((semester >= 0) AND (semester <= 17)))),
+    CONSTRAINT `portal_resources_semester_check` CHECK (((semester IS NULL) OR ((semester >= 0) AND (semester <= 25)))),
     CONSTRAINT `portal_resources_study_year_check` CHECK (((study_year IS NULL) OR ((study_year >= 1) AND (study_year <= 4)))),
     CONSTRAINT `portal_resources_period_exclusive` CHECK ((NOT ((semester IS NOT NULL) AND (study_year IS NOT NULL))))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -446,7 +447,7 @@ CREATE TABLE IF NOT EXISTS `portal_representative_submissions` (
     CONSTRAINT `portal_representative_submissions_link_type` CHECK (((link_type IS NULL) OR (link_type IN ('yt', 'telegram', 'drive', 'whatsapp', 'default')))),
     CONSTRAINT `portal_representative_submissions_link_url_check` CHECK ((link_url LIKE 'https://%')),
     CONSTRAINT `portal_representative_submissions_note_check` CHECK ((CHAR_LENGTH(note) <= 500)),
-    CONSTRAINT `portal_representative_submissions_period` CHECK (((semester >= 0) AND (semester <= 9))),
+    CONSTRAINT `portal_representative_submissions_period` CHECK (((semester >= 0) AND (semester <= 25))),
     CONSTRAINT `portal_representative_submissions_status_check` CHECK ((status IN ('pending', 'approved', 'rejected'))),
     CONSTRAINT `portal_representative_submissions_title_check` CHECK (((CHAR_LENGTH(title) >= 1) AND (CHAR_LENGTH(title) <= 120)))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

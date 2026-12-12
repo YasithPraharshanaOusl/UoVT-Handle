@@ -37,7 +37,7 @@ export default async function(req, res) {
             }
         } else {
             const done = /^\d{1,6}$/.test(String(req.query.done ?? '')) ? Number(req.query.done) : null;
-            body = (done === null ? '' : flash(done === 0 ? 'Nothing was changed: those students were already in that semester.' : `${done} student${done === 1 ? '' : 's'} moved to their new semester.`)) + renderImportForm();
+            body = (done === null ? '' : flash(done === 0 ? 'Nothing was changed: those students were already in that study period.' : `${done} student${done === 1 ? '' : 's'} moved to their new study period.`)) + renderImportForm();
         }
         return res.send(`<!DOCTYPE html>
 <html lang="en">
@@ -47,7 +47,7 @@ ${adminHead('Import students')}
 <body>
     ${adminTopbar('users')}
     <main id="admin-main" tabindex="-1" class="admin-container admin-student-import">
-        ${pageHeader({ title: 'Students', intro: 'Search student accounts, correct their details, or move a whole group to a new semester with a CSV file.' })}
+        ${pageHeader({ title: 'Students', intro: 'Search student accounts, correct their details, or move a whole group to a new study period with a CSV file.' })}
         ${sectionTabs('students', 'student-import')}
         ${body}
     </main>

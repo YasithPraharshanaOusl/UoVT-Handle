@@ -28,7 +28,11 @@
     const lengthNote = form.querySelector('[data-degree-length]');
     const semesterSelect = document.getElementById('currentSemester');
     const OTHER = '__other__';
-    const MAX_SEMESTERS = 16;
+    const MAX_SEMESTERS = 24;
+    const term = form.querySelector('[name="degreeTermLabel"]');
+    const termCustom = form.querySelector('[name="degreeTermCustom"]');
+    const libraryPreview = form.querySelector('[data-library-preview]');
+    let planKey = ''; // the kind of degree and period type the two menus were last filled for
     const semesterCode = value => value >= 9 ? value + 1 : value;
     const semesterNumber = code => code >= 10 ? code - 1 : code;
     let data;
@@ -145,7 +149,7 @@
         field.add(new Option('Other — not in this list, I will type it', OTHER));
     }
 
-    // Years x terms in a year may not be more than the 16 semesters the library supports.
+    // Years x periods in a year may not be more than the 24 periods the library supports.
     function limitPlan() {
         const total = Number(years.value) || 0;
         [...perYear.options].forEach(option => { option.disabled = total * Number(option.value) > MAX_SEMESTERS; });
@@ -211,13 +215,28 @@
     }
 
     // "Current semester" follows the degree; code 9 stays reserved for Pre-academic.
-    function limitSemesters(total) {
+    function chosenTerm() {
+        if (!term) return 'Semester';
+        return term.value === '__custom__' ? (termCustom.value.replace(/\s+/g, ' ').trim() || 'Period') : term.value;
+    }
+
+    function limitSemesters(total, label = 'Semester', known = true) {
+        if (libraryPreview) {
+            libraryPreview.hidden = !known;
+            // Separate pieces, not one sentence: the translator matches whole text nodes, and "Trimester 1" is translated from the word and the number.
+            const pieces = known ? ['Your library will include:', ' ', 'Pre-academic', ', ', 'Common', ', ', 'and', ' ', label + ' 1', ' – ', label + ' ' + total] : [];
+            libraryPreview.replaceChildren(...pieces.map(text => (/^[ ,–]+$/.test(text) ? document.createTextNode(text) : Object.assign(document.createElement('span'), { textContent: text }))));
+        }
+        const caption = form.querySelector('label[for="currentSemester"]');
+        if (caption) caption.textContent = 'Current ' + label.toLowerCase();
         if (!semesterSelect) return;
         const kept = semesterSelect.value;
         const first = semesterSelect.options[0] && semesterSelect.options[0].value === '' ? semesterSelect.options[0] : null;
         const fixed = [...semesterSelect.options].filter(option => option.dataset.keep); // Pre-academic stays whatever the degree length is
+        // Written whole (not patched), so it also works when the translator has already put another language into the option.
+        fixed.forEach(option => { if (option.value === '9') option.textContent = 'Pre-academic (before ' + label + ' 1)'; });
         semesterSelect.replaceChildren(...(first ? [first] : []), ...fixed);
-        for (let value = 1; value <= total; value += 1) semesterSelect.add(new Option('Semester ' + value, String(semesterCode(value))));
+        for (let value = 1; value <= total; value += 1) semesterSelect.add(new Option(label + ' ' + value, String(semesterCode(value))));
         semesterSelect.value = kept && (fixed.some(option => option.value === kept) || semesterNumber(Number(kept)) <= total) ? kept : '';
         if (!semesterSelect.value && !first) semesterSelect.value = String(total);
     }
@@ -229,27 +248,31 @@
         setOther(fieldOther, describing && field.value === OTHER);
         if (awardOther.hidden) awardOther.dataset.touched = '';
         if (fieldOther.hidden) fieldOther.dataset.touched = '';
-        // Honours and General have a standard length: it is shown, not asked. Only "Other" (or an older saved length) shows the two menus.
+        // The period type and the two length menus are always open for a described degree; a new kind or type fills in the usual numbers.
         const picked = modeOf(mode.value);
-        const fixedYears = picked && picked.years ? picked.years : null;
-        const asksLength = describing && Boolean(picked) && (fixedYears === null || customLength);
-        if (describing && fixedYears !== null && !customLength) {
-            years.value = String(fixedYears);
-            perYear.value = String(data.degreeCatalogue.limits.defaultSemestersPerYear);
+        const asksLength = describing && Boolean(picked);
+        if (term) term.disabled = !describing;
+        if (termCustom) {
+            termCustom.hidden = !describing || term.value !== '__custom__';
+            termCustom.disabled = termCustom.hidden;
+            termCustom.required = !termCustom.hidden;
+        }
+        const nextKey = (mode.value || '') + '|' + (term ? term.value : '');
+        if (asksLength && nextKey !== planKey) {
+            planKey = nextKey;
+            years.value = String(picked.years || years.value || 4);
+            perYear.value = term?.selectedOptions[0]?.dataset.perYear || String(data.degreeCatalogue.limits.defaultSemestersPerYear);
         }
         plan.hidden = !asksLength;
         years.disabled = !asksLength;   // a menu that is off is not sent; the server then uses the standard length of the kind of degree
         perYear.disabled = !asksLength;
         limitPlan();
         const total = (Number(years.value) || 0) * (Number(perYear.value) || 0);
-        const showsLength = describing && Boolean(picked) && !asksLength && total > 0;
-        lengthNote.hidden = !showsLength;
-        lengthNote.textContent = showsLength ? picked.label + ' · ' + plural(Number(years.value), 'year') + ' · ' + plural(total, 'semester') + ' — the standard length' : '';
+        lengthNote.hidden = true;
         checkTyped(awardOther, AWARD_EMPTY);
         checkTyped(fieldOther, FIELD_EMPTY);
         showPreview(describing ? customTitle() : '');
-        if (describing && picked && total > 0) limitSemesters(total);
-        else if (describing) limitSemesters(MAX_SEMESTERS);
+        if (describing) limitSemesters(picked && total > 0 ? total : MAX_SEMESTERS, chosenTerm(), Boolean(picked) && total > 0);
     }
 
     function applyCustom(saved) {
@@ -258,6 +281,13 @@
         awardOther.value = saved.awardCode ? '' : (saved.awardName || '');
         mode.value = saved.studyMode || '';
         years.value = String(saved.years || 4);
+        if (term) {
+            const listed = [...term.options].some(option => option.value === (saved.termLabel || 'Semester'));
+            term.value = listed ? (saved.termLabel || 'Semester') : '__custom__';
+            termCustom.value = listed ? '' : saved.termLabel;
+            perYear.value = String(saved.semestersPerYear || 2);
+            planKey = (mode.value || '') + '|' + term.value;
+        }
         perYear.value = String(saved.semestersPerYear || 2);
         const standard = modeOf(saved.studyMode);
         customLength = Boolean(standard && standard.years)
@@ -320,8 +350,8 @@
         else {
             updateCustomParts();
             const chosenRow = rows.find(row => String(row.id) === course.value);
-            if (chosenRow) limitSemesters(semestersOfCourse(chosenRow));
-            else limitSemesters(MAX_SEMESTERS);
+            if (chosenRow) limitSemesters(semestersOfCourse(chosenRow), chosenRow.term_label || 'Semester');
+            else limitSemesters(MAX_SEMESTERS, 'Semester', false);
         }
     }
 
@@ -385,6 +415,8 @@
         watchTyped(fieldOther, FIELD_EMPTY);
         if (years) years.addEventListener('change', updateCustomParts);
         if (perYear) perYear.addEventListener('change', updateCustomParts);
+        if (term) term.addEventListener('change', updateCustomParts);
+        if (termCustom) termCustom.addEventListener('input', updateCustomParts);
         if (field) field.addEventListener('change', updateCustomParts);
         if (fieldOther) fieldOther.addEventListener('input', updateCustomParts);
         university.addEventListener('change', updateUniversity);

@@ -9,6 +9,7 @@ import { pickableDegreeCourses, chosenCourseIds } from '../../../lib/resource-au
 import { ORG_BULK_ACTION, runOrgBulkAction } from '../../../lib/org-bulk-actions.js';
 import { renderOrgPage } from '../../../lib/admin-org-pages.js';
 import { renderLinksPage } from '../../../lib/admin-links-page.js';
+import { siteTermLabel } from '../../../lib/term-structure.js';
 import { readBatch, NO_BATCH } from '../../../lib/resource-batch.js';
 import { readSubjectImage } from '../../../lib/subject-image.js';
 import { resolveAudienceFilter, readSemesterFilter } from '../../../lib/resource-audience-filter.js';
@@ -168,7 +169,7 @@ export default async function (req, res) {
                     [message, messageType] = [imageRead.error, 'error'];
                 } else if (!resourceId || !subjectTitle || !linkLabel || !['yt', 'telegram', 'drive', 'whatsapp', 'default'].includes(linkType) || !linkUrl
                     || !knownCategories.some(item => item.slug === category) || !semester) {
-                    [message, messageType] = ['Enter a valid category, semester, subject, link name, link type, and secure HTTPS address.', 'error'];
+                    [message, messageType] = ['Enter a valid category, study period, subject, link name, link type, and secure HTTPS address.', 'error'];
                 } else {
                     try {
                         if (await store.updateResourceDetails(resourceId, { subjectTitle, linkType, linkLabel, linkUrl, category, semester, batch: batchRead.value })) {
@@ -323,7 +324,7 @@ export default async function (req, res) {
         if (wantsLinks) {
             const resources = Array.isArray(resourceData) ? resourceData : (resourceData.items || []);
             const total = typeof resourceData.total === 'number' ? resourceData.total : resources.length;
-            return res.send(renderLinksPage({ categories,
+            return res.send(renderLinksPage({ categories, termLabel: siteTermLabel(degreeRows || []),
                 resources, departments, pickableCourses, universities, faculties,
                 filters: {
                     search: resourceSearch, visibility: resourceVisibility, status: resourceStatus, sort: resourceSort, category: resourceCategory, batch: resourceBatch, batchChoices, audience: audienceFilter, semester: resourceSemester === null ? '' : String(resourceSemester), pageSize: resourcePageSize, total,

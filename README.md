@@ -4,6 +4,32 @@ A small, server-rendered student resource portal built with Node.js, Express, pl
 
 > **New here?** Read [`ARCHITECTURE.md`](./ARCHITECTURE.md) first – it explains the folders, how to add a page or a database column, and what keeps the site fast.
 
+## Multi-University Academic Term & Scoping Architecture
+
+Each degree names its study periods (**Term Naming Label**) and sets its length (**Years × Periods per year**). Admins set both in the degree form; a student who describes an own degree sets them at sign-up or in settings.
+
+| Period type | Example tabs | Usual periods a year |
+| --- | --- | --- |
+| Semester (default) | Semester 1 – 8 | 2 |
+| Trimester | Trimester 1 – 9 | 3 |
+| Quarter | Quarter 1 – 12 | 4 |
+| Term | Term 1 – 9 | 3 |
+| Year / Level | Year 1 – 6 | 1 |
+| Session | Session 1 – 8 | 2 |
+| Block / Module | Block 1 – 16 | 4 |
+| Custom | Phase 1, Stage 1, Cycle 1 ... | chosen by you |
+
+- **Limits:** 1–6 years, 1–6 periods a year, at most 24 periods in total.
+- **Universal tabs:** `Pre-academic` and `Common` come first at every institution. The numbered tabs after them follow Years × Periods per year.
+- **Scoping:** the label only changes the words. A resource is stored against a period number, so a link shared by a Semester degree and a Trimester degree appears in period 2 of both.
+- **Backward compatibility:** a record with no label is read as `Semester`. Stored codes are unchanged (`0` Common, `9` Pre-academic, `1–8` and `10–25` for periods 1–24).
+- **Upgrade:** schema `platform-schema-v38`. PostgreSQL / Supabase upgrades itself on start (or run `supabase/schema.sql`); for MySQL run `database/install/mysql/004-flexible-degree-checks.sql` once.
+- **Where the label shows:** the degree form, sign-up and settings (with a live preview), the student Learning Library tabs and dashboard, the admin Add resource and Bulk import pages, the representative form (period names and number of periods follow the representative's degree, or the department's degrees), the admin Students list, the Students CSV import (the file column can also be called `period`, `term`, `trimester`, `quarter` and so on), Announcements audience and the admin Resource links list and filters.
+- **Sinhala (v2.3):** the period names and the texts built from them have built-in Sinhala (`lib/site-phrases-si.js`), so a Sinhala visitor sees `ත්‍රිමාස 3` or `වත්මන් කාර්තු` without the admin typing anything first. A numbered name such as `Trimester 3` is translated from the word and the number, and a sentence with a period word is translated from one template with `{term}` (one period word) or `{period}` (a numbered period), for example `Your {period} library`. In **Admin → Translator** these templates appear like any other phrase; a translation saved there always replaces the built-in one, and the placeholders must stay in the text. A custom name (`Phase`) is translated when the admin translates that name.
+
+- **Whole-year resources (v2.4):** a resource added for "Year 2" belongs to every period of that year, and a year has as many periods as the degree says (`periodsPerYearOf` in `lib/study-period.js`): three for Trimester, four for Quarter, one for Year / Level. A degree with no information keeps the old two periods a year.
+- **Pages that are not about one degree:** when every active degree uses the same label (for example all Trimester) those pages use it; when the degrees use different labels they say `Period` (`Period 3`) instead of a wrong word. A site with no degrees keeps `Semester`.
+
 ## Why this exists
 
 ULLMS (University Learning Links Management Space) began with one student recording his lectures so he and his friends could watch them again. The recordings moved from Google Drive to unlisted YouTube playlists and a Blogger site, and then to this website, so that any department can share lecture video links, past papers and important links with its own students. The full story, in English and Sinhala, is on the site's About page and can be edited in Admin, Site pages.

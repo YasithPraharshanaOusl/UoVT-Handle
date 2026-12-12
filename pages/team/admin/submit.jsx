@@ -1,7 +1,8 @@
 import { escapeHtml } from '../../../lib/html.js';
 import { adminMay, adminUsername } from '../../../lib/admin-auth.js';
 import { periodOptions, readPeriod, readSemesterInput } from '../../../lib/library-period.js';
-import { maxConfiguredSemesterCount } from '../../../lib/study-period.js';
+import { maxConfiguredSemesterCount, semestersFor } from '../../../lib/study-period.js';
+import { termLabelOf } from '../../../lib/term-structure.js';
 import { adminHead, adminTopbar, adminErrorPage } from '../../../lib/admin-layout.js';
 import { pickableDegreeCourses, chosenCourseIds, renderCoursePicker } from '../../../lib/resource-audience.js';
 import { cleanIdList } from '../../../lib/resource-scope.js';
@@ -44,6 +45,9 @@ export default async function(req, res) {
         ]);
         const courses = pickableDegreeCourses(departments, degreeRows);
         const semesterLimit = maxConfiguredSemesterCount(degreeRows);
+        const termMap = (degreeRows || []).filter(row => row.active !== false).map(row => ({
+            c: row.id, d: row.department_id, l: termLabelOf(row.term_label), n: semestersFor(row.duration_years, row.semesters_per_year ?? 2).length
+        }));
         const activeUniversities = (universities || []).filter(u => u.active !== false);
         const activeFaculties = (faculties || []).filter(f => f.active !== false && f.university_active !== false);
         // What the form chose: Common, only admin, a university, a faculty, selected departments, or selected degree courses.
@@ -659,6 +663,8 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
         }
     </script>
     <script src="/js/library-card.js" defer></script>
+    <div hidden data-term-map="${escapeHtml(JSON.stringify(termMap))}"></div>
+    <script type="module" src="/js/admin-term-labels.js"></script>
     <script type="module" src="/js/admin-resource-form.js"></script>
     ${importTab ? '<script type="module" src="/js/admin-resource-import.js"></script><script type="module" src="/js/admin-resource-audience-presets.js"></script>' : ''}
 </body>

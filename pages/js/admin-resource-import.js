@@ -446,7 +446,7 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
             ? 'Common (all semesters)'
             : ['9', 'pre', 'pre-acd', 'pre-academic'].includes(semester.trim().toLowerCase())
                 ? 'Pre-academic'
-                : /^\d$/.test(semester.trim()) ? `Semester ${semester.trim()}`
+                : /^\d{1,2}$/.test(semester.trim()) ? `${form.dataset.termLabel || 'Semester'} ${semester.trim()}`
                     : form.querySelector('#defaultSemester')?.selectedOptions[0]?.textContent || 'Semester';
         dialog.querySelector('[data-student-preview-meta]').textContent = `${row.category || form.querySelector('#defaultCategory')?.selectedOptions[0]?.textContent || 'Category'} • ${periodLabel}`;
         renderStudentCardPreview(dialog.querySelector('[data-student-card-preview]'), row);

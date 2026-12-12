@@ -13,12 +13,50 @@
     let languageRequest = 0;
     let ui = null; // { select, message } once the display panel exists
 
+    // Study-period words (lib/site-phrases-si.js). "Trimester 3" is not a phrase of its own: the word is translated and the number kept.
+    // A sentence with such a word ("Your Trimester 3 library", "Current quarter") is looked up with the word masked as {period} / {term}
+    // (a template saved in Admin -> Translator, or the built-in one), and the translated word is put back where the mask was.
+    const TERM_WORDS = 'Semester|Sem|Trimester|Quarter|Term|Year|Session|Block|Period';
+    // One pass finds both: a word followed by a number is a numbered period, a word alone ("quarter", "trimesters") is a {term}.
+    const PERIOD_OR_WORD = new RegExp('\\b(' + TERM_WORDS + ')(?:\\s(\\d{1,2})\\b|(?=s?\\b))', 'gi');
+    const CUSTOM_PERIOD = /^(\p{L}[\p{L}\p{M} &'-]*?)\s+(\d{1,2})$/u; // a custom name such as "Phase 2", when the admin translated "Phase"
+    const wordTranslation = word => activeTranslations[word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()] || '';
+
+    function translateText(text) {
+        const exact = activeTranslations[text];
+        if (exact) return exact;
+        const queues = { period: [], term: [] };
+        const masked = text.replace(PERIOD_OR_WORD, (all, word, number) => {
+            const translated = wordTranslation(word);
+            if (!translated) return all;
+            if (number) {
+                queues.period.push(translated + ' ' + number);
+                return '{period}';
+            }
+            queues.term.push(translated);
+            return '{term}';
+        });
+        if (masked === '{period}') return queues.period[0]; // the text is only the numbered period
+        const template = masked === text ? '' : activeTranslations[masked];
+        if (template) {
+            let complete = true;
+            const filled = template.replace(/\{(period|term)\}/g, (all, kind) => {
+                if (!queues[kind].length) complete = false;
+                return queues[kind].shift() || all;
+            });
+            if (complete) return filled;
+        }
+        const custom = CUSTOM_PERIOD.exec(text);
+        const customWord = custom ? activeTranslations[custom[1]] : '';
+        return customWord ? customWord + ' ' + custom[2] : '';
+    }
+
     function currentText(node) {
         if (!originalText.has(node)) originalText.set(node, node.nodeValue);
         const source = originalText.get(node);
         const trimmed = source.trim();
         if (!trimmed) return;
-        const translated = activeTranslations[trimmed];
+        const translated = translateText(trimmed);
         const value = translated ? source.replace(trimmed, translated) : source;
         if (node.nodeValue !== value) node.nodeValue = value;
     }
@@ -29,7 +67,7 @@
         if (!(attribute in attributes)) attributes[attribute] = element.getAttribute(attribute);
         const source = attributes[attribute];
         if (!source) return;
-        const translated = activeTranslations[source.trim()];
+        const translated = translateText(source.trim());
         const value = translated ? source.replace(source.trim(), translated) : source;
         if (element.getAttribute(attribute) !== value) element.setAttribute(attribute, value);
     }

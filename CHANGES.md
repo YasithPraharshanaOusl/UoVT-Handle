@@ -1,3 +1,52 @@
+## v2.6 - the old-name seed files are gone
+
+- **Removed (stale copies):** three old-name files (a degree seed list, its SQL builder in `lib/`, and the script that ran it) were older copies of `lib/starter-degree-seed.js`, `lib/starter-degree-seed-sql.js` and `scripts/build-starter-seed-sql.js`, which the app already used. The matching old-name test was a copy of `tests/degree-names-and-starter-seed.test.js` (same 11 test names) and went with them.
+- **Renamed:** the old-name BST resources import in `supabase/` is now `supabase/bst_resources_import.sql`. It also looked for the home university with the old column name, which the database renamed to `is_home`, so it would have failed on a current database; it now uses `is_home`. Its temporary table names and wording are neutral.
+- **Test status:** with LF line endings `npm run check` passes all 3 steps (1415 tests pass, 4 skipped, 0 fail). With CRLF line endings 7 tests that match `\n` in source files still fail; that is the line-ending issue described in v2.5.1, not a code problem.
+
+## v2.5.1 - file-size limit and line endings
+
+- **`lib/platform-schema.js` (806 lines) is back under the 800-line limit:** the degree-plan columns (award, study mode, periods per year, term label, the student's own degree) moved unchanged into `lib/platform-schema-degrees.js`, called in the same place. Schema version stays `platform-schema-v38`. This fixes the two file-size tests that v2.1 started failing.
+- **Line endings:** the files edited since v2.3 keep the line endings they had (Windows CRLF), so `git diff` shows only the real changes. Note: many tests in this project use `\n` in their patterns, so they only pass on a checkout with LF line endings (for example Git's default `core.autocrlf=false`, or `.gitattributes` with `* text=auto eol=lf`). With LF endings 1425 of 1426 tests pass here.
+- **Brand check:** at the time of this version one test (the brand-spelling check) still failed because of four files that kept the old name; v2.6 below fixes it.
+
+## v2.5 - "study period" in the admin pages that are not about one degree
+
+- **Students CSV import (`lib/student-import.js`, `pages/team/admin/student-import.jsx`) and Settings (`pages/team/admin/settings.jsx`):** messages that still said "semester" now say "study period" (these pages cover students of every degree, so no single label fits). The CSV column name `semester` still works as before.
+- **Tests:** two assertions in `tests/student-import.test.js` follow the new wording.
+- **Not changed:** `lib/site-content.js` marketing text (it is registered for translation; changing the English would drop the Sinhala), and the old-name seed files (fixed in v2.6).
+- **Test status:** the same 11 test files fail in this sandbox as in v2.3 and v2.4; no new failure.
+
+## v2.4 - a study year follows the degree's own period count
+
+- **Whole-year resources (`lib/study-period.js`, `pages/account.jsx`, `pages/js/library.js`):** a resource added for "Year 2" used to be shown from period 3 and 4 only, because a year was always two periods. A year now has the number of periods the student's degree has (three for a Trimester degree, four for Quarter, one for Year / Level). `yearOfSemester`, `semestersOfYear`, `periodsForStudent` and `isVisibleInPeriod` take an optional `periodsPerYear` (default 2, so older callers and data behave as before); `periodsPerYearOf(profile)` reads it from the chosen degree or from the "Other / Custom Degree" the student described. The library page passes it to the browser script as `data-periods-per-year`.
+- **Admin Resource links (`lib/admin-links-page.js`):** the whole-year label now reads "Year 2 (every trimester of that year)" instead of a wrong "semesters 3-4" range.
+- **Admin Students edit panel (`pages/team/admin/users.jsx`, `pages/js/admin-shell.js`, `lib/user-admin-store.js`):** the "Current study period" menu shows the opened student's own names ("Trimester 1 ... Trimester 9") and hides periods their degree does not have. The list query now also returns the degree's `duration_years` and `semesters_per_year`.
+- **My shelf (`pages/js/library.js`):** the small "subject - category - period" line is written as separate pieces, so the Sinhala translator can translate the category name and the period name (v2.3 left this line untranslated).
+- **Custom degree stored as JSON text:** `maxStudentSemesterCount` now also reads it (v2.2 fixed the same for the term name).
+- **Tests:** `tests/term-structure-v24.test.js` added (4 tests). One older assertion changed: `[...].map(semestersOfYear)` became an arrow function, because `.map` would pass the index as the new second argument.
+- **Not changed:** other languages; `lib/site-content.js` marketing text and the older announcement / import messages that still say "semester" in a sentence; the old brand-spelling names in the legacy seed files (fixed in v2.6).
+- **Test status:** 11 test files fail in this sandbox both before and after this version (brand spelling in the legacy seed files, seed and schema comparisons, an 806-line `lib/platform-schema.js`, and others). No new failure. No live browser or database run.
+
+## v2.3 - Sinhala for the academic term names
+
+- **Built-in Sinhala (`lib/site-phrases-si.js`, `api/public.js`):** the nine period words (Semester, Sem, Trimester, Quarter, Term, Year, Session, Block, Period) and the texts built from them have a Sinhala starting point. `/api/translations` sends them for `si` first; a translation an admin saved in Admin -> Translator always replaces them. English and other languages get nothing extra.
+- **Page translator (`pages/js/site-translator.js`):** `Trimester 3`, `Sem 2` and `Quarter 12` are translated from the word and the number. A sentence with a period word (`Your Trimester 3 library`, `Current quarter`, `Only trimesters with material`) is looked up with the word masked as `{period}` or `{term}` and the translated word is put back. A custom name such as `Phase 2` is translated when the admin translated `Phase`. Texts with no matching template stay as they were.
+- **Sign-up and settings (`pages/js/organization-selector.js`, `pages/account.jsx`):** the live preview ("Your library will include: ...") is written as separate text pieces so each piece can be translated. The Pre-academic option is rewritten whole when the degree changes (the old pattern replace could not match once the option was translated). The settings page says `Current trimester` and `Trimester 1` for a trimester degree instead of always `semester`.
+- **Translator list (`lib/translation-store.js`, `pages/team/admin/translator.jsx`):** the new phrases are registered in `lib/site-phrases.js`. A database prepared by v2.1 / v2.2 skipped that list, so the admin Translator page adds the missing phrases once per process (`addBuiltInPhrases`, existing rows untouched). No schema change; the schema stays `platform-schema-v38`.
+- **Tests:** `tests/term-structure-v23.test.js` added (10 tests). Two older assertions updated: the translation API now also returns the built-in Sinhala, and the translation store has ten public functions instead of nine.
+- **Not changed:** other languages (only Sinhala has built-in text); admin and team pages, which stay in English; category names in the small `subject - category - period` line of a resource.
+
+## v2.2 - academic term names reach the remaining pages
+
+- **Representative form (`component/rep-ui.js`, `pages/team/representative/page.jsx`, `api/representative.js`, `lib/representative-form.js`):** the period menu and the words around it use the degree's term label and period count (`representativeTermScope`), so a Trimester degree offers Trimester 1-9 instead of Semester 1-8. The server accepts up to the degree's last period; without a degree the old limit of eight stays. The "My submissions" list uses the same label.
+- **Admin Students list (`pages/team/admin/users.jsx`, `lib/user-admin-store.js`):** each student's period is shown with their own degree's label; the column, edit panel and bulk action say "study period". Bulk and edit messages now allow 1 to 24 (they said 16).
+- **Students CSV import (`lib/student-import.js`, `lib/student-import-store.js`, `lib/admin-student-import-page.js`):** the column may be called `period`, `term`, `trimester`, `quarter`, `year`, `level`, `session`, `block` or `module` as well as `semester`; previews and problems use the student's label.
+- **Announcements and Resource links (`pages/team/admin/announcements.jsx`, `lib/admin-links-page.js`, `lib/term-structure.js`):** `siteTermLabel` gives the shared label of all active degrees, or `Period` when they differ.
+- **Helpers:** `termWord`, `termTitle`, `siteTermLabel`; `termLabelOfProfile` also reads a degree description that arrives as JSON text.
+- **Tests:** `tests/term-structure-v22.test.js` added; two older assertions updated for the new wording. The sandbox has no `pg` package, so 107 test files fail to load both before and after these changes (nothing new fails); run `npm ci && npm test` to see the full result.
+- **Not changed:** Sinhala translations of the new text; the legacy two-semesters-per-year "Year n" filter in the link list.
+
 ## Friendlier Admin resource creation and file import
 
 - **Add one link:** added quick links to each setup step, live completion status, clearer study-period choices, and a live student-card preview of the title, category, period, batch, audience and HTTPS link label.
