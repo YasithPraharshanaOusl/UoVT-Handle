@@ -3,6 +3,7 @@
 import { escapeHtml } from '../../../lib/html.js';
 import { adminMay, adminUsername } from '../../../lib/admin-auth.js';
 import { adminHead, adminTopbar, adminErrorPage } from '../../../lib/admin-layout.js';
+import { pageHeader } from '../../../lib/admin-sections.js';
 import { PAUSE_CHOICES, parsePauseMinutes, pauseEndsAt, chatState, remainingText } from '../../../lib/support-chat-pause.js';
 
 const HERE = '/team/admin/chat-control';
@@ -76,8 +77,8 @@ export default async function (req, res) {
                    <form method="POST"><input type="hidden" name="action" value="switch-off"><button class="admin-secondary-button" type="submit">Switch off until I switch it on</button></form>`
                 : `<form method="POST"><input type="hidden" name="action" value="switch-on"><button class="admin-button" type="submit">Switch the chat on</button></form>`;
         return res.send(`<!doctype html><html lang="en"><head>${adminHead('Support chat')}</head><body>${adminTopbar('chatcontrol')}
-    <main id="admin-main" tabindex="-1" class="admin-container"><h1>Support chat</h1>
-    <p class="admin-page-intro">Pause or switch off the student support chat from here. Chats that are already open stay open for the team to answer.</p>
+    <main id="admin-main" tabindex="-1" class="admin-container">
+    ${pageHeader({ eyebrow: 'Communication', title: 'Support chat', intro: 'Pause or switch off the student support chat from here. Chats that are already open stay open for the team to answer.' })}
     ${done ? `<div class="admin-alert success" role="status">${escapeHtml(done)}</div>` : ''}${error ? `<div class="admin-alert error" role="alert">${escapeHtml(error)}</div>` : ''}
     <section class="admin-management-card admin-chat-card" aria-labelledby="chat-state"><h2 id="chat-state">Right now <span class="admin-status ${badge}">${word}</span></h2>
     <p>${escapeHtml(status.text)}</p>${actions}</section>

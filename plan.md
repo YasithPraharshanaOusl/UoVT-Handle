@@ -1,6 +1,6 @@
 # ULLMS — Improvement Plan (Revision 2)
 
-> Status: **Plan + build log.** The plan itself changes no code; the code is built in versions, easiest items first — see *Build progress* below for what is already done (marked ✅ / ◐ in the tables). Versions 1 to 100 are done: the core Version 96–100 items (`UX-01..UX-09`, `DEG-01..16`, `CTL-01..10`, `UXD-10`, plus Smart TV / multi-device student UI `S-08..S-13`) are implemented and unit-tested, with live database and real-browser verification noted below.
+> Status: **Plan + build log.** The plan itself changes no code; the code is built in versions, easiest items first — see *Build progress* below for what is already done (marked ✅ / ◐ in the tables). Versions 1 to 101 are implemented; Version 101's focused tests pass. Full-suite status and live database/browser verification are noted in the build log.
 > Written: 2026-11-09 · Based on a read-through of the code in this zip (v2.0.0), the existing `ARCHITECTURE.md`, `README.md`, `ROADMAP_STATUS.md`, `CHANGES.md`, `ULLMS-UPDATE-REPORT.md`, a clean `npm test` run (114 pass, 1 skipped) and a real Chromium scan (Playwright) of the pages that render without a database.
 > Brand: the project is **ULLMS** (University Learning Links Management Space). It was renamed from its earlier name, and the text below was renamed with it (rows that describe old spelling fixes now read oddly; they are history).
 
@@ -2194,6 +2194,19 @@ You asked for everything except S-14 (that one needs a real browser). **Schema s
 **Not verified yet (needs a live Postgres / MySQL database & Chromium browser):**
 - Run schema `platform-schema-v36` + `support-schema-v3` migrations twice (fresh DB + upgrade) against real Postgres and re-run `scripts/build-mysql-schema.js`.
 - Run `S-14` browser visual & D-pad checks across Mobile, Desktop, and Smart TV themes.
+
+### Version 101 — DONE (HND-01..14: Admin support-request workflow and related UI)
+
+| # | What was built | Files |
+|---|---|---|
+| ✅ HND-01..06 | **Support-request list and triage:** open/answered/all summaries, bounded-count labels, search across request/student/message details, source and category filters, oldest-wait sorting, and fresh/warning/overdue indicators. | `pages/team/admin/handoffs.jsx`, `lib/handoff-view.js` |
+| ✅ HND-07..11 | **Request detail and actions:** thread and request facts, previous/next navigation, student shortcuts, saved replies, character counts and keyboard submit; internal notes stay internal, final answers go to student chat, close-without-reply sends no chat message, and answered requests can be reopened. Reopen uniqueness conflicts are handled by both SQL and MongoDB backends. | `pages/team/admin/handoffs.jsx`, `pages/js/admin-handoffs.js`, `lib/support-chat-database.js`, `lib/support-chat-mongo.js` |
+| ✅ HND-12..14 | **Audited export and support UI polish:** filtered CSV export is audited and formula-safe; Support team export now maps row fields correctly; support-management pages share the calmer headers, summary cards, and token-based styling. | `pages/team/admin/handoffs.jsx`, `pages/team/admin/support-staff.jsx`, `pages/team/admin/chat-control.jsx`, `pages/team/admin/system.jsx`, `pages/css/admin-modern.css` |
+
+**Tests:** focused support, handoff, support-staff, and admin-accessibility tests pass (**35 pass, 1 skipped, 0 fail**); the CSS token/contrast ratchet passes (**16 pass, 0 fail**). The full repository test run has one unrelated existing brand-spelling failure in the UoVT seed/import files; all other tests pass.
+
+**Not verified yet:**
+- Reopen uniqueness against live PostgreSQL/MySQL and MongoDB servers, and the authenticated Admin page in a real browser.
 
 ---
 
