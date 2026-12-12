@@ -12,20 +12,13 @@ import { escapeHtml } from '../lib/html.js';
 import { can } from '../lib/permissions.js';
 import { STATUS_LABEL, EMAIL_PATTERN, toInt } from '../lib/support-constants.js';
 import { pageTitle } from '../lib/ui-config.js';
+import { ago, agoText } from '../lib/relative-time.js';
 
 export const e = escapeHtml;
 export { STATUS_LABEL, EMAIL_PATTERN, toInt };
 
 // ---------- time ----------
-export const ago = value => {
-    const seconds = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 1000));
-    if (seconds < 60) return 'just now';
-    if (seconds < 3600) return Math.floor(seconds / 60) + ' min';
-    if (seconds < 86400) return Math.floor(seconds / 3600) + ' h';
-    return Math.floor(seconds / 86400) + ' d';
-};
-// "5 min ago" (and plain "just now", never "just now ago")
-export const agoText = value => { const t = ago(value); return t === 'just now' ? t : t + ' ago'; };
+export { ago, agoText };
 const iso = value => { const d = new Date(value); return Number.isNaN(d.getTime()) ? '' : d.toISOString(); };
 // "5 min" label that pages/js/team-ui.js keeps fresh without reloading.
 export const Time = value => `<time class="team-time" datetime="${iso(value)}" data-at="${iso(value)}" title="${e(new Date(value).toUTCString())}">${ago(value)}</time>`;

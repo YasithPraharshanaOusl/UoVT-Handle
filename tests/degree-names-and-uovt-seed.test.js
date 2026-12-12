@@ -5,7 +5,7 @@ import { nameKey, departmentKey, cleanPreviousNames, nextPreviousNames, formerly
 import { UoVT_DEGREE_SEED, planUovtLoad, seedDegreeOptions } from '../lib/uovt-degree-seed.js';
 import { AWARD_TYPES, FIELD_OPTIONS, degreeTitle } from '../lib/degree-catalogue.js';
 import { resolveCourses } from '../lib/degree-course-store.js';
-import { DEGREE_COURSE_ACTIONS, renderUovtLoader, renderDegreeCourses } from '../lib/degree-course-admin.js';
+import { DEGREE_COURSE_ACTIONS, renderStarterLoader, renderDegreeCourses } from '../lib/degree-course-admin.js';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
@@ -93,34 +93,34 @@ test('a course row hands its former names to the pages', () => {
 });
 
 test('admin: the loader is a listed action, behind the same permission, and the pages carry the new parts', () => {
-    assert.ok(DEGREE_COURSE_ACTIONS.includes('load-uovt-degrees'));
-    assert.match(renderUovtLoader({ action: '/x' }), /name="action" value="load-uovt-degrees"/);
+    assert.ok(DEGREE_COURSE_ACTIONS.includes('load-starter-degrees'));
+    assert.match(renderStarterLoader({ action: '/x' }), /name="action" value="load-starter-degrees"/);
     const html = renderDegreeCourses({ id: 1, active: true, faculty_active: true, university_active: true }, [{ id: 2, department_id: 1, name: 'N', active: true, previous_names: ['Old name'] }]);
     assert.match(html, /name="previousNames"/);
     assert.match(html, /formerly Old name/);
-    assert.match(read('lib/admin-org-pages.js'), /name="action" value="load-uovt-degrees"/);
+    assert.match(read('lib/admin-org-pages.js'), /name="action" value="load-starter-degrees"/);
     assert.match(read('pages/js/organization-selector.js'), /formerly/);
     assert.match(read('lib/organization-review-store.js'), /course\.previous_names/);
     assert.match(read('lib/platform-schema.js'), /previous_names TEXT\[\] NOT NULL DEFAULT/);
     assert.match(read('supabase/schema.sql'), /previous_names TEXT\[\] NOT NULL DEFAULT/);
 });
 
-import { uovtSeedBlock, uovtSeedStatements, SEED_SQL_BEGIN, SEED_SQL_END } from '../lib/uovt-degree-seed-sql.js';
+import { starterSeedBlock, starterSeedStatements, SEED_SQL_BEGIN, SEED_SQL_END } from '../lib/starter-degree-seed-sql.js';
 
 test('the default rows in schema.sql are exactly what the seed file produces, and the app runs the same statements', () => {
     const sql = read('supabase/schema.sql');
     const start = sql.indexOf(SEED_SQL_BEGIN);
     const end = sql.indexOf(SEED_SQL_END);
     assert.ok(start > 0 && end > start, 'marker lines present');
-    assert.equal(sql.slice(start, end + SEED_SQL_END.length), uovtSeedBlock(), 'run: node scripts/build-uovt-seed-sql.js');
+    assert.equal(sql.slice(start, end + SEED_SQL_END.length), starterSeedBlock(), 'run: node scripts/build-starter-seed-sql.js');
     assert.equal(sql.split(SEED_SQL_BEGIN).length, 2, 'one block only');
-    assert.ok(start < sql.indexOf("VALUES ('platform-schema-v31')"), 'before the migration is recorded');
-    assert.match(read('lib/platform-schema.js'), /for \(const statement of uovtSeedStatements\(\)\) await client\.query\(statement\)/);
-    assert.match(read('lib/platform-schema.js'), /platform-schema-v31/);
+    assert.ok(start < sql.indexOf("VALUES ('platform-schema-v36')"), 'before the migration is recorded');
+    assert.match(read('lib/platform-schema.js'), /for \(const statement of starterSeedStatements\(\)\) await client\.query\(statement\)/);
+    assert.match(read('lib/platform-schema.js'), /platform-schema-v36/);
 });
 
 test('the seed SQL only adds: no update, no delete, every statement guarded by a name check', () => {
-    const statements = uovtSeedStatements();
+    const statements = starterSeedStatements();
     assert.equal(statements.length, 3);
     for (const statement of statements) {
         assert.match(statement, /^INSERT INTO public\.portal_/);
@@ -130,5 +130,5 @@ test('the seed SQL only adds: no update, no delete, every statement guarded by a
     assert.match(statements[1], /NOT EXISTS/);
     assert.match(statements[2], /NOT EXISTS/);
     assert.match(statements[2], /previous_names/);
-    assert.ok(!uovtSeedBlock().includes('\u2019'), 'a plain apostrophe never breaks the quoting');
+    assert.ok(!starterSeedBlock().includes('\u2019'), 'a plain apostrophe never breaks the quoting');
 });

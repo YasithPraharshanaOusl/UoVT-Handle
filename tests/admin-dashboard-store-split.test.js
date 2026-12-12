@@ -33,7 +33,7 @@ test('the factory returns only getAdminDashboardStats', () => {
     assert.deepEqual(Object.keys(setup().store), ['getAdminDashboardStats']);
 });
 
-test('the dashboard joins six reads and the analytics under their own names', async () => {
+test('the dashboard joins seven reads and the analytics under their own names', async () => {
     const made = setup();
     const stats = await made.store.getAdminDashboardStats();
     assert.deepEqual(stats, {
@@ -43,9 +43,10 @@ test('the dashboard joins six reads and the analytics under their own names', as
         faculties: [{ name: 'F' }],
         registrations: [{ date: '2026-11-10', user_count: 1 }],
         analytics: { top: [] },
-        representatives: { pending_requests: 2 }
+        representatives: { pending_requests: 2 },
+        missingEssentials: { missing_handbooks: 0, missing_timetables: 0 }
     });
-    assert.equal(made.queries.length, 6);
+    assert.equal(made.queries.length, 7);
     assert.equal(made.schema(), 1);
     assert.deepEqual(made.analyticsArgs(), { limit: 10, days: 30 });
 });

@@ -44,5 +44,5 @@ test('every developer and support table has a caption and scoped column headings
             }
         }
     }
-    assert.equal(tables, 13); // developer 9, support 4
+    assert.equal(tables, 14); // developer 9, support 5
 });

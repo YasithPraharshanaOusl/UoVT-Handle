@@ -11,7 +11,7 @@ const NAMES = [
     'createRepresentativeSubmissions', 'listRepresentativeMessages', 'addRepresentativeMessage', 'getAdminRepresentativeRequests',
     'listAdminRepresentativeSubmissions', 'reviewRepresentativeRequest', 'getAdminRepresentativeMessages', 'getRepresentativeSubmission',
     'reviewRepresentativeSubmission', 'listAdminRepresentativeMessages',
-    'listRepresentativeSubmissions', 'markRepresentativeUpdatesRead'
+    'listRepresentativeSubmissions', 'markRepresentativeUpdatesRead', 'eraseRepresentative', 'setRepresentativeState'
 ];
 
 function fakeDeps(queries) {
@@ -20,7 +20,7 @@ function fakeDeps(queries) {
     return { deps: { getPool: () => pool, ensurePlatformSchema: async () => { schemaChecks++; }, saveResourceInTransaction: async () => ({}), clearMemo: () => {} }, schemaChecks: () => schemaChecks };
 }
 
-test('the factory returns exactly the sixteen representative functions', () => {
+test('the factory returns exactly the eighteen representative functions', () => {
     const { deps } = fakeDeps([]);
     const store = createRepresentativeStore(deps);
     assert.deepEqual(Object.keys(store).sort(), [...NAMES].sort());
@@ -34,8 +34,10 @@ test('a read checks the schema first, then asks the database for that user only'
     const request = await store.getRepresentativeRequest('sam');
     assert.equal(request.status, 'approved');
     assert.equal(schemaChecks(), 1);
-    assert.deepEqual(queries[0].params, ['sam']);
-    assert.match(queries[0].sql, /portal_representative_requests/);
+    // the first statement lifts a block that has run out (no parameters); the read after it asks for that user only
+    const read = queries.find(query => /SELECT request\.status/.test(query.sql));
+    assert.deepEqual(read.params, ['sam']);
+    assert.match(read.sql, /portal_representative_requests/);
 });
 
 test('bad input is refused before any database work (submission count 1 to 50)', async () => {

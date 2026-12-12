@@ -139,7 +139,7 @@ test('admin and developer share a private conversation workspace', async () => {
     assert.match(response.body, /Type <strong>CLEAR<\/strong> to confirm/);
     assert.match(response.body, /Developer messages/);
     assert.match(response.body, /href="\/team\/admin\/collaboration"/);
-    assert.match(response.body, /href="\/team\/support\/handoffs"/);
+    assert.match(response.body, /href="\/team\/admin\/handoffs"/); // the admin never leaves the admin panel (CTL-07)
     assert.match(response.body, /Support requests/);
     assert.match(response.body, /data-nav-badge="collaboration"/);
     assert.match(response.body, /data-nav-badge="support"/);
