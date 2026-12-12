@@ -62,7 +62,7 @@ export default async function(req, res) {
     <title>${pageTitle('Learning portal')}</title>
     <link href="/css/global.css" rel="stylesheet">
     <link href="/css/account.css" rel="stylesheet">
-    <link href="/css/account-bell.css" rel="stylesheet">
+    <link href="/css/account-bell.css" rel="stylesheet"><link href="/css/portal-menu.css" rel="stylesheet">
     <link href="/css/library-cards.css" rel="stylesheet">
 </head>
 <body>
@@ -563,7 +563,7 @@ async function handleDashboard(req, res, store) {
     <title>${pageTitle('My dashboard')}</title>
     <link href="/css/global.css" rel="stylesheet">
     <link href="/css/account.css" rel="stylesheet">
-    <link href="/css/account-bell.css" rel="stylesheet"><link href="/css/dashboard-calm.css" rel="stylesheet">
+    <link href="/css/account-bell.css" rel="stylesheet"><link href="/css/portal-menu.css" rel="stylesheet"><link href="/css/dashboard-calm.css" rel="stylesheet">
 </head>
 <body>
     <nav.comp></nav.comp>
@@ -577,20 +577,20 @@ async function handleDashboard(req, res, store) {
                 <p id="dashSubtitle"></p>
             </section>
             ${welcomeBack}
-            <div id="menuNotices"></div>
+            <div id="menuNotices"></div><section class="dash-panel dash-recent-panel" id="dashRecentPanel" hidden><h2>Continue where you left off</h2><ul class="dash-recent" id="dashRecent"></ul></section>
             <section class="dash-overview-grid">
                 <article class="dash-profile-card" id="dashProfile"></article>
                 <div class="dash-grid" id="dashStats" aria-label="Account statistics"></div>
             </section>
             <section class="dash-panel">
-                <h2 id="dashLibraryTitle">Your semester ${semester} library</h2>
+                <h2 id="dashLibraryTitle">Your semester ${semester} library</h2><form class="dash-search" action="/account/learn" method="get" role="search"><label class="dash-search-label" for="dashSearch">Search the library</label><input id="dashSearch" type="search" name="q" maxlength="80" placeholder="Search subjects…" autocomplete="off"><input type="hidden" name="semNumber" value="${semester}"><button type="submit">Search</button></form>
                 <div class="dash-categories" id="dashCategories"></div>
             </section>
             <section class="dash-panel dash-panel-pins" id="dashPinsPanel" hidden>
                 <section class="pin-board" id="dashPins" data-pin-board></section>
             </section>
             <section class="dash-panel">
-                <h2>Subjects available per semester</h2>
+                <h2>Subjects available per semester</h2><label class="dash-switch"><input type="checkbox" role="switch" id="dashBarsOnly"> <span>Only semesters with material</span></label>
                 <ul class="dash-bars" id="dashBars" aria-label="Subjects per semester"></ul>
             </section>
         </main>
@@ -607,7 +607,7 @@ async function handleDashboard(req, res, store) {
 function renderStudentSidebar({ active = 'overview', semester = '1', shell = '' } = {}) {
     const safeSemester = String(readPeriod(String(semester)) ?? 1);
     const linkClass = value => active === value ? ' class="active" aria-current="page"' : '';
-    return `<aside class="portal-sidebar">
+    return `<aside class="portal-sidebar"><details class="sidebar-fold" id="sidebarFold" open><summary class="sidebar-fold-toggle"><span aria-hidden="true">☰</span> Menu</summary>
         <p class="sidebar-eyebrow">STUDENT PORTAL</p>
         <h2 class="sidebar-title">My dashboard</h2>
         <ul>
@@ -625,7 +625,7 @@ function renderStudentSidebar({ active = 'overview', semester = '1', shell = '' 
         <form class="account-logout" action="/account/logout" method="POST">
             <button type="submit">Log out</button>
         </form>
-    </aside>`;
+    </details></aside>`;
 }
 
 // '' = no name; false = invalid; otherwise the cleaned name.
@@ -654,7 +654,7 @@ function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, session
     <meta name="robots" content="noindex">
     <title>${escapeHtml(pageTitle('Profile & settings'))}</title>
     <link href="/css/global.css" rel="stylesheet">
-    <link href="/css/account.css" rel="stylesheet"><link href="/css/settings-tabs.css" rel="stylesheet"><link href="/css/account-bell.css" rel="stylesheet"><link href="/css/degree.css" rel="stylesheet">
+    <link href="/css/account.css" rel="stylesheet"><link href="/css/settings-tabs.css" rel="stylesheet"><link href="/css/account-bell.css" rel="stylesheet"><link href="/css/portal-menu.css" rel="stylesheet"><link href="/css/degree.css" rel="stylesheet">
 </head>
 <body>
     <nav.comp></nav.comp>

@@ -1032,7 +1032,12 @@ DO $$ BEGIN
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 CREATE INDEX IF NOT EXISTS portal_link_reports_status ON public.portal_link_reports (status, created_at DESC);
 
-INSERT INTO public.portal_migrations (migration_id) VALUES ('platform-schema-v34') ON CONFLICT DO NOTHING;
+-- S-08: an optional picture for a subject (an https address or one of the sample pictures), kept on the links of that subject.
+ALTER TABLE public.portal_resources ADD COLUMN IF NOT EXISTS subject_image_url TEXT;
+-- S-10: the clicks of one student, newest first ("continue where you left off"); portal_resource_clicks already holds the username.
+CREATE INDEX IF NOT EXISTS portal_resource_clicks_user_date ON public.portal_resource_clicks (username, clicked_at DESC);
+
+INSERT INTO public.portal_migrations (migration_id) VALUES ('platform-schema-v35') ON CONFLICT DO NOTHING;
 
 -- ---------------------------------------------------------------------------
 -- Session 2: student display name + editable About / Services / Contact pages.

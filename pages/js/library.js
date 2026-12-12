@@ -9,6 +9,12 @@
     const resultCount = document.getElementById('resourceCount');
     const results = document.getElementById('resourceResults');
     const state = { category: root.dataset.category, semester: root.dataset.semester };
+    // The dashboard search box (S-09) opens this page with ?q=words. The words go into the search box here; when the address names no
+    // section, the first section that has a match is shown (and the others that match are listed under the results).
+    const startUrl = new URL(window.location.href);
+    const startWords = (startUrl.searchParams.get('q') || '').trim().slice(0, 80);
+    if (startWords) searchInput.value = startWords;
+    let pendingJump = !!startWords && !startUrl.searchParams.get('class');
     const pinnedIds = new Set();
     const semesterLinks = [...document.querySelectorAll('a[data-semester]')]; // links only: the library frame and the menu list carry data-semester too
     // The menu (portal-menu.js) may be drawn or redrawn at any time, so the category links are read again whenever they are needed.
@@ -408,6 +414,64 @@
         }
     }
 
+    // The picture on top of a subject card (S-08): the one the admin chose (a sample picture or a secure address), else the default picture.
+    // It is decorative (the title says what the card is), loads lazily and sends no referrer; if it cannot load, the default picture takes its place.
+    const DEFAULT_PICTURE = '/subject-images/default.svg';
+    function subjectPicture(subject) {
+        const image = document.createElement('img');
+        const given = typeof subject.image === 'string' ? subject.image : '';
+        const usable = /^https:\/\/[^\s"'<>]+$/.test(given) || /^\/subject-images\/[a-z]+\.svg$/.test(given);
+        image.className = 'subject-card-picture';
+        image.src = usable ? given : DEFAULT_PICTURE;
+        image.alt = '';
+        image.loading = 'lazy';
+        image.decoding = 'async';
+        image.width = 320;
+        image.height = 180;
+        image.referrerPolicy = 'no-referrer';
+        if (typeof image.addEventListener === 'function') {
+            image.addEventListener('error', () => { if (image.getAttribute('src') !== DEFAULT_PICTURE) image.src = DEFAULT_PICTURE; });
+        }
+        return image;
+    }
+
+    const subjectMatches = (subject, query) => [subject.title, ...(subject.links || []).map(link => link.label)].join(' ').toLocaleLowerCase().includes(query);
+    const matchesIn = (slug, query) => (portalData[slug]?.[state.semester] || []).filter(subject => subjectMatches(subject, query)).length;
+
+    // Once, after the data is here: a search that came from the dashboard shows the first section that holds a match.
+    function jumpToMatch() {
+        if (!pendingJump || !loaded) return false;
+        pendingJump = false;
+        readMenu();
+        const query = searchInput.value.trim().toLocaleLowerCase();
+        if (!query || (state.category && matchesIn(state.category, query))) return false;
+        const slugs = categoryLinks.length ? categoryLinks.map(link => link.dataset.category) : Object.keys(portalData);
+        const hit = slugs.find(slug => matchesIn(slug, query));
+        if (!hit || hit === state.category) return false;
+        state.category = hit;
+        return true;
+    }
+
+    // "Also found in": the other sections of this period that hold a match, each one a button that opens it.
+    function elsewhereLine(query) {
+        if (!query) return null;
+        const slugs = categoryLinks.length ? categoryLinks.map(link => link.dataset.category) : Object.keys(portalData);
+        const others = slugs.filter(slug => slug !== state.category && matchesIn(slug, query));
+        if (!others.length) return null;
+        const line = document.createElement('p');
+        line.className = 'search-elsewhere';
+        line.append('Also found in: ');
+        others.forEach((slug, index) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = (categoryLabels[slug] || slug) + ' (' + matchesIn(slug, query) + ')';
+            button.addEventListener('click', () => { state.category = slug; renderSelection(); });
+            if (index) line.append(' · ');
+            line.append(button);
+        });
+        return line;
+    }
+
     function renderResources() {
         if (!loaded) {
             showMessage('Loading the library…');
@@ -418,12 +482,7 @@
         const subjects = portalData[state.category]?.[state.semester] || [];
         renderShelf();
         renderNews();
-        const matchingSubjects = arrange(subjects.filter(subject =>
-            [subject.title, ...(subject.links || []).map(link => link.label)]
-                .join(' ')
-                .toLocaleLowerCase()
-                .includes(query)
-        ));
+        const matchingSubjects = arrange(subjects.filter(subject => subjectMatches(subject, query)));
         const title = document.createElement('h2');
         title.className = 'subject-list-title';
         title.textContent = periodName(state.semester) + ' subjects';
@@ -446,6 +505,7 @@
             for (const subject of matchingSubjects) {
                 const card = document.createElement('article');
                 card.className = 'subject-card';
+                card.append(subjectPicture(subject));
                 const heading = document.createElement('h3');
                 heading.textContent = subject.title || 'Untitled subject';
                 const shown = (subject.links || []).filter(link => isSafeResourceUrl(link.url));
@@ -463,8 +523,19 @@
             results.append(grid);
         }
 
+        const elsewhere = elsewhereLine(query);
+        if (elsewhere) results.append(elsewhere);
+
         resultCount.textContent = matchingSubjects.length
             + (matchingSubjects.length === 1 ? ' subject' : ' subjects');
+    }
+
+    // The menu (portal-menu.js) puts the sections that are empty in this period last; it is told only when the period changes.
+    let announcedPeriod = null;
+    function announcePeriod() {
+        if (announcedPeriod === state.semester) return;
+        announcedPeriod = state.semester;
+        if (typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') window.dispatchEvent(new CustomEvent('ullms-period-change'));
     }
 
     function renderSelection(updateUrl = true) {
@@ -491,6 +562,7 @@
             url.searchParams.set('semNumber', state.semester);
             window.history.pushState({ ...state }, '', url);
         }
+        announcePeriod();
     }
 
     const menuList = document.getElementById('menuCategories');
@@ -507,7 +579,15 @@
         state.semester = link.dataset.semester;
         renderSelection();
     }));
-    searchInput.addEventListener('input', renderResources);
+    searchInput.addEventListener('input', () => {
+        renderResources();
+        try {
+            const url = new URL(window.location.href);
+            const words = searchInput.value.trim().slice(0, 80);
+            if (words) url.searchParams.set('q', words); else url.searchParams.delete('q');
+            window.history.replaceState(window.history.state, '', url);
+        } catch (error) { /* the address stays as it is */ }
+    });
     window.addEventListener('popstate', () => {
         const url = new URL(window.location.href);
         const category = url.searchParams.get('class');
@@ -531,6 +611,7 @@
     } catch (error) {
         console.error('Learning library cache unavailable:', error);
     }
+    jumpToMatch();
     renderSelection(false);
     if (window.ullmsScroll) window.ullmsScroll.restore();
 
@@ -548,7 +629,7 @@
             applyAnswer(answer);
             shownText = text;
             try { sessionStorage.setItem(cacheKey, text); } catch (error) { /* storage blocked: the page still works */ }
-            renderResources();
+            if (jumpToMatch()) renderSelection(false); else renderResources();
             if (window.ullmsScroll) window.ullmsScroll.restore();
         })
         .catch(error => {

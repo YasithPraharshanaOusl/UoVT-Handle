@@ -8,6 +8,14 @@
     const nodes = ['dashName', 'dashSubtitle', 'dashProfile', 'dashStats', 'dashLibraryTitle', 'dashCategories', 'dashBars']
         .reduce((all, id) => { all[id] = document.getElementById(id); return all; }, {});
     if (Object.values(nodes).some(node => !node)) return;
+    // S-13: a switch above the bars shows only the semesters that hold material. It is optional (the page works without it), and the choice is
+    // kept for this visit (sessionStorage, under an "ullms-" key, so signing out removes it; student pages keep nothing on the device after sign-out). The bars keep the scale of the whole list, so switching does not make a bar grow.
+    const barsSwitch = document.getElementById('dashBarsOnly');
+    const BARS_KEY = 'ullms-dash-bars-only';
+    // S-10: "Continue where you left off", the last three resources this student opened (the panel stays hidden until there is one).
+    const recentPanel = document.getElementById('dashRecentPanel');
+    const recentList = document.getElementById('dashRecent');
+    let lastAnswer = null;
     let shownText = '';
 
     function make(tag, className, text) {
@@ -82,9 +90,63 @@
             return link;
         }));
 
+        lastAnswer = data;
+        drawBars();
+        drawRecent(data.recent);
+    }
+
+    function ago(iso) {
+        const time = Date.parse(iso || '');
+        if (!Number.isFinite(time)) return '';
+        const seconds = Math.round((time - Date.now()) / 1000);
+        const steps = [['year', 31536000], ['month', 2592000], ['day', 86400], ['hour', 3600], ['minute', 60]];
+        try {
+            const format = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+            for (const [unit, size] of steps) if (Math.abs(seconds) >= size) return format.format(Math.round(seconds / size), unit);
+            return 'just now';
+        } catch (error) {
+            return '';
+        }
+    }
+
+    function drawRecent(items) {
+        if (!recentPanel || !recentList) return;
+        const rows = (Array.isArray(items) ? items : []).filter(item => /^https:\/\//.test(String(item.url || ''))).slice(0, 3);
+        recentPanel.hidden = rows.length === 0;
+        recentList.replaceChildren(...rows.map(item => {
+            const entry = make('li');
+            const link = make('a', 'dash-recent-item');
+            link.href = item.url;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            const icon = make('span', 'dash-recent-icon', item.icon || '★');
+            icon.setAttribute('aria-hidden', 'true');
+            const words = make('span', 'dash-recent-text');
+            const when = ago(item.openedAt);
+            words.append(make('strong', '', item.label), make('small', '', [item.subject, item.category, when ? 'opened ' + when : ''].filter(Boolean).join(' · ')));
+            link.append(icon, words);
+            // Opening it again counts as a new open, so it moves to the top the next time (the same call the library makes).
+            link.addEventListener('click', () => {
+                fetch('/api/resource-click', { method: 'POST', credentials: 'same-origin', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ resourceId: item.resourceId }) }).catch(() => {});
+            });
+            entry.append(link);
+            return entry;
+        }));
+    }
+
+    function drawBars() {
+        const data = lastAnswer;
+        if (!data) return;
+        const semester = String(data.semester || '1');
         const bySemester = Array.isArray(data.bySemester) ? data.bySemester : [];
         const most = Math.max(1, ...bySemester.map(item => item.subjects));
-        nodes.dashBars.replaceChildren(...bySemester.map(item => {
+        const onlyFilled = !!(barsSwitch && barsSwitch.checked);
+        const rows = onlyFilled ? bySemester.filter(item => item.subjects > 0) : bySemester;
+        if (!rows.length) {
+            nodes.dashBars.replaceChildren(make('li', 'dash-bars-empty', 'No material has been added for any semester yet.'));
+            return;
+        }
+        nodes.dashBars.replaceChildren(...rows.map(item => {
             const row = make('li', [String(item.semester) === semester ? 'is-current' : '', item.subjects ? '' : 'is-zero'].filter(Boolean).join(' '));
             const fill = make('span', 'dash-bar-fill');
             fill.style.width = Math.round((item.subjects / most) * 100) + '%';
@@ -93,6 +155,14 @@
             row.append(make('span', 'dash-bar-label', item.semester === 9 ? 'Pre-acd' : 'Sem ' + item.semester), track, make('span', 'dash-bar-value', String(item.subjects)));
             return row;
         }));
+    }
+
+    if (barsSwitch) {
+        try { barsSwitch.checked = sessionStorage.getItem(BARS_KEY) === '1'; } catch (error) { /* storage blocked: the switch starts off */ }
+        barsSwitch.addEventListener('change', () => {
+            try { sessionStorage.setItem(BARS_KEY, barsSwitch.checked ? '1' : '0'); } catch (error) { /* storage blocked: the choice lasts until the page is left */ }
+            drawBars();
+        });
     }
 
     try {

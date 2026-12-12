@@ -47,3 +47,39 @@ html .portal-content .dash-panel.dash-panel-pins { padding: 0; border: 0; backgr
 @media (prefers-reduced-motion: reduce) {
     .dash-meter-fill { transition: none; }
 }
+
+/* S-09: the search box above the library sections. It opens the learning library with the words already typed in (library.js reads `q`),
+   so it needs no new API. The label is for screen readers; the box and the button follow the tokens of every theme. */
+.dash-search { display: flex; gap: var(--sp-2, 8px); margin: 0 0 16px; }
+.dash-search-label { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.dash-search input[type="search"] {
+    flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 10px 14px; border: 1px solid var(--t-border, #cbd5e1); border-radius: var(--r-lg, 12px);
+    background: var(--t-surface, #fff); color: var(--t-text, #18324d); font: inherit;
+}
+.dash-search input[type="search"]:focus-visible { outline: 3px solid var(--t-focus, var(--t-accent, #2563eb)); outline-offset: 2px; border-color: var(--t-accent, #2563eb); }
+.dash-search button {
+    flex: none; min-height: 44px; padding: 0 18px; border: 0; border-radius: var(--r-lg, 12px); cursor: pointer;
+    background: var(--t-accent, #2563eb); color: var(--t-on-accent, #fff); font: inherit; font-weight: 700;
+}
+.dash-search button:hover { opacity: .92; }
+.dash-search button:focus-visible { outline: 3px solid var(--t-focus, var(--t-accent, #2563eb)); outline-offset: 2px; }
+
+/* S-13: the switch above the semester bars. */
+.dash-switch { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 14px; color: var(--t-muted, #4b5d73); font-size: 14px; cursor: pointer; }
+.dash-switch input { width: 18px; height: 18px; margin: 0; accent-color: var(--t-accent, #2563eb); cursor: pointer; }
+.dash-switch input:focus-visible { outline: 3px solid var(--t-focus, var(--t-accent, #2563eb)); outline-offset: 2px; }
+.dash-bars li.dash-bars-empty { display: block; color: var(--t-muted, #4b5d73); }
+
+/* S-10: "Continue where you left off", up to three cards for the resources this student opened last. Hidden while there is none. */
+.dash-recent-panel[hidden] { display: none; }
+.dash-recent { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: var(--sp-3, 12px); margin: 0; padding: 0; list-style: none; }
+.dash-recent-item {
+    display: flex; align-items: center; gap: 12px; min-width: 0; padding: 14px; border: 1px solid var(--t-border, #cbd5e1); border-radius: var(--r-lg, 12px);
+    background: var(--t-surface-muted, #f1f5f9); color: var(--t-text, #18324d); text-decoration: none;
+}
+.dash-recent-item:hover { border-color: var(--t-accent, #2563eb); }
+.dash-recent-item:focus-visible { outline: 3px solid var(--t-focus, var(--t-accent, #2563eb)); outline-offset: 2px; }
+.dash-recent-icon { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 50%; background: var(--t-soft, #dbeafe); color: var(--t-accent-dark, #1d4ed8); }
+.dash-recent-text { display: grid; min-width: 0; gap: 2px; }
+.dash-recent-text strong { overflow-wrap: anywhere; font-size: 15px; }
+.dash-recent-text small { color: var(--t-muted, #4b5d73); font-size: 12px; overflow-wrap: anywhere; }

@@ -26,10 +26,21 @@
         return node;
     }
 
+    // S-11: a section with nothing in the chosen period goes to the end of the menu and looks quiet (the same as on the dashboard). `periods`
+    // says how many subjects the section holds in each period ({ '1': 4, '6': 2 }); a kept copy without it dims nothing.
+    let lastCategories = [];
+    let renderedPeriod = '';
+    const isEmptyIn = (category, period) => !!category.periods && typeof category.periods === 'object' && !Number(category.periods[period]);
+
     function renderCategories(categories) {
-        list.replaceChildren(...categories.map(category => {
+        lastCategories = categories;
+        renderedPeriod = semester();
+        const period = renderedPeriod;
+        const ordered = categories.slice().sort((a, b) => Number(isEmptyIn(a, period)) - Number(isEmptyIn(b, period)));
+        list.replaceChildren(...ordered.map(category => {
             const item = make('li');
-            const link = make('a');
+            const link = make('a', isEmptyIn(category, period) ? 'is-empty' : '');
+            if (isEmptyIn(category, period)) link.title = 'Nothing added yet';
             link.dataset.category = category.slug;
             link.dataset.label = category.label;
             link.href = '/account/learn?class=' + encodeURIComponent(category.slug) + '&semNumber=' + semester();
@@ -278,6 +289,15 @@
         window.dispatchEvent(new CustomEvent('ullms-menu-ready'));
     }
 
+    // The learning page changes the period without loading a new page; it says so (library.js), and the order of the menu follows.
+    if (typeof window.addEventListener === 'function') {
+        window.addEventListener('ullms-period-change', () => {
+            if (!lastCategories.length || semester() === renderedPeriod) return;
+            renderCategories(lastCategories);
+            window.dispatchEvent(new CustomEvent('ullms-menu-ready'));
+        });
+    }
+
     try {
         const kept = sessionStorage.getItem(cacheKey);
         if (kept) { shownText = kept; render(JSON.parse(kept)); }
@@ -301,6 +321,23 @@
             try { sessionStorage.setItem(cacheKey, text); } catch (error) { /* storage blocked: the menu still works */ }
         })
         .catch(error => console.error('The student menu could not be loaded:', error));
+})();
+
+// On a phone the whole menu folds into one "Menu" button (S-12), so the banner and the resources show first. A wide screen keeps it
+// open; the markup carries `open`, so without this script (or without matchMedia) the menu simply stays open as before. Choosing a
+// library section on a phone folds the menu again, because the learning page changes its list without loading a new page.
+(function foldMenuOnPhones() {
+    const fold = document.getElementById('sidebarFold');
+    if (!fold || typeof window.matchMedia !== 'function') return;
+    const phone = window.matchMedia('(max-width: 700px)');
+    const apply = () => { fold.open = !phone.matches; };
+    apply();
+    if (typeof phone.addEventListener === 'function') phone.addEventListener('change', apply);
+    else if (typeof phone.addListener === 'function') phone.addListener(apply);
+    fold.addEventListener('click', event => {
+        const link = event.target && event.target.closest ? event.target.closest('a[data-category]') : null;
+        if (link && phone.matches) fold.open = false;
+    });
 })();
 
 // The browser may bring this page back from its back/forward cache with the old content still on screen (the student pages allow it).

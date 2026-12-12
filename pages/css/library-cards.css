@@ -109,3 +109,19 @@ a.library-details-open.btn { display: flex; align-items: center; justify-content
 @media (prefers-reduced-motion: reduce) {
     .library-details, .library-details-shade { transition: none; }
 }
+
+/* S-09: under the results of a search, the other sections of this period that also hold a match (each one opens that section). */
+.search-elsewhere { margin: var(--sp-4) 0 0; color: var(--t-muted); font-size: 14px; }
+.search-elsewhere button {
+    margin: 2px 0; padding: 4px 12px; border: 1px solid var(--t-border); border-radius: 999px; cursor: pointer;
+    background: var(--t-surface); color: var(--t-accent-dark); font: inherit; font-weight: 700;
+}
+.search-elsewhere button:hover { border-color: var(--t-accent); }
+.search-elsewhere button:focus-visible { outline: 3px solid var(--t-focus, var(--t-accent)); outline-offset: 2px; }
+
+/* S-08: the picture on top of a subject card. Every card has one (the default picture when the admin chose none); the 16:9 box keeps the
+   cards even while a picture loads, and the soft token colour shows through if a picture cannot be shown. */
+.subject-card-picture {
+    display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; margin: 0 0 var(--sp-3, 12px);
+    border-radius: 12px; object-fit: cover; background: var(--t-soft);
+}

@@ -297,6 +297,7 @@ CREATE TABLE IF NOT EXISTS `portal_resources` (
     `link_status` TEXT NULL,
     `link_status_code` INT NULL,
     `link_checked_at` DATETIME(3) NULL,
+    `subject_image_url` TEXT NULL,
     `uq_unique_link` CHAR(40) GENERATED ALWAYS AS (SHA1(CONCAT_WS(CHAR(31), category, semester, LOWER(subject_title), link_url))) VIRTUAL INVISIBLE,
     PRIMARY KEY (`id`),
     KEY `portal_resources_active_lookup` (`category`, `semester`),
@@ -462,6 +463,7 @@ CREATE TABLE IF NOT EXISTS `portal_resource_clicks` (
     `clicked_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     PRIMARY KEY (`id`),
     KEY `portal_resource_clicks_resource_date` (`resource_id`, `clicked_at`),
+    KEY `portal_resource_clicks_user_date` (`username`, `clicked_at`),
     CONSTRAINT `portal_resource_clicks_resource_id_fkey` FOREIGN KEY (`resource_id`) REFERENCES `portal_resources` (`id`) ON DELETE CASCADE,
     CONSTRAINT `portal_resource_clicks_username_fkey` FOREIGN KEY (`username`) REFERENCES `portal_users` (`username`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

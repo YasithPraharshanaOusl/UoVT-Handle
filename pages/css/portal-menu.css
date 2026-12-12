@@ -1,0 +1,33 @@
+/* Student menu, on the three student pages (dashboard, learning library, settings). Loaded after account.css; tokens only, so every
+   theme (and Dark) follows.
+   S-12, phone: the whole menu folds into one "Menu" button, so the banner and the resources show first instead of a long list. On a wide
+   screen the button is hidden and the menu is always open. portal-menu.js opens the menu on a wide screen, closes it on a phone and
+   closes it again when a section is chosen. Without the script the menu simply stays open (the markup carries `open`), as before.
+   S-11: a library section with nothing in the chosen period moves to the end of the menu and looks quiet (portal-menu.js sets the class). */
+
+.sidebar-fold > summary { display: none; }
+/* Never hide the menu on a wide screen, even if the browser still holds it closed from a phone-sized window. */
+@media (min-width: 701px) {
+    .sidebar-fold::details-content { content-visibility: visible; }
+}
+
+@media (max-width: 700px) {
+    .portal-sidebar { padding: 12px 16px; }
+    .sidebar-fold > summary {
+        display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 14px; list-style: none; cursor: pointer;
+        border: 1px solid var(--t-border, #cbd5e1); border-radius: var(--r-lg, 12px); background: var(--t-surface, #fff);
+        color: var(--t-text, #18324d); font-weight: 700; font-size: 15px;
+    }
+    .sidebar-fold > summary::-webkit-details-marker { display: none; }
+    .sidebar-fold > summary > span { width: 20px; color: var(--t-accent-dark, #1d4ed8); text-align: center; }
+    .sidebar-fold > summary::after { margin-left: auto; content: '⌄'; color: var(--t-muted, #4b5d73); }
+    .sidebar-fold[open] > summary::after { content: '⌃'; }
+    .sidebar-fold > summary:hover { border-color: var(--t-accent, #2563eb); }
+    .sidebar-fold > summary:focus-visible { outline: 3px solid var(--t-focus, var(--t-accent, #2563eb)); outline-offset: 2px; }
+    .sidebar-fold[open] > summary { margin-bottom: 16px; }
+}
+
+/* S-11: the same quiet look as an empty section on the dashboard. The text keeps its full colour (the themes were checked for it); only the
+   icon steps back, and the active section never looks empty. */
+.sidebar-library > ul li a.is-empty:not(.active) > span { opacity: .55; }
+.sidebar-library > ul li a.is-empty:not(.active) { border-style: dashed; }

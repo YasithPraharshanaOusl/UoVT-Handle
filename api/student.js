@@ -3,7 +3,7 @@
 // Everything here is private: `Cache-Control: no-store`.
 import { getSessionUsername } from '../lib/student-signin.js';
 import { isStudentProfileComplete } from '../lib/student-profile.js';
-import { getLibraryDatabase } from '../lib/library-data.js';
+import { getLibraryDatabase, periodCounts } from '../lib/library-data.js';
 import { buildDashboard } from '../lib/dashboard-stats.js';
 
 const text = value => (value === null || value === undefined ? '' : String(value));
@@ -76,16 +76,19 @@ export function registerStudentApi(app) {
                     console.error('Degree course check failed:', error.message);
                 }
             }
-            const [categories, pins, announcements, linkNotices] = await Promise.all([
+            const [categories, pins, announcements, linkNotices, database] = await Promise.all([
                 typeof store.getResourceCategories === 'function' ? store.getResourceCategories() : [],
                 typeof store.getStudentPins === 'function' ? store.getStudentPins(username, profile.department_id, profile.degree_course_id) : [],
                 typeof store.getStudentAnnouncements === 'function' ? store.getStudentAnnouncements(username) : [],
                 // Decisions on the links this student reported (N-05): bell lines only, a failure here never hides the menu.
-                typeof store.getStudentLinkReportNotices === 'function' ? store.getStudentLinkReportNotices(username).catch(() => []) : []
+                typeof store.getStudentLinkReportNotices === 'function' ? store.getStudentLinkReportNotices(username).catch(() => []) : [],
+                // What each section holds per period (kept in memory for 30 seconds, shared with the library); only used to dim empty sections (S-11),
+                // so a failure here never hides the menu.
+                typeof store.getPortalDatabase === 'function' ? getLibraryDatabase(store, profile.department_id, profile.degree_course_id).catch(() => null) : null
             ]);
             return res.json({
                 chooseDegreeCourse,
-                categories: categories.map(item => ({ slug: text(item.slug), label: text(item.label || item.slug), icon: text(item.icon || '•') })),
+                categories: categories.map(item => ({ slug: text(item.slug), label: text(item.label || item.slug), icon: text(item.icon || '•'), ...(database ? { periods: periodCounts(database, item.slug) } : {}) })),
                 pins: pins.slice(0, 5).map(pin => ({
                     resourceId: Number(pin.resource_id),
                     label: text(pin.link_label || pin.subject_title || 'Pinned resource'),
@@ -123,12 +126,14 @@ export function registerStudentApi(app) {
             if (!isStudentProfileComplete(profile)) {
                 return res.status(403).json({ error: 'Complete your profile first.', redirect: '/account/complete-profile' });
             }
-            const [activity, database, categories] = await Promise.all([
+            const [activity, database, categories, recent] = await Promise.all([
                 store.getStudentActivity(username),
                 getLibraryDatabase(store, profile.department_id, profile.degree_course_id),
-                typeof store.getResourceCategories === 'function' ? store.getResourceCategories() : []
+                typeof store.getResourceCategories === 'function' ? store.getResourceCategories() : [],
+                // The last three resources this student opened (S-10); a failure here only leaves that panel out.
+                typeof store.getStudentRecentResources === 'function' ? store.getStudentRecentResources(username, profile.department_id, profile.degree_course_id).catch(() => []) : []
             ]);
-            return res.json(buildDashboard(profile, activity, database, categories));
+            return res.json(buildDashboard(profile, activity, database, categories, recent));
         } catch (error) {
             console.error('Student dashboard request failed:', error);
             return res.status(503).json({ error: 'The dashboard is temporarily unavailable.' });

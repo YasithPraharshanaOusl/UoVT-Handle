@@ -1,3 +1,12 @@
+## Student portal: subject pictures, dashboard search, continue where you left off, quieter menu, phone menu fold (schema v35)
+
+- **Phone:** the student menu folds into one "Menu" button up to 700 px (`pages/css/portal-menu.css`, `pages/js/portal-menu.js`); the markup keeps it open, so without the script nothing changes.
+- **Menu:** library sections with nothing in the chosen period go last and look quiet, like on the dashboard (`/api/student/portal` now sends `periods` per section; the learning page tells the menu when the period changes).
+- **Dashboard:** a search box that opens the learning library with the words typed in (it shows the first section with a match and lists the other sections that match); a "Continue where you left off" panel with the last three resources the student opened (from the existing `portal_resource_clicks` rows, no new table); a switch "Only semesters with material" above the bars.
+- **Subject cards** have a picture: a sample picture or a secure https address chosen by an admin in the Link details drawer (applies to every link of the subject), else the default picture. Sample SVGs are in `public/subject-images/`.
+- **Schema `platform-schema-v35`:** `portal_resources.subject_image_url` and the index `portal_resource_clicks_user_date`; changed in `lib/platform-schema.js`, both PostgreSQL install files and the MySQL files (the MySQL file was edited by hand, see `plan.md` Version 98).
+- Tests: `tests/student-menu-dashboard-s09-s13.test.js` (12), `tests/subject-picture-and-recent.test.js` (11); seven tests now pin schema v35. Not seen in a real browser (S-14 is still open).
+
 ## Footer link to the team page; calmer student dashboard
 
 - The footer now links to `/team` (after Status). "Team" is in the translator phrase list.

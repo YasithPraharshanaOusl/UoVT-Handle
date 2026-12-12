@@ -10,6 +10,7 @@ import { ORG_BULK_ACTION, runOrgBulkAction } from '../../../lib/org-bulk-actions
 import { renderOrgPage } from '../../../lib/admin-org-pages.js';
 import { renderLinksPage } from '../../../lib/admin-links-page.js';
 import { readBatch, NO_BATCH } from '../../../lib/resource-batch.js';
+import { readSubjectImage } from '../../../lib/subject-image.js';
 import { resolveAudienceFilter, readSemesterFilter } from '../../../lib/resource-audience-filter.js';
 import { readSort } from '../../../lib/resource-sort.js';
 
@@ -158,14 +159,21 @@ export default async function (req, res) {
                 const semester = period === null ? '' : String(period); // '0' = COM, 1-8, '9' = Pre-acd (the string '0' is still a value)
                 const knownCategories = await store.getResourceCategories({ includeInactive: true });
                 const batchRead = readBatch(req.body?.batch);
+                // The picture of the subject (S-08): an address wins over the sample; both empty means the default picture.
+                const imageRead = readSubjectImage(String(req.body?.subjectImageUrl || '').trim() || String(req.body?.subjectImageSample || ''));
+                const imageChanged = imageRead.ok && (imageRead.value || null) !== (String(req.body?.subjectImageWas || '').trim() || null);
                 if (!batchRead.ok) {
                     [message, messageType] = [batchRead.error, 'error'];
+                } else if (!imageRead.ok) {
+                    [message, messageType] = [imageRead.error, 'error'];
                 } else if (!resourceId || !subjectTitle || !linkLabel || !['yt', 'telegram', 'drive', 'whatsapp', 'default'].includes(linkType) || !linkUrl
                     || !knownCategories.some(item => item.slug === category) || !semester) {
                     [message, messageType] = ['Enter a valid category, semester, subject, link name, link type, and secure HTTPS address.', 'error'];
                 } else {
                     try {
                         if (await store.updateResourceDetails(resourceId, { subjectTitle, linkType, linkLabel, linkUrl, category, semester, batch: batchRead.value })) {
+                            // Only when the picture was changed in this form, so a link whose own picture is empty does not wipe the picture its sister links have.
+                            if (imageChanged) await store.setSubjectImage?.(category, semester, subjectTitle, imageRead.value);
                             [message, messageType] = ['Link details updated.', 'success'];
                         } else {
                             [message, messageType] = ['This resource link could not be found.', 'error'];
