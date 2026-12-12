@@ -175,18 +175,43 @@ test('portal-menu.js provides TV/Focus toggle, shortcuts dialog, "/" search jump
 
     // Smart TV UA auto-enables TV / Focus mode when no preference was saved
     const tvClasses = new Set();
+    let tvFocused = null;
+    const tvSearch = makeEl('input');
+    tvSearch.tagName = 'INPUT';
+    tvSearch.type = 'search';
+    tvSearch.getBoundingClientRect = () => ({ left: 20, top: 100, width: 200, height: 44 });
+    tvSearch.focus = () => { tvFocused = tvSearch; tvDoc.activeElement = tvSearch; };
+    const tvSelect = makeEl('select');
+    tvSelect.tagName = 'SELECT';
+    tvSelect.getBoundingClientRect = () => ({ left: 20, top: 180, width: 200, height: 44 });
+    tvSelect.focus = () => { tvFocused = tvSelect; tvDoc.activeElement = tvSelect; };
+    const tvListeners = {};
+    const tvDoc = {
+        ...sandbox.document,
+        activeElement: tvSearch,
+        body: { ...makeEl('body'), classList: { toggle(n, f) { if (f) tvClasses.add(n); else tvClasses.delete(n); } } },
+        getElementById: id => ({ menuCategories: makeEl('ul'), menuPins: makeEl('section'), menuNotices: makeEl('div'), accountBell: makeEl('div') })[id] || null,
+        querySelectorAll: () => [tvSearch, tvSelect],
+        addEventListener: (name, fn) => { (tvListeners[name] ||= []).push(fn); }
+    };
     const tvSandbox = {
         ...sandbox,
         navigator: { userAgent: 'Mozilla/5.0 (SMART-TV; Linux; Tizen 6.5) AppleWebKit/537.36' },
         sessionStorage: { getItem: () => null, setItem() { }, removeItem() { } },
-        document: {
-            ...sandbox.document,
-            body: { ...makeEl('body'), classList: { toggle(n, f) { if (f) tvClasses.add(n); else tvClasses.delete(n); } } },
-            getElementById: id => ({ menuCategories: makeEl('ul'), menuPins: makeEl('section'), menuNotices: makeEl('div'), accountBell: makeEl('div') })[id] || null
-        }
+        document: tvDoc
     };
     vm.runInNewContext(js, tvSandbox);
     assert.equal(tvClasses.has('is-tv-focus'), true, 'Smart TV user agent auto-enables TV/Focus mode');
+
+    // ArrowDown escapes search input to select, and ArrowUp escapes closed select back to search input
+    tvListeners.keydown.forEach(fn => fn({ key: 'ArrowDown', target: tvSearch, preventDefault() { } }));
+    assert.equal(tvFocused, tvSelect, 'ArrowDown moves focus out of search input');
+    tvListeners.keydown.forEach(fn => fn({ key: 'Enter', target: tvSelect, preventDefault() { } }));
+    tvListeners.keydown.forEach(fn => fn({ key: 'ArrowUp', target: tvSelect, preventDefault() { } }));
+    assert.equal(tvFocused, tvSelect, 'open select keeps ArrowUp for option picking');
+    tvListeners.change.forEach(fn => fn({ target: tvSelect }));
+    tvListeners.keydown.forEach(fn => fn({ key: 'ArrowUp', target: tvSelect, preventDefault() { } }));
+    assert.equal(tvFocused, tvSearch, 'after select change, ArrowUp moves focus out');
 });
 
 test('dashboard.js turns semester bars into direct library links and builds the quick actions bar', async () => {

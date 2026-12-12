@@ -36,8 +36,7 @@
         lastCategories = categories;
         renderedPeriod = semester();
         const period = renderedPeriod;
-        const ordered = categories.slice().sort((a, b) => Number(isEmptyIn(a, period)) - Number(isEmptyIn(b, period)));
-        list.replaceChildren(...ordered.map(category => {
+        list.replaceChildren(...categories.map(category => {
             const item = make('li');
             const link = make('a', isEmptyIn(category, period) ? 'is-empty' : '');
             if (isEmptyIn(category, period)) link.title = 'Nothing added yet';
@@ -521,19 +520,51 @@
         }
     }
 
+    let activeSelectOpen = false;
+    document.addEventListener('change', event => {
+        if (event.target?.tagName === 'SELECT') activeSelectOpen = false;
+    });
+    document.addEventListener('blur', event => {
+        if (event.target?.tagName === 'SELECT') activeSelectOpen = false;
+    }, true);
+    document.addEventListener('mousedown', event => {
+        if (event.target?.tagName === 'SELECT') activeSelectOpen = true;
+    });
+
     document.addEventListener('keydown', event => {
-        if (event.key === 'Escape' && shade && !shade.hidden) {
-            closeShortcuts();
+        if (event.key === 'Escape') {
+            activeSelectOpen = false;
+            if (shade && !shade.hidden) {
+                closeShortcuts();
+                return;
+            }
+        }
+        const target = event.target;
+        const tag = target?.tagName;
+        const inputType = tag === 'INPUT' ? String(target.type || 'text').toLowerCase() : '';
+        const textInput = (tag === 'INPUT' && !['checkbox', 'radio', 'button', 'submit', 'reset'].includes(inputType))
+            || tag === 'TEXTAREA' || target?.isContentEditable;
+        if (tag === 'SELECT' && (event.key === 'Enter' || event.key === ' ')) {
+            activeSelectOpen = true;
             return;
         }
-        const tag = event.target?.tagName;
-        const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || event.target?.isContentEditable;
-        if (typing || event.ctrlKey || event.metaKey || event.altKey) return;
-        if (focusMode && !event.defaultPrevented && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key) && (!shade || shade.hidden)) {
+        if (event.ctrlKey || event.metaKey || event.altKey) return;
+        const arrow = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key);
+        if (focusMode && !event.defaultPrevented && arrow && (!shade || shade.hidden)) {
+            const allowFromTextInput = tag === 'INPUT' && textInput && (event.key === 'ArrowUp' || event.key === 'ArrowDown');
+            const allowFromSelect = tag === 'SELECT' && !activeSelectOpen;
+            if ((!textInput && tag !== 'SELECT') || allowFromTextInput || allowFromSelect) {
+                event.preventDefault();
+                moveSpatialFocus(event.key);
+                return;
+            }
+        }
+        if (focusMode && event.key === 'Enter' && target?.id === 'resourceSearch') {
             event.preventDefault();
-            moveSpatialFocus(event.key);
+            moveSpatialFocus('ArrowDown');
             return;
         }
+        if (textInput || tag === 'SELECT') return;
         if (event.key === '/') {
             const search = document.getElementById('resourceSearch') || document.getElementById('dashSearch');
             if (search) {

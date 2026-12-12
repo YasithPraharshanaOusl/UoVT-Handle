@@ -123,13 +123,14 @@ const MENU = [
     { slug: 'handbook', label: 'Handbook', icon: 'H', periods: {} }
 ];
 
-test('S-11: a section with nothing in the chosen period goes last and is marked; the usual order is kept inside each group', () => {
+test('S-11: a section with nothing in the chosen period is marked, while keeping a stable menu order', () => {
     const links = drawMenu({ categories: MENU, pins: [], announcements: [] }, 'https://x.test/account/learn?class=notes&semNumber=3');
-    assert.deepEqual(links.map(link => link.dataset.category), ['notes', 'videos', 'papers', 'handbook']);
-    assert.deepEqual(links.map(link => link.className), ['', '', 'is-empty', 'is-empty']);
-    assert.equal(links[2].title, 'Nothing added yet');
+    assert.deepEqual(links.map(link => link.dataset.category), ['notes', 'papers', 'videos', 'handbook']);
+    assert.deepEqual(links.map(link => link.className), ['', 'is-empty', '', 'is-empty']);
+    assert.equal(links[1].title, 'Nothing added yet');
     const other = drawMenu({ categories: MENU, pins: [], announcements: [] }, 'https://x.test/account/learn?class=notes&semNumber=1');
-    assert.deepEqual(other.map(link => link.dataset.category), ['papers', 'notes', 'videos', 'handbook'], 'the period decides');
+    assert.deepEqual(other.map(link => link.dataset.category), ['notes', 'papers', 'videos', 'handbook'], 'order stays stable');
+    assert.deepEqual(other.map(link => link.className), ['is-empty', '', 'is-empty', 'is-empty'], 'the period decides which ones are marked empty');
 });
 
 test('S-11: a kept copy from before the counts existed dims nothing and keeps the old order', () => {
