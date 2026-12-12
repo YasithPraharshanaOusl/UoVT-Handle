@@ -912,112 +912,22 @@ html[data-text-size="xlarge"] { font-size: 125%; }
 /* Keyboard users always see where they are */
 :focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
 html[data-theme="dark"] :focus-visible { outline-color: #93c5fd; }
-body.is-tv-focus a:focus,
-body.is-tv-focus button:focus,
-body.is-tv-focus input:focus,
-body.is-tv-focus select:focus,
-body.is-tv-focus textarea:focus,
-body.is-tv-focus summary:focus {
-    outline: 4px solid var(--t-focus, #1d4ed8);
-    outline-offset: 3px;
-}
-body.is-tv-focus a,
-body.is-tv-focus button,
-body.is-tv-focus input,
-body.is-tv-focus select,
-body.is-tv-focus textarea,
-body.is-tv-focus summary {
-    scroll-margin-top: 96px;
-    scroll-margin-bottom: 96px;
-}
-body.is-tv-focus .student-auth-layout {
-    grid-template-columns: minmax(0, 1fr);
-    width: min(100% - 48px, 980px);
-}
-body.is-tv-focus .student-auth-story {
-    position: static;
-    min-height: 0;
-    padding: 20px 28px;
-}
-body.is-tv-focus .student-auth-benefits {
-    display: none;
-}
-body.is-tv-focus .student-auth-card .form-group input,
-body.is-tv-focus .student-auth-card .form-group select,
-body.is-tv-focus .auth-card button {
-    min-height: 48px;
-    font-size: 16px;
-}
-body.is-tv-focus .form-group:focus-within > label {
-    color: var(--t-accent-dark, #1d4ed8);
-}
-.tv-select-shade {
-    position: fixed;
-    inset: 0;
-    z-index: 3000;
-    display: grid;
-    place-items: center;
-    padding: 20px;
-    background: var(--t-overlay, rgba(15, 23, 42, 0.55));
-}
+body.is-tv-focus a:focus, body.is-tv-focus button:focus, body.is-tv-focus input:focus, body.is-tv-focus select:focus, body.is-tv-focus textarea:focus, body.is-tv-focus summary:focus { outline: 4px solid var(--t-focus, #1d4ed8); outline-offset: 3px; }
+body.is-tv-focus a, body.is-tv-focus button, body.is-tv-focus input, body.is-tv-focus select, body.is-tv-focus textarea, body.is-tv-focus summary { scroll-margin-top: 96px; scroll-margin-bottom: 96px; }
+body.is-tv-focus .student-auth-layout { grid-template-columns: minmax(0, 1fr); width: min(100% - 48px, 980px); }
+body.is-tv-focus .student-auth-story { position: static; min-height: 0; padding: 20px 28px; }
+body.is-tv-focus .student-auth-benefits { display: none; }
+body.is-tv-focus .student-auth-card .form-group input, body.is-tv-focus .student-auth-card .form-group select, body.is-tv-focus .auth-card button { min-height: 48px; font-size: 16px; }
+body.is-tv-focus .form-group:focus-within > label { color: var(--t-accent-dark, #1d4ed8); }
+.tv-select-shade { position: fixed; inset: 0; z-index: 3000; display: grid; place-items: center; padding: 20px; background: var(--t-overlay, rgba(15, 23, 42, 0.55)); }
 .tv-select-shade[hidden] { display: none; }
-.tv-select-dialog {
-    width: min(100%, 520px);
-    max-height: min(80vh, 620px);
-    display: flex;
-    flex-direction: column;
-    padding: 20px;
-    border: 1px solid var(--t-border, #cbd5e1);
-    border-radius: 18px;
-    background: var(--t-surface, #fff);
-    color: var(--t-text, #18324d);
-    box-shadow: 0 18px 44px rgba(15, 23, 42, 0.22);
-}
-.tv-select-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 14px;
-}
+.tv-select-dialog { width: min(100%, 520px); max-height: min(80vh, 620px); display: flex; flex-direction: column; padding: 20px; border: 1px solid var(--t-border, #cbd5e1); border-radius: 18px; background: var(--t-surface, #fff); color: var(--t-text, #18324d); box-shadow: 0 18px 44px rgba(15, 23, 42, 0.22); }
+.tv-select-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .tv-select-head h2 { margin: 0; font-size: 19px; color: var(--t-text, #18324d); }
-.tv-select-close {
-    width: 44px;
-    height: 44px;
-    border: 1px solid var(--t-border, #cbd5e1);
-    border-radius: 999px;
-    background: var(--t-surface-muted, #f1f5f9);
-    color: var(--t-text, #18324d);
-    font-size: 20px;
-    cursor: pointer;
-}
-.tv-select-list {
-    display: grid;
-    gap: 8px;
-    margin: 0;
-    padding: 4px;
-    list-style: none;
-    overflow-y: auto;
-}
-.tv-select-option {
-    width: 100%;
-    min-height: 48px;
-    padding: 10px 14px;
-    border: 1px solid var(--t-border, #cbd5e1);
-    border-radius: 12px;
-    background: var(--t-surface-muted, #f1f5f9);
-    color: var(--t-text, #18324d);
-    font: inherit;
-    font-size: 15px;
-    font-weight: 700;
-    text-align: left;
-    cursor: pointer;
-}
-.tv-select-option.is-selected {
-    border-color: var(--t-accent, #2563eb);
-    background: var(--t-accent, #2563eb);
-    color: var(--t-on-accent, #fff);
-}
+.tv-select-close { width: 44px; height: 44px; border: 1px solid var(--t-border, #cbd5e1); border-radius: 999px; background: var(--t-surface-muted, #f1f5f9); color: var(--t-text, #18324d); font-size: 20px; cursor: pointer; }
+.tv-select-list { display: grid; gap: 8px; margin: 0; padding: 4px; list-style: none; overflow-y: auto; }
+.tv-select-option { width: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid var(--t-border, #cbd5e1); border-radius: 12px; background: var(--t-surface-muted, #f1f5f9); color: var(--t-text, #18324d); font: inherit; font-size: 15px; font-weight: 700; text-align: left; cursor: pointer; }
+.tv-select-option.is-selected { border-color: var(--t-accent, #2563eb); background: var(--t-accent, #2563eb); color: var(--t-on-accent, #fff); }
 
 /* Respect the operating-system "reduce motion" setting */
 @media (prefers-reduced-motion: reduce) {
@@ -1352,74 +1262,12 @@ html[data-tone="sepia"] .session-revoke-button {
 
 html[data-tone="rose"] .resource-feedback button,
 html[data-tone="lavender"] .resource-feedback button,
-html[data-tone="eyecare"] .resource-feedback button,
-html[data-tone="sepia"] .resource-feedback button {
-    border-color: var(--t-border);
-    background: var(--t-surface);
-}
-html[data-tone="rose"] .resource-feedback button:hover,
-html[data-tone="lavender"] .resource-feedback button:hover,
-html[data-tone="eyecare"] .resource-feedback button:hover,
-html[data-tone="sepia"] .resource-feedback button:hover,
-html[data-tone="rose"] .resource-feedback.is-saved button,
-html[data-tone="lavender"] .resource-feedback.is-saved button,
-html[data-tone="eyecare"] .resource-feedback.is-saved button,
-html[data-tone="sepia"] .resource-feedback.is-saved button {
-    border-color: var(--t-accent);
-    background: var(--t-soft);
-}
-
-html[data-tone="rose"] .auth-card button,
-html[data-tone="lavender"] .auth-card button,
-html[data-tone="eyecare"] .auth-card button,
-html[data-tone="sepia"] .auth-card button {
-    background: var(--t-accent);
-    color: var(--t-on-accent);
-}
-
-html[data-tone="rose"] .auth-card button:hover,
-html[data-tone="lavender"] .auth-card button:hover,
-html[data-tone="eyecare"] .auth-card button:hover,
-html[data-tone="sepia"] .auth-card button:hover {
-    background: var(--t-accent-dark);
-}
-
-html[data-tone="rose"] .form-group input,
-html[data-tone="rose"] .form-group select,
-html[data-tone="rose"] .organization-selectors input,
-html[data-tone="rose"] .organization-selectors select,
-html[data-tone="lavender"] .form-group input,
-html[data-tone="lavender"] .form-group select,
-html[data-tone="lavender"] .organization-selectors input,
-html[data-tone="lavender"] .organization-selectors select,
-html[data-tone="eyecare"] .form-group input,
-html[data-tone="eyecare"] .form-group select,
-html[data-tone="eyecare"] .organization-selectors input,
-html[data-tone="eyecare"] .organization-selectors select,
-html[data-tone="sepia"] .form-group input,
-html[data-tone="sepia"] .form-group select,
-html[data-tone="sepia"] .organization-selectors input,
-html[data-tone="sepia"] .organization-selectors select {
-    border-color: var(--t-border);
-    background: var(--t-surface);
-    color: var(--t-text);
-}
-
-html[data-tone="rose"] .form-group input:focus,
-html[data-tone="rose"] .form-group select:focus,
-html[data-tone="lavender"] .form-group input:focus,
-html[data-tone="lavender"] .form-group select:focus,
-html[data-tone="eyecare"] .form-group input:focus,
-html[data-tone="eyecare"] .form-group select:focus,
-html[data-tone="sepia"] .form-group input:focus,
-html[data-tone="sepia"] .form-group select:focus {
-    border-color: var(--t-accent);
-    outline-color: var(--t-glow);
-}
-
-
-
-/* ==== Readability fixes (found by checking every page in every theme in a real browser) ====
+html[data-tone="rose"] .resource-feedback button, html[data-tone="lavender"] .resource-feedback button, html[data-tone="eyecare"] .resource-feedback button, html[data-tone="sepia"] .resource-feedback button { border-color: var(--t-border); background: var(--t-surface); }
+html[data-tone="rose"] .resource-feedback button:hover, html[data-tone="lavender"] .resource-feedback button:hover, html[data-tone="eyecare"] .resource-feedback button:hover, html[data-tone="sepia"] .resource-feedback button:hover, html[data-tone="rose"] .resource-feedback.is-saved button, html[data-tone="lavender"] .resource-feedback.is-saved button, html[data-tone="eyecare"] .resource-feedback.is-saved button, html[data-tone="sepia"] .resource-feedback.is-saved button { border-color: var(--t-accent); background: var(--t-soft); }
+html[data-tone="rose"] .auth-card button, html[data-tone="lavender"] .auth-card button, html[data-tone="eyecare"] .auth-card button, html[data-tone="sepia"] .auth-card button { background: var(--t-accent); color: var(--t-on-accent); }
+html[data-tone="rose"] .auth-card button:hover, html[data-tone="lavender"] .auth-card button:hover, html[data-tone="eyecare"] .auth-card button:hover, html[data-tone="sepia"] .auth-card button:hover { background: var(--t-accent-dark); }
+html[data-tone="rose"] .form-group input, html[data-tone="rose"] .form-group select, html[data-tone="rose"] .organization-selectors input, html[data-tone="rose"] .organization-selectors select, html[data-tone="lavender"] .form-group input, html[data-tone="lavender"] .form-group select, html[data-tone="lavender"] .organization-selectors input, html[data-tone="lavender"] .organization-selectors select, html[data-tone="eyecare"] .form-group input, html[data-tone="eyecare"] .form-group select, html[data-tone="eyecare"] .organization-selectors input, html[data-tone="eyecare"] .organization-selectors select, html[data-tone="sepia"] .form-group input, html[data-tone="sepia"] .form-group select, html[data-tone="sepia"] .organization-selectors input, html[data-tone="sepia"] .organization-selectors select { border-color: var(--t-border); background: var(--t-surface); color: var(--t-text); }
+html[data-tone="rose"] .form-group input:focus, html[data-tone="rose"] .form-group select:focus, html[data-tone="lavender"] .form-group input:focus, html[data-tone="lavender"] .form-group select:focus, html[data-tone="eyecare"] .form-group input:focus, html[data-tone="eyecare"] .form-group select:focus, html[data-tone="sepia"] .form-group input:focus, html[data-tone="sepia"] .form-group select:focus { border-color: var(--t-accent); outline-color: var(--t-glow); }/* ==== Readability fixes (found by checking every page in every theme in a real browser) ====
    1. Dark / Night: the pin board, announcements and settings sections kept a WHITE background while their text turned light
       (contrast 1.1:1: "Pin Board", "Exam notice", "Learning library" and the Log out button were invisible).
    2. Muted grey text (labels, hints, footers) was below 4.5:1 in several themes.

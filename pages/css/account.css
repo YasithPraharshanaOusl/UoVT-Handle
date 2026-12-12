@@ -1214,9 +1214,7 @@
 
 /* ---------- Student dashboard ---------- */
 .dash-overview-grid { display: grid; grid-template-columns: minmax(240px, .8fr) minmax(0, 1.8fr); gap: 16px; align-items: stretch; margin-bottom: 28px; }
-@media (max-width: 960px) {
-    .dash-overview-grid { grid-template-columns: 1fr; }
-}
+@media (max-width: 960px) { .dash-overview-grid { grid-template-columns: 1fr; } }
 .dash-overview-grid .dash-grid { margin-bottom: 0; }
 .dash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 16px; margin-bottom: 28px; }
 .dash-profile-card { display: flex; gap: 16px; align-items: flex-start; padding: 22px; border: 1px solid var(--t-border, #dbe4f0); border-radius: 18px; background: linear-gradient(145deg, #eff6ff, #fff); }

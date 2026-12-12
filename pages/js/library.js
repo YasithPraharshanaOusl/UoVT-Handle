@@ -59,65 +59,53 @@
     const headingBox = typeof document.querySelector === 'function' ? document.querySelector('.content-heading') : null;
     if (headingBox && typeof headingBox.after === 'function') headingBox.after(tvCategoryBar);
 
-    function renderTvCategories() {
-        if (!categoryLinks.length) {
-            tvCategoryBar.replaceChildren();
-            return;
+    const scrollChipIntoView = (bar, chip) => {
+        if (chip && bar.scrollWidth > bar.clientWidth && typeof chip.offsetLeft === 'number') {
+            bar.scrollLeft = Math.max(0, chip.offsetLeft - (bar.clientWidth - chip.offsetWidth) / 2);
         }
+    };
+    const trackOpen = id => fetch('/api/resource-click', { method: 'POST', credentials: 'same-origin', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ resourceId: id }) }).catch(() => {});
+    const blankAnchor = (url, className = '') => {
+        const a = document.createElement('a');
+        a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+        if (className) a.className = className;
+        return a;
+    };
+
+    function renderTvCategories() {
+        if (!categoryLinks.length) { tvCategoryBar.replaceChildren(); return; }
         const existing = [...tvCategoryBar.children];
-        const sameOrder = existing.length === categoryLinks.length
-            && categoryLinks.every((link, i) => existing[i]?.dataset?.tvCategory === link.dataset.category);
+        const sameOrder = existing.length === categoryLinks.length && categoryLinks.every((link, i) => existing[i]?.dataset?.tvCategory === link.dataset.category);
         if (sameOrder) {
             categoryLinks.forEach((link, i) => {
-                const chip = existing[i];
-                const slug = link.dataset.category;
-                const selected = slug === state.category;
-                const empty = typeof link.className === 'string' && /\bis-empty\b/.test(link.className);
+                const chip = existing[i], selected = link.dataset.category === state.category, empty = typeof link.className === 'string' && /\bis-empty\b/.test(link.className);
                 chip.className = 'tv-category-chip' + (selected ? ' is-active' : '') + (empty ? ' is-empty' : '');
                 chip.setAttribute('aria-pressed', String(selected));
-                if (selected && tvCategoryBar.scrollWidth > tvCategoryBar.clientWidth && typeof chip.offsetLeft === 'number') {
-                    tvCategoryBar.scrollLeft = Math.max(0, chip.offsetLeft - (tvCategoryBar.clientWidth - chip.offsetWidth) / 2);
-                }
+                if (selected) scrollChipIntoView(tvCategoryBar, chip);
             });
             return;
         }
         const hadFocus = typeof document !== 'undefined' && tvCategoryBar.contains && tvCategoryBar.contains(document.activeElement);
         let activeChip = null;
-        const chips = categoryLinks.map((link, index) => {
-            const slug = link.dataset.category;
-            const selected = slug === state.category;
-            const empty = typeof link.className === 'string' && /\bis-empty\b/.test(link.className);
+        const chips = categoryLinks.map(link => {
+            const slug = link.dataset.category, selected = slug === state.category, empty = typeof link.className === 'string' && /\bis-empty\b/.test(link.className);
             const chip = textNode('button', 'tv-category-chip' + (selected ? ' is-active' : '') + (empty ? ' is-empty' : ''), link.dataset.label || slug);
-            chip.type = 'button';
-            chip.dataset.tvCategory = slug;
-            chip.setAttribute('aria-pressed', String(selected));
+            chip.type = 'button'; chip.dataset.tvCategory = slug; chip.setAttribute('aria-pressed', String(selected));
             if (selected) activeChip = chip;
-            chip.addEventListener('click', () => {
-                state.category = slug;
-                renderSelection();
-            });
+            chip.addEventListener('click', () => { state.category = slug; renderSelection(); });
             chip.addEventListener('keydown', event => {
                 if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
                 event.preventDefault();
-                const all = [...tvCategoryBar.children];
-                const cur = all.indexOf(chip);
+                const all = [...tvCategoryBar.children], cur = all.indexOf(chip);
                 if (cur === -1) return;
-                const nextIndex = event.key === 'Home' ? 0
-                    : event.key === 'End' ? all.length - 1
-                    : (cur + (event.key === 'ArrowRight' ? 1 : -1) + all.length) % all.length;
+                const nextIndex = event.key === 'Home' ? 0 : event.key === 'End' ? all.length - 1 : (cur + (event.key === 'ArrowRight' ? 1 : -1) + all.length) % all.length;
                 const target = all[nextIndex];
-                if (target) {
-                    target.focus();
-                    state.category = target.dataset.tvCategory;
-                    renderSelection('replace');
-                }
+                if (target) { target.focus(); state.category = target.dataset.tvCategory; renderSelection('replace'); }
             });
             return chip;
         });
         tvCategoryBar.replaceChildren(...chips);
-        if (activeChip && tvCategoryBar.scrollWidth > tvCategoryBar.clientWidth && typeof activeChip.offsetLeft === 'number') {
-            tvCategoryBar.scrollLeft = Math.max(0, activeChip.offsetLeft - (tvCategoryBar.clientWidth - activeChip.offsetWidth) / 2);
-        }
+        scrollChipIntoView(tvCategoryBar, activeChip);
         if (hadFocus && activeChip && typeof activeChip.focus === 'function') activeChip.focus();
     }
 
@@ -184,61 +172,39 @@
     if (toolsBox && !document.getElementById('resourceSort')) {
         if (searchInput && typeof searchInput.after === 'function') {
             const doneBtn = textNode('button', 'tv-search-done', 'Done ↓');
-            doneBtn.type = 'button';
-            doneBtn.id = 'tvSearchDone';
-            doneBtn.setAttribute('aria-label', 'Exit search and move to results');
+            doneBtn.type = 'button'; doneBtn.id = 'tvSearchDone'; doneBtn.setAttribute('aria-label', 'Exit search and move to results');
             doneBtn.addEventListener('click', () => {
                 const next = document.querySelector('#tvSortPills .is-active, #libraryTypeFilters button, #resourceResults a, #resourceResults button');
-                if (next && typeof next.focus === 'function') next.focus();
-                else if (typeof searchInput.blur === 'function') searchInput.blur();
+                if (next && typeof next.focus === 'function') next.focus(); else if (typeof searchInput.blur === 'function') searchInput.blur();
             });
             searchInput.after(doneBtn);
         }
-        const label = document.createElement('label');
-        label.className = 'library-sort';
-        label.append(textNode('span', '', 'Sort by'));
-        const select = document.createElement('select');
-        select.id = 'resourceSort';
+        const label = document.createElement('label'); label.className = 'library-sort'; label.append(textNode('span', '', 'Sort by'));
+        const select = document.createElement('select'); select.id = 'resourceSort';
         for (const [value, name] of SORTS) { const option = document.createElement('option'); option.value = value; option.textContent = name; option.selected = value === view.sort; select.append(option); }
-        const sortPills = document.createElement('div');
-        sortPills.id = 'tvSortPills';
-        sortPills.className = 'tv-sort-pills';
-        sortPills.setAttribute('role', 'group');
-        sortPills.setAttribute('aria-label', 'Sort by');
-        const syncSortPills = () => {
-            [...sortPills.children].forEach(btn => {
-                const active = btn.dataset.sortValue === view.sort;
-                btn.classList.toggle('is-active', active);
-                btn.setAttribute('aria-pressed', String(active));
-            });
+        const sortPills = document.createElement('div'); sortPills.id = 'tvSortPills'; sortPills.className = 'tv-sort-pills'; sortPills.setAttribute('role', 'group'); sortPills.setAttribute('aria-label', 'Sort by');
+        const syncSortPills = () => [...sortPills.children].forEach(btn => {
+            const active = btn.dataset.sortValue === view.sort;
+            btn.classList.toggle('is-active', active); btn.setAttribute('aria-pressed', String(active));
+        });
+        const applySort = val => {
+            view.sort = val; select.value = val;
+            try { sessionStorage.setItem('ullms-library-sort', view.sort); } catch (error) { /* storage blocked */ }
+            syncSortPills(); renderResources();
         };
         SORTS.forEach(([value, name], index) => {
             const pill = textNode('button', 'tv-sort-chip' + (value === view.sort ? ' is-active' : ''), name);
-            pill.type = 'button';
-            pill.dataset.sortValue = value;
-            pill.setAttribute('aria-pressed', String(value === view.sort));
-            pill.addEventListener('click', () => {
-                view.sort = value;
-                select.value = value;
-                try { sessionStorage.setItem('ullms-library-sort', view.sort); } catch (error) { /* storage blocked */ }
-                syncSortPills();
-                renderResources();
-            });
+            pill.type = 'button'; pill.dataset.sortValue = value; pill.setAttribute('aria-pressed', String(value === view.sort));
+            pill.addEventListener('click', () => applySort(value));
             pill.addEventListener('keydown', event => {
                 if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
                 event.preventDefault();
-                const all = sortPills.children;
-                const target = all[(index + (event.key === 'ArrowRight' ? 1 : -1) + all.length) % all.length];
+                const all = sortPills.children, target = all[(index + (event.key === 'ArrowRight' ? 1 : -1) + all.length) % all.length];
                 if (target) target.focus();
             });
             sortPills.append(pill);
         });
-        select.addEventListener('change', () => {
-            view.sort = select.value;
-            try { sessionStorage.setItem('ullms-library-sort', view.sort); } catch (error) { /* storage blocked */ }
-            syncSortPills();
-            renderResources();
-        });
+        select.addEventListener('change', () => applySort(select.value));
         label.append(select, sortPills);
         toolsBox.insertBefore(label, resultCount);
     }
@@ -306,31 +272,19 @@
             markCopied();
         } catch (error) { /* clipboard blocked */ }
     }
-    const startHereBox = document.createElement('section');
-    startHereBox.id = 'libraryStartHere';
-    startHereBox.className = 'library-start-here';
-    startHereBox.hidden = true;
-    const shelfBox = document.createElement('section');
-    shelfBox.id = 'libraryShelf';
-    shelfBox.className = 'library-shelf';
-    shelfBox.hidden = true;
-    const newsBox = document.createElement('div');
-    newsBox.id = 'libraryNews';
-    newsBox.className = 'library-news';
-    newsBox.hidden = true;
+    const startHereBox = textNode('section', 'library-start-here', ''); startHereBox.id = 'libraryStartHere'; startHereBox.hidden = true;
+    const shelfBox = textNode('section', 'library-shelf', ''); shelfBox.id = 'libraryShelf'; shelfBox.hidden = true;
+    const newsBox = textNode('div', 'library-news', ''); newsBox.id = 'libraryNews'; newsBox.hidden = true;
     results.before(startHereBox, shelfBox, newsBox);
 
     function findEssentialSubject(slug, semStr) {
         const bucket = portalData[slug];
         if (!bucket || typeof bucket !== 'object') return null;
         const yr = /^[1-8]$/.test(semStr) ? 'year:' + Math.ceil(Number(semStr) / 2) : null;
-        const keys = [semStr, yr, 'programme', '0'].filter(Boolean);
-        for (const k of keys) {
+        for (const k of [semStr, yr, 'programme', '0'].filter(Boolean)) {
             const list = bucket[k];
-            if (Array.isArray(list) && list.length && list[0].links?.length) {
-                const safe = list[0].links.find(l => isSafeResourceUrl(l.url));
-                if (safe) return { subject: list[0], link: safe };
-            }
+            const safe = Array.isArray(list) && list[0]?.links?.find(l => isSafeResourceUrl(l.url));
+            if (safe) return { subject: list[0], link: safe };
         }
         return null;
     }
@@ -339,42 +293,23 @@
         const handbookHit = findEssentialSubject('degreeHandbook', state.semester);
         const timetableHit = findEssentialSubject('timetable', state.semester);
         const hasCategories = portalData && (Object.hasOwn(portalData, 'degreeHandbook') || Object.hasOwn(portalData, 'timetable'));
-        if (!hasCategories || (!handbookHit && !timetableHit)) {
-            startHereBox.hidden = true;
-            startHereBox.replaceChildren();
-            return;
-        }
-        const heading = document.createElement('h2');
-        heading.textContent = 'Start here';
-        const row = document.createElement('div');
-        row.className = 'library-start-row';
-        const buildCard = (label, hit, emptyCopy, slug) => {
-            const box = document.createElement('div');
-            box.className = 'library-start-item';
-            const title = document.createElement('strong');
-            title.textContent = label;
-            box.append(title);
+        if (!hasCategories || (!handbookHit && !timetableHit)) { startHereBox.hidden = true; startHereBox.replaceChildren(); return; }
+        const heading = textNode('h2', '', 'Start here');
+        const row = textNode('div', 'library-start-row', '');
+        const buildCard = (label, hit, emptyCopy) => {
+            const box = textNode('div', 'library-start-item', '');
+            box.append(textNode('strong', '', label));
             if (hit) {
-                const a = document.createElement('a');
-                a.href = hit.link.url;
-                a.target = '_blank';
-                a.rel = 'noopener noreferrer';
-                a.className = 'btn resource-open';
+                const a = blankAnchor(hit.link.url, 'btn resource-open');
                 a.textContent = hit.link.label || label;
-                a.addEventListener('click', () => {
-                    fetch('/api/resource-click', { method: 'POST', credentials: 'same-origin', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ resourceId: hit.link.id }) }).catch(() => {});
-                });
+                a.addEventListener('click', () => trackOpen(hit.link.id));
                 box.append(a);
-            } else {
-                const msg = document.createElement('small');
-                msg.textContent = emptyCopy;
-                box.append(msg);
-            }
+            } else box.append(textNode('small', '', emptyCopy));
             return box;
         };
         row.append(
-            buildCard('Your degree handbook', handbookHit, 'Your degree handbook has not been added yet.', 'degreeHandbook'),
-            buildCard('Your timetable', timetableHit, 'Your timetable has not been added yet.', 'timetable')
+            buildCard('Your degree handbook', handbookHit, 'Your degree handbook has not been added yet.'),
+            buildCard('Your timetable', timetableHit, 'Your timetable has not been added yet.')
         );
         startHereBox.replaceChildren(heading, row);
         startHereBox.hidden = false;
@@ -385,9 +320,7 @@
         const found = [];
         for (const [category, semesters] of Object.entries(portalData)) {
             for (const [semester, subjects] of Object.entries(semesters || {})) {
-                for (const subject of subjects || []) {
-                    for (const link of subject.links || []) if (pinnedIds.has(Number(link.id)) && isSafeResourceUrl(link.url)) found.push({ link, subject: subject.title, category, semester });
-                }
+                for (const subject of subjects || []) for (const link of subject.links || []) if (pinnedIds.has(Number(link.id)) && isSafeResourceUrl(link.url)) found.push({ link, subject: subject.title, category, semester });
             }
         }
         shelfBox.hidden = !found.length;
@@ -396,13 +329,10 @@
         head.append(textNode('span', 'library-shelf-star', '★'), ' My shelf', textNode('small', '', found.length + (found.length === 1 ? ' pinned link' : ' pinned links')));
         const list = document.createElement('ul');
         for (const entry of found) {
-            const anchor = document.createElement('a');
-            anchor.href = entry.link.url; anchor.target = '_blank'; anchor.rel = 'noopener noreferrer';
+            const anchor = blankAnchor(entry.link.url);
             anchor.append(textNode('strong', '', entry.link.label || 'Open resource'), textNode('small', '', (entry.subject || '') + ' · ' + (categoryLabels[entry.category] || entry.category) + ' · ' + periodName(entry.semester)));
-            anchor.addEventListener('click', () => { fetch('/api/resource-click', { method: 'POST', credentials: 'same-origin', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ resourceId: entry.link.id }) }).catch(() => {}); });
-            const li = document.createElement('li');
-            li.append(anchor);
-            list.append(li);
+            anchor.addEventListener('click', () => trackOpen(entry.link.id));
+            const li = document.createElement('li'); li.append(anchor); list.append(li);
         }
         shelfBox.replaceChildren(head, list);
     }
@@ -450,53 +380,35 @@
         try { return new URL(url).hostname.replace(/^www\./, ''); } catch (error) { return ''; }
     }
 
+    const makeDetailsRow = ([name, value]) => { const row = document.createElement('div'); row.append(textNode('dt', '', name), textNode('dd', '', value)); return row; };
     function openDetails(link, subjectTitle, trigger) {
-        const kind = KINDS[link.type] || { name: 'Website', icon: '↗', verb: 'Open' };
-        const added = addedTime(link);
-        const up = Number(link.up) || 0;
-        const down = Number(link.down) || 0;
-        const opens = Number(link.opens) || 0;
-        const closeButton = textNode('button', 'library-details-close', '×');
-        closeButton.type = 'button';
-        closeButton.setAttribute('aria-label', 'Close details');
-        closeButton.addEventListener('click', closeDetails);
-        const title = textNode('h2', '', link.label || 'Resource');
-        title.id = 'libraryDetailsTitle';
-        const head = document.createElement('header');
-        head.className = 'library-details-head';
-        const heading = document.createElement('div');
+        const kind = KINDS[link.type] || { name: 'Website', icon: '↗', verb: 'Open' }, added = addedTime(link);
+        const up = Number(link.up) || 0, down = Number(link.down) || 0, opens = Number(link.opens) || 0;
+        const closeButton = textNode('button', 'library-details-close', '×'); closeButton.type = 'button';
+        closeButton.setAttribute('aria-label', 'Close details'); closeButton.addEventListener('click', closeDetails);
+        const title = textNode('h2', '', link.label || 'Resource'); title.id = 'libraryDetailsTitle';
+        const head = textNode('header', 'library-details-head', ''), heading = document.createElement('div');
         heading.append(title, textNode('p', '', kind.name || 'Website'));
         head.append(textNode('span', 'library-details-icon', kind.icon), heading, closeButton);
 
-        const open = document.createElement('a');
-        open.className = 'btn resource-open library-details-open ' + resourceButtonStyle(link.type);
-        open.href = link.url; open.target = '_blank'; open.rel = 'noopener noreferrer';
+        const open = blankAnchor(link.url, 'btn resource-open library-details-open ' + resourceButtonStyle(link.type));
         open.append(textNode('span', 'resource-open-label', (kind.verb || 'Open') + (kind.name ? ' on ' + kind.name : ' resource')), textNode('span', 'resource-open-go', '→'));
-        open.addEventListener('click', () => { fetch('/api/resource-click', { method: 'POST', credentials: 'same-origin', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ resourceId: link.id }) }).catch(() => {}); });
+        open.addEventListener('click', () => trackOpen(link.id));
 
-        const detailsCopy = textNode('button', 'library-details-copy', 'Copy link');
-        detailsCopy.type = 'button';
+        const detailsCopy = textNode('button', 'library-details-copy', 'Copy link'); detailsCopy.type = 'button';
         detailsCopy.addEventListener('click', () => copyResourceUrl(link.url, detailsCopy, 'Copy link'));
 
         const where = [categoryLabels[state.category] || state.category, periodName(state.semester), subjectTitle].filter(Boolean);
         const rows = [
-            ['Name', link.label || 'Resource'],
-            ['Subject', subjectTitle || '—'],
-            ['Location', where.join(' › ')],
-            ['Opens on', hostOf(link.url) || '—'],
-            ['Batch', link.batch ? 'Batch ' + link.batch : 'Not recorded'],
+            ['Name', link.label || 'Resource'], ['Subject', subjectTitle || '—'], ['Location', where.join(' › ')],
+            ['Opens on', hostOf(link.url) || '—'], ['Batch', link.batch ? 'Batch ' + link.batch : 'Not recorded'],
             ['Added by', link.addedBy ? link.addedBy + (ROLE_NAMES[link.addedRole] ? ' · ' + ROLE_NAMES[link.addedRole] : '') : 'Not recorded'],
             ['Added on', added ? formatDay(added) + ' (' + howLongAgo(added) + ')' : 'Not recorded'],
             ['Students said', up || down ? up + ' helpful · ' + down + ' not helpful' : 'No votes yet'],
             ['Opened', opens + (opens === 1 ? ' time' : ' times')]
         ];
-        const list = document.createElement('dl');
-        list.className = 'library-details-list';
-        for (const [name, value] of rows) {
-            const row = document.createElement('div');
-            row.append(textNode('dt', '', name), textNode('dd', '', value));
-            list.append(row);
-        }
+        const list = textNode('dl', 'library-details-list', '');
+        list.append(...rows.map(makeDetailsRow));
         // Who uploaded it and for which batch, in one sentence, before the table: this is what a student wants to know first.
         const roleName = ROLE_NAMES[link.addedRole] || '';
         // "admin (Admin)" says the same thing twice, so a name that is just the role is written once.
@@ -523,45 +435,24 @@
     detailsShade.addEventListener('click', closeDetails);
     document.addEventListener('keydown', event => { if (event.key === 'Escape' && !details.hidden) closeDetails(); });
 
-    // One link of a subject: a big, clear "open" button first; the small things (helpful?, pin, report) sit quietly under it.
     function buildResourceItem(link, subjectTitle = '') {
         const kind = KINDS[link.type] || { name: '', icon: '↗', verb: 'Open' };
-        const item = document.createElement('div');
-        item.className = 'resource-item';
-        const anchor = document.createElement('a');
-        anchor.href = link.url;
-        anchor.target = '_blank';
-        anchor.rel = 'noopener noreferrer';
-        anchor.className = 'btn resource-open ' + resourceButtonStyle(link.type);
-        const text = document.createElement('span');
-        text.className = 'resource-open-text';
+        const item = textNode('div', 'resource-item', '');
+        const anchor = blankAnchor(link.url, 'btn resource-open ' + resourceButtonStyle(link.type));
+        const text = textNode('span', 'resource-open-text', '');
         const labelLine = textNode('strong', 'resource-open-label', link.label || 'Open resource');
         if (isNewLink(link)) labelLine.append(textNode('span', 'resource-new', 'NEW'));
         text.append(labelLine, textNode('small', 'resource-open-kind', (kind.name ? kind.verb + ' on ' + kind.name : 'Opens in a new tab') + (link.batch ? ' · Batch ' + link.batch : '')));
         anchor.append(textNode('span', 'resource-open-icon', kind.icon), text, textNode('span', 'resource-open-go', '→'));
-        anchor.addEventListener('click', () => {
-            fetch('/api/resource-click', {
-                method: 'POST',
-                credentials: 'same-origin',
-                keepalive: true,
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ resourceId: link.id })
-            }).catch(() => {});
-        });
+        anchor.addEventListener('click', () => trackOpen(link.id));
         item.append(anchor);
         if (!link.id) return item;
 
-        const tools = document.createElement('div');
-        tools.className = 'resource-actions';
-
-        const feedback = document.createElement('span');
-        feedback.className = 'resource-feedback';
-        const note = textNode('small', 'resource-feedback-note', 'Helpful?');
+        const tools = textNode('div', 'resource-actions', ''), feedback = textNode('span', 'resource-feedback', ''), note = textNode('small', 'resource-feedback-note', 'Helpful?');
         const thumbs = [['true', '👍', 'Mark helpful'], ['false', '👎', 'Mark not helpful']].map(([value, face, label]) => {
             const upVotes = Number(link.up) || 0;
             const button = textNode('button', value === 'true' && upVotes > 0 ? 'has-count' : '', value === 'true' && upVotes > 0 ? face + ' ' + upVotes : face);
-            button.type = 'button';
-            button.setAttribute('aria-label', label);
+            button.type = 'button'; button.setAttribute('aria-label', label);
             return [value, button];
         });
         feedback.append(note, ...thumbs.map(([, button]) => button));
@@ -570,25 +461,16 @@
                 const hadFocus = document.activeElement === button;
                 for (const [, other] of thumbs) other.disabled = true;
                 try {
-                    const response = await fetch('/api/resource-rating', {
-                        method: 'POST', credentials: 'same-origin',
-                        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-                        body: JSON.stringify({ resourceId: link.id, helpful: value })
-                    });
+                    const response = await fetch('/api/resource-rating', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ resourceId: link.id, helpful: value }) });
                     if (!response.ok) throw new Error('Feedback could not be saved.');
-                    feedback.classList.add('is-saved');
-                    note.textContent = 'Thanks for your feedback';
-                } catch (error) {
-                    note.textContent = error.message;
-                } finally {
+                    feedback.classList.add('is-saved'); note.textContent = 'Thanks for your feedback';
+                } catch (error) { note.textContent = error.message; } finally {
                     for (const [, other] of thumbs) other.disabled = false;
                     if (hadFocus && document.contains(button)) button.focus();
                 }
             });
         }
-
-        const pinButton = document.createElement('button');
-        pinButton.type = 'button';
+        const pinButton = document.createElement('button'); pinButton.type = 'button';
         const showPin = () => {
             const pinned = pinnedIds.has(Number(link.id));
             pinButton.className = 'resource-pin' + (pinned ? ' is-pinned' : '');
@@ -597,83 +479,47 @@
         };
         showPin();
         pinButton.addEventListener('click', async () => {
-            const shouldPin = !pinnedIds.has(Number(link.id));
-            const hadFocus = document.activeElement === pinButton;
+            const shouldPin = !pinnedIds.has(Number(link.id)), hadFocus = document.activeElement === pinButton;
             pinButton.disabled = true;
             try {
-                const response = await fetch('/api/student-pins', {
-                    method: shouldPin ? 'POST' : 'DELETE',
-                    credentials: 'same-origin',
-                    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-                    body: JSON.stringify({ resourceId: link.id })
-                });
+                const response = await fetch('/api/student-pins', { method: shouldPin ? 'POST' : 'DELETE', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ resourceId: link.id }) });
                 const result = await response.json();
                 if (!response.ok) throw new Error(result.error || 'Pin update failed.');
-                if (shouldPin) pinnedIds.add(Number(link.id));
-                else pinnedIds.delete(Number(link.id));
-                showPin();
-                renderShelf();
-            } catch (error) {
-                pinButton.title = error.message;
-            } finally {
+                if (shouldPin) pinnedIds.add(Number(link.id)); else pinnedIds.delete(Number(link.id));
+                showPin(); renderShelf();
+            } catch (error) { pinButton.title = error.message; } finally {
                 pinButton.disabled = false;
                 if (hadFocus && document.contains(pinButton)) pinButton.focus();
             }
         });
-
-        // "This link does not work": one tap tells the admin (one report per student and link).
-        const reportButton = textNode('button', 'resource-report', '⚠');
-        reportButton.type = 'button';
-        reportButton.title = 'Link not working? Tell the admin';
-        reportButton.setAttribute('aria-label', 'Link not working? Tell the admin');
+        const reportButton = textNode('button', 'resource-report', '⚠'); reportButton.type = 'button';
+        reportButton.title = 'Link not working? Tell the admin'; reportButton.setAttribute('aria-label', 'Link not working? Tell the admin');
         reportButton.addEventListener('click', async () => {
-            const hadFocus = document.activeElement === reportButton;
-            reportButton.disabled = true;
+            const hadFocus = document.activeElement === reportButton; reportButton.disabled = true;
             try {
-                const response = await fetch('/api/resource-report', {
-                    method: 'POST', credentials: 'same-origin',
-                    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-                    body: JSON.stringify({ resourceId: link.id })
-                });
+                const response = await fetch('/api/resource-report', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ resourceId: link.id }) });
                 if (!response.ok) throw new Error('The report could not be sent.');
-                reportButton.textContent = '✓';
-                reportButton.title = 'Reported, thank you';
-                reportButton.setAttribute('aria-label', 'Reported, thank you');
+                reportButton.textContent = '✓'; reportButton.title = 'Reported, thank you'; reportButton.setAttribute('aria-label', 'Reported, thank you');
                 if (hadFocus && document.contains(infoButton)) infoButton.focus();
             } catch (error) {
-                reportButton.title = error.message;
-                reportButton.setAttribute('aria-label', error.message);
-                reportButton.disabled = false;
+                reportButton.title = error.message; reportButton.setAttribute('aria-label', error.message); reportButton.disabled = false;
                 if (hadFocus && document.contains(reportButton)) reportButton.focus();
             }
         });
-
-        const copyButton = textNode('button', 'resource-copy', 'Copy');
-        copyButton.type = 'button';
-        copyButton.title = 'Copy link address';
-        copyButton.setAttribute('aria-label', 'Copy link for ' + (link.label || 'this resource'));
+        const copyButton = textNode('button', 'resource-copy', 'Copy'); copyButton.type = 'button';
+        copyButton.title = 'Copy link address'; copyButton.setAttribute('aria-label', 'Copy link for ' + (link.label || 'this resource'));
         copyButton.addEventListener('click', () => copyResourceUrl(link.url, copyButton, 'Copy'));
-
-        const infoButton = textNode('button', 'resource-info', 'i');
-        infoButton.type = 'button';
-        infoButton.title = 'Details: who added it, for which batch, and when';
-        infoButton.setAttribute('aria-label', 'Details of ' + (link.label || 'this resource'));
+        const infoButton = textNode('button', 'resource-info', 'i'); infoButton.type = 'button';
+        infoButton.title = 'Details: who added it, for which batch, and when'; infoButton.setAttribute('aria-label', 'Details of ' + (link.label || 'this resource'));
         infoButton.addEventListener('click', () => openDetails(link, subjectTitle, infoButton));
-        const end = document.createElement('span');
-        end.className = 'resource-actions-end';
-        end.append(infoButton, reportButton);
-
+        const end = textNode('span', 'resource-actions-end', ''); end.append(infoButton, reportButton);
         tools.append(feedback, pinButton, copyButton, end);
         tools.addEventListener('keydown', event => {
             if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-            const buttons = [...tools.querySelectorAll('button:not(:disabled)')];
-            const idx = buttons.indexOf(document.activeElement);
+            const buttons = [...tools.querySelectorAll('button:not(:disabled)')], idx = buttons.indexOf(document.activeElement);
             if (idx === -1) return;
             const nextIdx = idx + (event.key === 'ArrowRight' ? 1 : -1);
-            if (nextIdx >= 0 && nextIdx < buttons.length) {
-                event.preventDefault();
-                buttons[nextIdx].focus();
-            }
+            if (nextIdx >= 0 && nextIdx < buttons.length) { event.preventDefault(); buttons[nextIdx].focus(); }
         });
         item.append(tools);
         return item;
@@ -785,57 +631,29 @@
         const progSubjects = (isNumSem || state.semester === '0') ? (catBucket['programme'] || []) : [];
         const combinedSubjects = [...subjects, ...yearSubjects, ...progSubjects];
 
-        renderStartHere();
-        renderShelf();
-        renderNews();
-        renderTypeFilters(combinedSubjects);
+        renderStartHere(); renderShelf(); renderNews(); renderTypeFilters(combinedSubjects);
         const matchingSemester = arrange(subjects.filter(subject => subjectMatches(subject, query)));
         const matchingYear = arrange(yearSubjects.filter(subject => subjectMatches(subject, query)));
         const matchingProg = arrange(progSubjects.filter(subject => subjectMatches(subject, query)));
         const matchingCount = matchingSemester.length + matchingYear.length + matchingProg.length;
 
-        const title = document.createElement('h2');
-        title.className = 'subject-list-title';
-        title.textContent = periodName(state.semester) + ' subjects';
-        results.replaceChildren(title);
-
+        results.replaceChildren(textNode('h2', 'subject-list-title', periodName(state.semester) + ' subjects'));
         if (!combinedSubjects.length) {
-            const empty = document.createElement('div');
-            empty.className = 'empty-state library-empty-state';
-            empty.textContent = state.category === 'timetable'
-                ? 'Your timetable has not been added yet.'
-                : state.category === 'degreeHandbook'
-                    ? 'Your degree handbook has not been added yet.'
-                    : state.semester === '0'
-                        ? 'No common resources have been added yet.'
-                        : 'No resources have been added for this ' + (state.semester === '9' ? 'period' : 'semester') + ' yet.';
-            results.append(empty);
+            const msg = state.category === 'timetable' ? 'Your timetable has not been added yet.'
+                : state.category === 'degreeHandbook' ? 'Your degree handbook has not been added yet.'
+                : state.semester === '0' ? 'No common resources have been added yet.'
+                : 'No resources have been added for this ' + (state.semester === '9' ? 'period' : 'semester') + ' yet.';
+            results.append(textNode('div', 'empty-state library-empty-state', msg));
         } else if (!matchingCount) {
-            const empty = document.createElement('div');
-            empty.className = 'empty-state library-empty-state';
-            empty.textContent = 'No subjects match your search. Try another word.';
-            results.append(empty);
+            results.append(textNode('div', 'empty-state library-empty-state', 'No subjects match your search. Try another word.'));
         } else {
             if (matchingSemester.length) results.append(buildSubjectGrid(matchingSemester));
-            if (matchingYear.length) {
-                const yrTitle = document.createElement('h2');
-                yrTitle.className = 'subject-list-title';
-                yrTitle.textContent = 'This year (Year ' + yearNum + ')';
-                results.append(yrTitle, buildSubjectGrid(matchingYear));
-            }
-            if (matchingProg.length) {
-                const progTitle = document.createElement('h2');
-                progTitle.className = 'subject-list-title';
-                progTitle.textContent = 'Whole degree programme';
-                results.append(progTitle, buildSubjectGrid(matchingProg));
-            }
+            if (matchingYear.length) results.append(textNode('h2', 'subject-list-title', 'This year (Year ' + yearNum + ')'), buildSubjectGrid(matchingYear));
+            if (matchingProg.length) results.append(textNode('h2', 'subject-list-title', 'Whole degree programme'), buildSubjectGrid(matchingProg));
         }
-
         const elsewhere = elsewhereLine(query);
         if (elsewhere) results.append(elsewhere);
-
-        resultCount.textContent = matchingCount
-            + (matchingCount === 1 ? ' subject' : ' subjects');
+        resultCount.textContent = matchingCount + (matchingCount === 1 ? ' subject' : ' subjects');
     }
 
     // The menu (portal-menu.js) puts the sections that are empty in this period last; it is told only when the period changes.
