@@ -480,7 +480,7 @@
 
     function moveSpatialFocus(direction) {
         if (typeof document.querySelectorAll !== 'function') return;
-        const nodes = [...document.querySelectorAll('.navbar a[href], .portal-content a[href], .portal-content button:not(:disabled), .portal-content input:not(:disabled), .portal-content select:not(:disabled), .portal-content summary, .site-preference-controls button:not(:disabled)')]
+        const nodes = [...document.querySelectorAll('.portal-content a[href], .portal-content button:not(:disabled), .portal-content input:not(:disabled), .portal-content select:not(:disabled), .portal-content summary, .navbar a[href]')]
             .filter(el => {
                 if (typeof el.getBoundingClientRect !== 'function') return false;
                 const r = el.getBoundingClientRect();
@@ -489,29 +489,43 @@
         if (!nodes.length) return;
         const current = document.activeElement;
         if (!nodes.includes(current)) {
-            nodes[0].focus();
+            const preferred = nodes.find(el => !el.closest || !el.closest('.navbar')) || nodes[0];
+            preferred.focus();
+            if (typeof preferred.scrollIntoView === 'function') preferred.scrollIntoView({ block: 'nearest', inline: 'nearest' });
             return;
         }
         const from = current.getBoundingClientRect();
+        const fRight = from.right ?? (from.left + from.width);
+        const fBottom = from.bottom ?? (from.top + from.height);
         const fx = from.left + from.width / 2;
         const fy = from.top + from.height / 2;
+        const horiz = direction === 'ArrowLeft' || direction === 'ArrowRight';
         let best = null;
         let bestScore = Infinity;
         for (const el of nodes) {
             if (el === current) continue;
             const r = el.getBoundingClientRect();
+            const rRight = r.right ?? (r.left + r.width);
+            const rBottom = r.bottom ?? (r.top + r.height);
             const tx = r.left + r.width / 2;
             const ty = r.top + r.height / 2;
-            const dx = tx - fx;
-            const dy = ty - fy;
-            const valid = (direction === 'ArrowRight' && dx > 8)
-                || (direction === 'ArrowLeft' && dx < -8)
-                || (direction === 'ArrowDown' && dy > 8)
-                || (direction === 'ArrowUp' && dy < -8);
-            if (!valid) continue;
-            const primary = (direction === 'ArrowLeft' || direction === 'ArrowRight') ? Math.abs(dx) : Math.abs(dy);
-            const cross = (direction === 'ArrowLeft' || direction === 'ArrowRight') ? Math.abs(dy) : Math.abs(dx);
-            const score = primary + cross * 2.5;
+            let primary = 0;
+            let cross = 0;
+            if (horiz) {
+                const sameRow = rBottom > from.top + 4 && r.top < fBottom - 4;
+                if (!sameRow) continue;
+                if (direction === 'ArrowRight' && r.left < from.left + 4 && tx <= fx + 4) continue;
+                if (direction === 'ArrowLeft' && rRight > fRight - 4 && tx >= fx - 4) continue;
+                primary = Math.abs(tx - fx);
+                cross = Math.abs(ty - fy);
+            } else {
+                if (direction === 'ArrowDown' && r.top < fBottom - 4) continue;
+                if (direction === 'ArrowUp' && rBottom > from.top + 4) continue;
+                primary = direction === 'ArrowDown' ? Math.max(0, r.top - fBottom) : Math.max(0, from.top - rBottom);
+                const overlap = rRight > from.left && r.left < fRight;
+                cross = overlap ? 0 : Math.min(Math.abs(r.left - fRight), Math.abs(from.left - rRight));
+            }
+            const score = horiz ? (primary + cross * 2) : (primary * 4 + cross);
             if (score < bestScore) { bestScore = score; best = el; }
         }
         if (best) {

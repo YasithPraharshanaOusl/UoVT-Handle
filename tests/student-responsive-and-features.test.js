@@ -212,6 +212,21 @@ test('portal-menu.js provides TV/Focus toggle, shortcuts dialog, "/" search jump
     tvListeners.change.forEach(fn => fn({ target: tvSelect }));
     tvListeners.keydown.forEach(fn => fn({ key: 'ArrowUp', target: tvSelect, preventDefault() { } }));
     assert.equal(tvFocused, tvSearch, 'after select change, ArrowUp moves focus out');
+
+    // Row-first D-pad ordering: ArrowDown from top-right lands on the next row instead of skipping down to a far lower aligned item
+    const row1Right = makeEl('button');
+    row1Right.getBoundingClientRect = () => ({ left: 600, right: 700, top: 20, bottom: 64, width: 100, height: 44 });
+    row1Right.focus = () => { tvFocused = row1Right; tvDoc.activeElement = row1Right; };
+    const row2Left = makeEl('button');
+    row2Left.getBoundingClientRect = () => ({ left: 20, right: 220, top: 100, bottom: 144, width: 200, height: 44 });
+    row2Left.focus = () => { tvFocused = row2Left; tvDoc.activeElement = row2Left; };
+    const row4Right = makeEl('button');
+    row4Right.getBoundingClientRect = () => ({ left: 600, right: 700, top: 420, bottom: 464, width: 100, height: 44 });
+    row4Right.focus = () => { tvFocused = row4Right; tvDoc.activeElement = row4Right; };
+    tvDoc.querySelectorAll = () => [row1Right, row2Left, row4Right];
+    row1Right.focus();
+    tvListeners.keydown.forEach(fn => fn({ key: 'ArrowDown', target: row1Right, preventDefault() { } }));
+    assert.equal(tvFocused, row2Left, 'ArrowDown moves row-by-row instead of skipping rows');
 });
 
 test('dashboard.js turns semester bars into direct library links and builds the quick actions bar', async () => {

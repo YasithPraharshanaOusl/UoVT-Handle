@@ -486,14 +486,14 @@ body.is-tv-focus .tv-category-bar {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    min-height: 48px;
-    padding: 0 var(--sp-4, 16px);
+    min-height: 44px;
+    padding: 0 var(--sp-3, 12px);
     border: 1px solid var(--t-border);
     border-radius: var(--r-pill, 999px);
     background: var(--t-surface);
     color: var(--t-text);
     font: inherit;
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 700;
     cursor: pointer;
     box-shadow: var(--elev-1);
