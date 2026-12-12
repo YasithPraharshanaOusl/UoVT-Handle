@@ -538,6 +538,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS portal_degree_courses_department_name_unique
 ALTER TABLE public.portal_resources
     ADD COLUMN IF NOT EXISTS active BOOLEAN NOT NULL DEFAULT TRUE,
     ADD COLUMN IF NOT EXISTS visible_to_all_departments BOOLEAN NOT NULL DEFAULT FALSE,
+    ADD COLUMN IF NOT EXISTS study_year SMALLINT,
     ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 
 CREATE UNIQUE INDEX IF NOT EXISTS portal_resources_unique_link

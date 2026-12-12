@@ -2,7 +2,7 @@ import { TERMS_VERSION } from '../lib/legal-text.js';
 import { randomBytes, scrypt as scryptCallback } from 'node:crypto';
 import { promisify } from 'node:util';
 import { pageTitle } from '../lib/ui-config.js';
-import { getLibraryDatabase } from '../lib/library-data.js';
+import { handlePublic } from '../lib/public-resources.js'; import { getLibraryDatabase } from '../lib/library-data.js';
 import { degreeCourseField } from '../lib/degree-course-field.js';
 import { formatDashboardDate } from '../lib/dashboard-stats.js';
 import { studentSemesterOptions, campusRegistrationField } from '../lib/student-form-fields.js';
@@ -34,7 +34,7 @@ export default async function(req, res) {
         if (action === 'reset-password') return await handleResetPassword(req, res, store);
         if (action === 'verify-email') return await handleVerifyEmail(req, res, store);
         if (action === 'resend-verification') return await handleResendVerification(req, res, store);
-        if (action === 'appeal') return await handleAppeal(req, res, store);
+        if (action === 'appeal') return await handleAppeal(req, res, store); if (action === 'public') return await handlePublic(req, res, store, { getSessionUsername, isStudentProfileComplete, renderStudentSidebar, pageTitle });
         if (action === 'logout') return await handleLogout(req, res, store);
         if (action !== 'learn') return res.status(404).send('Account page not found.');
 
@@ -619,7 +619,7 @@ function renderStudentSidebar({ active = 'overview', semester = '1', shell = '' 
         <p class="sidebar-eyebrow">STUDENT PORTAL</p>
         <h2 class="sidebar-title">My dashboard</h2>
         <ul>
-            <li><a href="/account"${linkClass('overview')}><span aria-hidden="true">◈</span> Overview</a></li>
+            <li><a href="/account"${linkClass('overview')}><span aria-hidden="true">◈</span> Overview</a></li><li><a href="/account/public"${linkClass('public')}><span aria-hidden="true">◎</span> Public</a></li>
         </ul>
         <details class="sidebar-library" open>
             <summary><span aria-hidden="true">▤</span> Learning library</summary>

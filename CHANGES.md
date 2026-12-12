@@ -1,3 +1,13 @@
+## Add Resource: audience first
+
+- Step order is now Audience, Scope, Link details, Review. Scope stays locked until an audience is chosen.
+- Period names and counts also follow a chosen university or faculty; a period that no longer exists is reset with a notice.
+- Bulk Import follows the same order: audience, default scope, file.
+- Choosing a faculty now updates the period names (the faculty id was missing from the department list).
+- New student Public page (`/account/public`) with university, category and keyword filters.
+- Fixed: a fresh PostgreSQL install from `002-schema.sql` stopped at a missing `study_year` column.
+- Fixed: database setup on MariaDB stopped with a syntax error (`DROP CHECK`). `DROP CONSTRAINT` is used now; on MySQL it needs 8.0.19 or newer.
+
 ## v2.6 - the old-name seed files are gone
 
 - **Removed (stale copies):** three old-name files (a degree seed list, its SQL builder in `lib/`, and the script that ran it) were older copies of `lib/starter-degree-seed.js`, `lib/starter-degree-seed-sql.js` and `scripts/build-starter-seed-sql.js`, which the app already used. The matching old-name test was a copy of `tests/degree-names-and-starter-seed.test.js` (same 11 test names) and went with them.

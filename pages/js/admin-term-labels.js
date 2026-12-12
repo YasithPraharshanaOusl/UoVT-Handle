@@ -16,6 +16,7 @@
             const own = courses.filter(course => String(course.d) === id);
             found.push(...(own.length ? own : [{ l: 'Semester', n: 8 }]));
         });
+        [['universityIds', 'u'], ['facultyIds', 'f']].forEach(([name, key]) => ticked(name).forEach(id => found.push(...courses.filter(course => String(course[key]) === id))));
         return { list: found.length ? found : courses, picked: found.length > 0 };
     }
 
@@ -42,7 +43,16 @@
                 setText(option, label + ' ' + number);
                 option.disabled = option.hidden = number > count;
             });
-            if (select.selectedOptions[0]?.disabled) select.value = [...select.options].filter(option => !option.disabled).pop()?.value || select.value;
+            const reset = select.selectedOptions[0]?.disabled;
+            if (reset) select.value = select.options[0].value;
+            let note = select.parentElement.querySelector('[data-period-reset]');
+            if (reset && !note) {
+                note = Object.assign(document.createElement('p'), { className: 'admin-field-hint' });
+                note.dataset.periodReset = '';
+                note.setAttribute('role', 'status');
+                select.after(note);
+            }
+            if (reset) note.textContent = 'The earlier period does not exist for this audience, so it was reset. Please check it.';
         });
     }
 

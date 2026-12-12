@@ -215,3 +215,7 @@ For a real-browser check with axe-core, on a machine that has the database: `npm
 ## Lost admin or developer sign-in
 
 Run `npm run reset:staff -- admin` (or `developer`) on the machine that has the `.env`. The stored details are deleted; the next sign-in uses `ADMIN_USERNAME` / `ADMIN_PASSWORD` (or `DEV_USERNAME` / `DEV_PASSWORD`) and must choose new details. A signed-in developer can also reset the admin from "My sign-in".
+
+## Public resources
+
+Students have a **Public** tab (`/account/public`). It lists links set to "Everyone", and links shared with two or more universities that include the student's own. "Everyone" links have no university saved, so they show only under "All universities". In Add Resource and Bulk Import, choose the audience first, then the scope.

@@ -281,7 +281,11 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
         if (confirm) confirm.textContent = `${valid.toLocaleString()} valid link${valid === 1 ? '' : 's'} will be added for ${audience.label.toLowerCase()}.` +
             (invalid ? ` Fix or remove ${invalid} row${invalid === 1 ? '' : 's'} before importing.` : '');
         if (submit) submit.disabled = !fileReady || state.headerErrors.length > 0 || invalid > 0 || !audience.ready;
-        if (nextButton && state.step === 1) nextButton.disabled = !fileReady;
+        const scopePicker = form.querySelector('[data-default-scope-picker]');
+        if (scopePicker) scopePicker.disabled = !audience.ready;
+        const firstHint = form.querySelector('[data-audience-first]');
+        if (firstHint) firstHint.hidden = audience.ready;
+        if (nextButton && state.step === 1) nextButton.disabled = !fileReady || !audience.ready;
         if (nextButton && state.step === 2) nextButton.disabled = state.rows.length === 0 || state.headerErrors.length > 0;
         return results;
     }
@@ -776,7 +780,7 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
         const results = validateRows();
         if (!state.rows.length || state.headerErrors.length || results.some(result => !result.valid) || !audienceSelection().ready || !attachReviewedFile()) {
             event.preventDefault();
-            if (state.step !== 3) setStep(3);
+            setStep(audienceSelection().ready ? 3 : 1);
             feedback?.focus();
         }
     });

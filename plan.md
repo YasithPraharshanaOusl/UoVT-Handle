@@ -2219,6 +2219,14 @@ You asked for everything except S-14 (that one needs a real browser). **Schema s
 
 **Not verified yet:** authenticated real-browser rendering and an actual CSV/XLSX upload against a live server.
 
+### Version 103 — DONE (audience-first resource entry, student Public page)
+
+- ✅ Add Resource and Bulk Import: audience first, then scope; period names follow the chosen universities, faculties, departments or courses.
+- ✅ Student Public page (`/account/public`) with university, category and keyword filters.
+- ✅ Fresh PostgreSQL install: `002-schema.sql` added the `study_year` index before the column; the column is now added first.
+- Checked: the real-database tests and the Public query pass on PostgreSQL 16. Not checked: a real browser.
+- ✅ Fresh setup on MariaDB: `004-flexible-degree-checks.sql` now uses `DROP CONSTRAINT`. Real-database tests pass on MariaDB, MySQL 8.0.46 and PostgreSQL 16.
+
 ---
 
 ## 0. How to read this plan

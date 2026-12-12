@@ -45,8 +45,9 @@ export default async function(req, res) {
         ]);
         const courses = pickableDegreeCourses(departments, degreeRows);
         const semesterLimit = maxConfiguredSemesterCount(degreeRows);
+        const placeOf = id => { const own = departments.find(item => String(item.id) === String(id)); return { f: own?.faculty_id, u: own?.university_id }; };
         const termMap = (degreeRows || []).filter(row => row.active !== false).map(row => ({
-            c: row.id, d: row.department_id, l: termLabelOf(row.term_label), n: semestersFor(row.duration_years, row.semesters_per_year ?? 2).length
+            c: row.id, d: row.department_id, ...placeOf(row.department_id), l: termLabelOf(row.term_label), n: semestersFor(row.duration_years, row.semesters_per_year ?? 2).length
         }));
         const activeUniversities = (universities || []).filter(u => u.active !== false);
         const activeFaculties = (faculties || []).filter(f => f.active !== false && f.university_active !== false);
@@ -262,7 +263,7 @@ export default async function(req, res) {
                         <button class="admin-secondary-button" type="button" data-audience-cancel>Cancel</button>
                         <button class="admin-secondary-button" type="button" data-audience-back>← Back</button>
                         <button class="admin-secondary-button" type="button" data-audience-apply>Apply Selection</button>
-                        <button class="admin-button" type="button" data-audience-next>${importTab ? 'Review import →' : 'Next Step →'}</button>
+                        <button class="admin-button" type="button" data-audience-next>${importTab ? 'Continue' : 'Next Step →'}</button>
                     </div>
                 </dialog>
                 ${presets ? `<div class="admin-audience-presets" data-audience-presets>
@@ -297,14 +298,40 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
                 <input type="hidden" name="action" value="bulk-import">
                 <nav class="admin-import-stepper" aria-label="Import progress" data-import-stepper>
                     <ol>
-                        <li class="is-current" data-step-indicator="1"><span>1</span><strong>Upload &amp; Configure</strong></li>
+                        <li class="is-current" data-step-indicator="1"><span>1</span><strong>Audience, Scope &amp; File</strong></li>
                         <li data-step-indicator="2"><span>2</span><strong>Map, Edit &amp; Validate</strong></li>
                         <li data-step-indicator="3"><span>3</span><strong>Review &amp; Import</strong></li>
                     </ol>
                 </nav>
                 <section class="admin-import-step" data-import-step="1" aria-labelledby="importStepOne">
+<article class="admin-import-card" aria-label="Audience">
+<div class="admin-import-card-head"><div><p class="admin-import-kicker">1 · AUDIENCE</p><h3>Who is it for?</h3></div></div>
+                        ${visibilityFieldset('Who can see the imported links?', 'Public — all registered students', { mode: 'selected', departments: new Set(), courses: new Set(), presets: true })}
+</article>
+                    <article class="admin-import-card" aria-labelledby="defaultSettingsTitle">
+                        <div class="admin-import-card-head"><div><p class="admin-import-kicker">2 · DEFAULT SCOPE</p><h3 id="defaultSettingsTitle">Default fallback settings</h3><p>Applied only when the corresponding CSV or Excel cell is blank.</p></div></div>
+                        <p class="admin-field-hint" data-audience-first role="status">Choose the audience first</p>
+<fieldset class="admin-scope-picker" data-default-scope-picker>
+                            <legend>Applies to</legend>
+                            <div class="admin-scope-options">
+                                <label class="admin-scope-choice"><input type="radio" name="defaultPeriodKind" value="semester"${keptDefaultScope === 'semester' ? ' checked' : ''}><span><strong>A semester</strong><small>For a semester in the selected degree plan</small></span></label>
+                                <label class="admin-scope-choice"><input type="radio" name="defaultPeriodKind" value="pre-academic"${keptDefaultScope === 'pre-academic' ? ' checked' : ''}><span><strong>Pre-academic</strong><small>For orientation &amp; pre-academic resources</small></span></label>
+                                <label class="admin-scope-choice"><input type="radio" name="defaultPeriodKind" value="common"${keptDefaultScope === 'common' ? ' checked' : ''}><span><strong>Common</strong><small>For all semesters / general degree resources</small></span></label>
+                            </div>
+                        </fieldset>
+                        <div class="admin-step-grid">
+                            <div class="admin-form-group"><label for="defaultCategory">Default category <span title="Used only when a row's category cell is blank." aria-label="Used only when a row's category cell is blank.">ⓘ</span></label>
+                                <select id="defaultCategory" name="defaultCategory">${categoryOptions('')}</select></div>
+                            <div class="admin-form-group" data-default-semester-picker${keptDefaultScope !== 'semester' ? ' hidden' : ''}><label for="defaultSemester">Default semester <span title="Used only when a row's semester cell is blank." aria-label="Used only when a row's semester cell is blank.">ⓘ</span></label>
+                                <select id="defaultSemester" name="defaultSemester" aria-describedby="defaultSemesterHelp"${keptDefaultScope === 'semester' ? '' : ' disabled'}>${semesterOptions(kept.defaultSemester)}</select>
+                                <input type="hidden" name="defaultSemester" data-default-fixed-semester value="${keptDefaultScope === 'common' ? '0' : '9'}"${keptDefaultScope === 'semester' ? ' disabled' : ''}>
+                                <p class="admin-field-hint" id="defaultSemesterHelp" data-default-semester-caption aria-live="polite">Used only when a row's semester is blank.</p></div>
+                            <div class="admin-form-group"><label for="defaultBatch">Default batch (optional) <span title="Used only when a row's batch cell is blank." aria-label="Used only when a row's batch cell is blank.">ⓘ</span></label>
+                                <input id="defaultBatch" type="text" name="defaultBatch" maxlength="20" autocomplete="off" placeholder="For example: 20/21 or 24"></div>
+                        </div>
+                    </article>
                     <article class="admin-import-card" aria-labelledby="importStepOne">
-                        <div class="admin-import-card-head"><div><p class="admin-import-kicker">STEP 1 · FILE</p><h3 id="importStepOne">Template &amp; upload</h3><p>Upload a CSV or Excel workbook with one learning resource per row.</p></div>
+                        <div class="admin-import-card-head"><div><p class="admin-import-kicker">3 · FILE</p><h3 id="importStepOne">Template &amp; upload</h3><p>Upload a CSV or Excel workbook with one learning resource per row.</p></div>
                             <a class="admin-secondary-button" href="/team/admin/import?template=csv" download>Download CSV template</a></div>
                         <div class="admin-column-guide">
                             <div><strong>Required</strong><span class="admin-column-pill">title</span><span class="admin-column-pill">label</span><span class="admin-column-pill">url</span></div>
@@ -339,27 +366,6 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
                         </div>
                         <div class="admin-upload-feedback" id="bulkFileFeedback" data-upload-feedback role="status" aria-live="polite" tabindex="-1" hidden></div>
                     </article>
-                    <article class="admin-import-card" aria-labelledby="defaultSettingsTitle">
-                        <div class="admin-import-card-head"><div><p class="admin-import-kicker">STEP 1 · DEFAULTS</p><h3 id="defaultSettingsTitle">Default fallback settings</h3><p>Applied only when the corresponding CSV or Excel cell is blank.</p></div></div>
-                        <fieldset class="admin-scope-picker" data-default-scope-picker>
-                            <legend>Applies to</legend>
-                            <div class="admin-scope-options">
-                                <label class="admin-scope-choice"><input type="radio" name="defaultPeriodKind" value="semester"${keptDefaultScope === 'semester' ? ' checked' : ''}><span><strong>A semester</strong><small>For a semester in the selected degree plan</small></span></label>
-                                <label class="admin-scope-choice"><input type="radio" name="defaultPeriodKind" value="pre-academic"${keptDefaultScope === 'pre-academic' ? ' checked' : ''}><span><strong>Pre-academic</strong><small>For orientation &amp; pre-academic resources</small></span></label>
-                                <label class="admin-scope-choice"><input type="radio" name="defaultPeriodKind" value="common"${keptDefaultScope === 'common' ? ' checked' : ''}><span><strong>Common</strong><small>For all semesters / general degree resources</small></span></label>
-                            </div>
-                        </fieldset>
-                        <div class="admin-step-grid">
-                            <div class="admin-form-group"><label for="defaultCategory">Default category <span title="Used only when a row's category cell is blank." aria-label="Used only when a row's category cell is blank.">ⓘ</span></label>
-                                <select id="defaultCategory" name="defaultCategory">${categoryOptions('')}</select></div>
-                            <div class="admin-form-group" data-default-semester-picker${keptDefaultScope !== 'semester' ? ' hidden' : ''}><label for="defaultSemester">Default semester <span title="Used only when a row's semester cell is blank." aria-label="Used only when a row's semester cell is blank.">ⓘ</span></label>
-                                <select id="defaultSemester" name="defaultSemester" aria-describedby="defaultSemesterHelp"${keptDefaultScope === 'semester' ? '' : ' disabled'}>${semesterOptions(kept.defaultSemester)}</select>
-                                <input type="hidden" name="defaultSemester" data-default-fixed-semester value="${keptDefaultScope === 'common' ? '0' : '9'}"${keptDefaultScope === 'semester' ? ' disabled' : ''}>
-                                <p class="admin-field-hint" id="defaultSemesterHelp" data-default-semester-caption aria-live="polite">Used only when a row's semester is blank.</p></div>
-                            <div class="admin-form-group"><label for="defaultBatch">Default batch (optional) <span title="Used only when a row's batch cell is blank." aria-label="Used only when a row's batch cell is blank.">ⓘ</span></label>
-                                <input id="defaultBatch" type="text" name="defaultBatch" maxlength="20" autocomplete="off" placeholder="For example: 20/21 or 24"></div>
-                        </div>
-                    </article>
                 </section>
                 <section class="admin-import-step" data-import-step="2" aria-labelledby="importStepTwo" hidden>
                     <article class="admin-import-card" aria-labelledby="importStepTwo">
@@ -391,8 +397,7 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
                 </section>
                 <section class="admin-import-step" data-import-step="3" aria-labelledby="importStepThree" hidden>
                     <article class="admin-import-card" aria-labelledby="importStepThree">
-                        <div class="admin-import-card-head"><div><p class="admin-import-kicker">STEP 3 · VISIBILITY</p><h3 id="importStepThree">Audience &amp; visibility</h3><p>Every imported resource will use this audience. You can save department or course selections as a preset.</p></div></div>
-                        ${visibilityFieldset('Who can see the imported links?', 'Public — all registered students', { mode: 'selected', departments: new Set(), courses: new Set(), presets: true })}
+                        <div class="admin-import-card-head"><div><p class="admin-import-kicker">STEP 3 · CONFIRM</p><h3 id="importStepThree">Audience &amp; visibility</h3><p>Every imported resource will use this audience. You can save department or course selections as a preset.</p></div></div>
                         <div class="admin-import-confirm" data-import-confirm aria-live="polite" tabindex="-1"></div>
                     </article>
                 </section>
@@ -408,11 +413,16 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
             <nav class="admin-resource-progress" aria-label="Resource form progress" data-form-progress>
                 <div class="admin-resource-progress-head"><strong>Quick setup</strong><span data-progress-count aria-live="polite">0 of 4 steps ready</span></div>
                 <ol>
-                    ${[['stepWhat', 'Scope'], ['stepLink', 'Link details'], ['stepWho', 'Audience'], ['stepSave', 'Review']].map(([id, label], index) => `<li data-progress-item="${index + 1}"><a href="#${id}"><span class="admin-progress-number">${index + 1}</span><span class="admin-progress-label">${label}</span><span class="admin-progress-state" data-progress-state>To do</span></a></li>`).join('')}
+                    ${[['stepWho', 'Audience'], ['stepWhat', 'Scope'], ['stepLink', 'Link details'], ['stepSave', 'Review']].map(([id, label], index) => `<li data-progress-item="${index + 1}"><a href="#${id}"><span class="admin-progress-number">${index + 1}</span><span class="admin-progress-label">${label}</span><span class="admin-progress-state" data-progress-state>To do</span></a></li>`).join('')}
                 </ol>
             </nav>
-            <section class="admin-step" data-wizard-step="1" aria-labelledby="stepWhat">
-                <div class="admin-step-head"><span class="admin-step-num" aria-hidden="true">1</span><h2 id="stepWhat">What is it, and when does it apply?</h2></div>
+            <section class="admin-step" data-wizard-step="1" aria-labelledby="stepWho">
+                <div class="admin-step-head"><span class="admin-step-num" aria-hidden="true">1</span><h2 id="stepWho">Who can see it?</h2></div>
+                ${visibilityFieldset('Choose the audience', 'Public — all registered students, including other universities', { mode: keptMode, departments: keptDepartments, courses: keptCourses })}
+            </section>
+            <section class="admin-step" data-wizard-step="2" aria-labelledby="stepWhat" hidden>
+                <div class="admin-step-head"><span class="admin-step-num" aria-hidden="true">2</span><h2 id="stepWhat">What is it, and when does it apply?</h2></div>
+                <p class="admin-field-hint" data-audience-first role="status" hidden>Choose the audience first</p>
                 <fieldset class="admin-scope-picker" data-resource-scope-picker>
                     <legend>Applies to</legend>
                     <div class="admin-scope-options">
@@ -433,8 +443,8 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
                         <p class="admin-field-hint">Which batch is this for? Students see it beside the link, and you can filter by it.</p></div>
                 </div>
             </section>
-            <section class="admin-step" data-wizard-step="2" aria-labelledby="stepLink" hidden>
-                <div class="admin-step-head"><span class="admin-step-num" aria-hidden="true">2</span><h2 id="stepLink">The link</h2></div>
+            <section class="admin-step" data-wizard-step="3" aria-labelledby="stepLink" hidden>
+                <div class="admin-step-head"><span class="admin-step-num" aria-hidden="true">3</span><h2 id="stepLink">The link</h2></div>
                 <div class="admin-form-group"><label for="title">Subject or title</label>
                     <input id="title" type="text" name="title" maxlength="160" placeholder="For example: Mathematics for IT (IT1101)" value="${escapeHtml(kept.title || '')}" required></div>
                 <div class="admin-step-grid">
@@ -455,10 +465,6 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
                         <p class="admin-field-hint">The words on the button students tap.</p></div>
                 </div>
             </section>
-            <section class="admin-step" data-wizard-step="3" aria-labelledby="stepWho" hidden>
-                <div class="admin-step-head"><span class="admin-step-num" aria-hidden="true">3</span><h2 id="stepWho">Who can see it?</h2></div>
-                ${visibilityFieldset('Choose the audience', 'Public — all registered students, including other universities', { mode: keptMode, departments: keptDepartments, courses: keptCourses })}
-            </section>
             <section class="admin-step admin-step-last" data-wizard-step="4" aria-labelledby="stepSave" hidden>
                 <div class="admin-step-head"><span class="admin-step-num" aria-hidden="true">4</span><h2 id="stepSave">Check and save</h2></div>
                 <div class="admin-review-grid">
@@ -472,9 +478,9 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
                         <p class="admin-review-status is-warning" data-review-status role="status" aria-live="polite">Missing information · Complete the required fields before saving.</p>
                         <p class="admin-summary" id="resourceSummary" role="status" aria-live="polite" data-preview-audience>Will appear under the selected category and semester for the chosen audience.</p>
                         <ul class="admin-review-checklist" aria-label="Resource checklist">
-                            <li data-review-item="0"><span class="admin-review-check" aria-hidden="true"></span><span><strong>Step 1: Scope &amp; category</strong><small data-review-detail>Choose a category and scope</small></span><a href="#stepWhat" data-review-edit="0">Edit</a><span class="admin-review-state" data-review-state>To do</span></li>
-                            <li data-review-item="1"><span class="admin-review-check" aria-hidden="true"></span><span><strong>Step 2: Resource title &amp; URL</strong><small data-review-detail>Add the resource title and a secure link</small></span><a href="#stepLink" data-review-edit="1">Edit</a><span class="admin-review-state" data-review-state>To do</span></li>
-                            <li data-review-item="2"><span class="admin-review-check" aria-hidden="true"></span><span><strong>Step 3: Audience selection</strong><small data-review-detail>Choose who can see this resource</small></span><a href="#stepWho" data-review-edit="2">Edit</a><span class="admin-review-state" data-review-state>To do</span></li>
+                            <li data-review-item="0"><span class="admin-review-check" aria-hidden="true"></span><span><strong>Step 1: Audience selection</strong><small data-review-detail>Choose who can see this resource</small></span><a href="#stepWho" data-review-edit="0">Edit</a><span class="admin-review-state" data-review-state>To do</span></li>
+                            <li data-review-item="1"><span class="admin-review-check" aria-hidden="true"></span><span><strong>Step 2: Scope &amp; category</strong><small data-review-detail>Choose a category and scope</small></span><a href="#stepWhat" data-review-edit="1">Edit</a><span class="admin-review-state" data-review-state>To do</span></li>
+                            <li data-review-item="2"><span class="admin-review-check" aria-hidden="true"></span><span><strong>Step 3: Resource title &amp; URL</strong><small data-review-detail>Add the resource title and a secure link</small></span><a href="#stepLink" data-review-edit="2">Edit</a><span class="admin-review-state" data-review-state>To do</span></li>
                             <li data-review-item="3"><span class="admin-review-check" aria-hidden="true"></span><span><strong>Step 4: Preview confirmed</strong><small data-review-detail>Review the student card before saving</small></span><a href="#stepSave" data-review-edit="3">Review</a><span class="admin-review-state" data-review-state>To do</span></li>
                         </ul>
                     </aside>
@@ -637,7 +643,7 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
             form.querySelector('[data-audience-back]')?.addEventListener('click', () => {
                 closeAudienceDialog();
                 if (form.matches('[data-bulk-import-form]')) form.querySelector('[data-import-back]')?.click();
-                else form.dispatchEvent(new CustomEvent('admin-resource:set-step', { detail: { step: 2 } }));
+                else form.dispatchEvent(new CustomEvent('admin-resource:set-step', { detail: { step: 0 } }));
             });
             form.querySelector('[data-audience-next]')?.addEventListener('click', () => {
                 const active = activeAudienceChoices();
@@ -648,7 +654,7 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
                 }
                 closeAudienceDialog();
                 if (form.matches('[data-bulk-import-form]')) form.querySelector('[data-import-confirm]')?.focus();
-                else form.dispatchEvent(new CustomEvent('admin-resource:set-step', { detail: { step: 4 } }));
+                else form.dispatchEvent(new CustomEvent('admin-resource:set-step', { detail: { step: 1 } }));
             });
             update();
         });

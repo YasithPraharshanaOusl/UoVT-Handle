@@ -56,7 +56,7 @@ test('student preview reuses the live library card renderer and provides a balan
     assert.match(wizardStyles, /@media \(min-width: 1200px\)\s*\{\s*\.admin-review-grid\s*\{[^}]*grid-template-columns: minmax\(0, 360px\) minmax\(0, 1fr\)/);
     assert.match(wizardStyles, /@media \(max-height: 850px\)\s*\{\s*\.admin-add-resource \.admin-resource-footer\s*\{\s*position: static/);
     assert.match(wizardStyles, /\.admin-student-dialog \[data-student-card-preview\] \.subject-card/);
-    assert.match(page, /href="#stepWhat" data-review-edit="0"/);
+    assert.match(page, /href="#stepWho" data-review-edit="0"/);
     assert.match(script, /function audienceSummary\(\)/);
     assert.equal((page.match(/data-preview-audience/g) || []).length, 1, 'Step 4 keeps one concise audience summary instead of duplicating it');
     assert.doesNotMatch(page, /data-review-readiness/);

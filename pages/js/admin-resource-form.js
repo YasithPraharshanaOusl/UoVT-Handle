@@ -100,10 +100,10 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
         }
 
         function stepReady(index) {
-            if (index === 0) {
+            if (index === 1) {
                 return Boolean(category?.value) && Boolean(periodValue());
             }
-            if (index === 1) {
+            if (index === 2) {
                 let secureUrl = false;
                 try { secureUrl = new URL(form.querySelector('#url')?.value || '').protocol === 'https:'; } catch { secureUrl = false; }
                 return Boolean(title?.value.trim())
@@ -111,7 +111,7 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
                     && Boolean(form.querySelector('#linkType')?.value)
                     && secureUrl;
             }
-            if (index === 2) {
+            if (index === 0) {
                 const mode = selectedAudience();
                 if (mode === 'public' || mode === 'admin') return true;
                 const wrap = form.querySelector(mode === 'university' ? '.admin-university-choices'
@@ -126,6 +126,10 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
             if (!progress) return;
             const complete = steps.map((_, index) => stepReady(index));
             const readyCount = complete.filter(Boolean).length;
+            const locked = !complete[0];
+            const hint = form.querySelector('[data-audience-first]');
+            if (hint) hint.hidden = !locked;
+            form.querySelectorAll('[data-resource-scope-picker]').forEach(box => { box.disabled = locked; });
             if (count) count.textContent = `${readyCount} of ${steps.length} steps ready`;
             progress.querySelectorAll('[data-progress-item]').forEach((item, index) => {
                 const ready = complete[index];
@@ -140,9 +144,9 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
                 saveSummary.textContent = `${ready ? 'Ready to save' : 'Complete the required fields to save'} · Audience: ${audienceSummary()}`;
             }
             const reviewDetails = [
+                audienceSummary(),
                 `${category?.selectedOptions[0]?.textContent || 'Choose a category'} · ${periodLabel()}`,
                 `${title?.value.trim() || 'Add a title'} · ${form.querySelector('#label')?.value.trim() || 'Add a button label'}`,
-                audienceSummary(),
                 'Review the student card before saving.'
             ];
             form.querySelectorAll('[data-review-item]').forEach((item, index) => {
@@ -159,7 +163,7 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
                 reviewStatus.classList.toggle('is-warning', !ready);
                 reviewStatus.textContent = ready
                     ? 'Ready to save · All required information is complete.'
-                    : `Missing information · ${complete[0] ? complete[1] ? 'Choose an audience before saving.' : 'Add a resource title, button label, and secure URL.' : 'Choose a category and scope before saving.'}`;
+                    : `Missing information · ${!complete[0] ? 'Choose an audience before saving.' : !complete[1] ? 'Choose a category and scope before saving.' : 'Add a resource title, button label, and secure URL.'}`;
             }
             if (nextButton) nextButton.disabled = !stepReady(activeStep);
             if (saveButton) saveButton.disabled = !complete.slice(0, 3).every(Boolean);
@@ -184,7 +188,7 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
         }
 
         function validateCurrentStep() {
-            if (activeStep === 2 && !stepReady(2)) {
+            if (activeStep === 0 && !stepReady(0)) {
                 const mode = selectedAudience();
                 if (['selected', 'course'].includes(mode)) form.querySelector('[data-open-audience="' + mode + '"]')?.click();
                 else form.querySelector('[name="visibilityMode"]')?.focus();

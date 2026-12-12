@@ -4,7 +4,7 @@ SET @ullms_ddl := IF(
     EXISTS (SELECT 1 FROM information_schema.table_constraints
             WHERE constraint_schema = DATABASE() AND table_name = 'portal_degree_courses'
               AND constraint_name = 'portal_degree_courses_duration_years_check' AND constraint_type = 'CHECK'),
-    'ALTER TABLE portal_degree_courses DROP CHECK portal_degree_courses_duration_years_check',
+    'ALTER TABLE portal_degree_courses DROP CONSTRAINT portal_degree_courses_duration_years_check',
     'SELECT 1'
 );
 PREPARE ullms_migration FROM @ullms_ddl;
@@ -15,7 +15,7 @@ SET @ullms_ddl := IF(
     EXISTS (SELECT 1 FROM information_schema.table_constraints
             WHERE constraint_schema = DATABASE() AND table_name = 'portal_degree_courses'
               AND constraint_name = 'portal_degree_courses_semesters_per_year_check' AND constraint_type = 'CHECK'),
-    'ALTER TABLE portal_degree_courses DROP CHECK portal_degree_courses_semesters_per_year_check',
+    'ALTER TABLE portal_degree_courses DROP CONSTRAINT portal_degree_courses_semesters_per_year_check',
     'SELECT 1'
 );
 PREPARE ullms_migration FROM @ullms_ddl;
@@ -26,7 +26,7 @@ SET @ullms_ddl := IF(
     EXISTS (SELECT 1 FROM information_schema.table_constraints
             WHERE constraint_schema = DATABASE() AND table_name = 'portal_degree_courses'
               AND constraint_name = 'portal_degree_courses_study_plan_check' AND constraint_type = 'CHECK'),
-    'ALTER TABLE portal_degree_courses DROP CHECK portal_degree_courses_study_plan_check',
+    'ALTER TABLE portal_degree_courses DROP CONSTRAINT portal_degree_courses_study_plan_check',
     'SELECT 1'
 );
 PREPARE ullms_migration FROM @ullms_ddl;
@@ -37,7 +37,7 @@ SET @ullms_ddl := IF(
     EXISTS (SELECT 1 FROM information_schema.table_constraints
             WHERE constraint_schema = DATABASE() AND table_name = 'portal_users'
               AND constraint_name = 'portal_users_current_semester_check' AND constraint_type = 'CHECK'),
-    'ALTER TABLE portal_users DROP CHECK portal_users_current_semester_check',
+    'ALTER TABLE portal_users DROP CONSTRAINT portal_users_current_semester_check',
     'SELECT 1'
 );
 PREPARE ullms_migration FROM @ullms_ddl;
@@ -48,7 +48,7 @@ SET @ullms_ddl := IF(
     EXISTS (SELECT 1 FROM information_schema.table_constraints
             WHERE constraint_schema = DATABASE() AND table_name = 'portal_resources'
               AND constraint_name = 'portal_resources_semester_check' AND constraint_type = 'CHECK'),
-    'ALTER TABLE portal_resources DROP CHECK portal_resources_semester_check',
+    'ALTER TABLE portal_resources DROP CONSTRAINT portal_resources_semester_check',
     'SELECT 1'
 );
 PREPARE ullms_migration FROM @ullms_ddl;
@@ -115,7 +115,7 @@ SET @q = IF((SELECT COUNT(*) FROM information_schema.columns WHERE table_schema 
     'ALTER TABLE portal_degree_courses ADD COLUMN term_label VARCHAR(30) NULL', 'SELECT 1');
 PREPARE s FROM @q; EXECUTE s; DEALLOCATE PREPARE s;
 SET @q = IF((SELECT COUNT(*) FROM information_schema.table_constraints WHERE table_schema = DATABASE() AND table_name = 'portal_representative_submissions' AND constraint_name = 'portal_representative_submissions_period') > 0,
-    'ALTER TABLE portal_representative_submissions DROP CHECK portal_representative_submissions_period', 'SELECT 1');
+    'ALTER TABLE portal_representative_submissions DROP CONSTRAINT portal_representative_submissions_period', 'SELECT 1');
 PREPARE s FROM @q; EXECUTE s; DEALLOCATE PREPARE s;
 ALTER TABLE portal_representative_submissions ADD CONSTRAINT portal_representative_submissions_period CHECK (semester BETWEEN 0 AND 25);
 INSERT IGNORE INTO portal_migrations (migration_id) VALUES ('platform-schema-v38');

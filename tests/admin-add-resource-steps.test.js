@@ -9,10 +9,10 @@ import { fileURLToPath } from 'node:url';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const page = fs.readFileSync(path.join(root, 'pages/team/admin/submit.jsx'), 'utf8');
 
-test('four numbered wizard screens, one visible at a time, in the order scope -> link -> audience -> review', () => {
+test('four numbered wizard screens, one visible at a time, in the order audience -> scope -> link -> review', () => {
     const steps = [...page.matchAll(/<section class="admin-step[^"]*" data-wizard-step="(\d)" aria-labelledby="(\w+)"( hidden)?>/g)];
     assert.deepEqual(steps.map(match => [match[1], match[2], Boolean(match[3])]), [
-        ['1', 'stepWhat', false], ['2', 'stepLink', true], ['3', 'stepWho', true], ['4', 'stepSave', true]
+        ['1', 'stepWho', false], ['2', 'stepWhat', true], ['3', 'stepLink', true], ['4', 'stepSave', true]
     ]);
     for (const id of ['stepWhat', 'stepLink', 'stepWho', 'stepSave']) assert.match(page, new RegExp(`<h2 id="${id}">`));
     assert.match(page, /data-wizard-back/);
