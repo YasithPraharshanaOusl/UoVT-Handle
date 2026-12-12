@@ -52,7 +52,7 @@
         const nodes = [...scope.querySelectorAll(selector)].filter(el => {
             if (seen.has(el)) return false;
             seen.add(el);
-            if (!overlay && el.closest && el.closest('.bell-panel, .site-preference-panel, .support-panel, .site-preference-controls')) return false;
+            if (!overlay && el.closest && el.closest('.bell-panel, .site-preference-panel, .support-panel, .site-preference-controls, .tv-select-shade')) return false;
             if (typeof el.getBoundingClientRect !== 'function') return false;
             const r = el.getBoundingClientRect();
             return r.width > 0 && r.height > 0;
@@ -111,24 +111,139 @@
     }
 
     let activeSelectOpen = false;
+    let activeDateOpen = false;
+    let pickerShade = null;
+    let pickerReturn = null;
+
+    function closeSelectPicker(restoreFocus) {
+        if (!pickerShade || pickerShade.hidden) return;
+        pickerShade.hidden = true;
+        const back = pickerReturn;
+        pickerReturn = null;
+        if (restoreFocus && back && typeof back.focus === 'function') back.focus();
+    }
+
+    function openSelectPicker(select) {
+        if (!select || !select.options) return false;
+        const options = [...select.options].filter(opt => !opt.disabled);
+        if (!options.length) return false;
+        if (!pickerShade) {
+            pickerShade = document.createElement('div');
+            pickerShade.className = 'tv-select-shade';
+            pickerShade.hidden = true;
+            const dialog = document.createElement('section');
+            dialog.className = 'tv-select-dialog';
+            dialog.setAttribute('role', 'dialog');
+            dialog.setAttribute('aria-modal', 'true');
+            dialog.setAttribute('aria-labelledby', 'tvSelectTitle');
+            const head = document.createElement('header');
+            head.className = 'tv-select-head';
+            const title = document.createElement('h2');
+            title.id = 'tvSelectTitle';
+            const closeBtn = document.createElement('button');
+            closeBtn.type = 'button';
+            closeBtn.className = 'tv-select-close';
+            closeBtn.textContent = '×';
+            closeBtn.setAttribute('aria-label', 'Close options');
+            closeBtn.addEventListener('click', () => closeSelectPicker(true));
+            head.append(title, closeBtn);
+            const list = document.createElement('ul');
+            list.className = 'tv-select-list';
+            dialog.append(head, list);
+            pickerShade.append(dialog);
+            pickerShade.addEventListener('click', event => { if (event.target === pickerShade) closeSelectPicker(true); });
+            document.body.append(pickerShade);
+        }
+        const label = select.id && typeof document.querySelector === 'function'
+            ? document.querySelector('label[for="' + select.id + '"]')
+            : null;
+        const heading = pickerShade.querySelector('#tvSelectTitle');
+        if (heading) heading.textContent = (label && label.textContent ? label.textContent.trim() : (typeof select.getAttribute === 'function' ? select.getAttribute('aria-label') : '')) || 'Choose an option';
+        const list = pickerShade.querySelector('.tv-select-list');
+        let activeBtn = null;
+        const buttons = options.map((opt, idx) => {
+            const li = document.createElement('li');
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            const selected = opt.value === select.value;
+            btn.className = 'tv-select-option' + (selected ? ' is-selected' : '');
+            btn.textContent = opt.textContent;
+            btn.setAttribute('aria-pressed', String(selected));
+            if (selected) activeBtn = btn;
+            btn.addEventListener('click', () => {
+                select.value = opt.value;
+                if (typeof select.dispatchEvent === 'function' && typeof Event === 'function') {
+                    select.dispatchEvent(new Event('input', { bubbles: true }));
+                    select.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+                closeSelectPicker(true);
+            });
+            btn.addEventListener('keydown', event => {
+                if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
+                event.preventDefault();
+                const nextIdx = event.key === 'Home' ? 0
+                    : event.key === 'End' ? buttons.length - 1
+                    : (idx + (event.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length;
+                if (buttons[nextIdx]) {
+                    buttons[nextIdx].focus();
+                    if (typeof buttons[nextIdx].scrollIntoView === 'function') buttons[nextIdx].scrollIntoView({ block: 'nearest' });
+                }
+            });
+            li.append(btn);
+            return btn;
+        });
+        list.replaceChildren(...buttons.map(b => b.parentNode));
+        pickerReturn = select;
+        pickerShade.hidden = false;
+        const targetBtn = activeBtn || buttons[0];
+        if (targetBtn) {
+            targetBtn.focus();
+            if (typeof targetBtn.scrollIntoView === 'function') targetBtn.scrollIntoView({ block: 'nearest' });
+        }
+        return true;
+    }
+
+    function atInputBoundary(input, direction) {
+        const val = String(input.value || '');
+        if (!val) return true;
+        try {
+            if (typeof input.selectionStart !== 'number' || typeof input.selectionEnd !== 'number') return false;
+            if (input.selectionStart !== input.selectionEnd) return false;
+            return direction === 'ArrowLeft' ? input.selectionStart === 0 : input.selectionEnd === val.length;
+        } catch (error) {
+            return false;
+        }
+    }
+
     document.addEventListener('change', event => {
         if (event.target?.tagName === 'SELECT') activeSelectOpen = false;
+        if (event.target?.tagName === 'INPUT' && event.target.type === 'date') activeDateOpen = false;
     });
     document.addEventListener('blur', event => {
         if (event.target?.tagName === 'SELECT') activeSelectOpen = false;
+        if (event.target?.tagName === 'INPUT' && event.target.type === 'date') activeDateOpen = false;
     }, true);
     document.addEventListener('mousedown', event => {
         if (event.target?.tagName === 'SELECT') activeSelectOpen = true;
     });
 
     document.addEventListener('keydown', event => {
-        if (event.key === 'Escape') activeSelectOpen = false;
+        if (event.key === 'Escape') {
+            activeSelectOpen = false;
+            activeDateOpen = false;
+            if (pickerShade && !pickerShade.hidden) {
+                event.preventDefault();
+                closeSelectPicker(true);
+                return;
+            }
+        }
+        if (pickerShade && !pickerShade.hidden) return;
         if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
 
         const target = event.target;
         const tag = target?.tagName;
         const inputType = tag === 'INPUT' ? String(target.type || 'text').toLowerCase() : '';
-        const textInput = (tag === 'INPUT' && !['checkbox', 'radio', 'button', 'submit', 'reset'].includes(inputType))
+        const textInput = (tag === 'INPUT' && !['checkbox', 'radio', 'button', 'submit', 'reset', 'date'].includes(inputType))
             || tag === 'TEXTAREA' || target?.isContentEditable;
 
         if (tag === 'INPUT' && inputType === 'checkbox' && event.key === 'Enter') {
@@ -140,9 +255,25 @@
             return;
         }
 
-        if (tag === 'SELECT' && (event.key === 'Enter' || event.key === ' ')) {
-            activeSelectOpen = true;
+        if (tag === 'INPUT' && inputType === 'date' && event.key === 'Enter') {
+            event.preventDefault();
+            activeDateOpen = !activeDateOpen;
+            if (activeDateOpen && typeof target.showPicker === 'function') {
+                try { target.showPicker(); } catch (error) { /* unsupported */ }
+            }
             return;
+        }
+
+        if (tag === 'SELECT') {
+            if (focusMode && event.key === 'Enter') {
+                event.preventDefault();
+                openSelectPicker(target);
+                return;
+            }
+            if (event.key === 'Enter' || event.key === ' ') {
+                activeSelectOpen = true;
+                return;
+            }
         }
 
         const arrow = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key);
@@ -150,9 +281,15 @@
             && !!target.closest('.student-auth-layout, .auth-container, .site-preference-panel, .support-panel, .hero');
 
         if (arrow && (focusMode || insideInteractiveZone)) {
-            const allowFromTextInput = tag === 'INPUT' && textInput && (event.key === 'ArrowUp' || event.key === 'ArrowDown');
+            if (tag === 'INPUT' && inputType === 'date') {
+                if (activeDateOpen) return;
+                if (moveSpatialFocus(event.key)) event.preventDefault();
+                return;
+            }
+            const allowVerticalText = tag === 'INPUT' && textInput && (event.key === 'ArrowUp' || event.key === 'ArrowDown');
+            const allowEdgeHorizText = tag === 'INPUT' && textInput && (event.key === 'ArrowLeft' || event.key === 'ArrowRight') && atInputBoundary(target, event.key);
             const allowFromSelect = tag === 'SELECT' && !activeSelectOpen;
-            if ((!textInput && tag !== 'SELECT') || allowFromTextInput || allowFromSelect) {
+            if ((!textInput && tag !== 'SELECT') || allowVerticalText || allowEdgeHorizText || allowFromSelect) {
                 if (moveSpatialFocus(event.key)) {
                     event.preventDefault();
                 }

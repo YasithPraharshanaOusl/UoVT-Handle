@@ -441,14 +441,45 @@ test('tv-dpad.js provides Smart TV & arrow-key navigation on public and sign-in/
         return node;
     };
     const userInput = makeField('INPUT', 'text', { left: 40, right: 340, top: 100, bottom: 144, width: 300, height: 44 });
-    const passInput = makeField('INPUT', 'password', { left: 40, right: 340, top: 170, bottom: 214, width: 300, height: 44 });
+    userInput.value = '';
+    const indexInput = makeField('INPUT', 'text', { left: 360, right: 660, top: 100, bottom: 144, width: 300, height: 44 });
+    indexInput.value = '';
+    const facultySelect = makeField('SELECT', '', { left: 40, right: 340, top: 170, bottom: 214, width: 300, height: 44 });
+    facultySelect.id = 'facultyId';
+    facultySelect.value = '';
+    facultySelect.options = [{ value: '', textContent: 'Choose faculty', disabled: true }, { value: '1', textContent: 'Engineering', disabled: false }];
     const trustBox = makeField('INPUT', 'checkbox', { left: 40, right: 60, top: 240, bottom: 260, width: 20, height: 20 });
+    const makeDom = (tag) => {
+        const node = {
+            tagName: String(tag).toUpperCase(), children: [], className: '', textContent: '', id: '', hidden: false, attrs: {}, listeners: {},
+            append(...items) { items.forEach(i => { if (i && typeof i === 'object') i.parentNode = node; }); node.children.push(...items); },
+            replaceChildren(...items) { items.forEach(i => { if (i && typeof i === 'object') i.parentNode = node; }); node.children = items; },
+            setAttribute(k, v) { node.attrs[k] = v; },
+            getAttribute(k) { return node.attrs[k] || ''; },
+            addEventListener(n, fn) { (node.listeners[n] ||= []).push(fn); },
+            querySelector(sel) {
+                const walk = rootNode => {
+                    if (!rootNode || typeof rootNode !== 'object') return null;
+                    if (sel === '#tvSelectTitle' && rootNode.id === 'tvSelectTitle') return rootNode;
+                    if (sel === '.tv-select-list' && rootNode.className === 'tv-select-list') return rootNode;
+                    for (const ch of rootNode.children || []) { const hit = walk(ch); if (hit) return hit; }
+                    return null;
+                };
+                return walk(node);
+            },
+            focus() { focused = node; doc.activeElement = node; }
+        };
+        return node;
+    };
+    const body = makeDom('body');
+    body.classList = { toggle(n, f) { if (f) classes.add(n); else classes.delete(n); } };
     const doc = {
         activeElement: userInput,
-        body: { classList: { toggle(n, f) { if (f) classes.add(n); else classes.delete(n); } } },
+        body,
+        createElement: makeDom,
         getElementById: () => null,
         querySelector: () => null,
-        querySelectorAll: () => [userInput, passInput, trustBox],
+        querySelectorAll: () => [userInput, indexInput, facultySelect, trustBox],
         addEventListener: (n, fn) => { (listeners[n] ||= []).push(fn); }
     };
     const sandbox = {
@@ -462,11 +493,25 @@ test('tv-dpad.js provides Smart TV & arrow-key navigation on public and sign-in/
     vm.runInNewContext(js, sandbox);
     assert.equal(classes.has('is-tv-focus'), true, 'Smart TV auto-detected on public/auth pages');
 
-    listeners.keydown.forEach(fn => fn({ key: 'ArrowDown', target: userInput, defaultPrevented: false, preventDefault() { } }));
-    assert.equal(focused, passInput, 'ArrowDown moves from username input to password input');
+    listeners.keydown.forEach(fn => fn({ key: 'ArrowRight', target: userInput, defaultPrevented: false, preventDefault() { } }));
+    assert.equal(focused, indexInput, 'ArrowRight on empty username moves to index input in 2-col signup grid');
 
-    listeners.keydown.forEach(fn => fn({ key: 'ArrowDown', target: passInput, defaultPrevented: false, preventDefault() { } }));
-    assert.equal(focused, trustBox, 'ArrowDown moves from password input to checkbox');
+    listeners.keydown.forEach(fn => fn({ key: 'ArrowDown', target: userInput, defaultPrevented: false, preventDefault() { } }));
+    assert.equal(focused, facultySelect, 'ArrowDown moves from username input to faculty select');
+
+    // Enter on select in TV mode opens TV option picker modal and picking an option updates select + restores focus
+    listeners.keydown.forEach(fn => fn({ key: 'Enter', target: facultySelect, defaultPrevented: false, preventDefault() { } }));
+    const picker = body.children.find(c => c.className === 'tv-select-shade');
+    assert.ok(picker && picker.hidden === false, 'TV select picker modal opened');
+    const optBtn = picker.querySelector('.tv-select-list').children[0].children[0];
+    assert.equal(optBtn.textContent, 'Engineering');
+    optBtn.listeners.click[0]();
+    assert.equal(facultySelect.value, '1');
+    assert.equal(picker.hidden, true);
+    assert.equal(focused, facultySelect);
+
+    listeners.keydown.forEach(fn => fn({ key: 'ArrowDown', target: facultySelect, defaultPrevented: false, preventDefault() { } }));
+    assert.equal(focused, trustBox, 'ArrowDown moves from faculty select to terms checkbox');
 
     listeners.keydown.forEach(fn => fn({ key: 'Enter', target: trustBox, defaultPrevented: false, preventDefault() { } }));
     assert.equal(trustBox.checked, true, 'Enter toggles checkbox on TV remote');

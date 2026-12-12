@@ -930,6 +930,94 @@ body.is-tv-focus summary {
     scroll-margin-top: 96px;
     scroll-margin-bottom: 96px;
 }
+body.is-tv-focus .student-auth-layout {
+    grid-template-columns: minmax(0, 1fr);
+    width: min(100% - 48px, 980px);
+}
+body.is-tv-focus .student-auth-story {
+    position: static;
+    min-height: 0;
+    padding: 20px 28px;
+}
+body.is-tv-focus .student-auth-benefits {
+    display: none;
+}
+body.is-tv-focus .student-auth-card .form-group input,
+body.is-tv-focus .student-auth-card .form-group select,
+body.is-tv-focus .auth-card button {
+    min-height: 48px;
+    font-size: 16px;
+}
+body.is-tv-focus .form-group:focus-within > label {
+    color: var(--t-accent-dark, #1d4ed8);
+}
+.tv-select-shade {
+    position: fixed;
+    inset: 0;
+    z-index: 3000;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: var(--t-overlay, rgba(15, 23, 42, 0.55));
+}
+.tv-select-shade[hidden] { display: none; }
+.tv-select-dialog {
+    width: min(100%, 520px);
+    max-height: min(80vh, 620px);
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+    border: 1px solid var(--t-border, #cbd5e1);
+    border-radius: 18px;
+    background: var(--t-surface, #fff);
+    color: var(--t-text, #18324d);
+    box-shadow: 0 18px 44px rgba(15, 23, 42, 0.22);
+}
+.tv-select-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+.tv-select-head h2 { margin: 0; font-size: 19px; color: var(--t-text, #18324d); }
+.tv-select-close {
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--t-border, #cbd5e1);
+    border-radius: 999px;
+    background: var(--t-surface-muted, #f1f5f9);
+    color: var(--t-text, #18324d);
+    font-size: 20px;
+    cursor: pointer;
+}
+.tv-select-list {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 4px;
+    list-style: none;
+    overflow-y: auto;
+}
+.tv-select-option {
+    width: 100%;
+    min-height: 48px;
+    padding: 10px 14px;
+    border: 1px solid var(--t-border, #cbd5e1);
+    border-radius: 12px;
+    background: var(--t-surface-muted, #f1f5f9);
+    color: var(--t-text, #18324d);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+}
+.tv-select-option.is-selected {
+    border-color: var(--t-accent, #2563eb);
+    background: var(--t-accent, #2563eb);
+    color: var(--t-on-accent, #fff);
+}
 
 /* Respect the operating-system "reduce motion" setting */
 @media (prefers-reduced-motion: reduce) {
