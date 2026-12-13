@@ -359,3 +359,5 @@
         flex: 1 1 120px;
     }
 }
+
+[data-resource-scope-picker]:disabled, [data-default-scope-picker]:disabled { opacity: .45; }

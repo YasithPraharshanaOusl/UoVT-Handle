@@ -127,6 +127,7 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
             const complete = steps.map((_, index) => stepReady(index));
             const readyCount = complete.filter(Boolean).length;
             const locked = !complete[0];
+            if (locked) complete[1] = false;
             const hint = form.querySelector('[data-audience-first]');
             if (hint) hint.hidden = !locked;
             form.querySelectorAll('[data-resource-scope-picker]').forEach(box => { box.disabled = locked; });

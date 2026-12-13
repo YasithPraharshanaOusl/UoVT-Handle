@@ -131,3 +131,5 @@
 @media (max-width: 540px) {
     .admin-dept-scroll { grid-template-columns: minmax(0, 1fr); }
 }
+
+[data-resource-scope-picker]:disabled, [data-default-scope-picker]:disabled { opacity: .45; }
