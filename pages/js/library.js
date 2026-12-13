@@ -2,7 +2,7 @@
 // GET /api/student/library. A copy of the last answer is kept in sessionStorage so moving between tabs is instant; the fresh answer
 // replaces it a moment later. Everything the data holds is written with textContent (never as markup).
 (function () {
-    const { KINDS, buildSubjectCard, buildResourceItem: createResourceItem, isSafeResourceUrl } = window.ullmsLibraryCard;
+    const { KINDS, buildSubjectCard, buildResourceItem: createResourceItem, isSafeResourceUrl, resourceButtonStyle } = window.ullmsLibraryCard;
     const root = document.getElementById('library');
     if (!root) return;
     const cacheKey = root.dataset.cacheKey || 'ullms-library-v4';

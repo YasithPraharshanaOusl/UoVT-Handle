@@ -5,6 +5,7 @@
 - Bulk Import follows the same order: audience, default scope, file.
 - Choosing a faculty now updates the period names (the faculty id was missing from the department list).
 - New student Public page (`/account/public`) with university, category and keyword filters.
+- Fixed: opening a link's details in the student library threw `resourceButtonStyle is not defined`.
 - Fixed: a fresh PostgreSQL install from `002-schema.sql` stopped at a missing `study_year` column.
 - Fixed: database setup on MariaDB stopped with a syntax error (`DROP CHECK`). `DROP CONSTRAINT` is used now; on MySQL it needs 8.0.19 or newer.
 

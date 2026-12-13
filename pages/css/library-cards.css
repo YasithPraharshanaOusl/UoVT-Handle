@@ -139,3 +139,8 @@ a.library-details-open.btn { display: flex; align-items: center; justify-content
     display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; margin: 0 0 var(--sp-3, 12px);
     border-radius: 12px; object-fit: cover; background: var(--t-soft);
 }
+
+/* Narrow cards: the vote row on its own line, so the info and report buttons never drop alone. */
+.resource-actions { flex-wrap: wrap; }
+.resource-actions .resource-feedback { flex: 1 0 100%; }
+.resource-actions .resource-actions-end { margin-left: auto; }

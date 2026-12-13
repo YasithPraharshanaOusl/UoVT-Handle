@@ -288,3 +288,5 @@ body:has(.admin-auth-container) { background: var(--t-bg, #f8fafc) radial-gradie
 /* UXD-10: developer space calm polish (tokens & duration variables only). */
 body.dev-body :focus-visible { outline: 3px solid var(--t-focus); outline-offset: 2px; }
 body.dev-body .dev-card, body.dev-body .dev-stat, body.dev-body .dev-info-card { border-radius: var(--r-lg); transition: transform var(--dur-base) var(--ease); }
+
+@media (max-width: 480px) { .admin-secondary-button { max-width: 100%; white-space: normal; } }
