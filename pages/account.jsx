@@ -34,7 +34,7 @@ export default async function(req, res) {
         if (action === 'reset-password') return await handleResetPassword(req, res, store);
         if (action === 'verify-email') return await handleVerifyEmail(req, res, store);
         if (action === 'resend-verification') return await handleResendVerification(req, res, store);
-        if (action === 'appeal') return await handleAppeal(req, res, store); if (action === 'public') return await handlePublic(req, res, store, { getSessionUsername, isStudentProfileComplete, renderStudentSidebar, pageTitle });
+        if (action === 'appeal') return await handleAppeal(req, res, store); if (action === 'public') return await handlePublic(req, res, store, { getSessionUsername, isStudentProfileComplete, renderStudentSidebar, pageTitle, nav: `<nav.comp></nav.comp>`, footer: `<footer.comp></footer.comp>` });
         if (action === 'logout') return await handleLogout(req, res, store);
         if (action !== 'learn') return res.status(404).send('Account page not found.');
 

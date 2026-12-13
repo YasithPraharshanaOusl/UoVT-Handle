@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 // Tests for: LOAD-10 (cross-fade between pages) and LOAD-12 (prefetch of likely next pages).
 // The rules are checked as data, and the real server is asked what a student page and a staff page carry.
 import test, { before, after } from 'node:test';
@@ -30,13 +31,8 @@ test('the tag is one script of type speculationrules with valid JSON that cannot
     assert.ok(!/<\/script/i.test(inner));
 });
 
-test('loading.css: a short cross-fade through @view-transition, only when motion is welcome', () => {
-    const css = read('pages/css/loading.css');
-    const block = /@media \(prefers-reduced-motion: no-preference\)\s*\{([\s\S]*?)\n\}/.exec(css);
-    assert.ok(block, 'the view transition lives inside prefers-reduced-motion: no-preference');
-    assert.match(block[1], /@view-transition\s*\{\s*navigation:\s*auto;\s*\}/);
-    assert.match(block[1], /::view-transition-old\(root\), ::view-transition-new\(root\)\s*\{\s*animation-duration:\s*\.18s;/);
-    assert.ok(!/@view-transition/.test(css.replace(block[0], '')), 'not outside the media query');
+test('loading.css opts out of cross-document view transitions', () => {
+    assert.doesNotMatch(fs.readFileSync(new URL('../pages/css/loading.css', import.meta.url), 'utf8'), /@view-transition\s*\{/);
 });
 
 let child; let base = '';

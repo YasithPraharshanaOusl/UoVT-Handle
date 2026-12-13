@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 // Tests for: UXD-09 / ADM-13 (shortcut list under "?"), LOAD-10 (named persistent bars), ROLE-01 (menus ask the permission table).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -64,11 +65,6 @@ test('the script is loaded on staff pages only and its styles use tokens', () =>
     assert.ok(!/#[0-9a-f]{3,8}\b|rgb\(/i.test(rules));
 });
 
-test('the bars that look the same on every page are named inside the motion-safe media query', () => {
-    const css = read('pages/css/loading.css');
-    const block = /prefers-reduced-motion: no-preference\)\s*\{([\s\S]*?)\n\}/.exec(css)[1];
-    for (const rule of ['.navbar { view-transition-name: site-navbar; }', '.admin-topbar, .dev-topbar { view-transition-name: staff-topbar; }', '.site-preference-controls { view-transition-name: site-controls; }']) assert.ok(block.includes(rule), rule);
-});
 
 test('menus and buttons ask the permission table, not the role name', () => {
     for (const file of ['component/team-ui.js', 'pages/team/support/bot.jsx', 'pages/team/support/conversation.jsx', 'pages/team/support/dashboard.jsx', 'pages/team/support/handoffs.jsx']) {

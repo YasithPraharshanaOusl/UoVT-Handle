@@ -151,13 +151,4 @@ button.is-submitting::after {
     .app-loading-card i::after { animation: none; width: 100%; }
 }
 
-/* LOAD-10: moving from one page to the next is a short cross-fade in browsers that support cross-document view
-   transitions (Chrome and Edge 126+, Safari 18.2+); others simply load the next page as before. Off when the person asked for less motion. */
-@media (prefers-reduced-motion: no-preference) {
-    @view-transition { navigation: auto; }
-    ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
-    /* The bars that look the same on every page keep still while the rest fades (one element per name on a page). */
-    .navbar { view-transition-name: site-navbar; }
-    .admin-topbar, .dev-topbar { view-transition-name: staff-topbar; }
-    .site-preference-controls { view-transition-name: site-controls; }
-}
+/* No cross-document view transition: Chrome and Brave logged "Transition was aborted" errors between pages. */
