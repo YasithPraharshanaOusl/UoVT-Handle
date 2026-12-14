@@ -3,6 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { createPageRenderer } from '../lib/page-renderer.js';
 import { LEGAL_UPDATED, TERMS_VERSION, PRIVACY, TERMS, RETENTION_ROWS } from '../lib/legal-text.js';
 import { legalPageHtml } from '../lib/legal-page.js';
 import { RETENTION_RULES, getRetentionPolicy } from '../lib/retention.js';
@@ -50,6 +52,24 @@ test('the notice covers what the site stores now, and uses the name ULLMS', () =
     const terms = textNodes(legalPageHtml({ doc: TERMS, title: 'Terms' })).join(' ');
     for (const word of ['Degree courses', 'Representatives', 'Support chat', 'recorded with your account']) assert.ok(terms.includes(word), word);
     assert.doesNotMatch(privacy + terms, /Student Hub/);
+});
+
+test('Privacy and Terms have the top bar and the footer: the component tags are only replaced inside a page file', async () => {
+    // lib/page-renderer.js replaces <nav.comp></nav.comp> / <footer.comp></footer.comp> in pages/*.jsx only. Written in lib/legal-page.js
+    // they used to reach the browser as unknown elements, so both pages had no navigation and no footer.
+    assert.doesNotMatch(read('lib/legal-page.js'), /<(?:nav|footer)\.comp\s*>/, 'a lib file cannot hold a component tag: nothing would replace it');
+    const withParts = legalPageHtml({ doc: TERMS, title: 'Terms', nav: '<nav class="navbar">TOP</nav>', footer: '<footer class="site-footer">END</footer>' });
+    assert.ok(withParts.indexOf('TOP') > withParts.indexOf('<body>') && withParts.indexOf('TOP') < withParts.indexOf('<main'), 'the top bar comes before the page');
+    assert.ok(withParts.indexOf('END') > withParts.indexOf('</main>'), 'the footer comes after the page');
+    const renderer = createPageRenderer({ rootDir: fileURLToPath(new URL('..', import.meta.url)), watchFiles: false });
+    for (const page of ['privacy', 'terms']) {
+        const handler = await renderer.load(page);
+        let html = '';
+        await handler({ method: 'GET', path: '/' + page, headers: {} }, { setHeader() {}, locals: {}, send: body => { html = body; } });
+        assert.match(html, /<nav class="navbar">/, `${page} has the top bar`);
+        assert.match(html, /<footer class="site-footer">/, `${page} has the footer`);
+        assert.doesNotMatch(html, /\.comp\s*>/, `${page}: no component tag is left for the browser`);
+    }
 });
 
 test('links inside sentences point at real pages and the page files set the cache rule themselves', () => {

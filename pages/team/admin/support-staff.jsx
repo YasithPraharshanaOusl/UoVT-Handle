@@ -245,7 +245,7 @@ export default async function (req, res) {
         <div class="admin-fold-body">
             <form method="POST" action="${HERE}" class="admin-form">
                 <input type="hidden" name="action" value="create">
-                <label>Username<input name="username" required pattern="[A-Za-z0-9._-]{3,40}" maxlength="40"></label>
+                <label>Username<input name="username" required pattern="[A-Za-z0-9._\\-]{3,40}" maxlength="40"></label>
                 <label>Display name<input name="displayName" required maxlength="60"></label>
                 <label>E-mail (optional)<input name="email" type="email" maxlength="200"></label>
                 <label>Temporary password (10+ characters)<input name="password" type="password" required minlength="10" maxlength="200"></label>

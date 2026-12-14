@@ -6,7 +6,7 @@ const signupForm = (message = '', values = {}) => Page({ title: 'Request an acco
         <p>Fill this in and an admin will review it. You can sign in once it is approved.</p>${Notice(message, 'error')}
         <form method="POST" action="/team/support/signup" class="admin-form" autocomplete="off">
             <label>Full name<input name="displayName" required maxlength="60" value="${e(values.displayName || '')}" autocomplete="name"></label>
-            <label>Username (letters, numbers, . _ -)<input name="username" required pattern="[A-Za-z0-9._-]{3,40}" maxlength="40" value="${e(values.username || '')}" autocomplete="username"></label>
+            <label>Username (letters, numbers, . _ -)<input name="username" required pattern="[A-Za-z0-9._\\-]{3,40}" maxlength="40" value="${e(values.username || '')}" autocomplete="username"></label>
             <label>E-mail<input name="email" type="email" required maxlength="200" value="${e(values.email || '')}" autocomplete="email"></label>
             <label>Password (10+ characters)<input name="password" type="password" required minlength="10" maxlength="200" autocomplete="new-password"></label>
             <label>Repeat password<input name="password2" type="password" required minlength="10" maxlength="200" autocomplete="new-password"></label>

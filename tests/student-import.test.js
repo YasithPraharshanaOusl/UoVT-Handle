@@ -12,7 +12,8 @@ import { toCsv } from '../api/helpers.js';
 import { AREAS } from '../lib/admin-sections.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+// Source files may have Windows (CRLF) or Unix (LF) line endings: the checks below match on \n, so the text is read with LF endings.
+const read = file => fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n');
 
 test('the CSV reader: quotes, doubled quotes, commas and line breaks inside quotes, a BOM, CRLF, blank lines', () => {
     assert.deepEqual(parseCsv('a,b\r\n1,2\r\n'), [['a', 'b'], ['1', '2']]);

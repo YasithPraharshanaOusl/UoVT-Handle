@@ -8,7 +8,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const read = file => readFileSync(join(root, file), 'utf8');
+// Source files may have Windows (CRLF) or Unix (LF) line endings: the checks below match on \n, so the text is read with LF endings.
+const read = file => readFileSync(join(root, file), 'utf8').replace(/\r\n/g, '\n');
 const postgres = read('database/install/postgres/002-schema.sql');
 const mysql = read('database/install/mysql/002-schema.sql');
 

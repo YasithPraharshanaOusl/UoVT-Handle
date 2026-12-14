@@ -9,7 +9,8 @@ import { createResourceAdminStore } from '../lib/resource-admin-store.js';
 import { renderLinksPage } from '../lib/admin-links-page.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+// Source files may have Windows (CRLF) or Unix (LF) line endings: the checks below match on \n, so the text is read with LF endings.
+const read = file => fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n');
 
 test('five orders, the old one is the default, and every order ends with the id', () => {
     assert.deepEqual(Object.keys(RESOURCE_SORTS), ['category', 'subject', 'newest', 'oldest', 'problems']);

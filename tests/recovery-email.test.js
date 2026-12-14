@@ -7,7 +7,8 @@ import { validateStudentProfile } from '../lib/student-profile.js';
 import { changeRecoveryEmail, renderRecoveryEmailForm, normalizeRecoveryEmail, checkRecoveryEmail } from '../lib/recovery-email.js';
 import { createStudentAccountStore } from '../lib/student-account-store.js';
 
-const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
+// Source files may have Windows (CRLF) or Unix (LF) line endings: the checks below match on \n, so the text is read with LF endings.
+const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const escapeHtml = text => String(text).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
 const options = {

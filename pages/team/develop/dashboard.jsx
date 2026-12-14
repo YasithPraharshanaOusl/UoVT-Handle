@@ -1,4 +1,5 @@
 import { pageTitle } from '../../../lib/ui-config.js';
+import { escapeHtml } from '../../../lib/html.js'; // renderDeveloperError (below, outside the handler) needs it too
 export default async function(req, res) {
     try {
         const { portalStore: store, developerAuth, devUi } = req.app.locals;

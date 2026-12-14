@@ -190,7 +190,6 @@ test('representative APIs authenticate a student and persist requests, links, an
         };
         const response = () => ({
             html: '',
-            redirect: '',
             statusCode: 200,
             send(html) { this.html = html; return this; },
             redirect(code, path) { this.statusCode = code; this.redirect = path; return this; },

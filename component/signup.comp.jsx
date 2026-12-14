@@ -1,6 +1,9 @@
 export default function SignupForm() {
     // Optional: the home university's e-mail domain (HOME_EMAIL_DOMAIN, e.g. university.edu). Used only for the suggestion under the e-mail box.
     const homeDomain = String(process.env.HOME_EMAIL_DOMAIN || '').trim().toLowerCase().replace(/[^a-z0-9.-]/g, '');
+    // Username pattern: the hyphen is written outside the brackets on purpose. A hyphen at the end of [...] is rejected by the browser's strict
+    // pattern mode (the console says "Pattern attribute value ... is not a valid regular expression"), and a backslash would be lost because
+    // this markup is read twice (once here, once when the page file is built), so "\\-" would not survive either.
     return `
         <h2>Create account</h2>
         <p class="auth-intro">Create your student account to access learning resources. Your information stays private and is used only to run this student project.</p>
@@ -9,7 +12,7 @@ export default function SignupForm() {
                 <h3 class="form-section-title">Your account</h3>
                 <div class="form-group">
                     <label for="username">Username</label>
-                    <input type="text" id="username" name="username" minlength="3" maxlength="32" pattern="[A-Za-z0-9._\-]{3,32}" title="3 to 32 characters: letters, numbers, dot, underscore or hyphen" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="username-help" required>
+                    <input type="text" id="username" name="username" minlength="3" maxlength="32" pattern="(?:[A-Za-z0-9._]|-){3,32}" title="3 to 32 characters: letters, numbers, dot, underscore or hyphen" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="username-help" required>
                     <small id="username-help" class="field-help">You sign in with this. Letters, numbers, dot, underscore or hyphen.</small>
                 </div>
                 <div class="form-group">

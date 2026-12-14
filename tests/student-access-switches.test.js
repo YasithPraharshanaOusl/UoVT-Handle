@@ -13,7 +13,8 @@ import { policiesFromSettings } from '../lib/access-policy.js';
 import { accountAreaClosed } from '../lib/student-signin.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+// Source files may have Windows (CRLF) or Unix (LF) line endings: the checks below match on \n, so the text is read with LF endings.
+const read = file => fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n');
 const NOW = Date.parse('2026-11-24T06:00:00.000Z');
 
 function settingsSetup(rows = []) {

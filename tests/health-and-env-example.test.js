@@ -74,7 +74,7 @@ test('pingRedis sends PING with the token and accepts only PONG', async () => {
 });
 
 test('server: plain /healthz stays free; deep needs the developer session first, and also lives under /team/develop', async () => {
-    const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+    const server = (await readFile(new URL('../server.js', import.meta.url), 'utf8')).replace(/\r\n/g, '\n'); // server.js may have Windows (CRLF) line endings; the pattern below matches \n
     assert.match(server, /app\.get\('\/healthz', \(req, res\) => \{\n\s+if \('deep' in req\.query\) return sendDeepHealth\(req, res\);\n\s+res\.setHeader\('Cache-Control', 'no-store'\);\n\s+return res\.json\(\{ ok: true \}\);/);
     const fn = server.slice(server.indexOf('async function sendDeepHealth'), server.indexOf("app.get('/healthz'"));
     assert.ok(fn.indexOf('developerAuth.require') > -1 && fn.indexOf('developerAuth.require') < fn.indexOf('deepHealth('),

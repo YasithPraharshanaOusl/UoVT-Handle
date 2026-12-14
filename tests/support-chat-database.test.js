@@ -227,11 +227,11 @@ for (const serverUrl of servers) {
             assert.equal(stats.unhelpful, 1);
             assert.equal(stats.openHandoffs, 1); // the escalation of the chat "twice"
             assert.deepEqual(stats.misses, [{ question: 'how do i get past papers', times: 2 }]);
-            assert.equal(stats.waiting, 2); // the guest chat and "twice"
-            assert.equal(stats.active, 2); // chat 1 is waiting_student, so it does not count
-            assert.equal(stats.unassigned, 2);
+            assert.equal(stats.waiting, 3); // the guest chat, "reopen-test" and "twice"
+            assert.equal(stats.active, 3); // chat 1 is waiting_student, so it does not count
+            assert.equal(stats.unassigned, 3);
             assert.equal(stats.open_guests, 1);
-            assert.equal(stats.opened_7d, 3);
+            assert.equal(stats.opened_7d, 4); // the four chats of this test
             assert.ok(stats.oldest_wait_s >= 0);
             assert.ok(stats.avg_first_response_s >= 0);
             assert.equal(stats.support_rating_average, null);

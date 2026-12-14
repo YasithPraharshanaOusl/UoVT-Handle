@@ -7,7 +7,8 @@ import { AWARD_TYPES, FIELD_OPTIONS, degreeTitle } from '../lib/degree-catalogue
 import { resolveCourses } from '../lib/degree-course-store.js';
 import { DEGREE_COURSE_ACTIONS, renderStarterLoader, renderDegreeCourses } from '../lib/degree-course-admin.js';
 
-const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+// Source files may have Windows (CRLF) or Unix (LF) line endings: the checks below match on \n, so the text is read with LF endings.
+const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
 test('name keys ignore case, spacing, punctuation and & versus and', () => {
     assert.equal(nameKey('  Multimedia & Web   Design Technology '), nameKey('multimedia and web design technology'));

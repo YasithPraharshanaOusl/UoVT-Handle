@@ -31,7 +31,8 @@ test('degree courses on a real database', { skip: url ? false : 'set ULLMS_TEST_
         const A = rows.find(r => r.name === 'BSc Bio Systems').id, B = rows.find(r => r.name === 'BSc Food Tech').id;
 
         let opts = await store.getSignupOrganizationOptions();
-        assert.deepEqual(opts.degreeCourses.map(c => c.name).sort(), ['BSc Bio Systems', 'BSc Food Tech']);
+        // supabase/schema.sql also holds the starter degree courses of the Home University ("Bachelor of ..."): only this test's own two are compared
+        assert.deepEqual(opts.degreeCourses.map(c => c.name).filter(name => name.startsWith('BSc ')).sort(), ['BSc Bio Systems', 'BSc Food Tech']);
 
         async function student(username, departmentId, degreeCourseId) {
             const ok = await store.createUser({ username, salt: 'x', passwordHash: 'y', universityId: uni.id, departmentId, degreeCourseId, currentSemester: 1, legacy: true });
