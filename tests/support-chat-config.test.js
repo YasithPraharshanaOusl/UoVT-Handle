@@ -62,14 +62,11 @@ test('the support store takes the chat from the backend the settings choose, and
     assert.equal(createSupportStore(fakeStore, { env: { MONGODB_URI: 'mongodb://x', SUPPORT_CHAT_DB: 'database' } }).kind, 'database');
 });
 
-// What portal_migrations answers once the chat tables and both bot-answer markers (support-chat-seed-v1 and -v2) are in.
-const MARKERS = [{ ready: true, done: 1, migration_id: 'support-chat-seed-v1' }, { migration_id: 'support-chat-seed-v2' }];
-
 test('the database backend uses the pool of SUPPORT_CHAT_CONNECTION, the main pool by default', async () => {
     const seen = [];
     const poolNamed = name => ({
         custom: true, // looks like MySQL: tables are checked, not created
-        query: async text => { seen.push(name); if (/portal_migrations/.test(text)) return { rows: MARKERS, rowCount: 2 }; return { rows: [], rowCount: 0 }; },
+        query: async text => { seen.push(name); if (/portal_migrations/.test(text)) return { rows: [{ ready: true, done: 1 }], rowCount: 1 }; return { rows: [], rowCount: 0 }; },
         connect: async () => { throw new Error('no transaction expected'); }
     });
     const store = { getPool: () => poolNamed('main'), getConnectionPool: name => poolNamed(name) };
@@ -83,7 +80,7 @@ test('the database backend uses the pool of SUPPORT_CHAT_CONNECTION, the main po
 test('the database backend hands out numbers for ids, although both drivers send BIGINT as text', async () => {
     const row = { id: '7', student_username: 'a', guest_key: null, contact_email: null, category: 'other', subject: '', status: 'bot', priority: '50', assigned_staff: null, unmatched_count: '0',
         last_message_at: new Date(0), last_message_id: '12', first_response_at: null, closed_at: null, created_at: new Date(0), support_rating_score: null };
-    const pool = { custom: true, query: async text => (/portal_migrations/.test(text) ? { rows: MARKERS, rowCount: 2 } : { rows: [row], rowCount: 1 }) };
+    const pool = { custom: true, query: async text => (/portal_migrations/.test(text) ? { rows: [{ ready: true, done: 1 }], rowCount: 1 } : { rows: [row], rowCount: 1 }) };
     const chat = createDatabaseChat({ getPool: () => pool });
     const found = await chat.getConversation(7);
     assert.strictEqual(found.id, 7);

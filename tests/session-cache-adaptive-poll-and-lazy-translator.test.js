@@ -113,8 +113,10 @@ test('poll waits: 3 s in a chat, 10 s while waiting, 30 s when quiet, +-20 % spr
     assert.equal(pollDelay(true, 0, 0), 2400); assert.equal(pollDelay(true, 0, 1), 3600);
     assert.equal(pollDelay(false, 99, 0), 24000); assert.equal(pollDelay(false, 99, 1), 36000);
     for (let i = 0; i < 200; i++) { const v = pollDelay(true, 5, Math.random()); assert.ok(v >= 8000 && v <= 12000); }
-    assert.match(source, /supportPanel\.hidden \|\| document\.hidden\) return;/, 'hidden tab or closed panel: no request and no timer');
-    assert.match(source, /visibilitychange', \(\) => \{ if \(!document\.hidden && !supportPanel\.hidden\) pollSupport\(\)/, 'comes back when the tab shows again');
+    assert.match(source, /support\.mode !== 'ready' \|\| document\.hidden\) return;/, 'hidden tab: no request and no timer');
+    assert.match(source, /if \(!panelOpen && \(!chatOpen \|\| support\.bgIdle >= 20\)\) return;/, 'closed panel: watched only while a chat is running, and stops after about 25 quiet minutes');
+    assert.match(source, /75000 \* \(0\.8 \+ 0\.4 \* Math\.random\(\)\)/, 'the closed-panel watch is slow (about 75 s)');
+    assert.match(source, /visibilitychange', \(\) => \{ if \(!document\.hidden\) \{ support\.bgIdle = 0; pollSupport\(\); \}/, 'comes back when the tab shows again');
     assert.ok(!/document\.hidden \? 20000/.test(source), 'the old hidden-tab timer is gone');
 });
 

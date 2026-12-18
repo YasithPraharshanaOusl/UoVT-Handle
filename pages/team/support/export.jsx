@@ -1,5 +1,5 @@
-// /team/support/export — admin only. Downloads every support chat (MongoDB or the main database, whichever is in use) as one JSON file.
-// Why: the scheduled database backup does not include the support chat tables. The file holds student e-mails and chat text: keep it private.
+// /team/support/export — admin only. Downloads every support chat (MongoDB) as one JSON file.
+// Why: the PostgreSQL backup does not include the MongoDB chat. The file holds student e-mails and chat text: keep it private.
 export default async function (req, res) {
     const { staff, support, store, allow } = req.team;
     if (!allow(res, 'support.export')) return;

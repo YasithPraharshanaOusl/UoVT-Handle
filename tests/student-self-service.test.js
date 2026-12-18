@@ -201,7 +201,7 @@ test('site language translation is disabled only on the Admin Translator route',
 test('support panel offers retry when its status endpoint is unavailable', () => {
     const script = fs.readFileSync(path.join(root, 'pages/js/support-widget.js'), 'utf8');
     assert.match(script, /data-support-retry hidden>Retry connection/);
-    assert.match(script, /supportRetry\.hidden = false/);
+    assert.match(script, /supportRetry\.hidden = !\(support\.mode === 'off' && support\.canRetry\)/);
     assert.match(script, /supportRetry\.addEventListener\('click', \(\) => \{\s+supportRetry\.disabled = true;\s+setSupportMessage\('Reconnecting to support…'\);\s+checkSupportStatus\(\)\.finally\(\(\) => \{ supportRetry\.disabled = false; \}\);/);
-    assert.match(script, /supportRetry\.hidden = true/);
+    assert.match(script, /support\.mode = 'ready'; support\.canRetry = false;/, 'a working status check takes the retry button away');
 });

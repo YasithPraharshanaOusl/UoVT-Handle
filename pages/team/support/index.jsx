@@ -27,7 +27,7 @@ export default async function (req, res) {
         return res.status(503).send(Page({ title: 'Inbox unavailable', staff, active: 'inbox', body }));
     }
     const body = `${Eyebrow('Support workspace')}<h1>Inbox</h1>${Flash(req)}
-        <nav class="team-filters" aria-label="Filter conversations">${FILTERS.map(([id, label]) => `<a href="/team/support?f=${id}${search ? '&q=' + encodeURIComponent(search) : ''}"${id === filter ? ' class="active"' : ''}>${label}</a>`).join('')}</nav>
+        <nav class="team-filters" aria-label="Filter conversations">${FILTERS.map(([id, label]) => `<a href="/team/support?f=${id}"${id === filter ? ' class="active"' : ''}>${label}</a>`).join('')}</nav>
         <form class="team-search" method="GET" action="/team/support"><input type="hidden" name="f" value="${e(filter)}"><input name="q" value="${e(search)}" placeholder="Search subject or username" maxlength="60"><button class="admin-button" type="submit">Search</button></form>
         <div id="inboxList" data-count="${rows.filter(r => r.status === 'waiting_staff').length}">
         ${rows.length ? `<div class="admin-table-wrap"><table class="admin-table team-inbox-table"><caption class="admin-sr-only">Chats in the inbox</caption><thead><tr><th scope="col">Who</th><th scope="col">Topic</th><th scope="col">Status</th><th scope="col">Priority</th><th scope="col">Assigned</th><th scope="col">Waiting</th></tr></thead><tbody>

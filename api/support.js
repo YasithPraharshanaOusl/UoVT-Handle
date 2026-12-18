@@ -1,15 +1,15 @@
 // Student / guest support chat JSON API (/api/support/*). Returns JSON only; the staff workspace pages are in lib/team.js.
 // registerSupportApi(app) creates the support store once and shares it as app.locals.supportStore.
-import { createSupportStore, CATEGORIES } from '../lib/support-store.js';
+import { createSupportStore, matchKnowledgeBase, CATEGORIES } from '../lib/support-store.js';
 import { EMAIL_PATTERN, STATUS_LABEL, toInt } from '../lib/support-constants.js';
 import { cleanString, parseFlag } from '../lib/api-validate.js';
-import { planBotReply, suggestionReply, HUMAN_REPLY } from '../lib/support-chat-rules.js';
+import { smallTalkReply } from '../lib/support-chat-rules.js';
 export { EMAIL_PATTERN, STATUS_LABEL, toInt };
 
 export const MAX_GUEST_CONVERSATIONS_PER_DAY = 3;
 export const MAX_STUDENT_CONVERSATIONS_PER_DAY = 10;
-const TEAM_HANDOFF_LIMIT = 2; // unanswered bot questions IN A ROW before a person is called automatically
-const NOT_HELPFUL_REPLY = 'Sorry that did not help. Try describing it in other words, or press "Talk to the support team" and a person will help you.';
+const NO_MATCH_REPLY = 'I could not find an answer for that. Press "Talk to the support team" and a person will help you.';
+const TEAM_HANDOFF_LIMIT = 2; // unanswered bot questions before a person is called automatically
 
 
 export function registerSupportApi(app) {
@@ -48,35 +48,18 @@ export function registerSupportApi(app) {
             at: message.created_at, rated: message.helpful ?? null, canRate: message.sender_type === 'bot' && message.kb_id != null && message.helpful == null };
     }
 
-    // The quick-question buttons of the panel are the most used staff answers (remembered for 30 s). Tapping one sends its title, which always finds itself.
-    let quickMemo = { at: 0, titles: [] };
-    async function quickTitles() {
-        if (Date.now() - quickMemo.at < 30000) return quickMemo.titles;
-        let titles = quickMemo.titles;
-        try {
-            if (typeof support.listKb === 'function') {
-                const rows = await support.listKb({ onlyEnabled: true });
-                titles = rows.slice().sort((a, b) => (Number(b.hits) || 0) - (Number(a.hits) || 0) || a.id - b.id).slice(0, 6).map(row => String(row.title));
-            }
-        } catch { /* keep the last list: the buttons are a convenience */ }
-        quickMemo = { at: Date.now(), titles };
-        return titles;
-    }
-
     api('/status', 'get', async (req, res) => {
         const settings = await support.getSettings();
         const studentUsername = await getStudent(req);
         const chatBlock = studentUsername && store.getStudentChatBlock ? await store.getStudentChatBlock(studentUsername) : null;
-        const bot = settings.botEnabled && Boolean(studentUsername) && !chatBlock;
         res.json({
             enabled: settings.chatEnabled && !chatBlock,
             pausedUntil: settings.chatPausedUntil || null,
-            bot,
+            bot: settings.botEnabled && Boolean(studentUsername) && !chatBlock,
             signedIn: Boolean(studentUsername),
             chatBlocked: Boolean(chatBlock),
             chatBlockedUntil: chatBlock?.blocked_until || null,
-            greeting: settings.greeting,
-            quick: bot && settings.chatEnabled ? await quickTitles() : []
+            greeting: settings.greeting
         });
     });
 
@@ -171,28 +154,15 @@ export function registerSupportApi(app) {
         const stored = await support.addMessage(conversation.id, { senderType: who.studentUsername ? 'student' : 'guest', senderName: who.studentUsername, body: text });
         if (!stored) return res.status(429).json({ error: 'This chat is full. Please close it and start a new one.' });
 
-        if (conversation.status === 'bot' && !settings.botEnabled) {
-            // The bot was switched off after this chat began ("students go straight to the team"): a person takes it from here.
-            await support.setStatus(conversation.id, 'waiting_staff');
-            await support.addMessage(conversation.id, { senderType: 'system', body: 'The assistant is not available right now, so your message went to the support team. A person will reply here.' });
-        } else if (conversation.status === 'bot') {
+        if (conversation.status === 'bot') {
             const kb = await support.listKb({ onlyEnabled: true });
-            const plan = planBotReply(text, kb);
-            const say = (body, kbId = null) => support.addMessage(conversation.id, { senderType: 'bot', senderName: 'Assistant', body, kbId });
-            const unanswered = Number(conversation.unmatched_count) > 0;
-            if (plan.type === 'human') {
-                // The person asked for a human: no extra button press. The chat and an escalation reach the team at once.
-                await support.createStudentEscalation({ conversation, reason: text });
-                await support.setStatus(conversation.id, 'waiting_staff');
-                await support.addMessage(conversation.id, { senderType: 'system', body: HUMAN_REPLY });
-            } else if (plan.type === 'answer') {
-                const hit = plan.entry;
-                await say(hit.link_url ? `${hit.answer}\n${hit.link_url}` : hit.answer, Number(hit.id));
+            const hit = matchKnowledgeBase(text, kb);
+            if (hit) {
+                const answer = hit.link_url ? `${hit.answer}\n${hit.link_url}` : hit.answer;
+                await support.addMessage(conversation.id, { senderType: 'bot', senderName: 'Assistant', body: answer, kbId: Number(hit.id) });
                 await support.bumpKb(Number(hit.id), 'hits');
-                if (unanswered) await support.noteUnmatched(conversation.id, { reset: true });
-            } else if (plan.type === 'small') {
-                await say(plan.reply);
-                if (unanswered) await support.noteUnmatched(conversation.id, { reset: true });
+            } else if (smallTalkReply(text)) {
+                await support.addMessage(conversation.id, { senderType: 'bot', senderName: 'Assistant', body: smallTalkReply(text) });
             } else {
                 await support.recordMiss(text);
                 const misses = await support.noteUnmatched(conversation.id);
@@ -200,11 +170,11 @@ export function registerSupportApi(app) {
                     await support.setStatus(conversation.id, 'waiting_staff');
                     await support.addMessage(conversation.id, { senderType: 'system', body: 'I could not answer this, so I passed it to the support team. A person will reply here.' });
                 } else {
-                    await say(suggestionReply(plan.suggestions));
+                    await support.addMessage(conversation.id, { senderType: 'bot', senderName: 'Assistant', body: NO_MATCH_REPLY });
                 }
             }
         } else if (conversation.status === 'waiting_student') {
-            await support.setStatus(conversation.id, 'open');
+            await support.setStatus(conversation.id, 'open', { assignTo: null });
         }
         res.json({ ok: true, conversationId: Number(conversation.id) });
     });
@@ -235,16 +205,11 @@ export function registerSupportApi(app) {
 
     api('/rate', 'post', async (req, res) => {
         const who = await whoAmI(req, res);
-        // A bot answer can be rated after the chat ended too, so the newest chat counts, not only an open one.
-        const conversation = await support.findOpenConversation(who) || await support.findLatestConversation(who);
+        const conversation = await support.findOpenConversation(who);
         const messageId = toInt(req.body?.messageId);
         const helpful = parseFlag(req.body?.helpful);
         if (!conversation || !messageId || helpful === null) return res.status(400).json({ error: 'Nothing to rate.' });
-        const saved = await support.rateMessage(Number(conversation.id), messageId, helpful ? 1 : -1);
-        if (saved === false) return res.status(404).json({ error: 'Nothing to rate.' });
-        if (!helpful && conversation.status === 'bot') {
-            await support.addMessage(conversation.id, { senderType: 'bot', senderName: 'Assistant', body: NOT_HELPFUL_REPLY });
-        }
+        await support.rateMessage(Number(conversation.id), messageId, helpful ? 1 : -1);
         res.json({ ok: true });
     });
 

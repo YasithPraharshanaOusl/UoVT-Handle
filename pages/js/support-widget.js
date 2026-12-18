@@ -66,17 +66,16 @@
         escalated: 'Passed to an admin. We will reply here.', closed: 'This chat has ended. You can start a new one.'
     };
     const supportPills = { bot: 'Assistant', waiting_staff: 'Waiting for the team', open: 'Team is on this chat', waiting_student: 'Team replied', escalated: 'With an admin', closed: 'Chat ended' };
-    const quickQuestions = ['Forgot password', 'I cannot sign in', 'Account locked', 'Create an account', 'Find notes and resources']; // only until the server sends its own list (status.quick)
+    const quickQuestions = ['Forgot password', 'Account locked', 'Change my department or degree', 'A link is not working', 'Pin a resource'];
     const EMAIL_LOOKS_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     try { const saved = sessionStorage.getItem('ullms-support-email'); if (saved) supportEmail.value = saved; } catch { /* storage blocked */ }
     try { support.dismissed = Number(sessionStorage.getItem('ullms-support-dismissed')) || 0; } catch { /* storage blocked */ }
-    // A button that asks a question: the quick questions under the greeting and the "Did you mean" answers inside a bot message.
-    const chipButton = label => {
+    quickQuestions.forEach(label => {
         const chip = document.createElement('button');
-        chip.type = 'button'; chip.className = 'support-chip'; chip.textContent = label; chip.addEventListener('click', () => { sendText(label); });
-        return chip;
-    };
-    function setChips(titles) { supportChips.textContent = ''; titles.forEach(label => supportChips.append(chipButton(label))); } setChips(quickQuestions);
+        chip.type = 'button'; chip.className = 'support-chip'; chip.textContent = label;
+        chip.addEventListener('click', () => { sendText(label); });
+        supportChips.append(chip);
+    });
     // ---------- what is on screen: one function ----------
     function render() {
         const ready = support.mode === 'ready';
@@ -91,7 +90,7 @@
         supportConfirm.hidden = !(active && !closed && support.confirmEnd);
         supportEmail.hidden = !ready || support.signedIn || active;
         supportCategory.hidden = !ready || active;
-        supportChips.hidden = !(ready && support.bot && !active && supportChips.children.length);
+        supportChips.hidden = !(ready && support.bot && !active);
         const showRating = active && closed && support.canRate;
         supportTeamRating.hidden = !showRating;
         supportRatingOptions.hidden = support.rated;
@@ -127,11 +126,8 @@
         const row = document.createElement('div');
         row.className = 'support-msg from-' + m.from;
         const text = document.createElement('p');
-        // Lines that start with "• " in a bot message are the "Did you mean" answers: they become buttons below the text.
-        const lines = String(m.text).split('\n');
-        const picks = m.from === 'bot' ? lines.filter(line => line.startsWith('• ')).map(line => line.slice(2).trim()).filter(Boolean) : [];
         // Only same-site paths and https links become clickable; everything else stays plain text (never HTML).
-        (picks.length ? lines.filter(line => !line.startsWith('• ')).join('\n') : String(m.text)).split(/(\s+)/).forEach(part => {
+        String(m.text).split(/(\s+)/).forEach(part => {
             if (/^(https:\/\/[^\s<>"]+|\/[A-Za-z0-9][^\s<>"]*)$/.test(part)) {
                 const a = document.createElement('a');
                 a.href = part; a.textContent = part; a.rel = 'noopener noreferrer';
@@ -147,7 +143,6 @@
             if (who.textContent) row.append(who);
         }
         row.append(text);
-        if (picks.length) { const list = document.createElement('div'); list.className = 'support-chips support-suggest'; picks.forEach(label => list.append(chipButton(label))); row.append(list); }
         if (m.canRate) {
             const rate = document.createElement('div');
             rate.className = 'support-rate';
@@ -159,7 +154,7 @@
                     try {
                         const response = await fetch('/api/support/rate', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messageId: m.id, helpful: value }) });
                         if (!response.ok) throw new Error('rating failed');
-                        rate.textContent = 'Thanks for the feedback.'; if (!value) { support.idle = 0; pollSupport(); }
+                        rate.textContent = 'Thanks for the feedback.';
                     } catch {
                         rate.querySelectorAll('button').forEach(item => { item.disabled = false; });
                         setSupportMessage('Could not save your rating. Please try again.');
@@ -189,7 +184,7 @@
     // Show the conversation the server sent (only called when something changed).
     function applyThread(data) {
         const conv = data.conversation;
-        if (conv && conv.id === support.dismissed && conv.status === 'closed') { support.cid = conv.id; support.status = conv.status; support.rated = Boolean(conv.supportRating); return; } // the closed chat the person already left (a reopened one comes back)
+        if (conv && conv.id === support.dismissed) { support.status = conv.status; support.rated = Boolean(conv.supportRating); return; } // the closed chat the person already left
         support.idle = data.messages && data.messages.length ? 0 : Math.min(support.idle + 1, 30);
         if (!conv) { // the chat vanished (an admin cleared it): start clean
             if (support.cid) { support.cid = 0; support.status = null; support.active = false; support.rated = false; support.canRate = false; resetLog(); support.note = 'That chat is no longer available. Write a message to start a new one.'; }
@@ -261,7 +256,6 @@
             support.signedIn = payload.signedIn === true;
             support.bot = payload.bot === true;
             support.greeting = payload.greeting || 'Hi! How can we help?';
-            if (Array.isArray(payload.quick)) setChips(payload.quick);
             if (!supportLog.children.length) resetLog();
             render();
             pollSupport();

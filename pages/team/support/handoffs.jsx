@@ -16,8 +16,7 @@ export default async function (req, res) {
         if (!resolved) return back(res, '/team/support/handoffs', 'Already answered or not found.', 'error');
         if (resolved.conversation_id) {
             await support.addMessage(resolved.conversation_id, { senderType: 'staff', senderName: staff.name, body: answer });
-            // The student's turn now (like any team reply), and this counts as the first answer of the chat.
-            await support.setStatus(resolved.conversation_id, 'waiting_student', { firstResponse: true });
+            await support.setStatus(resolved.conversation_id, 'open');
         }
         return back(res, '/team/support/handoffs', 'Answer sent.');
     }
@@ -32,7 +31,7 @@ export default async function (req, res) {
     }
 
     const status = ['open', 'answered', 'all'].includes(req.query.s) ? req.query.s : 'open';
-    const listedRows = await support.listHandoffs(id ? 'all' : status, id ? { id } : undefined); // one request is read by its number, however old
+    const listedRows = await support.listHandoffs(id ? 'all' : status);
     const rows = id ? listedRows.filter(row => row.id === id) : listedRows;
     const isDetail = Boolean(id);
     const replyForm = row => {

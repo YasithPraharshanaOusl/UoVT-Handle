@@ -30,10 +30,6 @@ export default async function (req, res) {
         if (row && valid && row.approval === 'pending') {
             return res.status(403).send(loginPage('Your account is waiting for admin approval. You can sign in as soon as it is approved.'));
         }
-        const blocked = row && (row.removed_at || row.blocked_permanent || (row.blocked_until && Date.parse(row.blocked_until) > Date.now()));
-        if (row && valid && blocked) {
-            return res.status(403).send(loginPage('This support account is blocked or removed. Contact an admin to restore it.'));
-        }
         if (row && row.active && valid) {
             await security.recordSuccess(req, 'staff');
             await req.team.signIn(row);
