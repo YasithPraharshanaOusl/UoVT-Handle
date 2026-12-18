@@ -52,7 +52,11 @@ test('the links page shows the audience, escapes titles and fills the panel with
 
 test('only live departments can be picked for a link', () => {
     const dead = { ...department, id: 4, name: 'Closed dept', active: false };
-    assert.ok(!renderLinksPage({ ...linkCtx, departments: [department, dead] }).includes('Closed dept'));
+    const html = renderLinksPage({ ...linkCtx, departments: [department, dead] });
+    assert.doesNotMatch(html, /name="departmentIds" value="4"/, 'not in the access form of one link');
+    assert.doesNotMatch(html, /name="toDepartmentIds" value="4"/, 'not a target of the change for many links');
+    // (a switched-off department can still be TAKEN AWAY from links in the bulk panel: that is how it is cleaned up, and it is marked hidden)
+    assert.match(html, /name="fromDepartmentIds" value="4"[^>]*><span>Closed dept <small>\(hidden\)<\/small>/);
 });
 
 test('student fields: semesters 1 to 16 or 9 (Pre-academic), usernames cleaned, de-duplicated and capped', () => {

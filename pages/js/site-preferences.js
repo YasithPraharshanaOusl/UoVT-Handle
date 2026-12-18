@@ -9,7 +9,7 @@
     const style = document.documentElement;
     const controls = document.createElement('div');
     controls.className = 'site-preference-controls';
-    controls.setAttribute('role', 'group');
+    controls.setAttribute('role', 'region');
     controls.setAttribute('aria-label', 'Display settings');
     controls.innerHTML = `
         <button class="floating-tool-button support-bot-trigger" type="button" aria-label="Open support bot" aria-expanded="false">

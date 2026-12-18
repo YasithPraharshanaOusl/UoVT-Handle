@@ -1,7 +1,75 @@
-.public-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.75rem;align-items:end;margin-bottom:1rem}
-.public-filters label{display:grid;gap:.35rem;font-weight:600;min-width:0}
-.public-filters :is(select,input,button){width:100%;min-height:2.75rem;box-sizing:border-box;border-radius:.6rem;border:1px solid rgba(128,128,128,.45);padding:0 .75rem;font:inherit;background:transparent;color:inherit}
-.public-filters button{background:Highlight;color:HighlightText;font-weight:700;cursor:pointer}
-.public-list{list-style:none;margin:0;padding:0;display:grid;gap:.75rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr))}
-.public-list li{display:grid;gap:.35rem;align-content:start;padding:1rem;border:1px solid rgba(128,128,128,.35);border-radius:.8rem;overflow-wrap:anywhere}
-.public-list small{opacity:.75}
+/* The student "Public resources" page (lib/public-resources.js): filters, category shortcuts, a summary line and the cards.
+   It reads the colour tokens only, so every theme (and Dark) follows. It works without JavaScript; public-page.js adds Pin, Copy and Report. */
+
+/* ----- filters ----- */
+.public-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--sp-3, 12px); align-items: end; margin: 0 0 var(--sp-4, 16px); }
+.public-filters label { display: grid; gap: 6px; min-width: 0; color: var(--t-text, #18324d); font-size: 14px; font-weight: 600; }
+.public-filters select, .public-filters input, .public-filters button {
+    width: 100%; min-width: 0; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--t-border, #cbd5e1);
+    border-radius: var(--r-lg, 12px); font: inherit; font-size: 15px;
+}
+.public-filters select, .public-filters input { background: var(--t-surface, #fff); color: var(--t-text, #18324d); }
+.public-filters button { border-color: var(--t-accent, #2563eb); background: var(--t-accent, #2563eb); color: var(--t-on-accent, #fff); font-weight: 700; cursor: pointer; }
+.public-filters button:hover { opacity: .92; }
+
+/* ----- category shortcuts ----- */
+.public-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 var(--sp-3, 12px); }
+.public-chip {
+    display: inline-flex; align-items: center; min-height: 40px; box-sizing: border-box; padding: 0 14px; border: 1px solid var(--t-border, #cbd5e1);
+    border-radius: var(--r-pill, 999px); background: var(--t-surface-muted, #f1f5f9); color: var(--t-text, #18324d);
+    font-size: 14px; font-weight: 600; text-decoration: none; overflow-wrap: anywhere;
+}
+.public-chip b { min-width: 1.5em; margin-left: 8px; padding: 1px 7px; border-radius: var(--r-pill, 999px); background: var(--t-surface, #fff); color: var(--t-text, #18324d); font-size: 12px; text-align: center; }
+.public-chip:hover { border-color: var(--t-accent, #2563eb); }
+.public-chip.is-active { border-color: var(--t-accent, #2563eb); background: var(--t-accent, #2563eb); color: var(--t-on-accent, #fff); }
+.public-chip.is-active b { background: var(--t-on-accent, #fff); color: var(--t-accent-dark, #1d4ed8); }
+.public-chip.is-empty { border-style: dashed; }
+
+/* ----- summary ----- */
+.public-summary { margin: 0 0 var(--sp-4, 16px); color: var(--t-muted, #4b5d73); font-size: 14px; line-height: 1.5; }
+.public-new-count { color: var(--t-warning-text, #78350f); font-weight: 700; }
+.public-clear { margin-left: 4px; color: var(--t-accent-dark, #1d4ed8); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+
+/* ----- groups and cards ----- */
+.public-group { margin: 0 0 var(--sp-5, 24px); }
+.public-group:last-child { margin-bottom: 0; }
+.dash-panel .public-group > h2 { margin: 0 0 12px; font-size: 18px; }
+.public-group > h2 small { margin-left: 4px; padding: 1px 9px; vertical-align: middle; border-radius: var(--r-pill, 999px); background: var(--t-soft, #dbeafe); color: var(--t-accent-dark, #1d4ed8); font-size: 12px; font-weight: 700; }
+.public-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: var(--sp-3, 12px); margin: 0; padding: 0; list-style: none; }
+.public-card {
+    display: grid; gap: 8px; align-content: start; min-width: 0; padding: 14px 16px; border: 1px solid var(--t-border, #cbd5e1);
+    border-radius: var(--r-lg, 14px); background: var(--t-surface-muted, #f1f5f9); color: var(--t-text, #18324d); overflow-wrap: anywhere;
+}
+.public-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.public-card-head strong { min-width: 0; font-size: 16px; line-height: 1.3; }
+.public-new { flex: none; padding: 1px 8px; border-radius: var(--r-pill, 999px); background: var(--t-warning-soft, #fef3c7); color: var(--t-warning-text, #78350f); font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.public-meta { color: var(--t-muted, #4b5d73); font-size: 13px; line-height: 1.4; }
+
+/* ----- actions on a card ----- */
+.public-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 4px; }
+.public-page a.public-open {
+    display: inline-flex; align-items: center; min-height: 40px; box-sizing: border-box; padding: 0 16px; border-radius: var(--r-lg, 10px);
+    background: var(--t-accent, #2563eb); color: var(--t-on-accent, #fff); font-size: 14px; font-weight: 700; text-decoration: none;
+}
+.public-page a.public-open:hover { opacity: .92; }
+.public-actions button {
+    min-height: 40px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--t-border, #cbd5e1); border-radius: var(--r-lg, 10px);
+    background: var(--t-surface, #fff); color: var(--t-text, #18324d); font: inherit; font-size: 13px; cursor: pointer;
+}
+.public-actions button:hover:not(:disabled) { border-color: var(--t-accent, #2563eb); background: var(--t-soft, #dbeafe); }
+.public-actions button:disabled { opacity: .6; cursor: progress; }
+.public-actions .public-pin.is-pinned { border-color: var(--t-accent, #2563eb); background: var(--t-soft, #dbeafe); color: var(--t-accent-dark, #1d4ed8); font-weight: 700; }
+.public-actions .public-report { color: var(--t-muted, #4b5d73); }
+
+.public-empty { margin: 0; padding: 24px; border: 1px dashed var(--t-border, #cbd5e1); border-radius: var(--r-lg, 14px); color: var(--t-muted, #4b5d73); text-align: center; line-height: 1.5; }
+
+/* ----- TV: bigger targets, fewer and wider cards ----- */
+body.is-tv-focus .public-filters select, body.is-tv-focus .public-filters input, body.is-tv-focus .public-filters button { min-height: 52px; font-size: 17px; }
+body.is-tv-focus .public-filters label { font-size: 16px; }
+body.is-tv-focus .public-chip { min-height: 48px; padding: 0 18px; font-size: 16px; }
+body.is-tv-focus .public-summary { font-size: 16px; }
+body.is-tv-focus .public-list { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: var(--sp-4, 16px); }
+body.is-tv-focus .public-card { padding: 18px 20px; }
+body.is-tv-focus .public-card-head strong { font-size: 20px; }
+body.is-tv-focus .public-meta { font-size: 15px; }
+body.is-tv-focus .public-page a.public-open, body.is-tv-focus .public-actions button { min-height: 48px; padding: 0 18px; font-size: 16px; }

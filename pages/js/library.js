@@ -238,32 +238,41 @@
         typeFiltersBox.hidden = false;
     }
 
+    // The clipboard API only exists on secure pages and may refuse; an older TV browser has only the select-and-copy way.
+    // When neither works the button says so, instead of staying silent or claiming it copied.
     function copyResourceUrl(url, button, idleLabel) {
-        const markCopied = () => {
-            button.classList.add('is-copied');
-            button.textContent = '✓ Copied';
+        const show = copied => {
+            if (copied) button.classList.add('is-copied');
+            button.textContent = copied ? '✓ Copied' : 'Copy failed';
             setTimeout(() => {
                 if (!button.isConnected) return;
                 button.classList.remove('is-copied');
                 button.textContent = idleLabel;
             }, 2000);
         };
+        const selectAndCopy = () => {
+            let box = null;
+            try {
+                box = document.createElement('textarea');
+                box.value = url;
+                box.setAttribute('readonly', '');
+                box.style.position = 'fixed';
+                box.style.opacity = '0';
+                document.body.append(box);
+                box.select();
+                return document.execCommand('copy') === true;
+            } catch (error) {
+                return false;
+            } finally {
+                if (box) box.remove();
+                if (typeof button.focus === 'function') button.focus(); // the arrow keys of a TV remote carry on from this button
+            }
+        };
         if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-            navigator.clipboard.writeText(url).then(markCopied).catch(() => {});
+            navigator.clipboard.writeText(url).then(() => show(true), () => show(selectAndCopy()));
             return;
         }
-        try {
-            const box = document.createElement('textarea');
-            box.value = url;
-            box.setAttribute('readonly', '');
-            box.style.position = 'fixed';
-            box.style.opacity = '0';
-            document.body.append(box);
-            box.select();
-            document.execCommand('copy');
-            box.remove();
-            markCopied();
-        } catch (error) { /* clipboard blocked */ }
+        show(selectAndCopy());
     }
     const startHereBox = textNode('section', 'library-start-here', ''); startHereBox.id = 'libraryStartHere'; startHereBox.hidden = true;
     const shelfBox = textNode('section', 'library-shelf', ''); shelfBox.id = 'libraryShelf'; shelfBox.hidden = true;

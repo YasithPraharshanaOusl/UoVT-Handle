@@ -1,0 +1,74 @@
+/* Shared student pieces (pages/js/student-kit.js and tv-keypad.js): the short message at the bottom of the screen and the
+   on-screen keypad for typing a search with a TV remote. It reads the colour tokens only, so every theme and Dark follow.
+   Loaded on the dashboard, the library and the Public resources page. */
+
+/* ----- the short message ("Link copied.") ----- */
+.kit-toast {
+    position: fixed; left: 50%; bottom: 24px; z-index: 3200; max-width: calc(100% - 32px); box-sizing: border-box;
+    padding: 12px 20px; border-radius: 12px; background: var(--t-text, #18324d); color: var(--t-bg, #fff);
+    font-size: 15px; font-weight: 600; line-height: 1.35; text-align: center; overflow-wrap: anywhere;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, .35);
+    opacity: 0; visibility: hidden; pointer-events: none; transform: translate(-50%, 12px);
+    transition: opacity 160ms ease, transform 160ms ease, visibility 0s linear 160ms;
+}
+.kit-toast.is-shown { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition-delay: 0s; }
+body.is-tv-focus .kit-toast { bottom: 48px; padding: 16px 32px; font-size: 22px; }
+
+/* ----- the TV keypad ----- */
+body.tv-keypad-open { overflow: hidden; }
+.tv-keypad-shade {
+    position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 3100; display: grid; place-items: center; padding: 24px; box-sizing: border-box;
+    background: var(--t-overlay, rgba(15, 23, 42, .72));
+}
+.tv-keypad-shade[hidden] { display: none; }
+.tv-keypad {
+    width: 100%; max-width: 1040px; max-height: 100%; overflow-y: auto; box-sizing: border-box; padding: 24px 28px;
+    border: 1px solid var(--t-border, #cbd5e1); border-radius: 20px; background: var(--t-surface, #fff); color: var(--t-text, #18324d);
+    box-shadow: 0 22px 56px rgba(15, 23, 42, .4);
+}
+.tv-keypad-display {
+    display: flex; align-items: center; min-height: 64px; box-sizing: border-box; padding: 10px 18px;
+    border: 3px solid var(--t-accent, #2563eb); border-radius: 14px; background: var(--t-surface-muted, #f1f5f9); color: var(--t-text, #18324d);
+    font-size: 30px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; word-break: break-word;
+}
+.tv-keypad-display.is-empty { color: var(--t-muted, #4b5d73); font-weight: 500; }
+.tv-keypad-recent { display: flex; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+.tv-keypad-recent[hidden] { display: none; }
+.tv-keypad-recent-title { margin: 0 12px 8px 0; color: var(--t-muted, #4b5d73); font-size: 15px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.tv-keypad-grid { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+.tv-keypad-actions { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.tv-key {
+    min-width: 0; min-height: 64px; box-sizing: border-box; padding: 0 8px; border: 2px solid var(--t-border, #cbd5e1); border-radius: 12px;
+    background: var(--t-surface-muted, #f1f5f9); color: var(--t-text, #18324d); font: inherit; font-size: 26px; font-weight: 700; line-height: 1; cursor: pointer;
+}
+.tv-key:hover { border-color: var(--t-accent, #2563eb); }
+.tv-key-wide { font-size: 20px; }
+.tv-key-go { border-color: var(--t-accent, #2563eb); background: var(--t-accent, #2563eb); color: var(--t-on-accent, #fff); }
+.tv-key-recent { min-height: 48px; margin: 0 8px 8px 0; padding: 0 16px; font-size: 18px; font-weight: 600; }
+.tv-key-forget { color: var(--t-muted, #4b5d73); border-style: dashed; }
+/* The keypad sits outside the page content, so it carries its own unmistakable focus ring for the arrow keys. */
+.tv-keypad .tv-key:focus { position: relative; z-index: 1; outline: 4px solid var(--t-focus, var(--t-accent, #1d4ed8)); outline-offset: 3px; transform: scale(1.05); }
+.tv-keypad .tv-key-go:focus { outline-color: var(--t-focus, var(--t-accent, #1d4ed8)); }
+
+@media (max-width: 720px) {
+    .tv-keypad-shade { padding: 12px; }
+    .tv-keypad { padding: 16px; }
+    .tv-keypad-display { font-size: 22px; min-height: 52px; }
+    .tv-keypad-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+    .tv-keypad-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .tv-key { min-height: 52px; font-size: 22px; }
+    .tv-key-wide { font-size: 16px; }
+}
+@media (max-height: 640px) and (min-width: 721px) {
+    .tv-keypad { padding: 16px 24px; }
+    .tv-keypad-display { min-height: 52px; font-size: 26px; }
+    .tv-keypad-grid { margin-top: 10px; gap: 8px; }
+    .tv-keypad-actions { margin-top: 8px; gap: 8px; }
+    .tv-key { min-height: 50px; font-size: 22px; }
+    .tv-key-wide { font-size: 17px; }
+    .tv-key-recent { min-height: 42px; font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .kit-toast { transition: none; }
+    .tv-keypad .tv-key:focus { transform: none; }
+}

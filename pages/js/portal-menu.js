@@ -531,7 +531,7 @@
     function moveSpatialFocus(direction) {
         if (typeof document.querySelectorAll !== 'function') return;
         const overlay = typeof document.querySelector === 'function'
-            ? document.querySelector('#libraryDetails:not([hidden]), #bellPanel:not([hidden]), .site-preference-panel:not([hidden]), .support-panel:not([hidden])')
+            ? document.querySelector('#libraryDetails:not([hidden]), #bellPanel:not([hidden]), .site-preference-panel:not([hidden]), .support-panel:not([hidden]), .tv-keypad-shade:not([hidden])')
             : null;
         const selector = overlay
             ? 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), summary'

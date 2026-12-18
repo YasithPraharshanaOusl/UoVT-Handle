@@ -126,14 +126,16 @@ export function registerStudentApi(app) {
             if (!isStudentProfileComplete(profile)) {
                 return res.status(403).json({ error: 'Complete your profile first.', redirect: '/account/complete-profile' });
             }
-            const [activity, database, categories, recent] = await Promise.all([
+            const [activity, database, categories, recent, whatsNew] = await Promise.all([
                 store.getStudentActivity(username),
                 getLibraryDatabase(store, profile.department_id, profile.degree_course_id),
                 typeof store.getResourceCategories === 'function' ? store.getResourceCategories() : [],
                 // The last three resources this student opened (S-10); a failure here only leaves that panel out.
-                typeof store.getStudentRecentResources === 'function' ? store.getStudentRecentResources(username, profile.department_id, profile.degree_course_id).catch(() => []) : []
+                typeof store.getStudentRecentResources === 'function' ? store.getStudentRecentResources(username, profile.department_id, profile.degree_course_id).catch(() => []) : [],
+                // What's new: the newest links added in the last 30 days that this student may see; a failure here only leaves that panel out.
+                typeof store.getStudentNewResources === 'function' ? store.getStudentNewResources(profile.department_id, profile.degree_course_id).catch(() => []) : []
             ]);
-            return res.json(buildDashboard(profile, activity, database, categories, recent));
+            return res.json(buildDashboard(profile, activity, database, categories, recent, whatsNew));
         } catch (error) {
             console.error('Student dashboard request failed:', error);
             return res.status(503).json({ error: 'The dashboard is temporarily unavailable.' });

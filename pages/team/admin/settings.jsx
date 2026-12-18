@@ -14,6 +14,10 @@ import { readBatch, NO_BATCH } from '../../../lib/resource-batch.js';
 import { readSubjectImage } from '../../../lib/subject-image.js';
 import { resolveAudienceFilter, readSemesterFilter } from '../../../lib/resource-audience-filter.js';
 import { readSort } from '../../../lib/resource-sort.js';
+import { BULK_AUDIENCE_ACTION } from '../../../lib/resource-audience-change.js';
+import { runBulkAudienceAction } from '../../../lib/admin-links-bulk-action.js';
+import { placeChoices, placeNames } from '../../../lib/admin-links-bulk.js';
+import { LINK_CHECK_NOTICES, linkCheckNoticeKey, linksAddress, readLinkCheckNotice } from '../../../lib/admin-link-check-notice.js';
 
 export default async function (req, res) {
     try {
@@ -28,9 +32,13 @@ export default async function (req, res) {
         let message = '';
         let messageType = '';
         let focusDepartmentId = null;
+        // "Change who sees these links" needs the organisation and the list's filters first, so it runs below, once they are known.
+        const bulkAudience = req.method === 'POST' && req.body?.action === BULK_AUDIENCE_ACTION;
         if (req.method === 'POST') {
             const action = req.body?.action;
-            if (DEGREE_COURSE_ACTIONS.includes(action)) {
+            if (bulkAudience) {
+                // (runs below)
+            } else if (DEGREE_COURSE_ACTIONS.includes(action)) {
                 if (await adminMay(req, store, 'admin.handbooks.manage')) {
                     ({ message, messageType, departmentId: focusDepartmentId } = await runDegreeCourseAction(store, req.body));
                 } else {
@@ -185,11 +193,15 @@ export default async function (req, res) {
                     }
                 }
             } else if (action === 'check-links') {
-                const job = req.app.locals.linkCheckJob;
-                const result = job ? await job.start() : { started: false };
-                [message, messageType] = result.started
-                    ? [`Checking ${result.total} link${result.total === 1 ? '' : 's'} in the background. This page shows the progress; you can keep working.`, 'success']
-                    : ['A link check is already running. The progress is shown below.', 'success'];
+                // The answer is a redirect to the plain list (lib/admin-link-check-notice.js). A page that is the answer to this form would
+                // start another check every time the browser sends the form again, which a page reloading itself did after every check.
+                let result = null;
+                try { result = await req.app.locals.linkCheckJob?.start(); } catch (error) { console.error('Link check could not be started:', error); }
+                const notice = linkCheckNoticeKey(result);
+                [message, messageType] = LINK_CHECK_NOTICES[notice];
+                // only a check that really began is written to the audit log (not "already running", not "nothing to check")
+                if (notice === 'check-started') await recordAdminAudit(store, 'settings', req.body, { message, messageType }, await adminUsername(store));
+                return res.redirect(303, linksAddress(settingsSectionOf('links').path, req.body, notice));
             } else if (action === 'toggle-resource') {
                 const resourceId = parsePositiveId(req.body?.resourceId);
                 const active = parseActiveValue(req.body?.active);
@@ -276,7 +288,9 @@ export default async function (req, res) {
             }
         }
 
-        if (req.method === 'POST') await recordAdminAudit(store, 'settings', req.body, { message, messageType }, await adminUsername(store));
+        // The short note a redirect asked for (?done=check-started after "Check all links").
+        if (req.method === 'GET' && where.id === 'links') ({ message, messageType } = readLinkCheckNotice(req.query));
+        if (req.method === 'POST' && !bulkAudience) await recordAdminAudit(store, 'settings', req.body, { message, messageType }, await adminUsername(store));
 
         const filters = req.method === 'POST' ? req.body : req.query;
         const resourceSearch = typeof filters?.resourceSearch === 'string' ? filters.resourceSearch.trim().slice(0, 100) : '';
@@ -313,19 +327,26 @@ export default async function (req, res) {
             })
             : null;
         const resourceSemester = wantsLinks ? readSemesterFilter(filters?.resourceSemester) : null;
+        const resourceFilter = {
+            query: resourceSearch, visibility: resourceVisibility, status: resourceStatus, category: resourceCategory, batch: resourceBatch,
+            audience: wantsLinks && audienceFilter.level ? { level: audienceFilter.level, id: audienceFilter.id } : null, semester: resourceSemester === null ? '' : String(resourceSemester)
+        };
+        const placeChoice = wantsLinks ? placeChoices({ universities, faculties, departments, degreeRows: degreeRows || [], pickableCourses }) : null;
+        if (bulkAudience) {
+            // The ticked links, or every link the list matches ("select all N matching").
+            if (wantsLinks) ({ message, messageType } = await runBulkAudienceAction(store, req.body, { names: placeNames(placeChoice), matchFilter: resourceFilter }));
+            else [message, messageType] = ['This change is made on the Resource links page.', 'error'];
+            await recordAdminAudit(store, 'settings', req.body, { message, messageType }, await adminUsername(store));
+        }
         const resourceData = wantsLinks
-            ? await store.getAdminResources({
-                query: resourceSearch, visibility: resourceVisibility, status: resourceStatus, category: resourceCategory, batch: resourceBatch,
-                audience: audienceFilter.level ? { level: audienceFilter.level, id: audienceFilter.id } : null, semester: resourceSemester === null ? '' : String(resourceSemester), sort: resourceSort,
-                page: resourcePage, pageSize: resourcePageSize, paged: true
-            })
+            ? await store.getAdminResources({ ...resourceFilter, sort: resourceSort, page: resourcePage, pageSize: resourcePageSize, paged: true })
             : [];
 
         if (wantsLinks) {
             const resources = Array.isArray(resourceData) ? resourceData : (resourceData.items || []);
             const total = typeof resourceData.total === 'number' ? resourceData.total : resources.length;
             return res.send(renderLinksPage({ categories, termLabel: siteTermLabel(degreeRows || []),
-                resources, departments, pickableCourses, universities, faculties,
+                resources, departments, pickableCourses, universities, faculties, placeChoice,
                 filters: {
                     search: resourceSearch, visibility: resourceVisibility, status: resourceStatus, sort: resourceSort, category: resourceCategory, batch: resourceBatch, batchChoices, audience: audienceFilter, semester: resourceSemester === null ? '' : String(resourceSemester), pageSize: resourcePageSize, total,
                     page: typeof resourceData.page === 'number' ? resourceData.page : resourcePage,

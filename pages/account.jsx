@@ -70,7 +70,7 @@ export default async function(req, res) {
     <link href="/css/global.css" rel="stylesheet">
     <link href="/css/account.css" rel="stylesheet">
     <link href="/css/account-bell.css" rel="stylesheet"><link href="/css/portal-menu.css" rel="stylesheet">
-    <link href="/css/library-cards.css" rel="stylesheet"><link href="/css/student-responsive.css" rel="stylesheet">
+    <link href="/css/library-cards.css" rel="stylesheet"><link href="/css/student-responsive.css" rel="stylesheet"><link href="/css/student-kit.css" rel="stylesheet">
 </head>
 <body>
     <nav.comp></nav.comp>
@@ -90,7 +90,7 @@ export default async function(req, res) {
             ${content.renderSemesterTabs(semNumber, pageClass, maxSemesters, termLabel)}
             <section class="resource-tools" aria-label="Search resources">
                 <label for="resourceSearch">Find a subject
-                    <input id="resourceSearch" type="search" placeholder="Search subjects..." autocomplete="off">
+                    <input id="resourceSearch" type="search" placeholder="Search subjects..." autocomplete="off" list="recentSearches"><datalist id="recentSearches"></datalist>
                 </label>
                 <p id="resourceCount" aria-live="polite"></p>
             </section>
@@ -98,9 +98,9 @@ export default async function(req, res) {
         </main>
     </div>
     <footer.comp></footer.comp>
-    <script src="/js/portal-menu.js" defer></script>
+    <script src="/js/portal-menu.js" defer></script><script src="/js/student-kit.js" defer></script>
     <script src="/js/library-card.js" defer></script>
-    <script src="/js/library.js" defer></script>
+    <script src="/js/library.js" defer></script><script src="/js/tv-keypad.js" defer></script>
 </body>
 </html>`);
     } catch (error) {
@@ -571,7 +571,7 @@ async function handleDashboard(req, res, store) {
     <title>${pageTitle('My dashboard')}</title>
     <link href="/css/global.css" rel="stylesheet">
     <link href="/css/account.css" rel="stylesheet">
-    <link href="/css/account-bell.css" rel="stylesheet"><link href="/css/portal-menu.css" rel="stylesheet"><link href="/css/dashboard-calm.css" rel="stylesheet"><link href="/css/student-responsive.css" rel="stylesheet">
+    <link href="/css/account-bell.css" rel="stylesheet"><link href="/css/portal-menu.css" rel="stylesheet"><link href="/css/dashboard-calm.css" rel="stylesheet"><link href="/css/student-responsive.css" rel="stylesheet"><link href="/css/student-kit.css" rel="stylesheet">
 </head>
 <body>
     <nav.comp></nav.comp>
@@ -585,13 +585,13 @@ async function handleDashboard(req, res, store) {
                 <p id="dashSubtitle"></p>
             </section>
             ${welcomeBack}
-            <div id="menuNotices"></div><section class="dash-panel dash-recent-panel" id="dashRecentPanel" hidden><h2>Continue where you left off</h2><ul class="dash-recent" id="dashRecent"></ul></section>
+            <div id="menuNotices"></div><section class="dash-panel dash-recent-panel" id="dashRecentPanel" hidden><h2>Continue where you left off</h2><ul class="dash-recent" id="dashRecent"></ul></section><section class="dash-panel dash-new-panel" id="dashNewPanel" aria-labelledby="dashNewTitle" hidden><h2 id="dashNewTitle">What's new</h2><p class="dash-new-hint">Links added to your library in the last 30 days.</p><ul class="dash-recent dash-new" id="dashNew"></ul><a class="dash-new-more" id="dashNewMore" href="/account/learn">Open the library →</a></section>
             <section class="dash-overview-grid">
                 <article class="dash-profile-card" id="dashProfile"></article>
                 <div class="dash-grid" id="dashStats" aria-label="Account statistics"></div>
             </section>
             <section class="dash-panel">
-                <h2 id="dashLibraryTitle">Your ${escapeHtml(periodLabel(semester, termLabelOfProfile(profile)))} library</h2><form class="dash-search" action="/account/learn" method="get" role="search"><label class="dash-search-label" for="dashSearch">Search the library</label><input id="dashSearch" type="search" name="q" maxlength="80" placeholder="Search subjects…" autocomplete="off"><input type="hidden" name="semNumber" value="${semester}"><button type="submit">Search</button></form>
+                <h2 id="dashLibraryTitle">Your ${escapeHtml(periodLabel(semester, termLabelOfProfile(profile)))} library</h2><form class="dash-search" action="/account/learn" method="get" role="search"><label class="dash-search-label" for="dashSearch">Search the library</label><input id="dashSearch" type="search" name="q" maxlength="80" placeholder="Search subjects…" autocomplete="off" list="recentSearches"><datalist id="recentSearches"></datalist><input type="hidden" name="semNumber" value="${semester}"><button type="submit">Search</button></form>
                 <div class="dash-categories" id="dashCategories"></div>
             </section>
             <section class="dash-panel dash-panel-pins" id="dashPinsPanel" hidden>
@@ -604,8 +604,8 @@ async function handleDashboard(req, res, store) {
         </main>
     </div>
     <footer.comp></footer.comp>
-    <script src="/js/portal-menu.js" defer></script>
-    <script src="/js/dashboard.js" defer></script>
+    <script src="/js/portal-menu.js" defer></script><script src="/js/student-kit.js" defer></script>
+    <script src="/js/dashboard.js" defer></script><script src="/js/tv-keypad.js" defer></script>
 </body>
 </html>`);
 }
@@ -891,7 +891,7 @@ function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, session
                 fields.forEach(validateField);
                 if (!form.checkValidity()) {
                     event.preventDefault();
-                    fields.find(field => !field.checkValidity())?.focus();
+                    fields.filter(field => !field.checkValidity()).slice(0, 1).forEach(field => field.focus()); /* plain calls on purpose: this script reaches 2020 TV browsers as written */
                 }
             });
         });
@@ -1150,7 +1150,7 @@ function renderAuthPage(res, componentName, errorMessage = '', messageType = 'er
                 form.action = '/account/login?next=%2Fteam%2Frepresentative';
             }
             const button = form.querySelector('button[type="submit"], button:not([type])');
-            const originalLabel = button?.textContent || '';
+            const originalLabel = (button && button.textContent) || '';
             if (button) {
                 button.disabled = true;
                 button.textContent = form.action.endsWith('/resend-verification') ? 'Sending…' : 'Signing in…';
@@ -1212,7 +1212,7 @@ function renderAuthPage(res, componentName, errorMessage = '', messageType = 'er
                     const username = document.createElement('input');
                     username.type = 'hidden';
                     username.name = 'username';
-                    username.value = resendResult.querySelector('[name="username"]')?.value || '';
+                    username.value = (resendResult.querySelector('[name="username"]') || {}).value || '';
                     const resendButton = document.createElement('button');
                     resendButton.type = 'submit';
                     resendButton.textContent = 'Resend verification email';
@@ -1228,7 +1228,7 @@ function renderAuthPage(res, componentName, errorMessage = '', messageType = 'er
                 if (!message.isConnected) form.closest('.auth-card').prepend(message);
                 console.error('Login request failed:', error);
             } finally {
-                if (button?.isConnected) {
+                if (button && button.isConnected) {
                     button.disabled = false;
                     button.textContent = originalLabel;
                 }

@@ -83,3 +83,9 @@ html .portal-content .dash-panel.dash-panel-pins { padding: 0; border: 0; backgr
 .dash-recent-text { display: grid; min-width: 0; gap: 2px; }
 .dash-recent-text strong { overflow-wrap: anywhere; font-size: 15px; }
 .dash-recent-text small { color: var(--t-muted, #4b5d73); font-size: 12px; overflow-wrap: anywhere; }
+
+/* What's new: the newest links added in the last 30 days (up to six), as the same cards as "Continue where you left off".
+   The panel is hidden until there is one (dashboard.js removes the `hidden` attribute). */
+.dash-new-hint { margin: -8px 0 14px; color: var(--t-muted, #4b5d73); font-size: 14px; }
+.dash-new-more { display: inline-block; margin-top: 14px; color: var(--t-accent-dark, #1d4ed8); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.dash-new-more:focus-visible { outline: 3px solid var(--t-focus, var(--t-accent, #1d4ed8)); outline-offset: 2px; border-radius: var(--r-sm, 6px); }

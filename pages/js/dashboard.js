@@ -15,6 +15,10 @@
     // S-10: "Continue where you left off", the last three resources this student opened (the panel stays hidden until there is one).
     const recentPanel = document.getElementById('dashRecentPanel');
     const recentList = document.getElementById('dashRecent');
+    // What's new: the newest links added in the last 30 days, at most six (the panel stays hidden until there is one).
+    const newPanel = document.getElementById('dashNewPanel');
+    const newList = document.getElementById('dashNew');
+    const newMore = document.getElementById('dashNewMore');
     let lastAnswer = null;
     let shownText = '';
 
@@ -101,6 +105,7 @@
         drawQuickBar(semester);
         drawBars();
         drawRecent(data.recent);
+        drawNew(data.whatsNew, semester);
     }
 
     function drawQuickBar(semester) {
@@ -173,6 +178,43 @@
             words.append(make('strong', '', item.label), make('small', '', [item.subject, item.category, when ? 'opened ' + when : ''].filter(Boolean).join(' · ')));
             link.append(icon, words);
             // Opening it again counts as a new open, so it moves to the top the next time (the same call the library makes).
+            link.addEventListener('click', () => {
+                fetch('/api/resource-click', { method: 'POST', credentials: 'same-origin', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ resourceId: item.resourceId }) }).catch(() => {});
+            });
+            entry.append(link);
+            return entry;
+        }));
+    }
+
+    // "added today", "added 3 days ago": whole days are enough for a link that is at most a month old.
+    function addedAgo(iso) {
+        const time = Date.parse(iso || '');
+        if (!Number.isFinite(time)) return '';
+        const days = Math.max(0, Math.floor((Date.now() - time) / 86400000));
+        if (days < 1) return 'added today';
+        if (days === 1) return 'added yesterday';
+        if (days < 31) return 'added ' + days + ' days ago';
+        const months = Math.floor(days / 30);
+        return 'added ' + months + (months === 1 ? ' month ago' : ' months ago');
+    }
+
+    function drawNew(items, semester) {
+        if (!newPanel || !newList) return;
+        const rows = (Array.isArray(items) ? items : []).filter(item => /^https:\/\//.test(String(item.url || ''))).slice(0, 6);
+        newPanel.hidden = rows.length === 0;
+        if (newMore) newMore.href = '/account/learn?semNumber=' + encodeURIComponent(semester);
+        newList.replaceChildren(...rows.map(item => {
+            const entry = make('li');
+            const link = make('a', 'dash-recent-item');
+            link.href = item.url;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            const icon = make('span', 'dash-recent-icon', item.icon || '★');
+            icon.setAttribute('aria-hidden', 'true');
+            const words = make('span', 'dash-recent-text');
+            words.append(make('strong', '', item.label), make('small', '', [item.subject, item.category, addedAgo(item.addedAt)].filter(Boolean).join(' · ')));
+            link.append(icon, words);
+            // Opening it counts like any open in the library (the same call), so it also shows under "Continue where you left off".
             link.addEventListener('click', () => {
                 fetch('/api/resource-click', { method: 'POST', credentials: 'same-origin', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ resourceId: item.resourceId }) }).catch(() => {});
             });

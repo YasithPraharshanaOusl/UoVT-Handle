@@ -234,7 +234,7 @@
             if (matching) $('button', matching)?.addEventListener('click', () => { useMatching = true; update(); });
             $('[data-bulk-undo-matching]', root)?.addEventListener('click', () => { useMatching = false; update(); });
             $('[data-bulk-clear]', root)?.addEventListener('click', () => { useMatching = false; rows.forEach(box => { box.checked = false; }); update(); });
-            // Before a bulk form is sent, copy the chosen usernames into it.
+            // Before a bulk form is sent, copy the chosen rows into it (as `usernames`, or the field the form names in data-bulk-field).
             $$('[data-bulk-form]', root).forEach(form => form.addEventListener('submit', event => {
                 $$('input[data-bulk-copy]', form).forEach(node => node.remove());
                 if (!useMatching) {
@@ -242,7 +242,7 @@
                     if (!chosen.length) { event.preventDefault(); return; }
                     chosen.forEach(box => {
                         const input = el('input');
-                        input.type = 'hidden'; input.name = 'usernames'; input.value = box.value; input.dataset.bulkCopy = '1';
+                        input.type = 'hidden'; input.name = form.dataset.bulkField || 'usernames'; input.value = box.value; input.dataset.bulkCopy = '1';
                         form.append(input);
                     });
                 }

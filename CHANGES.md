@@ -1,3 +1,43 @@
+## Smart TV support for students, a reorganised Public page, What's new, changing who sees many links at once, and a fix for "Check all links"
+
+Smart TV (student pages)
+
+- The student pages now work on recent smart TVs (Samsung and LG from about 2020, Android TV, Google TV, Fire TV). The oldest browser they ship, Chromium 68, is the baseline. Static CSS and JavaScript are converted when they are served (`lib/legacy-assets.js`, `lib/legacy-css.js`; the files on disk do not change), `pages/js/tv-polyfills.js` loads first on student pages, and the styles fall back where a TV browser lacks a feature (flex `gap`, `:is()`, `inset` and similar).
+- Remote control: arrows, OK and Back work on every student page (`pages/js/tv-dpad.js`). `pages/js/tv-keypad.js` adds an on-screen keypad, so a search can be typed with the remote; the dashboard, the library and the Public page all use it.
+- The TV quick links (Dashboard, Library, Settings, Display & Theme, Support), Focus mode, Shortcuts and the announcements bell are now on the Public page too; it had none of them.
+- Library: Copy link now works on a TV. It falls back to select-and-copy, and says "Copy failed" when nothing works, instead of staying silent.
+- Checked in a browser that imitates an old TV and in a modern browser, at desktop and phone width. It was not run on a real TV set, so a real set may still show small differences.
+
+Public page (`/account/public`)
+
+- Rebuilt around what a student does there: a filter bar (university, category, sort, keyword) that applies when a menu changes (the Apply button stays), category shortcuts with counts, a summary line, and the links grouped by category with a "New" badge on links added in the last 14 days. Each link has Open, Pin, Copy link and Report (the same calls the library uses; Open clicks are counted). Files: `lib/public-resources.js`, `pages/js/public-page.js`, `pages/js/student-kit.js`, `pages/css/public-resources.css`, `pages/css/student-kit.css`.
+- Fixed: the Open button had white text on the orange theme (contrast 2.1 to 1). It now uses the theme's own text colour.
+
+Dashboard: What's new
+
+- A shelf with the newest links this student may see, added in the last 30 days (at most six, hidden when there are none). It uses the date every link already has, so there is no new table (`lib/student-new-store.js`, `api/student.js`, `pages/js/dashboard.js`).
+- The library's "new links since your last visit" banner and the Report button already existed and are unchanged; the Public page now offers the same Pin, Copy and Report.
+
+Admin: change who sees many links at once (Resource links)
+
+- Tick links, or choose "Select all N matching links" for everything the filters show (up to 2,000), then press "Change who sees them...". The choices: Move to other places (links set for the From places are set for the To places instead), Also show to more places, Stop showing to some places, and Replace who sees them (Everyone, Only admin, or chosen places). A place can be a university, a faculty, a department or a degree.
+- Made for this case: links that were set for a department only, now that its degrees are set up. Filter by the department, select all, and move them From the department To the right degree. A link that is not set for the From place is left as it is, so links already set for a degree are not touched. A link set for a degree is shown only to students who have chosen that degree; the panel says so.
+- One sentence says what will happen and is also the last question before anything is saved. The answer says how many links changed and why the others were left alone. All the changes of one press are saved together or not at all, students see the new audience at once, and the change is written to the audit log ("Link audiences changed in bulk").
+- Files: `lib/resource-audience-change.js` (the rules), `lib/resource-audience-store.js` (the save), `lib/admin-links-bulk.js` and `lib/admin-links-bulk-action.js` (the panel and its request), `pages/js/admin-bulk-audience.js`; `lib/resource-admin-store.js` now builds the list's filter in one place (`buildResourceFilter`) that "select all matching" shares, so the two always agree.
+- Fixed on phones: a long place name in the links list ran past the edge of the screen; it now wraps.
+
+Fixed: "Check all links" refreshed in a loop
+
+- After pressing the button the progress ran, the page refreshed, the progress ran again, and so on for ever. The answer to the button was the list itself, drawn as the answer to a form. When the check finished the page called `location.reload()`, the browser sent the form again, and that started the next check (and a new round of requests to every link).
+- Now the button is answered with a redirect to the plain list (`lib/admin-link-check-notice.js`, `pages/team/admin/settings.jsx`). The note ("The link check is running...") travels as a fixed word in the address, so the page can be refreshed safely, and the list keeps the filters it had. When a check ends the page goes to the plain list instead of reloading, and one missed progress answer is retried before the page gives up. A check that was not really started (already running, nothing to check) is no longer written to the audit log as a start.
+
+Other
+
+- The floating Display settings and Support buttons are now a named region (`pages/js/site-preferences.js`), which removes an accessibility warning on every student page.
+- New tests: `tests/legacy-assets.test.js`, `tests/public-page.test.js`, `tests/whats-new.test.js`, `tests/tv-search.test.js`, `tests/resource-audience-change.test.js`, `tests/admin-links-bulk.test.js`, `tests/admin-link-check-refresh.test.js`, `tests/display-controls-landmark.test.js`, and two that run on real databases, `tests/resource-audience-change.db.test.js` and `tests/student-new-store.db.test.js`. Three older tests were adjusted to the new pages (`admin-org-links-pages`, `resource-sort`, and `whats-new` now uses a fixed clock).
+- Test status: `npm test` passes with the files' own line endings: 1560 tests, 1553 pass, 7 skipped, 0 fail. With real MariaDB 10.11 and PostgreSQL 16 servers (`ULLMS_TEST_SERVERS`, `ULLMS_TEST_DATABASE_URL`): 1609 tests, 1606 pass, 3 skipped (the browser accessibility checks, which need `E2E_BASE_URL`), 0 fail.
+- Browser checks on both databases: a crawl of the admin and student areas with no console errors; the bulk change, "select all matching" and "Check all links" were driven in a real browser; an axe-core scan of the Resource links page (panel open), the Public page and the dashboard, in light and dark and at desktop and phone width, found no violations.
+
 ## Error sweep: top bar on Privacy and Terms, username rule, Developer pages, tests
 
 - Fixed: the Privacy and Terms pages had no top bar or footer. `lib/legal-page.js` wrote the unexpanded top-bar and footer component tags into the page, and the page renderer only expands them in a page's own file, so browsers got two empty unknown elements. `legalPageHtml` and `renderLegalPage` now take `nav` and `footer`, and `pages/privacy.jsx` and `pages/terms.jsx` pass them in, the same way `pages/account.jsx` does for the Public page.

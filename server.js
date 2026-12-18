@@ -37,6 +37,7 @@ import { createRuntimeMonitor } from './lib/runtime-monitor.js';
 import { createLinkCheckJob } from './lib/link-check-job.js';
 import { checkLink } from './lib/link-check.js';
 import { loadEnvFiles } from './lib/load-env.js';
+import { createLegacyAssets, LEGACY_ASSET_REVISION } from './lib/legacy-assets.js';
 import { autoSetupDatabase } from './lib/auto-setup.js';
 import { startScheduler } from './lib/scheduler.js';
 
@@ -134,7 +135,8 @@ app.use((req, res, next) => {
         // birthday files only in a browser that has already shown the birthday check (birthday.js leaves the 'ullms-birthday' key).
         const lazyBirthday = !wantsBirthday && res.locals && res.locals.edgeCached === true;
         const lazyBirthdayScript = lazyBirthday ? `<script>try{if(localStorage.getItem('ullms-birthday')){var l=document.createElement('link');l.rel='stylesheet';l.href='/css/birthday.css';document.head.appendChild(l);var s=document.createElement('script');s.src='/js/birthday.js';s.defer=true;document.body.appendChild(s);}}catch(e){}</script>` : '';
-        const head = earlyStyle + '<link rel="stylesheet" href="/css/tokens.css"><link rel="stylesheet" href="/css/theme.css"><link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/loading.css"><link rel="stylesheet" href="/css/print.css" media="print">' + (wantsBirthday ? '<link rel="stylesheet" href="/css/birthday.css">' : '');
+        // pages/js/tv-polyfills.js fills in browser features that 2020-2021 Smart TV browsers lack; it must run before any other script.
+        const head = (staffPage ? '' : '<script src="/js/tv-polyfills.js"></script>') + earlyStyle + '<link rel="stylesheet" href="/css/tokens.css"><link rel="stylesheet" href="/css/theme.css"><link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/loading.css"><link rel="stylesheet" href="/css/print.css" media="print">' + (wantsBirthday ? '<link rel="stylesheet" href="/css/birthday.css">' : '');
         const loadingScreen = `<div id="app-loading-screen" class="app-loading-screen is-hidden" role="status" aria-live="polite"><div class="app-loading-card"><span class="app-loading-mark" aria-hidden="true">${escapeHtml(UI_CONFIG.mark)}</span><strong>${escapeHtml(UI_CONFIG.appName)}</strong><span>Loading your workspace…</span><i aria-hidden="true"></i><p class="app-loading-note" data-loading-note hidden></p><div class="app-loading-actions" data-loading-actions hidden><button type="button" class="app-loading-btn" data-loading-retry>Retry</button><button type="button" class="app-loading-btn is-quiet" data-loading-cancel>Cancel</button></div></div></div>`;
         const scripts = `<script>document.documentElement.dataset.appVersion=${JSON.stringify(String(app.locals.appVersion || 'dev'))};</script><link rel="manifest" href="/manifest.webmanifest?v=${encodeURIComponent(String(app.locals.appVersion || 'dev'))}"><script src="/js/site-preferences.js" defer></script><script src="/js/tv-dpad.js" defer></script><script src="/js/app-runtime.js?v=${encodeURIComponent(String(app.locals.appVersion || 'dev'))}" defer></script><script src="/js/loading.js" defer></script><script src="/js/scroll-memory.js" defer></script>${SPECULATION_RULES_TAG}${wantsBirthday ? '<script src="/js/birthday.js" defer></script>' : ''}${lazyBirthdayScript}`;
         const staffScripts = `<script>document.documentElement.dataset.appVersion=${JSON.stringify(String(app.locals.appVersion || 'dev'))};</script><link rel="manifest" href="/manifest.webmanifest?v=${encodeURIComponent(String(app.locals.appVersion || 'dev'))}"><script src="/js/app-runtime.js?v=${encodeURIComponent(String(app.locals.appVersion || 'dev'))}" defer></script><script src="/js/loading.js" defer></script><script src="/js/staff-shortcuts.js" defer></script>`;
@@ -165,6 +167,13 @@ app.use((req, res, next) => {
 // 2. Serve static frontend assets such as CSS and images.
 // Files linked as /css/x.css?v=abc123 never change for that "v", so browsers may keep them for a year.
 // Changing a CSS/JS file changes its "v" automatically, so visitors always get the newest version.
+// /js/*.js and /css/*.css are converted for older Smart TV browsers first (lib/legacy-assets.js); anything it skips falls through to the plain files below.
+app.use(createLegacyAssets({
+    pagesDir,
+    cacheControl: req => IS_PRODUCTION && req.query && req.query.v
+        ? 'public, max-age=31536000, immutable'
+        : IS_PRODUCTION ? 'public, max-age=3600, stale-while-revalidate=86400' : 'no-cache'
+}));
 app.use(express.static(pagesDir, {
     index: false,
     redirect: false, // /team must not redirect to /team/ just because a folder named pages/team exists
@@ -548,7 +557,7 @@ function assetVersion(urlPath) {
     if (cached && IS_PRODUCTION) return cached;
     try {
         const content = fs.readFileSync(path.join(pagesDir, urlPath));
-        const version = crypto.createHash('md5').update(content).digest('hex').slice(0, 8);
+        const version = crypto.createHash('md5').update(content).update(LEGACY_ASSET_REVISION).digest('hex').slice(0, 8);
         assetVersions.set(urlPath, version);
         return version;
     } catch {

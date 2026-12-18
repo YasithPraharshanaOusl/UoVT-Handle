@@ -60,5 +60,5 @@ test('the page has a Sort by box with the chosen order selected, and the order i
 test('the page reads the word through readSort', () => {
     const page = read('pages/team/admin/settings.jsx');
     assert.match(page, /const resourceSort = readSort\(filters\?\.resourceSort\)/);
-    assert.match(page, /sort: resourceSort,\n\s+page: resourcePage/);
+    assert.match(page, /sort: resourceSort,\s+page: resourcePage/);
 });
