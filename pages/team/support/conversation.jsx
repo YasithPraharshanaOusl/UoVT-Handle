@@ -30,7 +30,7 @@ export default async function (req, res) {
     const [conversation, early] = await Promise.all([
         id ? support.getConversation(id) : null,
         !id ? null
-            : isPage ? Promise.all([support.listMessages(id, { includeInternal: true, limit: 200 }), support.listCanned()])
+            : isPage ? Promise.all([support.listMessages(id, { includeInternal: true, limit: 200, latest: true }), support.listCanned()])
             : isPoll ? support.listMessages(id, { after: toInt(req.query.after) || 0, includeInternal: true })
             : null
     ]);
@@ -46,7 +46,7 @@ export default async function (req, res) {
             if (!conversation || conversation.status === 'closed') return back(res, '/team/support', 'That conversation is closed.', 'error');
             const internal = req.body?.internal === '1';
             if (!internal && req.body?.force !== '1' && typeof support.listMessages === 'function') {
-                const lock = recentColleagueReply(await support.listMessages(id, { includeInternal: false, limit: 200 }), staff.name);
+                const lock = recentColleagueReply(await support.listMessages(id, { includeInternal: false, limit: 200, latest: true }), staff.name);
                 if (lock) {
                     const text = `${lock.name} replied ${lock.seconds} s ago. Read their message first, then tick “Send anyway” and send again.`;
                     if (req.get('x-requested-with') === 'fetch') return res.status(409).json({ error: text, locked: true });
@@ -55,7 +55,11 @@ export default async function (req, res) {
             }
             const message = await support.addMessage(id, { senderType: internal ? 'system' : 'staff', senderName: staff.name, body: req.body?.body, isInternal: internal });
             if (!message) return back(res, here, 'Write a message (max 1,000 characters).', 'error');
-            if (!internal) await support.setStatus(id, 'waiting_student', { assignTo: conversation.assigned_staff || staff.name, firstResponse: true });
+            if (!internal) {
+                await support.setStatus(id, 'waiting_student', { assignTo: conversation.assigned_staff || staff.name, firstResponse: true });
+                // A person answered: the bot's "could not answer" streak starts again.
+                if (typeof support.resetUnmatched === 'function') await support.resetUnmatched(id);
+            }
             else if (!conversation.assigned_staff) await support.assign(id, staff.name);
             if (req.get('x-requested-with') === 'fetch') return res.json({ ok: true });
             return back(res, here, internal ? 'Note saved.' : 'Reply sent.');
@@ -103,7 +107,7 @@ export default async function (req, res) {
     if (!conversation) {
         return res.status(404).send(Page({ title: 'Not found', staff, body: '<h1>Conversation not found</h1><p>It may have been removed after the retention period.</p>' }));
     }
-    const [messages, canned] = early || await Promise.all([support.listMessages(id, { includeInternal: true, limit: 200 }), support.listCanned()]);
+    const [messages, canned] = early || await Promise.all([support.listMessages(id, { includeInternal: true, limit: 200, latest: true }), support.listCanned()]);
     const lock = recentColleagueReply(messages, staff.name);
     const mine = conversation.assigned_staff === staff.name;
     const open = conversation.status !== 'closed';

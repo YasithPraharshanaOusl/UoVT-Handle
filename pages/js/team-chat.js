@@ -44,6 +44,11 @@
         if (!data.status) return;
         if (chip) { chip.textContent = data.label || data.status; chip.className = 'team-chip s-' + data.status; }
         const closed = data.status === 'closed';
+        if (!closed && !form) {
+            // The page was opened while the chat was closed, so it has no reply form; reload to show it after a reopen.
+            if (typeof window !== 'undefined' && window.location && typeof window.location.reload === 'function') window.location.reload();
+            return;
+        }
         if (form) form.hidden = closed;
         if (closedNote) closedNote.hidden = !closed;
     }

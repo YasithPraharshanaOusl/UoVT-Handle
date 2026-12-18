@@ -1,0 +1,701 @@
+// Regression tests for the support chat polish pass: suggestion chips, error recovery, API guards,
+// staff panel result checks, handoff detail lookup, and the database/store guards.
+// Run with:  npm test      (no database, no browser needed)
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { registerSupportApi } from '../api/support.js';
+import { createSupportStore } from '../lib/support-store.js';
+import { matchKnowledgeBase } from '../lib/support-chat-rules.js';
+
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+
+async function loadPage(file) {
+    const source = read(file).replace(/from '((?:\.\.\/)+[^']+)'/g, (_, rel) => `from '${pathToFileURL(path.resolve(root, path.dirname(file), rel)).href}'`);
+    const tmp = path.join(os.tmpdir(), `polish-${process.pid}-${Math.random().toString(36).slice(2)}.mjs`);
+    fs.writeFileSync(tmp, source);
+    try { return (await import(pathToFileURL(tmp).href)).default; } finally { fs.rmSync(tmp, { force: true }); }
+}
+
+function makeResponse() {
+    return {
+        code: 200, body: '', headers: {},
+        redirect(code, location) { this.code = code; this.location = location; return this; },
+        status(code) { this.code = code; return this; },
+        send(value) { this.body = value; return this; },
+        json(value) { this.body = value; return this; },
+        set(name, value) { this.headers[name] = value; return this; },
+        setHeader(key, value) { this.headers[key] = value; return this; }
+    };
+}
+
+function apiHarness({ support, session = 'kasun', chatBlock = null, rateLimited = false } = {}) {
+    const handlers = new Map();
+    const calls = { rateLimit: [] };
+    const store = {
+        async getSession(token) { return token && session ? session : null; },
+        async getStudentChatBlock() { return chatBlock; }
+    };
+    const security = {
+        parseCookies(req) {
+            const match = /studentToken=([^;]+)/.exec(req.headers?.cookie || '');
+            return match ? { sessionToken: match[1] } : {};
+        },
+        async rateLimit(req, res, name, limit, windowSeconds) {
+            calls.rateLimit.push([name, limit, windowSeconds]);
+            if (rateLimited) { res.status(429).json({ error: 'Too many requests.' }); return false; }
+            return true;
+        },
+        identify() { return { deviceHash: 'guest-hash' }; }
+    };
+    const app = {
+        locals: {
+            portalStore: store, security, supportStore: support,
+            runtimeMonitor: { recordError(error) { throw error; } }
+        },
+        get(pathName, handler) { handlers.set(`GET ${pathName}`, handler); },
+        post(pathName, handler) { handlers.set(`POST ${pathName}`, handler); }
+    };
+    registerSupportApi(app);
+    async function request(method, pathName, { body = {}, query = {}, cookie = 'studentToken=student-token' } = {}) {
+        const res = makeResponse();
+        const handler = handlers.get(`${method} ${pathName}`);
+        assert.ok(handler, `route ${method} ${pathName}`);
+        await handler({ method, path: pathName, body, query, headers: { cookie } }, res);
+        return res;
+    }
+    return { request, calls };
+}
+
+// ---------- bot matching ----------
+test('a suggested question title always finds its answer, even when the admin keywords differ', () => {
+    const entries = [
+        { id: 1, title: 'Library opening hours', keywords: 'open time, closes', answer: '9am to 5pm', enabled: true },
+        { id: 2, title: 'Past papers', keywords: 'pastpaper', answer: 'Hidden', enabled: false }
+    ];
+    assert.equal(matchKnowledgeBase('Library opening hours', entries)?.id, 1);
+    assert.equal(matchKnowledgeBase('what are the open time please', entries)?.id, 1);
+    assert.equal(matchKnowledgeBase('past papers', entries), null, 'a disabled answer stays hidden');
+    assert.equal(matchKnowledgeBase('completely unrelated', entries), null);
+});
+
+// ---------- /status suggestions and pause state ----------
+test('status sends up to four enabled answer titles as suggestions, only for a signed-in student using the bot', async () => {
+    const settings = { chatEnabled: true, chatPausedUntil: null, botEnabled: true, greeting: 'Hi' };
+    const kb = [
+        { id: 1, title: '  Reset my password  ', enabled: true },
+        { id: 2, title: 'Past papers', enabled: true },
+        { id: 3, title: '', enabled: true },
+        { id: 4, title: 'Lecture notes', enabled: true },
+        { id: 5, title: 'Account locked', enabled: true },
+        { id: 6, title: 'Fifth one', enabled: true }
+    ];
+    let asked = null;
+    const support = {
+        async getSettings() { return settings; },
+        async listKb(options) { asked = options; return kb; }
+    };
+    const harness = apiHarness({ support });
+    const student = await harness.request('GET', '/api/support/status');
+    assert.equal(student.code, 200);
+    assert.equal(student.body.enabled, true);
+    assert.equal(student.body.bot, true);
+    assert.equal(student.body.signedIn, true);
+    assert.deepEqual(asked, { onlyEnabled: true });
+    assert.deepEqual(student.body.suggestions, ['Reset my password', 'Past papers', 'Lecture notes', 'Account locked']);
+
+    const guest = await harness.request('GET', '/api/support/status', { cookie: '' });
+    assert.equal(guest.body.bot, false);
+    assert.deepEqual(guest.body.suggestions, []);
+});
+
+test('status keeps the pause end time when chat is paused by an admin', async () => {
+    const pausedUntil = new Date(Date.now() + 3600000).toISOString();
+    const support = {
+        async getSettings() { return { chatEnabled: false, chatPausedUntil: pausedUntil, botEnabled: false, greeting: 'Hi' }; },
+        async listKb() { return []; }
+    };
+    const result = await apiHarness({ support }).request('GET', '/api/support/status');
+    assert.equal(result.body.enabled, false);
+    assert.equal(result.body.pausedUntil, pausedUntil);
+    assert.equal(result.body.chatBlocked, false);
+});
+
+// ---------- /message ----------
+test('a knowledge-base answer resets the unmatched count and a suggested title reaches its answer', async () => {
+    const calls = { added: [], bumps: [], resets: [], misses: 0 };
+    const conversation = { id: 15, status: 'bot' };
+    const support = {
+        async getSettings() { return { chatEnabled: true, botEnabled: true }; },
+        async checkSpam() { return { allowed: true }; },
+        async findOpenConversation() { return conversation; },
+        async listKb() { return [{ id: 7, title: 'Library opening hours', keywords: 'open time', answer: '9am to 5pm', link_url: '/contact', enabled: true }]; },
+        async addMessage(id, message) { calls.added.push({ id, message }); return { id: 70 + calls.added.length }; },
+        async bumpKb(id, field) { calls.bumps.push([id, field]); },
+        async resetUnmatched(id) { calls.resets.push(id); return true; },
+        async recordMiss() { calls.misses++; },
+        async noteUnmatched() { calls.misses++; return 0; }
+    };
+    const result = await apiHarness({ support }).request('POST', '/api/support/message', { body: { text: 'Library opening hours' } });
+    assert.equal(result.code, 200);
+    assert.deepEqual(result.body, { ok: true, conversationId: 15 });
+    assert.deepEqual(calls.bumps, [[7, 'hits']]);
+    assert.deepEqual(calls.resets, [15]);
+    assert.equal(calls.misses, 0);
+    const botMessage = calls.added.find(item => item.message.senderType === 'bot');
+    assert.equal(botMessage.message.kbId, 7);
+    assert.match(botMessage.message.body, /9am to 5pm\n\/contact/);
+});
+
+// ---------- /rate ----------
+test('rating a bot answer twice is refused with 409 and never bumps the knowledge base twice', async () => {
+    let rated = 0;
+    let readOptions = null;
+    const support = {
+        async findOpenConversation() { return { id: 9, status: 'open' }; },
+        async listMessages(id, options) {
+            assert.equal(id, 9);
+            readOptions = options;
+            return [{ id: 44, sender_type: 'bot', helpful: 1 }, { id: 45, sender_type: 'bot', helpful: null }];
+        },
+        async rateMessage() { rated++; return true; }
+    };
+    const harness = apiHarness({ support });
+    const again = await harness.request('POST', '/api/support/rate', { body: { messageId: 44, helpful: false } });
+    assert.equal(again.code, 409);
+    assert.equal(again.body.error, 'This answer was already rated.');
+    assert.equal(rated, 0);
+    assert.deepEqual(readOptions, { limit: 200, latest: true });
+    assert.deepEqual(harness.calls.rateLimit, [['support-rating', 10, 60]]);
+
+    const fresh = await harness.request('POST', '/api/support/rate', { body: { messageId: 45, helpful: true } });
+    assert.equal(fresh.code, 200);
+    assert.deepEqual(fresh.body, { ok: true });
+    assert.equal(rated, 1);
+});
+
+test('rating refuses a message the backend cannot record', async () => {
+    const support = {
+        async findOpenConversation() { return null; },
+        async findLatestConversation() { return { id: 9, status: 'closed' }; },
+        async listMessages() { return [{ id: 44, sender_type: 'bot', helpful: null }]; },
+        async rateMessage() { return false; }
+    };
+    const result = await apiHarness({ support }).request('POST', '/api/support/rate', { body: { messageId: 44, helpful: true } });
+    assert.equal(result.code, 409);
+    assert.equal(result.body.error, 'This answer cannot be rated.');
+});
+
+// ---------- /handoff ----------
+test('a student handoff looks at the newest messages and passes the latest student text to the ticket', async () => {
+    let readOptions = null;
+    let ticket = null;
+    const statuses = [];
+    const messages = [];
+    const support = {
+        async findOpenConversation() { return { id: 23, status: 'bot', subject: 'Old subject' }; },
+        async listMessages(id, options) { assert.equal(id, 23); readOptions = options; return [
+            { sender_type: 'student', body: 'older question' },
+            { sender_type: 'bot', body: 'an answer' },
+            { sender_type: 'student', body: 'newest question' }
+        ]; },
+        async createStudentEscalation(input) { ticket = input; return 91; },
+        async setStatus(id, status) { statuses.push([id, status]); },
+        async addMessage(id, message) { messages.push([id, message]); }
+    };
+    const result = await apiHarness({ support }).request('POST', '/api/support/handoff');
+    assert.equal(result.code, 200);
+    assert.deepEqual(readOptions, { limit: 200, latest: true });
+    assert.equal(ticket.reason, 'newest question');
+    assert.deepEqual(statuses, [[23, 'waiting_staff']]);
+    assert.equal(messages.length, 1);
+});
+
+// ---------- inbox error wording ----------
+test('inbox database errors name the real backend, not MongoDB when MongoDB is not in use', async () => {
+    const handler = await loadPage('pages/team/support/index.jsx');
+    let logged;
+    const response = makeResponse();
+    await handler({
+        query: {}, path: '/team/support',
+        team: {
+            staff: { name: 'Support admin', role: 'admin' },
+            support: { kind: 'postgres', async listInbox() { throw new Error('ECONNREFUSED 127.0.0.1:5432'); } }
+        },
+        app: { locals: { runtimeMonitor: { recordError(error, context) { logged = { error, context }; } } } }
+    }, response);
+    assert.equal(response.code, 503);
+    assert.match(response.body, /Check the database connection and network access/);
+    assert.doesNotMatch(response.body, /MongoDB/);
+    assert.equal(logged.context.kind, 'support-inbox');
+});
+
+// ---------- bot settings page ----------
+test('saving bot settings while paused keeps the pause unless an explicit switch value changes it', async () => {
+    const handler = await loadPage('pages/team/support/bot.jsx');
+    const saved = [];
+    const events = [];
+    let settings = { botEnabled: true, chatSwitchedOff: false, chatPausedUntil: '2099-01-01T00:00:00.000Z', chatEnabled: false };
+    const support = {
+        async getSettings() { return settings; },
+        async saveSettings(values) { saved.push(values); return true; }
+    };
+    const store = { async recordSecurityEvent(event) { events.push(event); return true; } };
+    const makeReq = body => ({
+        method: 'POST', query: {}, body, team: {
+            staff: { name: 'Admin', role: 'admin' }, support, store, rest: ['settings'],
+            allow() { return true; }
+        }
+    });
+
+    let res = makeResponse();
+    await handler(makeReq({ chatEnabled: 'paused', botEnabled: 'true', greeting: 'Hello' }), res);
+    assert.equal(res.code, 303);
+    assert.deepEqual(saved.at(-1), { botEnabled: true, greeting: 'Hello' });
+    assert.match(events.at(-1).detail, /Chat paused, bot on/);
+
+    res = makeResponse();
+    await handler(makeReq({ chatEnabled: 'true', botEnabled: 'true', greeting: 'Hello' }), res);
+    assert.deepEqual(saved.at(-1), { chatEnabled: true, chatPausedUntil: null, botEnabled: true, greeting: 'Hello' });
+    assert.match(events.at(-1).detail, /Chat on, bot on/);
+});
+
+test('only an admin can change bot settings or answers, and answer links must be safe', async () => {
+    const handler = await loadPage('pages/team/support/bot.jsx');
+    let allowed = false;
+    const allowedCalls = [];
+    const saved = [];
+    const support = {
+        async getSettings() { return { botEnabled: true, chatSwitchedOff: false, chatPausedUntil: null, chatEnabled: true, greeting: 'Hi' }; },
+        async listKb() { return []; },
+        async listCanned() { return []; },
+        async saveKb(values) { saved.push(values); return true; },
+        async saveSettings() { saved.push('settings'); return true; },
+        async saveCanned() { saved.push('canned'); return true; }
+    };
+    const team = { staff: { name: 'Maya', role: 'support' }, support, store: { async recordSecurityEvent() {} }, allow(res, permission) { allowedCalls.push(permission); if (!allowed) { res.status(403).send('Forbidden'); return false; } return true; } };
+    const page = makeResponse();
+    await handler({ method: 'GET', query: {}, team: { ...team, rest: [] } }, page);
+    assert.equal(page.code, 200);
+    assert.match(page.body, /Only an admin can change these/);
+    assert.doesNotMatch(page.body, /action="\/team\/support\/bot\/settings"/);
+
+    for (const [rest, body] of [
+        [['settings'], { chatEnabled: 'false', botEnabled: 'true', greeting: 'x' }],
+        [['kb'], { title: 'T', keywords: 'k', answer: 'A' }],
+        [['canned'], { title: 'T', body: 'B' }]
+    ]) {
+        const res = makeResponse();
+        await handler({ method: 'POST', query: {}, body, team: { ...team, rest } }, res);
+        assert.equal(res.code, 403);
+    }
+    assert.ok(allowedCalls.length >= 3 && allowedCalls.every(item => item === 'support.bot.configure'));
+    assert.deepEqual(saved, []);
+
+    allowed = true;
+    const adminTeam = { ...team, allow: (res, permission) => { allowedCalls.push(permission); return true; } };
+    for (const linkUrl of ['javascript:alert(1)', '//evil.example/path', 'http://example.com']) {
+        const res = makeResponse();
+        await handler({ method: 'POST', query: {}, body: { title: 'T', keywords: 'k', answer: 'A', linkUrl }, team: { ...adminTeam, rest: ['kb'] } }, res);
+        assert.equal(res.code, 303);
+        assert.match(res.location, /err=The%20link%20must%20be/);
+    }
+    for (const linkUrl of ['/account/settings', 'https://example.com/guide']) {
+        const res = makeResponse();
+        await handler({ method: 'POST', query: {}, body: { title: 'T', keywords: 'k', answer: 'A', linkUrl, enabled: '1' }, team: { ...adminTeam, rest: ['kb'] } }, res);
+        assert.equal(res.code, 303);
+        assert.match(res.location, /ok=Answer%20saved/);
+        assert.equal(saved.at(-1).linkUrl, linkUrl);
+    }
+});
+
+// ---------- staff pages ----------
+test('a failed staff enable/disable does not record a security event; removed accounts are shown without an enable button', async () => {
+    const handler = await loadPage('pages/team/support/staff.jsx');
+    const events = [];
+    let changedResult = false;
+    const support = {
+        async getSettings() { return { staffLimit: 5 }; },
+        async countStaff() { return { active: 1, pending: 0 }; },
+        async listStaff() { return [
+            { id: 5, username: 'maya', display_name: 'Maya', role: 'support', active: true, approval: 'approved', last_login_at: null },
+            { id: 6, username: 'ruwan', display_name: 'Ruwan', role: 'support', active: false, approval: 'approved', removed_at: '2026-01-01T00:00:00.000Z', last_login_at: null },
+            { id: 7, username: 'blocked', display_name: 'Blocked', role: 'support', active: false, approval: 'approved', blocked_permanent: true, last_login_at: null },
+            { id: 8, username: 'boss', display_name: 'Boss', role: 'admin', active: true, approval: 'approved', last_login_at: '2026-01-01T00:00:00.000Z' }
+        ]; },
+        async setStaffActive() { return changedResult; }
+    };
+    const store = { async recordSecurityEvent(event) { events.push(event); return true; } };
+    const baseTeam = { staff: { name: 'Boss', role: 'admin' }, support, store, allow() { return true; } };
+
+    for (const action of ['disable', 'enable']) {
+        const res = makeResponse();
+        await handler({ method: 'POST', query: {}, body: {}, team: { ...baseTeam, rest: ['5', action] } }, res);
+        assert.equal(res.code, 303);
+        assert.match(res.location, /err=/);
+        assert.equal(events.length, 0);
+    }
+
+    const page = makeResponse();
+    await handler({ method: 'GET', query: {}, team: { ...baseTeam, rest: [] } }, page);
+    assert.equal(page.code, 200);
+    assert.match(page.body, /\/team\/support\/staff\/5\/disable/);
+    assert.match(page.body, />removed</);
+    assert.match(page.body, />blocked</);
+    assert.match(page.body, /Restore in the admin panel/);
+    assert.match(page.body, /Unblock in the admin panel/);
+    assert.doesNotMatch(page.body, /\/team\/support\/staff\/6\/enable/);
+    assert.doesNotMatch(page.body, /\/team\/support\/staff\/7\/enable/);
+    assert.match(page.body, /manage in the admin panel/);
+});
+
+function adminStore() {
+    const events = [];
+    const store = {
+        async initialize() {},
+        async recordSecurityEvent(event) { events.push(event); return true; },
+        async getSession(token, type) { return token === 'good' && type === 'admin' ? 'boss' : null; },
+        staffCredentials: { async currentUsername() { return 'boss'; }, async mustChange() { return false; } }
+    };
+    return { store, events };
+}
+
+test('admin support-staff handles a missing action result and only records successful changes', async () => {
+    const handler = await loadPage('pages/team/admin/support-staff.jsx');
+    const { store, events } = adminStore();
+    const results = [];
+    const support = {
+        async getSettings() { return { staffLimit: 5 }; },
+        async countStaff() { return { active: 1, pending: 0 }; },
+        async setStaffState() { return results.shift(); },
+        async setStaffActive() { return results.shift(); }
+    };
+    const call = body => handler({
+        method: 'POST', body, query: {}, id: 'req-1',
+        headers: { cookie: 'adminSessionToken=good' },
+        app: { locals: { portalStore: store, supportStore: support } }
+    }, makeResponse());
+
+    results.push(undefined);
+    let res = await call({ action: 'disable', id: '5' });
+    assert.equal(res.code, 303);
+    assert.match(res.location, /err=Could%20not%20disable%20that%20staff%20account/);
+    assert.equal(events.length, 0);
+
+    results.push({ ok: false, error: 'Cannot remove the last admin.' });
+    res = await call({ action: 'disable', id: '5' });
+    assert.match(res.location, /err=Cannot%20remove%20the%20last%20admin/);
+    assert.equal(events.length, 0);
+
+    results.push({ ok: true, username: 'maya' });
+    res = await call({ action: 'disable', id: '5' });
+    assert.match(res.location, /ok=Account%20disabled/);
+    assert.equal(events.at(-1).eventType, 'staff_disabled');
+
+    results.push(false);
+    res = await call({ action: 'enable', id: '5' });
+    assert.match(res.location, /err=That%20account%20could%20not%20be%20enabled/);
+    assert.equal(events.length, 1);
+
+    results.push(true);
+    res = await call({ action: 'enable', id: '5' });
+    assert.match(res.location, /ok=Account%20enabled/);
+    assert.equal(events.at(-1).eventType, 'staff_enabled');
+});
+
+// ---------- handoffs ----------
+test('handoff detail uses getHandoff when available and answering clears the bot unmatched count', async () => {
+    const handler = await loadPage('pages/team/support/handoffs.jsx');
+    let listCalled = 0;
+    const calls = [];
+    const detail = {
+        id: 12, kind: 'student_to_support', status: 'open', title: 'Broken link', body: 'Please check.',
+        created_at: new Date().toISOString(), conversation_id: 7, created_by: 'kasun', student_username: 'kasun',
+        contact_email: 'kasun@example.test', category: 'resources',
+        messages: [{ sender: 'Maya', role: 'support', body: 'Internal note visible here', created_at: new Date().toISOString() }]
+    };
+    const support = {
+        async getHandoff(id) { calls.push(['getHandoff', id]); return detail; },
+        async listHandoffs() { listCalled++; return []; },
+        async resolveHandoff(id, answer, by) { calls.push(['resolve', id, answer, by]); return { id, conversation_id: 7 }; },
+        async addMessage(id, message) { calls.push(['chat', id, message]); },
+        async setStatus(id, status) { calls.push(['status', id, status]); },
+        async resetUnmatched(id) { calls.push(['reset', id]); return true; }
+    };
+    const team = { staff: { name: 'Boss', role: 'admin' }, support, allow() { return true; } };
+    let res = makeResponse();
+    await handler({ method: 'GET', query: {}, team: { ...team, rest: ['12'] } }, res);
+    assert.equal(res.code, 200);
+    assert.equal(listCalled, 0);
+    assert.deepEqual(calls[0], ['getHandoff', 12]);
+    assert.match(res.body, /Internal note visible here/);
+
+    calls.length = 0;
+    res = makeResponse();
+    await handler({ method: 'POST', query: {}, body: { resolution: 'Link fixed.' }, team: { ...team, rest: ['12', 'answer'] } }, res);
+    assert.equal(res.code, 303);
+    assert.deepEqual(calls.slice(0, 3).map(item => item[0]), ['resolve', 'chat', 'status']);
+    assert.deepEqual(calls[3], ['reset', 7]);
+    assert.equal(calls[2][2], 'open');
+});
+
+test('admin handoffs reads an older request directly and clears unmatched on answer', async () => {
+    const handler = await loadPage('pages/team/admin/handoffs.jsx');
+    const { store, events } = adminStore();
+    const calls = [];
+    const older = {
+        id: 500, kind: 'student_to_support', status: 'open', title: 'An old request', body: 'Old body',
+        created_at: new Date().toISOString(), conversation_id: null, student_username: 'kasun', category: 'other',
+        messages: [{ sender: 'kasun', role: 'student', body: 'Older question body', created_at: new Date().toISOString() }]
+    };
+    const support = {
+        async listHandoffs() { return []; },
+        async getHandoff(id) { calls.push(['getHandoff', id]); return older; },
+        async listMessages() { return []; },
+        async listCanned() { return []; },
+        async resolveHandoff(id, answer, by) { calls.push(['resolve', id, answer, by]); return { id, conversation_id: 7 }; },
+        async addMessage(id, message) { calls.push(['chat', id, message]); },
+        async setStatus(id, status) { calls.push(['status', id, status]); },
+        async resetUnmatched(id) { calls.push(['reset', id]); return true; }
+    };
+    const baseReq = { query: {}, id: 'req-1', headers: { cookie: 'adminSessionToken=good' }, app: { locals: { portalStore: store, supportStore: support } } };
+    let res = makeResponse();
+    await handler({ ...baseReq, method: 'GET', query: { id: '500' }, body: null }, res);
+    assert.equal(res.code, 200);
+    assert.match(res.body, /Older question body/);
+    assert.deepEqual(calls[0], ['getHandoff', 500]);
+
+    calls.length = 0;
+    res = makeResponse();
+    await handler({ ...baseReq, method: 'POST', body: { action: 'answer', id: '12', resolution: 'Fixed.' } }, res);
+    assert.equal(res.code, 303);
+    assert.equal(res.location, '/team/admin/handoffs?done=answer');
+    assert.ok(calls.some(item => item[0] === 'chat' && item[1] === 7));
+    assert.ok(calls.some(item => item[0] === 'status' && item[1] === 7 && item[2] === 'open'));
+    assert.deepEqual(calls.find(item => item[0] === 'reset'), ['reset', 7]);
+    assert.equal(events.at(-1).eventType, 'admin_handoff_answered');
+});
+
+// ---------- staff conversation ----------
+test('staff reply checks the lock with the newest messages and clears unmatched only for public replies', async () => {
+    const handler = await loadPage('pages/team/support/conversation.jsx');
+    const calls = [];
+    let messages = [];
+    const support = {
+        async getConversation(id) { return { id, status: 'open', assigned_staff: null }; },
+        async listMessages(id, options) { calls.push(['listMessages', id, options]); return messages; },
+        async addMessage(id, message) { calls.push(['addMessage', id, message]); return { id: 1 }; },
+        async setStatus(id, status, options) { calls.push(['setStatus', id, status, options]); },
+        async assign(id, name) { calls.push(['assign', id, name]); },
+        async resetUnmatched(id) { calls.push(['resetUnmatched', id]); return true; },
+        async listCanned() { return []; }
+    };
+    const req = (method, body) => ({
+        method, query: {}, body: body || {}, headers: { 'x-requested-with': 'fetch' },
+        get(name) { return name === 'x-requested-with' ? 'fetch' : null; },
+        team: { staff: { name: 'Maya', role: 'support' }, support, store: {}, rest: ['12', 'reply'] }
+    });
+
+    let res = makeResponse();
+    await handler(req('POST', { body: 'Hello student' }), res);
+    assert.equal(res.code, 200);
+    assert.deepEqual(calls[0], ['listMessages', 12, { includeInternal: false, limit: 200, latest: true }]);
+    assert.deepEqual(calls.find(item => item[0] === 'setStatus'), ['setStatus', 12, 'waiting_student', { assignTo: 'Maya', firstResponse: true }]);
+    assert.deepEqual(calls.find(item => item[0] === 'resetUnmatched'), ['resetUnmatched', 12]);
+
+    calls.length = 0;
+    res = makeResponse();
+    await handler(req('POST', { body: 'Internal note', internal: '1' }), res);
+    assert.equal(res.code, 200);
+    assert.equal(calls.some(item => item[0] === 'resetUnmatched'), false, 'notes do not reset the bot miss count');
+    assert.equal(calls.find(item => item[0] === 'addMessage')[2].isInternal, true);
+    assert.deepEqual(calls.find(item => item[0] === 'assign'), ['assign', 12, 'Maya']);
+
+    calls.length = 0;
+    messages = [{ id: 5, sender_type: 'student', sender_name: 'kasun', body: 'Hi', created_at: new Date().toISOString() }];
+    await handler({ method: 'GET', query: {}, team: { staff: { name: 'Maya', role: 'support' }, support, store: {}, rest: ['12'] } }, makeResponse());
+    assert.deepEqual(calls[0], ['listMessages', 12, { includeInternal: true, limit: 200, latest: true }]);
+});
+
+// ---------- support sign-in ----------
+test('a blocked or removed support account is told so at sign-in, and a normal account still signs in', async () => {
+    const handler = await loadPage('pages/team/support/login.jsx');
+    const makeReq = (row, valid) => ({
+        method: 'POST', body: { username: 'maya', password: 'correct-horse-1' },
+        team: {
+            staff: null,
+            security: {
+                async rateLimit() { return true; },
+                async checkThrottle() { return { blocked: false }; },
+                async describeWait() { return ''; },
+                async recordSuccess() {},
+                async recordFailure() { return { deviceBlocked: false }; }
+            },
+            async checkPassword() { return { row, valid }; },
+            async signIn() {}
+        }
+    });
+
+    const blocked = { id: 5, username: 'maya', active: false, approval: 'approved', removed_at: null, blocked_permanent: true, blocked_until: null };
+    let res = makeResponse();
+    await handler(makeReq(blocked, true), res);
+    assert.equal(res.code, 403);
+    assert.match(res.body, /blocked or removed/);
+
+    const pending = { id: 6, username: 'newbie', active: false, approval: 'pending', removed_at: null, blocked_permanent: false, blocked_until: null };
+    res = makeResponse();
+    await handler(makeReq(pending, true), res);
+    assert.equal(res.code, 403);
+    assert.match(res.body, /waiting for admin approval/);
+
+    const active = { id: 7, username: 'nimal', active: true, approval: 'approved', removed_at: null, blocked_permanent: false, blocked_until: null, must_change_password: false };
+    res = makeResponse();
+    await handler(makeReq(active, true), res);
+    assert.equal(res.code, 303);
+    assert.equal(res.location, '/team/support');
+
+    res = makeResponse();
+    await handler(makeReq(null, false), res);
+    assert.equal(res.code, 401);
+    assert.match(res.body, /Username or password is incorrect/);
+});
+
+// ---------- team chat polling ----------
+test('the staff chat page reloads when a closed conversation reopens without a reply form', async () => {
+    const timers = [];
+    let reloads = 0;
+    const thread = {
+        dataset: { id: '7', last: '0' }, scrollHeight: 100, scrollTop: 0, clientHeight: 100,
+        querySelectorAll() { return []; }
+    };
+    const document = {
+        hidden: false, title: 'Chat', getElementById(id) { return id === 'thread' ? thread : null; },
+        createElement() { return { content: { children: [] }, innerHTML: '' }; },
+        addEventListener() {}
+    };
+    const sandbox = {
+        document, URLSearchParams, FormData: class {}, console,
+        setTimeout(fn) { timers.push(fn); return timers.length; }, clearTimeout() {},
+        fetch: async () => ({ status: 200, redirected: false, ok: true, json: async () => ({ html: '', status: 'open', label: 'Open' }) }),
+        location: { href: '', reload() { reloads++; } }
+    };
+    sandbox.window = sandbox;
+    vm.runInNewContext(read('pages/js/team-chat.js'), sandbox);
+    assert.ok(timers.length >= 1);
+    await timers[0]();
+    assert.equal(reloads, 1, 'the reopened chat triggers a reload so the reply form comes back');
+});
+
+// ---------- widget features ----------
+test('the support widget ships suggestion chips, a textarea composer and visible error recovery', () => {
+    const widget = read('pages/js/support-widget.js');
+    const css = read('pages/css/support-widget.css');
+    assert.match(widget, /data-support-suggestions role="group"/);
+    assert.match(widget, /<textarea data-support-input rows="1" maxlength="1000"[^>]*enterkeyhint="send"/);
+    assert.match(widget, /className = 'support-suggestion'/);
+    assert.match(widget, /chip\.addEventListener\('click', \(\) => \{ supportInput\.value = text; if \(typeof supportForm\.requestSubmit === 'function'\) supportForm\.requestSubmit\(\);/);
+    assert.match(widget, /const show = support\.bot && !support\.cid && !support\.hadChat && support\.suggestions\.length > 0;/);
+    assert.match(widget, /if \(event\.key === 'Enter' && !event\.shiftKey && !event\.isComposing\)/);
+    assert.match(widget, /function showSupportError\(message\) \{ support\.noticeError = true; setSupportMessage\(message\); \}/);
+    assert.match(widget, /function refreshSupportMessage\(\) \{ if \(!support\.noticeError\) return;/);
+    assert.match(widget, /if \(!response\.ok\) \{ showSupportError\(data\.error \|\| 'Could not send\. Please try again\.'\);/);
+    assert.match(widget, /showSupportError\('Could not save your rating\. Please try again\.'\)/);
+    assert.match(widget, /data-support-greeting/);
+    assert.match(widget, /Array\.isArray\(payload\.suggestions\) \? payload\.suggestions\.filter\(item => typeof item === 'string' && item\.trim\(\)\)\.slice\(0, 4\) : \[\]/);
+    assert.match(css, /\.support-suggestions/);
+    assert.match(css, /\.support-suggestion/);
+    assert.match(css, /textarea/);
+});
+
+// ---------- store guards ----------
+test('staff account guards block self-disable, the last admin, plain enable of removed/blocked accounts and slot overflow', async () => {
+    const rows = [
+        { id: 1, username: 'maya', role: 'support', active: true, approval: 'approved', removed_at: null, blocked_permanent: false, blocked_until: null },
+        { id: 2, username: 'boss', role: 'admin', active: true, approval: 'approved', removed_at: null, blocked_permanent: false, blocked_until: null },
+        { id: 3, username: 'removed', role: 'support', active: false, approval: 'approved', removed_at: '2026-01-01T00:00:00.000Z', blocked_permanent: false, blocked_until: null },
+        { id: 4, username: 'blocked', role: 'support', active: false, approval: 'approved', removed_at: null, blocked_permanent: true, blocked_until: null },
+        { id: 5, username: 'timed', role: 'support', active: false, approval: 'approved', removed_at: null, blocked_permanent: false, blocked_until: '2099-01-01T00:00:00.000Z' },
+        { id: 6, username: 'idle', role: 'support', active: false, approval: 'approved', removed_at: null, blocked_permanent: false, blocked_until: null }
+    ];
+    let staffLimit = 1;
+    const deletedSessions = [];
+    let cacheCleared = 0;
+    const db = {
+        rows,
+        async query(text, params = []) {
+            if (/FROM public\.portal_system_settings/.test(text)) return { rows: [{ setting_key: 'support_staff_limit', setting_value: String(staffLimit) }], rowCount: 1 };
+            if (/SELECT COUNT\(\*\)::INT AS c FROM public\.portal_staff WHERE role = 'admin'/.test(text)) {
+                return { rows: [{ c: rows.filter(r => r.role === 'admin' && r.active && !r.removed_at && !r.blocked_permanent && (!r.blocked_until || Date.parse(r.blocked_until) <= Date.now())).length }], rowCount: 1 };
+            }
+            if (/SELECT id, username, role, active, removed_at, blocked_permanent, blocked_until FROM public\.portal_staff WHERE id = \$1/.test(text)) {
+                const found = rows.find(r => r.id === params[0]);
+                return { rows: found ? [found] : [], rowCount: found ? 1 : 0 };
+            }
+            if (/SELECT id, username, role, active FROM public\.portal_staff WHERE id = \$1/.test(text)) {
+                const found = rows.find(r => r.id === params[0]);
+                return { rows: found ? [found] : [], rowCount: found ? 1 : 0 };
+            }
+            if (/SELECT id, username, role FROM public\.portal_staff WHERE id = \$1/.test(text)) {
+                const found = rows.find(r => r.id === params[0]);
+                return { rows: found ? [found] : [], rowCount: found ? 1 : 0 };
+            }
+            if (/SELECT COUNT\(\*\)::INT AS active FROM public\.portal_staff WHERE role = 'support'/.test(text)) {
+                return { rows: [{ active: rows.filter(r => r.role === 'support' && r.active && r.approval === 'approved').length }], rowCount: 1 };
+            }
+            if (/UPDATE public\.portal_staff SET active = \$2 WHERE id = \$1 RETURNING username/.test(text)) {
+                const found = rows.find(r => r.id === params[0]);
+                if (!found) return { rows: [], rowCount: 0 };
+                found.active = params[1];
+                return { rows: [{ username: found.username }], rowCount: 1 };
+            }
+            if (/DELETE FROM public\.portal_sessions WHERE username = \$1/.test(text)) { deletedSessions.push(params[0]); return { rows: [], rowCount: 1 }; }
+            if (/DELETE FROM public\.portal_staff WHERE id = \$1/.test(text)) {
+                const index = rows.findIndex(r => r.id === params[0]);
+                if (index >= 0) rows.splice(index, 1);
+                return { rows: [], rowCount: index >= 0 ? 1 : 0 };
+            }
+            return { rows: [], rowCount: 0 };
+        }
+    };
+    const store = {
+        getPool: () => ({ custom: true, query: (text, params) => db.query(text, params) }),
+        ensurePlatformSchema: async () => {},
+        getSystemSettings: async () => ({ supportBotEnabled: false }),
+        clearSessionCache: () => { cacheCleared++; }
+    };
+    const support = createSupportStore(store, { env: {}, chat: {} });
+
+    assert.equal(await support.setStaffActive(1, false, 'Maya'), false, 'cannot disable yourself');
+    assert.equal(rows.find(r => r.id === 1).active, true);
+    assert.equal(await support.setStaffActive(2, false, 'Maya'), false, 'cannot disable the last active admin');
+    assert.equal(await support.setStaffActive(2, false, 'boss'), false, 'not even yourself');
+    assert.equal(await support.setStaffActive(3, true, 'boss'), false, 'removed accounts stay removed');
+    assert.equal(await support.setStaffActive(4, true, 'boss'), false, 'blocked accounts stay blocked');
+    assert.equal(await support.setStaffActive(5, true, 'boss'), false, 'timed-blocked accounts stay blocked');
+    // Overflow: this is the first settings read for this store, so it remembers staffLimit = 1 and one active support is full.
+    assert.equal(await support.setStaffActive(6, true, 'boss'), false, 'team limit is enforced');
+
+    // A successful enable needs a store that has not remembered a full limit yet (settings are memoized for 15 s).
+    staffLimit = 5;
+    const support2 = createSupportStore(store, { env: {}, chat: {} });
+    assert.equal(await support2.setStaffActive(6, true, 'boss'), true);
+    assert.equal(rows.find(r => r.id === 6).active, true);
+    assert.equal(await support2.setStaffActive(6, false, 'boss'), true);
+    assert.deepEqual(deletedSessions, ['idle']);
+    assert.ok(cacheCleared >= 1);
+
+    // eraseStaff still protects the last active admin and counts only active admins.
+    rows.push({ id: 7, username: 'old-admin', role: 'admin', active: false, approval: 'approved', removed_at: '2026-01-01T00:00:00.000Z', blocked_permanent: false, blocked_until: null });
+    rows.splice(0, rows.length,
+        { id: 7, username: 'old-admin', role: 'admin', active: false, approval: 'approved', removed_at: '2026-01-01T00:00:00.000Z', blocked_permanent: false, blocked_until: null },
+        { id: 8, username: 'gone', role: 'support', active: false, approval: 'approved', removed_at: '2026-01-01T00:00:00.000Z', blocked_permanent: false, blocked_until: null }
+    );
+    assert.equal((await support.eraseStaff(7, 'boss')).reason, 'last_admin');
+    assert.equal((await support.eraseStaff(8, 'boss')).ok, true);
+    assert.equal(rows.some(r => r.id === 8), false);
+});

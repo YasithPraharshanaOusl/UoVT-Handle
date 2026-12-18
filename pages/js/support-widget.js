@@ -10,7 +10,8 @@
         <section class="support-panel" id="supportPanel" aria-label="Support chat" hidden>
             <h2>Support</h2>
             <div class="support-log" data-support-log role="log" aria-live="polite"></div>
-            <p class="support-state" data-support-message>Checking support availability…</p>
+            <p class="support-state" data-support-message role="status" aria-live="polite">Checking support availability…</p>
+            <div class="support-suggestions" data-support-suggestions role="group" aria-label="Suggested questions" hidden></div>
             <section class="support-team-rating" data-support-team-rating aria-label="Rate your support experience" hidden>
                 <p>How was your experience with the support team?</p>
                 <div class="support-team-rating-options" data-support-rating-options>
@@ -27,13 +28,13 @@
                 <option value="other">Topic: other</option><option value="account">Account / login</option><option value="problem">Something is not working</option><option value="resources">Notes and resources</option>
             </select>
             <form class="support-form" data-support-form hidden>
-                <input type="text" data-support-input maxlength="1000" placeholder="Type your question…" aria-label="Your message" autocomplete="off" enterkeyhint="send">
+                <textarea data-support-input rows="1" maxlength="1000" placeholder="Type your question…" aria-label="Your message" autocomplete="off" enterkeyhint="send"></textarea>
                 <button class="floating-tool-button" type="submit" data-support-send>Send</button>
             </form>
             <div class="support-actions"><button class="floating-tool-button" type="button" data-support-human hidden>Talk to the support team</button>
             <button class="floating-tool-button support-end" type="button" data-support-end hidden>End chat</button>
             <button class="floating-tool-button" type="button" data-support-retry hidden>Retry connection</button>
-            <button class="floating-tool-button support-panel-close" type="button">Close</button></div>
+            <button class="floating-tool-button support-panel-close" type="button" aria-label="Close support chat">Close</button></div>
         </section>`);
     supportTrigger.setAttribute('aria-controls', 'supportPanel');
     const supportPanel = controls.querySelector('.support-panel');
@@ -51,7 +52,8 @@
     const supportTeamRating = controls.querySelector('[data-support-team-rating]');
     const supportRatingOptions = controls.querySelector('[data-support-rating-options]');
     const supportRatingMessage = controls.querySelector('[data-support-rating-message]');
-    const support = { last: 0, timer: null, status: null, cid: 0, rated: false, signedIn: false, shown: new Set(), idle: 0, hadChat: false };
+    const supportSuggestions = controls.querySelector('[data-support-suggestions]');
+    const support = { last: 0, timer: null, status: null, cid: 0, rated: false, signedIn: false, shown: new Set(), idle: 0, hadChat: false, failures: 0, enabled: false, bot: false, greeting: '', suggestions: [], noticeError: false };
     const supportLabels = {
         bot: 'Chatting with the assistant.', waiting_staff: 'Waiting for the support team. You can leave this page open.', open: 'The support team is on this chat.',
         waiting_student: 'The team replied. Your answer is welcome below.', escalated: 'Passed to an admin. We will reply here.', closed: 'This chat has ended.'
@@ -59,6 +61,26 @@
     try { const saved = sessionStorage.getItem('ullms-support-email'); if (saved) supportEmail.value = saved; } catch { /* storage blocked */ }
 
     function setSupportMessage(message) { supportMessage.textContent = message; }
+    function showSupportError(message) { support.noticeError = true; setSupportMessage(message); }
+    function refreshSupportMessage() { if (!support.noticeError) return; support.noticeError = false; setSupportMessage(normalSupportMessage()); }
+    function renderSuggestions() {
+        const show = support.bot && !support.cid && !support.hadChat && support.suggestions.length > 0;
+        supportSuggestions.hidden = !show;
+        supportSuggestions.textContent = '';
+        if (!show) return;
+        support.suggestions.forEach(text => {
+            const chip = document.createElement('button');
+            chip.type = 'button'; chip.className = 'support-suggestion'; chip.textContent = text;
+            chip.addEventListener('click', () => { supportInput.value = text; if (typeof supportForm.requestSubmit === 'function') supportForm.requestSubmit(); else supportSend.click(); });
+            supportSuggestions.append(chip);
+        });
+    }
+
+    function normalSupportMessage() {
+        if (support.status === 'closed' || (support.hadChat && !support.status)) return 'This chat has ended. Write a message to start a new one.';
+        if (support.status) return supportLabels[support.status] || 'Chat in progress.';
+        return support.signedIn ? (support.bot ? 'Ask the assistant, or talk to the team.' : 'The support team will reply here.') : 'Not signed in? Leave your e-mail and the team will reply here.';
+    }
 
     function addSupportBubble(m) {
         if (support.shown.has(m.id)) return;
@@ -66,6 +88,7 @@
         support.last = Math.max(support.last, m.id);
         const row = document.createElement('div');
         row.className = 'support-msg from-' + m.from;
+        if (m.id === -1) row.setAttribute('data-support-greeting', '');
         const text = document.createElement('p');
         // Only same-site paths and https links become clickable; everything else stays plain text (never HTML).
         String(m.text).split(/(\s+)/).forEach(part => {
@@ -98,7 +121,7 @@
                         rate.textContent = 'Thanks for the feedback.';
                     } catch {
                         rate.querySelectorAll('button').forEach(item => { item.disabled = false; });
-                        setSupportMessage('Could not save your rating. Please try again.');
+                        showSupportError('Could not save your rating. Please try again.');
                     }
                 });
                 rate.append(b);
@@ -109,28 +132,61 @@
         supportLog.scrollTop = supportLog.scrollHeight;
     }
 
+    function removeGreeting() {
+        const greeting = supportLog.querySelector('[data-support-greeting]');
+        if (greeting) greeting.remove();
+        support.shown.delete(-1);
+    }
+
+    function addGreeting() {
+        if (!supportLog.children.length) addSupportBubble({ id: -1, from: 'bot', text: support.greeting || 'Hi! How can we help?' });
+    }
+
+    function clearThread() {
+        supportLog.textContent = ''; support.shown = new Set(); support.last = 0; support.status = null;
+        support.cid = 0; support.idle = 0; support.rated = false; support.ratingConversationId = null;
+        supportTeamRating.hidden = true; supportRatingOptions.hidden = false; supportRatingMessage.textContent = '';
+    }
+
+    function resetToFreshChat() {
+        clearThread();
+        support.hadChat = false;
+        supportForm.hidden = !support.enabled; supportHuman.hidden = true; supportEnd.hidden = true;
+        supportEmail.hidden = support.signedIn; supportCategory.hidden = false;
+        addGreeting(); renderSuggestions(); setSupportMessage(normalSupportMessage());
+    }
+
     // Show the conversation the server sent (only called when something changed).
     function applyThread(data) {
+        const conversation = data.conversation || null;
+        const nextId = conversation ? Number(conversation.id) : 0;
+        if (!conversation && (support.cid || support.hadChat)) resetToFreshChat();
+        else if (nextId && support.cid && nextId !== support.cid) clearThread();
+        if (conversation) removeGreeting();
+        else if (!supportLog.children.length) addGreeting();
         (data.messages || []).forEach(addSupportBubble);
         support.idle = data.messages && data.messages.length ? 0 : Math.min(support.idle + 1, 30);
-        support.status = data.conversation ? data.conversation.status : null;
-        support.cid = data.conversation ? data.conversation.id : 0;
+        support.status = conversation ? conversation.status : null;
+        support.cid = nextId;
         const closed = support.status === 'closed';
-        supportForm.hidden = closed;
-        supportHuman.hidden = !(support.status === 'bot');
-        supportEnd.hidden = !data.conversation || closed;
-        const started = Boolean(data.conversation);
-        supportEmail.hidden = support.signedIn || started;
-        supportCategory.hidden = started;
-        const rating = data.conversation?.supportRating;
+        const started = Boolean(conversation);
+        const active = started && !closed;
+        supportForm.hidden = !support.enabled;
+        supportHuman.hidden = support.status !== 'bot';
+        supportEnd.hidden = !started || closed;
+        supportEmail.hidden = support.signedIn || active;
+        supportCategory.hidden = active;
+        const rating = conversation?.supportRating;
         support.rated = Boolean(rating);
-        const showRating = closed && (data.conversation.canRateSupport || rating);
+        const showRating = closed && (conversation.canRateSupport || rating);
         supportTeamRating.hidden = !showRating;
-        support.ratingConversationId = showRating ? data.conversation.id : null;
+        support.ratingConversationId = showRating ? conversation.id : null;
         supportRatingOptions.hidden = Boolean(rating);
         supportRatingMessage.textContent = rating ? 'Thank you for rating the support team.' : '';
-        if (started) { support.hadChat = true; setSupportMessage(supportLabels[support.status] || 'Chat in progress.'); }
-        else if (support.hadChat) { support.hadChat = false; setSupportMessage('This chat has ended. Write a message to start a new one.'); }
+        if (started) support.hadChat = true;
+        support.noticeError = false;
+        renderSuggestions();
+        setSupportMessage(normalSupportMessage());
     }
 
     // How long to wait before the next poll (pure, so a test can run it). `idle` = quiet polls in a row.
@@ -150,10 +206,15 @@
                 const query = '/api/support/poll?after=' + support.last + '&cid=' + (support.cid || 0) + '&st=' + encodeURIComponent(support.status || '') + '&rated=' + (support.rated ? 1 : 0);
                 const response = await fetch(query, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
                 if (response.ok) {
+                    const wasFailing = (support.failures || 0) >= 3;
                     support.failures = 0;
                     const data = await response.json();
-                    if (data.unchanged) support.idle = Math.min(support.idle + 1, 30);
-                    else applyThread(data);
+                    if (data.unchanged) {
+                        support.idle = Math.min(support.idle + 1, 30);
+                        if (!support.cid && !support.hadChat && !supportLog.children.length) addGreeting();
+                        if (wasFailing) { support.noticeError = false; setSupportMessage(normalSupportMessage()); }
+                        else refreshSupportMessage();
+                    } else applyThread(data);
                 }
                 else throw new Error('poll ' + response.status);
             } catch {
@@ -169,8 +230,7 @@
     function showSupportPaused(untilIso) {
         const at = new Date(untilIso);
         const time = Number.isNaN(at.getTime()) ? '' : at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-        supportForm.hidden = true;
-        supportRetry.hidden = false;
+        support.enabled = false; support.noticeError = false; supportForm.hidden = true; supportSuggestions.hidden = true; supportRetry.hidden = false;
         setSupportMessage(time ? `Support chat is paused until about ${time}. Please come back then.` : 'Support chat is paused for a while. Please come back soon.');
     }
 
@@ -179,8 +239,7 @@
             const response = await fetch('/api/support/status', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
             const payload = await response.json().catch(() => ({}));
             if (response.ok && payload.chatBlocked) {
-                supportForm.hidden = true;
-                supportRetry.hidden = true;
+                support.enabled = false; support.noticeError = false; supportForm.hidden = true; supportSuggestions.hidden = true; supportRetry.hidden = true;
                 setSupportMessage(payload.chatBlockedUntil
                     ? 'Your support chat access is paused by an administrator.'
                     : 'Your support chat access has been blocked by an administrator.');
@@ -188,17 +247,21 @@
             }
             if (response.ok && payload.enabled !== true && payload.pausedUntil) { showSupportPaused(payload.pausedUntil); return; }
             if (!response.ok || payload.enabled !== true) throw new Error('unavailable');
-            supportRetry.hidden = true;
-            support.signedIn = payload.signedIn === true;
-            supportForm.hidden = false;
-            supportEmail.hidden = support.signedIn;
-            supportCategory.hidden = false;
-            if (!supportLog.children.length) addSupportBubble({ id: -1, from: 'bot', text: payload.greeting || 'Hi! How can we help?' });
-            setSupportMessage(support.signedIn ? (payload.bot ? 'Ask the assistant, or talk to the team.' : 'The support team will reply here.') : 'Not signed in? Leave your e-mail and the team will reply here.');
-            pollSupport();
+            support.enabled = true; support.noticeError = false; support.bot = payload.bot === true;
+            support.greeting = payload.greeting || support.greeting; support.signedIn = payload.signedIn === true;
+            support.suggestions = Array.isArray(payload.suggestions) ? payload.suggestions.filter(item => typeof item === 'string' && item.trim()).slice(0, 4) : [];
+            supportRetry.hidden = true; support.failures = 0;
+            // Reopening the panel of an existing chat must not wipe out its state (closed/active, rating, guest fields).
+            if (!support.cid && !support.hadChat) {
+                supportForm.hidden = false; supportEmail.hidden = support.signedIn; supportCategory.hidden = false;
+                supportHuman.hidden = true; supportEnd.hidden = true; supportTeamRating.hidden = true;
+            } else {
+                const openChat = Boolean(support.cid) && support.status !== 'closed';
+                supportForm.hidden = !support.enabled; supportEmail.hidden = support.signedIn || openChat; supportCategory.hidden = openChat;
+            }
+            renderSuggestions(); setSupportMessage(normalSupportMessage()); pollSupport();
         } catch {
-            supportForm.hidden = true;
-            supportRetry.hidden = false;
+            support.enabled = false; supportForm.hidden = true; supportSuggestions.hidden = true; supportRetry.hidden = false;
             setSupportMessage('Support chat is unavailable right now. Please try again later.');
         }
     }
@@ -217,13 +280,21 @@
         try {
             const response = await fetch('/api/support/message', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ text, email: supportEmail.value.trim(), category: supportCategory.value }) });
             const data = await response.json().catch(() => ({}));
-            if (!response.ok) { setSupportMessage(data.error || 'Could not send. Please try again.'); if (data.needEmail) supportEmail.focus(); return; }
+            if (!response.ok) { showSupportError(data.error || 'Could not send. Please try again.'); if (data.needEmail) supportEmail.focus(); return; }
             supportInput.value = '';
             support.idle = 0;
+            support.failures = 0;
+            support.noticeError = false;
             try { if (supportEmail.value) sessionStorage.setItem('ullms-support-email', supportEmail.value.trim()); } catch { /* storage blocked */ }
             pollSupport();
-        } catch { setSupportMessage('Could not send. Check your connection.'); }
+        } catch { showSupportError('Could not send. Check your connection.'); }
         finally { supportInput.disabled = false; supportSend.disabled = false; supportInput.focus(); }
+    });
+    supportInput.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+            event.preventDefault();
+            if (typeof supportForm.requestSubmit === 'function') supportForm.requestSubmit(); else supportSend.click();
+        }
     });
     supportHuman.addEventListener('click', async () => {
         supportHuman.disabled = true;
@@ -231,11 +302,12 @@
             const response = await fetch('/api/support/handoff', { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json' } });
             const data = await response.json().catch(() => ({}));
             if (!response.ok) {
-                setSupportMessage(data.error || 'The team could not be notified. Please try again.');
+                showSupportError(data.error || 'The team could not be notified. Please try again.');
             } else {
+                support.noticeError = false;
                 setSupportMessage(data.message || 'Your request has been sent to the support team.');
             }
-        } catch { setSupportMessage('The team could not be notified. Check your connection and try again.'); }
+        } catch { showSupportError('The team could not be notified. Check your connection and try again.'); }
         supportHuman.disabled = false;
         pollSupport();
     });
@@ -246,9 +318,9 @@
             const response = await fetch('/api/support/close', { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json' } });
             if (!response.ok) {
                 const data = await response.json().catch(() => ({}));
-                setSupportMessage(data.error || 'The chat could not be ended. Please try again.');
+                showSupportError(data.error || 'The chat could not be ended. Please try again.');
             }
-        } catch { setSupportMessage('The chat could not be ended. Check your connection and try again.'); }
+        } catch { showSupportError('The chat could not be ended. Check your connection and try again.'); }
         supportEnd.disabled = false;
         support.idle = 0;
         pollSupport();
@@ -271,6 +343,7 @@
             supportRatingMessage.textContent = 'Thank you for rating the support team.';
         } catch (error) {
             supportRatingMessage.textContent = error.message || 'Could not save your rating. Please try again.';
+            showSupportError(error.message || 'Could not save your rating. Please try again.');
             buttons.forEach(item => { item.disabled = false; });
         }
     });

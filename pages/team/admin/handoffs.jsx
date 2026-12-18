@@ -72,6 +72,7 @@ export default async function (req, res) {
                 if (resolved.conversation_id) {
                     await support.addMessage(resolved.conversation_id, { senderType: 'staff', senderName: actor, body: resolution });
                     await support.setStatus(resolved.conversation_id, 'open');
+                    if (typeof support.resetUnmatched === 'function') await support.resetUnmatched(resolved.conversation_id);
                 }
                 await store.recordSecurityEvent({ eventType: 'admin_handoff_answered', actor, detail: `Admin answered escalation #${id}.` });
                 return res.redirect(303, `${HERE}?done=answer`);
@@ -161,7 +162,12 @@ export default async function (req, res) {
         </li>`;
 
         if (openId) {
-            const selected = [...openRows, ...answeredRows].find(row => row.id === openId);
+            let selected = [...openRows, ...answeredRows].find(row => row.id === openId);
+            // The lists stop at 100 newest rows per status, so an older request is read directly by its id.
+            if (!selected && typeof support.getHandoff === 'function') {
+                const direct = await support.getHandoff(openId);
+                if (direct && direct.id === openId) selected = direct;
+            }
             if (!selected) return res.redirect(303, `${HERE}?error=missing`);
             const [chatMessages, savedReplies, mayBlock] = await Promise.all([
                 selected.conversation_id && support.listMessages ? support.listMessages(selected.conversation_id) : [],

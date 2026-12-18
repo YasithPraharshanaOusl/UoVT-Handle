@@ -21,8 +21,12 @@ export default async function (req, res) {
         rows = await support.listInbox({ filter, staffName: staff.name, search });
     } catch (error) {
         req.app?.locals?.runtimeMonitor?.recordError(error, { path: req.path, kind: 'support-inbox' });
+        const mongo = support.kind === 'mongodb' || /querySrv|_mongodb|mongo/i.test(String(error?.message || ''));
+        const detail = mongo
+            ? 'The support chat database could not be reached. Check the MongoDB connection and network access, then try again.'
+            : 'The support chat database could not be reached. Check the database connection and network access, then try again.';
         const body = `${Eyebrow('Support workspace')}<h1>Inbox temporarily unavailable</h1>
-            <p class="team-empty" role="alert">The support chat database could not be reached. Check the MongoDB connection and network access, then try again.</p>
+            <p class="team-empty" role="alert">${detail}</p>
             <p><a class="admin-button" href="/team/support">Retry inbox</a></p>`;
         return res.status(503).send(Page({ title: 'Inbox unavailable', staff, active: 'inbox', body }));
     }

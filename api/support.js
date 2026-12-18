@@ -51,14 +51,25 @@ export function registerSupportApi(app) {
         const settings = await support.getSettings();
         const studentUsername = await getStudent(req);
         const chatBlock = studentUsername && store.getStudentChatBlock ? await store.getStudentChatBlock(studentUsername) : null;
+        const bot = settings.botEnabled && Boolean(studentUsername) && !chatBlock;
+        let suggestions = [];
+        if (bot && typeof support.listKb === 'function') {
+            try {
+                suggestions = (await support.listKb({ onlyEnabled: true }))
+                    .map(item => String(item.title || '').trim().slice(0, 80))
+                    .filter(Boolean)
+                    .slice(0, 4);
+            } catch { suggestions = []; }
+        }
         res.json({
             enabled: settings.chatEnabled && !chatBlock,
             pausedUntil: settings.chatPausedUntil || null,
-            bot: settings.botEnabled && Boolean(studentUsername) && !chatBlock,
+            bot,
             signedIn: Boolean(studentUsername),
             chatBlocked: Boolean(chatBlock),
             chatBlockedUntil: chatBlock?.blocked_until || null,
-            greeting: settings.greeting
+            greeting: settings.greeting,
+            suggestions
         });
     });
 
@@ -160,6 +171,8 @@ export function registerSupportApi(app) {
                 const answer = hit.link_url ? `${hit.answer}\n${hit.link_url}` : hit.answer;
                 await support.addMessage(conversation.id, { senderType: 'bot', senderName: 'Assistant', body: answer, kbId: Number(hit.id) });
                 await support.bumpKb(Number(hit.id), 'hits');
+                // A good answer starts the "could not answer" count again, so two misses do not have to be next to each other.
+                if (typeof support.resetUnmatched === 'function') await support.resetUnmatched(conversation.id);
             } else {
                 await support.recordMiss(text);
                 const misses = await support.noteUnmatched(conversation.id);
@@ -185,7 +198,7 @@ export function registerSupportApi(app) {
         }
         const conversation = await support.findOpenConversation(who);
         if (!conversation) return res.status(404).json({ error: 'Send a message first.' });
-        const messages = await support.listMessages(Number(conversation.id), { limit: 200 });
+        const messages = await support.listMessages(Number(conversation.id), { limit: 200, latest: true });
         const latestStudentMessage = [...messages].reverse().find(message =>
             message.sender_type === 'student' || message.sender_type === 'guest');
         const ticketId = await support.createStudentEscalation({
@@ -201,12 +214,21 @@ export function registerSupportApi(app) {
     });
 
     api('/rate', 'post', async (req, res) => {
+        if (!await security.rateLimit(req, res, 'support-rating', 10, 60)) return;
         const who = await whoAmI(req, res);
-        const conversation = await support.findOpenConversation(who);
+        const conversation = await support.findOpenConversation(who)
+            || (typeof support.findLatestConversation === 'function' ? await support.findLatestConversation(who) : null);
         const messageId = toInt(req.body?.messageId);
         const helpful = parseFlag(req.body?.helpful);
         if (!conversation || !messageId || helpful === null) return res.status(400).json({ error: 'Nothing to rate.' });
-        await support.rateMessage(Number(conversation.id), messageId, helpful ? 1 : -1);
+        // A bot answer can be rated once. Check the message so a repeat request cannot count twice in the knowledge base.
+        if (typeof support.listMessages === 'function') {
+            const messages = await support.listMessages(Number(conversation.id), { limit: 200, latest: true });
+            const target = (messages || []).find(item => Number(item.id) === messageId);
+            if (target && target.helpful != null) return res.status(409).json({ error: 'This answer was already rated.' });
+        }
+        const saved = await support.rateMessage(Number(conversation.id), messageId, helpful ? 1 : -1);
+        if (saved === false) return res.status(409).json({ error: 'This answer cannot be rated.' });
         res.json({ ok: true });
     });
 

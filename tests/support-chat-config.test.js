@@ -46,7 +46,7 @@ test('both backends offer exactly the same functions', () => {
     const mongo = Object.keys(createMongoChat()).sort();
     const database = Object.keys(createDatabaseChat({ getPool: () => { throw new Error('not used'); } })).sort();
     assert.deepEqual(database, mongo);
-    assert.equal(mongo.length, 37, "the chat functions the rest of the app can call");
+    assert.equal(mongo.length, 39, "the chat functions the rest of the app can call");
 });
 
 test('the support store takes the chat from the backend the settings choose, and keeps accounts and settings itself', () => {

@@ -64,6 +64,7 @@ for (const serverUrl of servers) {
             assert.deepEqual(student.map(m => m.body), ['no pastpaper', 'we are checking']); // internal note hidden
             assert.equal((await support.listMessages(1, { includeInternal: true })).length, 3);
             assert.deepEqual((await support.listMessages(1, { after: 2 })).map(m => m.id), [3]);
+            assert.deepEqual((await support.listMessages(1, { includeInternal: true, limit: 2, latest: true })).map(m => m.id), [2, 3]); // newest messages, oldest first
             const after = await support.getConversation(1);
             assert.equal(after.subject, 'no pastpaper'); // the first student message becomes the subject
             assert.equal(after.last_message_id, 3); // the internal note (id 2) does not count, the public reply (id 3) does
@@ -99,8 +100,13 @@ for (const serverUrl of servers) {
             assert.equal(await support.setStatus(999, 'open'), null);
             assert.equal(await support.assign(1, 'maya'), true);
             assert.equal(await support.assign(999, 'maya'), false);
+            assert.equal((await support.setStatus(1, 'waiting_student', { assignTo: null })).assigned_staff, null); // a handoff to staff clears the owner
+            assert.equal(await support.assign(1, 'maya'), true);
             assert.equal(await support.noteUnmatched(1), 1);
             assert.equal(await support.noteUnmatched(1), 2);
+            assert.equal(await support.resetUnmatched(1), true);
+            assert.equal(await support.resetUnmatched(999), false);
+            assert.equal(await support.noteUnmatched(1), 1);
         });
 
         await t.test('guest chats, ownership and inbox filters', async () => {
@@ -139,6 +145,7 @@ for (const serverUrl of servers) {
             assert.equal(await support.rateMessage(1, 1, 1), false); // only bot messages can be rated
             assert.equal(await support.rateMessage(2, bot.id, 1), false); // wrong conversation
             await support.rateMessage(1, bot.id, -1);
+            assert.equal(await support.rateMessage(1, bot.id, -1), false); // the same vote twice is not counted twice
             const kb = (await support.listKb()).find(k => k.id === 6);
             assert.equal(kb.helpful, 1);
             assert.equal(kb.unhelpful, 1);
@@ -191,8 +198,16 @@ for (const serverUrl of servers) {
             assert.equal(studentRequest.student_username, 'kasun');
             assert.equal(studentRequest.escalation_reason, 'The notes link still does not work.');
             assert.equal(studentRequest.messages.at(-1).body, 'I am checking the resource link.');
+            const detail = await support.getHandoff(studentTicket);
+            assert.equal(detail.id, studentTicket);
+            assert.equal(detail.student_username, 'kasun');
+            assert.equal(detail.messages.at(-1).body, 'I am checking the resource link.');
+            assert.equal(await support.getHandoff(9999), null);
             assert.deepEqual(await support.resolveHandoff(studentTicket, 'The link has been fixed.', 'admin'), { id: studentTicket, conversation_id: 1, title: 'no pastpaper', created_by: 'kasun' });
             assert.equal(await support.addHandoffMessage(studentTicket, { sender: 'admin', role: 'admin', body: 'too late' }), false); // a finished escalation takes no more replies
+            const answeredDetail = await support.getHandoff(studentTicket);
+            assert.equal(answeredDetail.status, 'answered');
+            assert.ok(answeredDetail.messages.some(message => message.body === 'The link has been fixed.'));
         });
 
         await t.test('answered student escalations can reopen without violating the one-open rule', async () => {

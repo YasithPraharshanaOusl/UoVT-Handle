@@ -16,6 +16,6 @@ export default async function (req, res) {
         ${Stat('Opened (7 days)', s.opened_7d, s.closed_7d + ' closed')}${Stat('First reply time', duration(s.avg_first_response_s), 'average, last 7 days')}
         ${Stat('Bot answers helpful', rated ? Math.round(s.helpful / rated * 100) + '%' : '—', rated + ' ratings')}${Stat('Support team rating', supportRating, s.support_rating_count + ' ratings')}${Stat('Guests waiting', s.open_guests, 'contact-only chats')}</div>
         ${Card('Questions the bot could not answer', misses)}
-        ${can(staff.role, 'support.export') ? Card('Backup', `<p>The database backup does not include the support chat. Download a copy (JSON, contains e-mails and chat text).</p>${ActionForm({ action: '/team/support/export', label: 'Download all chats (JSON)', variant: 'primary' })}`) : ''}`;
+        ${can(staff.role, 'support.export') ? Card('Backup', `<p>${support.kind === 'mongodb' ? 'The support chat is kept in MongoDB, outside the main database backup.' : 'The support chat is kept in the main database, but the scheduled backup does not include the chat tables.'} Download a copy (JSON, contains e-mails and chat text).</p>${ActionForm({ action: '/team/support/export', label: 'Download all chats (JSON)', variant: 'primary' })}`) : ''}`;
     res.send(Page({ title: 'Dashboard', staff, active: 'dashboard', body }));
 }
