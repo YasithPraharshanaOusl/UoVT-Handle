@@ -44,11 +44,6 @@
         if (!data.status) return;
         if (chip) { chip.textContent = data.label || data.status; chip.className = 'team-chip s-' + data.status; }
         const closed = data.status === 'closed';
-        if (!closed && !form) {
-            // The page was opened while the chat was closed, so it has no reply form; reload to show it after a reopen.
-            if (typeof window !== 'undefined' && window.location && typeof window.location.reload === 'function') window.location.reload();
-            return;
-        }
         if (form) form.hidden = closed;
         if (closedNote) closedNote.hidden = !closed;
     }
@@ -100,13 +95,19 @@
             buttons.forEach(b => { b.disabled = true; });
             try {
                 const r = await fetch(form.action, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'fetch', Accept: 'application/json' }, body: data });
+                const problem = document.getElementById('replyError'); if (problem) problem.hidden = true;
+                if (r.redirected) { location.href = '/team/support/login'; return; } // signed out meanwhile: the text stays in the box
                 if (r.ok) { body.value = ''; const fb = form.querySelector('[name=force]'); if (fb) fb.checked = false; const fx = document.getElementById('forceBox'); if (fx) fx.hidden = true; const lk = document.getElementById('replyLock'); if (lk) lk.hidden = true; updateCount(); await poll(); toBottom(); }
                 else if (r.status === 409) {
                     const info = await r.json().catch(() => ({}));
                     const lock = document.getElementById('replyLock'); const force = document.getElementById('forceBox');
                     if (lock) { lock.textContent = info.error || 'A colleague replied a moment ago.'; lock.hidden = false; }
                     if (force) force.hidden = false;
-                } else form.submit();
+                } else {
+                    const info = await r.json().catch(() => null);
+                    if (info && info.error) { if (problem) { problem.textContent = info.error; problem.hidden = false; } } // the text stays in the box
+                    else form.submit();
+                }
             } catch { form.submit(); } finally { buttons.forEach(b => { b.disabled = false; }); }
         });
         body.addEventListener('keydown', event => {

@@ -30,7 +30,7 @@ export default async function (req, res) {
     const [conversation, early] = await Promise.all([
         id ? support.getConversation(id) : null,
         !id ? null
-            : isPage ? Promise.all([support.listMessages(id, { includeInternal: true, limit: 200, latest: true }), support.listCanned()])
+            : isPage ? Promise.all([support.listMessages(id, { includeInternal: true, limit: 200 }), support.listCanned()])
             : isPoll ? support.listMessages(id, { after: toInt(req.query.after) || 0, includeInternal: true })
             : null
     ]);
@@ -42,26 +42,26 @@ export default async function (req, res) {
     }
 
     if (req.method === 'POST') {
+        // A reply sent by the page script (X-Requested-With: fetch) gets the problem back as JSON. A redirect would be followed by the browser as
+        // "200 OK", the script would clear the box and the message would be lost without a word.
+        const viaScript = req.get('x-requested-with') === 'fetch';
+        const refuse = (message, code = 400) => (viaScript ? res.status(code).json({ error: message }) : back(res, here, message, 'error'));
         if (action === 'reply') {
-            if (!conversation || conversation.status === 'closed') return back(res, '/team/support', 'That conversation is closed.', 'error');
+            if (!conversation || conversation.status === 'closed') return viaScript ? refuse('That conversation is closed. Reopen it to reply.', 409) : back(res, '/team/support', 'That conversation is closed.', 'error');
             const internal = req.body?.internal === '1';
             if (!internal && req.body?.force !== '1' && typeof support.listMessages === 'function') {
-                const lock = recentColleagueReply(await support.listMessages(id, { includeInternal: false, limit: 200, latest: true }), staff.name);
+                const lock = recentColleagueReply(await support.listMessages(id, { includeInternal: false, limit: 200 }), staff.name);
                 if (lock) {
                     const text = `${lock.name} replied ${lock.seconds} s ago. Read their message first, then tick “Send anyway” and send again.`;
-                    if (req.get('x-requested-with') === 'fetch') return res.status(409).json({ error: text, locked: true });
+                    if (viaScript) return res.status(409).json({ error: text, locked: true });
                     return back(res, here, text, 'error');
                 }
             }
             const message = await support.addMessage(id, { senderType: internal ? 'system' : 'staff', senderName: staff.name, body: req.body?.body, isInternal: internal });
-            if (!message) return back(res, here, 'Write a message (max 1,000 characters).', 'error');
-            if (!internal) {
-                await support.setStatus(id, 'waiting_student', { assignTo: conversation.assigned_staff || staff.name, firstResponse: true });
-                // A person answered: the bot's "could not answer" streak starts again.
-                if (typeof support.resetUnmatched === 'function') await support.resetUnmatched(id);
-            }
+            if (!message) return refuse('Write a message (max 1,000 characters).');
+            if (!internal) await support.setStatus(id, 'waiting_student', { assignTo: conversation.assigned_staff || staff.name, firstResponse: true });
             else if (!conversation.assigned_staff) await support.assign(id, staff.name);
-            if (req.get('x-requested-with') === 'fetch') return res.json({ ok: true });
+            if (viaScript) return res.json({ ok: true });
             return back(res, here, internal ? 'Note saved.' : 'Reply sent.');
         }
         if (action === 'assign') {
@@ -94,6 +94,7 @@ export default async function (req, res) {
         if (action === 'escalate') {
             const note = String(req.body?.note ?? '').trim();
             if (!conversation || !note) return back(res, here, 'Write a note for the admin.', 'error');
+            if (conversation.status === 'closed') return back(res, here, 'This conversation is closed. Reopen it first.', 'error');
             await support.createHandoff({ conversationId: id, title: conversation.subject || 'Support escalation', body: note, createdBy: staff.name });
             await support.setStatus(id, 'escalated');
             await support.addMessage(id, { senderType: 'system', body: 'The support team passed your request to an admin. We will reply here as soon as there is an answer.' });
@@ -107,7 +108,7 @@ export default async function (req, res) {
     if (!conversation) {
         return res.status(404).send(Page({ title: 'Not found', staff, body: '<h1>Conversation not found</h1><p>It may have been removed after the retention period.</p>' }));
     }
-    const [messages, canned] = early || await Promise.all([support.listMessages(id, { includeInternal: true, limit: 200, latest: true }), support.listCanned()]);
+    const [messages, canned] = early || await Promise.all([support.listMessages(id, { includeInternal: true, limit: 200 }), support.listCanned()]);
     const lock = recentColleagueReply(messages, staff.name);
     const mine = conversation.assigned_staff === staff.name;
     const open = conversation.status !== 'closed';
@@ -121,6 +122,7 @@ export default async function (req, res) {
         ${open ? `
         <form class="team-reply admin-form" id="replyForm" method="POST" action="${here}/reply">
             ${canned.length ? `<label>Quick reply<select id="cannedPick"><option value="">Choose a saved reply…</option>${canned.map(c => `<option value="${e(c.body)}">${e(c.title)}</option>`).join('')}</select></label>` : ''}
+            <p class="admin-alert error" id="replyError" role="alert" hidden></p>
             ${lock ? `<p class="team-hint" id="replyLock" role="status">${e(lock.name)} replied ${lock.seconds} s ago. Read their message before you answer.</p>` : '<p class="team-hint" id="replyLock" role="status" hidden></p>'}
             <label>Message<textarea name="body" id="replyBody" rows="4" maxlength="1000" required></textarea><small class="team-counter" id="replyCount" aria-live="off">0 / 1000 · Ctrl+Enter to send</small></label>
             <div class="team-actions">

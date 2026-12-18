@@ -225,7 +225,7 @@ test('student escalation ticket shows student details and an answer-to-resolve a
         id: 23,
         message: { senderType: 'staff', senderName: 'Admin user', body: 'The link is fixed.' }
     });
-    assert.deepEqual(chatStatus, { id: 23, status: 'open' });
+    assert.deepEqual(chatStatus, { id: 23, status: 'waiting_student' });
     assert.match(response.location, /Answer%20sent\./);
 });
 
