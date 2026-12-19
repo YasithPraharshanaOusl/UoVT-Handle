@@ -46,7 +46,10 @@ test('both backends offer exactly the same functions', () => {
     const mongo = Object.keys(createMongoChat()).sort();
     const database = Object.keys(createDatabaseChat({ getPool: () => { throw new Error('not used'); } })).sort();
     assert.deepEqual(database, mongo);
-    assert.equal(mongo.length, 39, "the chat functions the rest of the app can call (resetUnmatched and getHandoff were added)");
+    assert.equal(mongo.length, 44, 'the shared chat API includes pagination, assignment release, handoff closure and staff analytics');
+    for (const method of ['countInbox', 'listInboxPage', 'releaseStaffAssignments', 'closeHandoff', 'getStaffPerformanceStats']) {
+        assert.ok(mongo.includes(method), `missing shared chat method: ${method}`);
+    }
 });
 
 test('the support store takes the chat from the backend the settings choose, and keeps accounts and settings itself', () => {
