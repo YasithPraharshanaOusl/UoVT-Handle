@@ -842,6 +842,45 @@ test('staff account guards block self-disable, the last admin, plain enable of r
 
 
 // ---------- critical regressions from the staff-panel review ----------
+test('staff closing a conversation also closes its open student-to-support request', async () => {
+    const handler = await loadPage('pages/team/support/conversation.jsx');
+    const calls = [];
+    const support = {
+        async getConversation(id) { return { id, status: 'open', assigned_staff: 'Maya' }; },
+        async listMessages() { return []; },
+        async listCanned() { return []; },
+        async addMessage(id, message) { calls.push(['addMessage', id, message]); return { id: 9 }; },
+        async setStatus(id, status) { calls.push(['setStatus', id, status]); return true; },
+        async closeStudentHandoffForConversation(...args) { calls.push(['closeStudentHandoffForConversation', ...args]); return { id: 4 }; }
+    };
+    const res = makeResponse();
+    await handler({
+        method: 'POST', query: {}, body: {},
+        team: { staff: { name: 'Maya', role: 'support' }, support, store: {}, rest: ['12', 'close'] }
+    }, res);
+    assert.equal(res.code, 303);
+    assert.deepEqual(calls.find(call => call[0] === 'setStatus'), ['setStatus', 12, 'closed']);
+    assert.deepEqual(calls.find(call => call[0] === 'closeStudentHandoffForConversation'), ['closeStudentHandoffForConversation', 12, 'Closed with the conversation.', 'Maya']);
+});
+
+test('a student closing their chat also closes the linked support request', async () => {
+    const conversation = { id: 31, status: 'open' };
+    const calls = [];
+    const support = {
+        async getSettings() { return { chatEnabled: true, botEnabled: false }; },
+        async findOpenConversation() { return conversation; },
+        async findLatestConversation() { return conversation; },
+        async setStatus(id, status) { calls.push(['setStatus', id, status]); return true; },
+        async closeStudentHandoffForConversation(...args) { calls.push(['closeStudentHandoffForConversation', ...args]); return { id: 8 }; }
+    };
+    const result = await apiHarness({ support }).request('POST', '/api/support/close');
+    assert.equal(result.code, 200);
+    assert.deepEqual(calls, [
+        ['setStatus', 31, 'closed'],
+        ['closeStudentHandoffForConversation', 31, 'Closed by the student.', 'kasun']
+    ]);
+});
+
 test('a student reply after a staff response returns the conversation to the waiting-staff queue', async () => {
     const conversation = { id: 71, status: 'waiting_student', first_response_at: new Date().toISOString() };
     const statuses = [];
@@ -881,6 +920,7 @@ test('an admin final answer does not reopen a conversation that was already clos
         async resolveHandoff(id, answer) { calls.push(['resolve', id, answer]); return { id: 8, conversation_id: 91 }; },
         async getConversation(id) { calls.push(['getConversation', id]); return { id, status: 'closed' }; },
         async addMessage(id, message) { calls.push(['addMessage', id, message]); return true; },
+        async answerStudentHandoffForConversation(...args) { calls.push(['answerStudentHandoffForConversation', ...args]); return { id: 9 }; },
         async setStatus(...args) { calls.push(['setStatus', ...args]); },
         async resetUnmatched(id) { calls.push(['resetUnmatched', id]); return true; }
     };
@@ -891,5 +931,6 @@ test('an admin final answer does not reopen a conversation that was already clos
     }, res);
     assert.equal(res.code, 303);
     assert.ok(calls.some(item => item[0] === 'addMessage'));
+    assert.deepEqual(calls.find(item => item[0] === 'answerStudentHandoffForConversation'), ['answerStudentHandoffForConversation', 91, 'The issue is resolved.', 'Admin']);
     assert.equal(calls.some(item => item[0] === 'setStatus'), false);
 });
