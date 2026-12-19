@@ -272,7 +272,7 @@ test('saving bot settings while paused keeps the pause unless an explicit switch
     assert.match(events.at(-1).detail, /Chat on, bot on/);
 });
 
-test('only an admin can change bot settings or answers, and answer links must be safe', async () => {
+test('support agents can manage bot answers while only admins can change global settings', async () => {
     const handler = await loadPage('pages/team/support/bot.jsx');
     let allowed = false;
     const allowedCalls = [];
@@ -301,7 +301,7 @@ test('only an admin can change bot settings or answers, and answer links must be
         await handler({ method: 'POST', query: {}, body, team: { ...team, rest } }, res);
         assert.equal(res.code, 403);
     }
-    assert.ok(allowedCalls.length >= 3 && allowedCalls.every(item => item === 'support.bot.configure'));
+    assert.deepEqual(allowedCalls, ['support.bot.configure', 'support.bot.manage', 'support.bot.manage']);
     assert.deepEqual(saved, []);
 
     allowed = true;
@@ -354,8 +354,8 @@ test('a failed staff enable/disable does not record a security event; removed ac
     assert.match(page.body, /\/team\/support\/staff\/5\/disable/);
     assert.match(page.body, />removed</);
     assert.match(page.body, />blocked</);
-    assert.match(page.body, /Restore in the admin panel/);
-    assert.match(page.body, /Unblock in the admin panel/);
+    assert.match(page.body, /\\/team\\/support\\/staff\\/6\\/restore/);
+    assert.match(page.body, /\\/team\\/support\\/staff\\/7\\/unblock/);
     assert.doesNotMatch(page.body, /\/team\/support\/staff\/6\/enable/);
     assert.doesNotMatch(page.body, /\/team\/support\/staff\/7\/enable/);
     assert.match(page.body, /manage in the admin panel/);
