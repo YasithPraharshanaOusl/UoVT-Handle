@@ -99,18 +99,30 @@
                 const r = await fetch(form.action, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'fetch', Accept: 'application/json' }, body: data });
                 const problem = document.getElementById('replyError'); if (problem) problem.hidden = true;
                 if (r.redirected) { location.href = '/team/support/login'; return; } // signed out meanwhile: the text stays in the box
-                if (r.ok) { body.value = ''; const fb = form.querySelector('[name=force]'); if (fb) fb.checked = false; const fx = document.getElementById('forceBox'); if (fx) fx.hidden = true; const lk = document.getElementById('replyLock'); if (lk) lk.hidden = true; updateCount(); await poll(); toBottom(); }
-                else if (r.status === 409) {
+                const sent = r.ok && !r.redirected && (r.headers.get('content-type') || '').includes('json');
+                if (sent) {
+                    body.value = '';
+                    const fb = form.querySelector('[name=force]'); if (fb) fb.checked = false;
+                    const fx = document.getElementById('forceBox'); if (fx) fx.hidden = true;
+                    const lk = document.getElementById('replyLock'); if (lk) lk.hidden = true;
+                    updateCount(); await poll(); toBottom();
+                } else if (r.status === 409) {
                     const info = await r.json().catch(() => ({}));
                     const lock = document.getElementById('replyLock'); const force = document.getElementById('forceBox');
-                    if (lock) { lock.textContent = info.error || 'A colleague replied a moment ago.'; lock.hidden = false; }
-                    if (force) force.hidden = false;
+                    if (info.locked) {
+                        if (lock) { lock.textContent = info.error || 'A colleague replied a moment ago.'; lock.hidden = false; }
+                        if (force) force.hidden = false;
+                    } else if (problem) { problem.textContent = info.error || 'The reply was not accepted. Your text is still here.'; problem.hidden = false; }
                 } else {
                     const info = await r.json().catch(() => null);
-                    if (info && info.error) { if (problem) { problem.textContent = info.error; problem.hidden = false; } } // the text stays in the box
-                    else form.submit();
+                    if (problem) {
+                        problem.textContent = info?.error || 'The reply could not be confirmed. Your text is still here; refresh before retrying to avoid a duplicate.';
+                        problem.hidden = false;
+                    }
                 }
-            } catch { form.submit(); } finally { buttons.forEach(b => { b.disabled = false; }); }
+            } catch {
+                if (problem) { problem.textContent = 'The connection was interrupted. Your text is still here; refresh before retrying to avoid a duplicate.'; problem.hidden = false; }
+            } finally { buttons.forEach(b => { b.disabled = false; }); }
         });
         body.addEventListener('keydown', event => {
             if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); form.requestSubmit(); }
