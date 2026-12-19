@@ -76,6 +76,10 @@ test('SQL Mine inbox uses positional parameters for stable ID, legacy display na
         assert.ok(query.sql.includes('assigned_staff = $1'));
         assert.ok(query.sql.includes('assigned_staff = $2'));
         assert.ok(query.sql.includes('assigned_staff = $3'));
+        if (query === listQuery) {
+            assert.ok(query.sql.includes('LIMIT $4 OFFSET $5'));
+            assert.deepEqual(query.params, ['staff:7', 'Maya Perera', 'maya', 25, 0]);
+        }
         assert.deepEqual(query.params.slice(0, 3), ['staff:7', 'Maya Perera', 'maya']);
     }
 });
