@@ -1,6 +1,6 @@
 // /team/support/password — voluntary password changes and forced first-sign-in updates.
 import { Page, Flash, back, e } from '../../../component/team-ui.js';
-import { verifyPassword } from '../../../lib/support-store.js';
+import { verifyPassword } from '../../../lib/password-hash.js';
 
 export default async function (req, res) {
     const { staff, support } = req.team;
