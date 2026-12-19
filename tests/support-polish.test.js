@@ -528,7 +528,7 @@ test('staff reply checks the lock with the newest messages; notes stay internal 
     calls.length = 0;
     messages = [{ id: 5, sender_type: 'student', sender_name: 'kasun', body: 'Hi', created_at: new Date().toISOString() }];
     await handler({ method: 'GET', query: {}, team: { staff: { name: 'Maya', role: 'support' }, support, store: {}, rest: ['12'] } }, makeResponse());
-    assert.deepEqual(calls[0], ['listMessages', 12, { includeInternal: true, limit: 200, latest: true }]);
+    assert.deepEqual(calls[0], ['listMessages', 12, { includeInternal: true, limit: 500, latest: true }]);
 });
 
 test('public replies to guest chats are emailed to the contact address; internal notes are never emailed', async () => {
