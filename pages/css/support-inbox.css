@@ -465,9 +465,7 @@
     .team-inbox-table td[data-label="Topic"]::before { display: none; }
     .team-inbox-table td[data-label="Who"] { justify-content: flex-start; }
     .team-inbox-table td[data-label="Assigned"] .team-inbox-person { margin-left: auto; }
-    html[data-theme="dark"] .team-inbox-table tr { border-color: var(--inbox-muted); background: var(--inbox-muted); }
-    html[data-theme="dark"] .team-inbox-table td::before { color: var(--inbox-muted); }
-}
+    }
 
 @media (max-width: 430px) {
     .team-inbox-heading { flex-direction: column; }
