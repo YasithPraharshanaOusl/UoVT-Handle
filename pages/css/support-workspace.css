@@ -67,3 +67,22 @@
     outline: 2px solid var(--t-focus);
     outline-offset: 2px;
 }
+
+.team-staff-tools {
+    margin-top: var(--sp-2);
+    padding: var(--sp-2) var(--sp-3);
+    border: 1px solid var(--t-border);
+    border-radius: var(--r-md);
+    background: var(--t-surface-muted);
+}
+.team-staff-tools summary {
+    color: var(--t-muted);
+    font-size: 12px;
+    font-weight: 750;
+    cursor: pointer;
+}
+.team-staff-tools .admin-form {
+    margin-top: var(--sp-3);
+    padding-top: var(--sp-3);
+    border-top: 1px solid var(--t-border);
+}
