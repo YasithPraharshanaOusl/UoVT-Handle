@@ -28,8 +28,8 @@ export default async function (req, res) {
     res.send(Page({ title: 'Change password', staff, body: `<section class="admin-auth-card team-login"><h1>Choose a new password</h1>
             ${staff.mustChange ? '<p>Your account was created with a temporary password. Choose your own password to continue.</p>' : '<p>For security, confirm your current password before changing it.</p>'}${Flash(req)}
             <form method="POST" action="/team/support/password" class="admin-form" autocomplete="off">
-            ${staff.mustChange ? '' : '<label>Current password<input type="password" name="currentPassword" required maxlength="200" autocomplete="current-password"></label>'}
-            <label>New password (10+ characters)<input type="password" name="password" required minlength="10" maxlength="200" autocomplete="new-password"></label>
-            <label>Repeat new password<input type="password" name="password2" required minlength="10" maxlength="200" autocomplete="new-password"></label>
+            ${staff.mustChange ? '' : '<label>Current password<div class="team-password-control"><input id="supportCurrentPassword" type="password" name="currentPassword" required maxlength="200" autocomplete="current-password"><button class="team-password-toggle" type="button" data-password-toggle="supportCurrentPassword" aria-label="Show password" aria-pressed="false">Show</button></div></label>'}
+            <label>New password (10+ characters)<div class="team-password-control"><input id="supportNewPassword" type="password" name="password" required minlength="10" maxlength="200" autocomplete="new-password"><button class="team-password-toggle" type="button" data-password-toggle="supportNewPassword" aria-label="Show password" aria-pressed="false">Show</button></div></label>
+            <label>Repeat new password<div class="team-password-control"><input id="supportNewPassword2" type="password" name="password2" required minlength="10" maxlength="200" autocomplete="new-password"><button class="team-password-toggle" type="button" data-password-toggle="supportNewPassword2" aria-label="Show password" aria-pressed="false">Show</button></div></label>
             <button class="admin-button" type="submit">Update password</button></form></section>` }));
 }
