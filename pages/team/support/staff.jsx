@@ -44,7 +44,7 @@ export default async function (req, res) {
         if (action === 'disable' || action === 'enable') {
             const active = action === 'enable';
             if (active && (await slotInfo()).free <= 0) return back(res, HERE, 'The support team is full. Raise the limit first.', 'error');
-            const changed = await support.setStaffActive(id, active, staff.name);
+            const changed = await support.setStaffActive(id, active, staff.username || staff.name);
             if (!changed) return back(res, HERE, active
                 ? 'That account could not be enabled. It may be removed or blocked; use Restore or Unblock first.'
                 : 'That account could not be disabled. You cannot disable yourself or the last active admin.', 'error');
@@ -55,7 +55,7 @@ export default async function (req, res) {
             if (['unblock', 'restore'].includes(action) && (await slotInfo()).free <= 0) return back(res, HERE, 'The support team is full. Raise the limit first.', 'error');
             const days = b.blockFor === 'permanent' ? null : (Number.isInteger(Number(b.blockFor)) ? Number(b.blockFor) : 7);
             const stateAction = action === 'restore' ? 'reset' : action;
-            const result = await support.setStaffState(id, { action: stateAction, days, reason: String(b.reason || '').slice(0, 200) }, staff.name);
+            const result = await support.setStaffState(id, { action: stateAction, days, reason: String(b.reason || '').slice(0, 200) }, staff.username || staff.name);
             if (!result?.ok) return back(res, HERE, result?.error || 'That account state could not be changed.', 'error');
             await store.recordSecurityEvent({ eventType: 'staff_' + stateAction, actor: staff.name, subject: result.username, detail: `Support staff account ${stateAction}d from the support workspace.` });
             return back(res, HERE, ({ block: 'Account blocked and all assigned conversations were released.', unblock: 'Account unblocked.', remove: 'Account removed from the active team; assigned conversations were released.', reset: 'Account restored and enabled.' })[stateAction]);
@@ -67,7 +67,7 @@ export default async function (req, res) {
             if (email && !EMAIL_PATTERN.test(email)) return back(res, HERE, 'That e-mail looks wrong.', 'error');
             if (username.toLowerCase() === String((await adminUsername(req.app.locals.portalStore) || '')).toLowerCase()) return back(res, HERE, 'That username is reserved.', 'error');
             if ((await slotInfo()).free <= 0) return back(res, HERE, 'The support team is full. Raise the limit first.', 'error');
-            const created = await support.createStaff({ username, displayName: displayName.slice(0, 60), email: email || null, role: 'support', password }, staff.name);
+            const created = await support.createStaff({ username, displayName: displayName.slice(0, 60), email: email || null, role: 'support', password }, staff.username || staff.name);
             if (!created) return back(res, HERE, 'That username is already taken.', 'error');
             await store.recordSecurityEvent({ eventType: 'staff_created', actor: staff.name, subject: username, detail: 'Support staff account created.' });
             return back(res, HERE, 'Account created.');
