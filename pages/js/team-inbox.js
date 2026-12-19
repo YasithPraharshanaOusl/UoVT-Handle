@@ -22,6 +22,17 @@
             const before = Number(list.dataset.count) || 0;
             list.innerHTML = fresh.innerHTML;
             list.dataset.count = fresh.dataset.count || '0';
+            list.dataset.visibleCount = fresh.dataset.visibleCount || '0';
+            const visibleCount = Number(list.dataset.visibleCount) || 0;
+            const overview = document.querySelector('.team-inbox-overview');
+            if (overview) {
+                const number = overview.querySelector('strong');
+                const label = overview.querySelector('small');
+                const noun = visibleCount === 1 ? 'conversation' : 'conversations';
+                if (number) number.textContent = String(visibleCount);
+                if (label) label.textContent = `${noun} shown`;
+                overview.setAttribute('aria-label', `${visibleCount} ${noun} shown`);
+            }
             if (window.teamRefreshTimes) window.teamRefreshTimes(list);
             showCount();
             if (Number(list.dataset.count) > before) list.classList.add('flash-new'), setTimeout(() => list.classList.remove('flash-new'), 1500);
