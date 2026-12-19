@@ -86,3 +86,69 @@
     padding-top: var(--sp-3);
     border-top: 1px solid var(--t-border);
 }
+
+/* Support workspace surfaces use the same live theme tokens as the rest of the portal. */
+html[data-theme="dark"] .team-card,
+html[data-theme="dark"] .team-stat,
+html[data-theme="dark"] .team-student-context,
+html[data-theme="dark"] .team-search,
+html[data-theme="dark"] .team-staff-tools {
+    border-color: var(--t-border);
+    background: var(--t-surface);
+    color: var(--t-text);
+}
+html[data-theme="dark"] .team-card h2,
+html[data-theme="dark"] .team-card h3,
+html[data-theme="dark"] .team-stat strong,
+html[data-theme="dark"] .team-student-context summary {
+    color: var(--t-text);
+}
+html[data-theme="dark"] .team-student-context .team-ticket-details,
+html[data-theme="dark"] .team-ticket-details {
+    border-color: var(--t-border);
+    background: var(--t-surface-muted);
+    color: var(--t-text);
+}
+html[data-theme="dark"] .team-ticket-details dt,
+html[data-theme="dark"] .team-session-warning {
+    color: var(--t-muted);
+}
+html[data-theme="dark"] .team-container input,
+html[data-theme="dark"] .team-container select,
+html[data-theme="dark"] .team-container textarea,
+html[data-theme="dark"] .team-password-toggle {
+    border-color: var(--t-border);
+    background: var(--t-surface-muted);
+    color: var(--t-text);
+}
+html[data-theme="dark"] .team-thread {
+    border: 1px solid var(--t-border);
+    background: var(--t-bg);
+}
+html[data-theme="dark"] .team-msg.from-student,
+html[data-theme="dark"] .team-msg.from-guest,
+html[data-theme="dark"] .team-msg.from-staff,
+html[data-theme="dark"] .team-msg.from-bot {
+    border-color: var(--t-border);
+    color: var(--t-text);
+}
+html[data-theme="dark"] .team-msg.from-student,
+html[data-theme="dark"] .team-msg.from-guest {
+    background: var(--t-surface-muted);
+}
+html[data-theme="dark"] .team-msg.from-staff {
+    background: var(--t-success-soft);
+}
+html[data-theme="dark"] .team-msg.from-bot {
+    background: var(--t-soft);
+}
+html[data-theme="dark"] .team-msg.internal {
+    border-color: var(--t-warning);
+    background: var(--t-warning-soft);
+    color: var(--t-warning-text);
+}
+html[data-theme="dark"] .team-session-warning {
+    border-color: var(--t-border);
+    background: var(--t-warning-soft);
+    color: var(--t-warning-text);
+}
