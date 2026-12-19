@@ -21,6 +21,26 @@ export const STEPS = [
 ];
 
 // `run(step)` returns { status, output }. Injected so a test can use fake steps.
+export function failureExcerpt(name, output) {
+    const text = String(output || '').trim();
+    if (!text) return '(no output was produced)';
+    const lines = text.split('\\n');
+    if (name === 'Tests') {
+        const failures = [];
+        for (let i = 0; i < lines.length; i++) {
+            if (!/^not ok \\d+\\s+-/.test(lines[i])) continue;
+            let start = i;
+            while (start > 0 && !/^# Subtest:/.test(lines[start])) start--;
+            let end = i + 1;
+            while (end < lines.length && !/^# Subtest:|^1\\.\\.|^# tests |^# pass |^# fail /.test(lines[end])) end++;
+            failures.push(lines.slice(start, Math.min(end, i + 45)).join('\\n'));
+            if (failures.length >= 30) break;
+        }
+        if (failures.length) return failures.join('\\n\\n').slice(0, 24000);
+    }
+    return lines.slice(-50).join('\\n');
+}
+
 export function runSteps(steps, run, log = console.log) {
     const results = [];
     for (const step of steps) {
