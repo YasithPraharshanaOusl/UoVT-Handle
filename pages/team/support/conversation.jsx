@@ -23,6 +23,17 @@ export default async function (req, res) {
     const { id, words } = parseRest(req.team.rest);
     const action = words[0] || '';
     const here = `/team/support/c/${id}`;
+    const assignmentKey = staff.id ? 'staff:' + staff.id : 'admin:' + (staff.username || staff.name);
+    const staffRows = typeof support.listStaff === 'function' ? await support.listStaff().catch(() => []) : [];
+    const assignmentName = owner => {
+        if (!owner) return 'nobody';
+        if (String(owner).startsWith('staff:')) {
+            const member = staffRows.find(row => String(row.id) === String(owner).slice(6));
+            return member?.display_name || member?.username || ('Staff #' + String(owner).slice(6));
+        }
+        if (String(owner).startsWith('admin:')) return 'Admin (' + String(owner).slice(6) + ')';
+        return String(owner); // legacy display-name assignments remain readable
+    };
     // The queries a page view needs do not depend on each other, so they run together (the page waits for the slowest one, not the sum).
     // A conversation that does not exist gets an empty message list, and the 404 below is the same as before.
     const isPage = req.method === 'GET' && action === '';
@@ -30,7 +41,7 @@ export default async function (req, res) {
     const [conversation, early] = await Promise.all([
         id ? support.getConversation(id) : null,
         !id ? null
-            : isPage ? Promise.all([support.listMessages(id, { includeInternal: true, limit: 200, latest: true }), support.listCanned()])
+            : isPage ? Promise.all([support.listMessages(id, { includeInternal: true, limit: 500, latest: true }), support.listCanned()])
             : isPoll ? support.listMessages(id, { after: toInt(req.query.after) || 0, includeInternal: true })
             : null
     ]);
@@ -59,8 +70,8 @@ export default async function (req, res) {
             }
             const message = await support.addMessage(id, { senderType: internal ? 'system' : 'staff', senderName: staff.name, body: req.body?.body, isInternal: internal });
             if (!message) return refuse('Write a message (max 1,000 characters).');
-            if (!internal) await support.setStatus(id, 'waiting_student', { assignTo: conversation.assigned_staff || staff.name, firstResponse: true });
-            else if (!conversation.assigned_staff) await support.assign(id, staff.name);
+            if (!internal) await support.setStatus(id, 'waiting_student', { assignTo: !conversation.assigned_staff || conversation.assigned_staff === staff.name ? assignmentKey : conversation.assigned_staff, firstResponse: true });
+            else if (!conversation.assigned_staff) await support.assign(id, assignmentKey);
             if (viaScript) return res.json({ ok: true });
             return back(res, here, internal ? 'Note saved.' : 'Reply sent.');
         }
@@ -68,15 +79,15 @@ export default async function (req, res) {
             if (!conversation) return back(res, '/team/support', 'Not found.', 'error');
             if (conversation.status === 'closed') return back(res, here, 'This conversation is closed. Reopen it first.', 'error');
             const owner = conversation.assigned_staff;
-            const takeover = Boolean(owner) && owner !== staff.name;
+            const takeover = Boolean(owner) && owner !== assignmentKey && owner !== staff.name;
             // A chat that belongs to a colleague is only taken after an explicit confirmation, and the colleague can see who took it.
             if (takeover && req.body?.confirm !== '1') return back(res, here, `This chat belongs to ${owner}. Use “Take over from ${owner}” to confirm.`, 'error');
             const note = String(req.body?.note ?? '').trim().slice(0, 300);
             if (takeover && !note) return back(res, here, `Write a short note for ${owner} (why you are taking this chat).`, 'error');
             await support.assign(id, staff.name);
-            if (takeover) await support.addMessage(id, { senderType: 'system', senderName: staff.name, body: `${staff.name} took over this chat from ${owner}. Note: ${note}`, isInternal: true });
+            if (takeover) await support.addMessage(id, { senderType: 'system', senderName: staff.name, body: `${staff.name} took over this chat from ${assignmentName(owner)}. Note: ${note}`, isInternal: true });
             if (conversation.status === 'waiting_staff') await support.setStatus(id, 'open', { firstResponse: false });
-            return back(res, here, takeover ? `You took over this chat from ${owner}.` : 'You took this chat.');
+            return back(res, here, takeover ? `You took over this chat from ${assignmentName(owner)}.` : 'You took this chat.');
         }
         if (action === 'close') {
             if (!conversation) return back(res, '/team/support', 'Not found.', 'error');
@@ -110,15 +121,15 @@ export default async function (req, res) {
     }
     const [messages, canned] = early || await Promise.all([support.listMessages(id, { includeInternal: true, limit: 200, latest: true }), support.listCanned()]);
     const lock = recentColleagueReply(messages, staff.name);
-    const mine = conversation.assigned_staff === staff.name;
+    const mine = conversation.assigned_staff === assignmentKey || conversation.assigned_staff === staff.name;
     const open = conversation.status !== 'closed';
     const body = `<p class="admin-eyebrow"><a href="/team/support">← Inbox</a></p>
         <h1>${e(conversation.subject || 'Conversation')}</h1>${Flash(req)}
         <p class="team-meta">${StatusChip(conversation.status, 'statusChip')}
           ${conversation.student_username ? 'Student <strong>' + e(conversation.student_username) + '</strong>' : 'Guest · ' + e(conversation.contact_email || 'no e-mail')}
-          · topic ${e(conversation.category)} · assigned ${e(conversation.assigned_staff || 'nobody')}
+          · topic ${e(conversation.category)} · assigned ${e(assignmentName(assignmentName(conversation.assigned_staff)))}
           ${conversation.support_rating?.score ? `· student rating <strong>${'★'.repeat(Number(conversation.support_rating.score))}${'☆'.repeat(5 - Number(conversation.support_rating.score))}</strong> (${Number(conversation.support_rating.score)} / 5)` : ''}</p>
-        <div class="team-thread" id="thread" data-id="${id}" data-last="${messages.length ? messages[messages.length - 1].id : 0}">${messages.map(Bubble).join('')}</div>
+        <div class="team-thread" id="thread" role="log" aria-live="polite" aria-relevant="additions text" aria-label="Conversation messages" data-id="${id}" data-last="${messages.length ? messages[messages.length - 1].id : 0}">${messages.map(Bubble).join('')}</div>
         <p class="team-empty" id="closedNote"${open ? ' hidden' : ''}>This conversation is closed.</p>
         ${open ? `
         <form class="team-reply admin-form" id="replyForm" method="POST" action="${here}/reply">
@@ -134,7 +145,7 @@ export default async function (req, res) {
             <p class="team-hint">“Send to student” shows the message in the student's chat. “Save internal note” is visible to staff only.</p></form>` : ''}
         <div class="team-actions">
             ${mine || !open ? '' : (conversation.assigned_staff
-                ? `<form method="POST" action="${here}/assign" data-confirm="${e(`This chat belongs to ${conversation.assigned_staff}. Take it over?`)}"><input type="hidden" name="confirm" value="1"><label>Note for ${e(conversation.assigned_staff)}<input name="note" maxlength="300" required placeholder="Why are you taking this chat?"></label><button class="admin-button secondary" type="submit">Take over from ${e(conversation.assigned_staff)}</button></form>`
+                ? `<form method="POST" action="${here}/assign" data-confirm="${e(`This chat belongs to ${assignmentName(conversation.assigned_staff)}. Take it over?`)}"><input type="hidden" name="confirm" value="1"><label>Note for ${e(conversation.assigned_staff)}<input name="note" maxlength="300" required placeholder="Why are you taking this chat?"></label><button class="admin-button secondary" type="submit">Take over from ${e(conversation.assigned_staff)}</button></form>`
                 : `<form method="POST" action="${here}/assign"><button class="admin-button secondary" type="submit">Take this chat</button></form>`)}
             ${open ? `<form method="POST" action="${here}/close" data-confirm="Close this conversation? The student will see that it was closed."><button class="admin-button secondary" type="submit">Close</button></form>` : `<form method="POST" action="${here}/reopen"><button class="admin-button secondary" type="submit">Reopen</button></form>`}
         </div>
