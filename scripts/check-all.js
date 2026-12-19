@@ -49,7 +49,7 @@ export function runSteps(steps, run, log = console.log) {
         const seconds = ((Date.now() - started) / 1000).toFixed(1);
         const ok = status === 0;
         log(`${ok ? 'PASS' : 'FAIL'}  ${step.name}  (${seconds} s)`);
-        if (!ok) log(String(output || '').trim().split('\n').slice(-25).join('\n'));
+        if (!ok) log(failureExcerpt(step.name, output));
         results.push({ name: step.name, ok });
     }
     const failed = results.filter(item => !item.ok).length;
