@@ -113,7 +113,7 @@ export default async function (req, res) {
             <label>Username<input name="username" required pattern="[A-Za-z0-9._\\-]{3,40}" maxlength="40"></label>
             <label>Display name<input name="displayName" required maxlength="60"></label>
             <label>E-mail (optional)<input name="email" type="email" maxlength="200"></label>
-            <label>Temporary password (10+ characters)<input name="password" type="password" required minlength="10" maxlength="200" autocomplete="new-password"></label>
+            <label>Temporary password (10+ characters)<div class="team-password-control"><input id="newSupportStaffPassword" name="password" type="password" required minlength="10" maxlength="200" autocomplete="new-password"><button class="team-password-toggle" type="button" data-password-toggle="newSupportStaffPassword" aria-label="Show password" aria-pressed="false">Show</button></div></label>
             <button class="admin-button" type="submit">Create support account</button></form><p><small>They must choose their own password at first sign-in. Accounts created here have the support role only. People can also ask for an account themselves at <a href="/team/support/signup">/team/support/signup</a>.</small></p></section>`;
 
     const memberState = r => r.removed_at ? 'removed' : (r.blocked_permanent || (r.blocked_until && Date.parse(r.blocked_until) > Date.now())) ? 'blocked' : r.active ? 'active' : 'disabled';
