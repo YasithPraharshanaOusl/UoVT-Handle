@@ -1,7 +1,7 @@
 // /team/support/staff — admins manage support accounts (admins only).
 //   POST /staff                  create an account directly        POST /staff/limit      change the account limit
 //   POST /staff/<id>/approve | reject     requests from /team/support/signup
-//   POST /staff/<id>/disable | enable
+//   POST /staff/<id>/disable | enable | block | unblock | remove | restore | password | erase
 import { adminUsername } from '../../../lib/admin-auth.js';
 import { Page, Eyebrow, Flash, Time, ActionForm, back, parseRest, e, agoText, EMAIL_PATTERN } from '../../../component/team-ui.js';
 
@@ -50,6 +50,20 @@ export default async function (req, res) {
                 : 'That account could not be disabled. You cannot disable yourself or the last active admin.', 'error');
             await store.recordSecurityEvent({ eventType: 'staff_' + action + 'd', actor: staff.name, detail: `Staff account ${action}d.` });
             return back(res, HERE, active ? 'Account enabled.' : 'Account disabled and signed out; its assigned conversations were released.');
+        }
+        if (action === 'password') {
+            const password = String(b.password ?? '');
+            if (password.length < 10 || password.length > 200) return back(res, HERE, 'Temporary password must be 10 to 200 characters.', 'error');
+            if (!await support.setStaffPassword(id, password, true)) return back(res, HERE, 'Staff member not found.', 'error');
+            await store.recordSecurityEvent({ eventType: 'staff_password_reset', actor: staff.name, detail: `Admin reset password for support staff #${id}.` });
+            return back(res, HERE, 'Temporary password updated. They must change it on next sign-in.');
+        }
+        if (action === 'erase') {
+            if (String(b.confirmErase ?? '') !== 'ERASE') return back(res, HERE, 'Type ERASE to permanently delete that support account.', 'error');
+            const erased = await support.eraseStaff(id, staff.username || staff.name);
+            if (!erased?.ok) return back(res, HERE, erased?.error || 'Staff member could not be erased.', 'error');
+            await store.recordSecurityEvent({ eventType: 'staff_erased', severity: 'warning', actor: staff.name, subject: erased.username, detail: `Admin permanently erased support account ${erased.username}.` });
+            return back(res, HERE, `${erased.username} permanently erased.`);
         }
         if (['block', 'unblock', 'remove', 'restore'].includes(action)) {
             if (['unblock', 'restore'].includes(action) && (await slotInfo()).free <= 0) return back(res, HERE, 'The support team is full. Raise the limit first.', 'error');
@@ -106,16 +120,33 @@ export default async function (req, res) {
     const memberAction = r => {
         const state = memberState(r);
         if (r.role === 'admin') return '<small>Admin — manage in the admin panel</small>';
-        if (state === 'removed') return ActionForm({ action: `${HERE}/${r.id}/restore`, label: 'Restore', confirm: 'Restore and enable this support account?' });
-        if (state === 'blocked') return ActionForm({ action: `${HERE}/${r.id}/unblock`, label: 'Unblock', confirm: 'Unblock this support account?' });
-        const toggle = ActionForm({ action: `${HERE}/${r.id}/${state === 'active' ? 'disable' : 'enable'}`, label: state === 'active' ? 'Disable' : 'Enable', confirm: state === 'active' ? 'Disable this account? Assigned chats will become unassigned and the user will be signed out.' : '' });
-        if (state === 'disabled') return toggle;
-        return `${toggle}
-            <form method="POST" action="${HERE}/${r.id}/block" class="inline">
-                <select name="blockFor" aria-label="Block duration"><option value="1">1 day</option><option value="7" selected>7 days</option><option value="30">30 days</option><option value="permanent">Permanent</option></select>
-                <button class="admin-button secondary" type="submit">Block</button>
-            </form>
-            ${ActionForm({ action: `${HERE}/${r.id}/remove`, label: 'Remove', confirm: 'Remove this staff account? Assigned chats will become unassigned.' })}`;
+        let primary = '';
+        if (state === 'removed') {
+            primary = ActionForm({ action: `${HERE}/${r.id}/restore`, label: 'Reset & restore', confirm: 'Restore and enable this support account?' });
+        } else if (state === 'blocked') {
+            primary = ActionForm({ action: `${HERE}/${r.id}/unblock`, label: 'Unblock', confirm: 'Unblock this support account?' });
+        } else {
+            const toggle = ActionForm({ action: `${HERE}/${r.id}/${state === 'active' ? 'disable' : 'enable'}`, label: state === 'active' ? 'Disable' : 'Enable', confirm: state === 'active' ? 'Disable this account? Assigned chats will become unassigned and the user will be signed out.' : '' });
+            if (state === 'disabled') primary = toggle;
+            else primary = `${toggle}
+                <form method="POST" action="${HERE}/${r.id}/block" class="inline">
+                    <select name="blockFor" aria-label="Block duration"><option value="1">1 day</option><option value="7" selected>7 days</option><option value="30">30 days</option><option value="permanent">Permanent</option></select>
+                    <button class="admin-button secondary" type="submit">Block</button>
+                </form>
+                ${ActionForm({ action: `${HERE}/${r.id}/remove`, label: 'Remove', confirm: 'Remove this staff account? Assigned chats will become unassigned.' })}`;
+        }
+        return `${primary}
+            <details class="team-staff-tools">
+                <summary>Password &amp; permanent erase</summary>
+                <form method="POST" action="${HERE}/${r.id}/password" class="admin-form">
+                    <label>New temporary password <div class="team-password-control"><input id="staffPassword-${r.id}" type="password" name="password" minlength="10" maxlength="200" required><button class="team-password-toggle" type="button" data-password-toggle="staffPassword-${r.id}" aria-label="Show password" aria-pressed="false">Show</button></div></label>
+                    <button class="admin-button secondary" type="submit">Reset password</button>
+                </form>
+                <form method="POST" action="${HERE}/${r.id}/erase" class="admin-form">
+                    <label>Type ERASE to delete forever <input name="confirmErase" placeholder="ERASE" pattern="ERASE" required></label>
+                    <button class="admin-button secondary" type="submit">Erase forever</button>
+                </form>
+            </details>`;
     };
     const memberRow = r => `<tr><td>${e(r.display_name)}</td><td>${e(r.username)}</td><td>${e(r.role)}</td><td>${r.last_login_at ? agoText(r.last_login_at) : 'never'}</td><td>${memberState(r)}</td>
             <td>${memberAction(r)}</td></tr>`;
