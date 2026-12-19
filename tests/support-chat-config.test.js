@@ -57,6 +57,8 @@ test('SQL Mine inbox uses positional parameters for stable ID, legacy display na
     const pool = {
         async query(sql, params = []) {
             calls.push({ sql: String(sql), params });
+            if (String(sql).includes('SELECT EXISTS (SELECT 1 FROM public.portal_migrations')) return { rows: [{ ready: true }], rowCount: 1 };
+            if (String(sql).includes('SELECT migration_id FROM portal_migrations')) return { rows: [{ migration_id: 'support-chat-seed-v1' }, { migration_id: 'support-chat-seed-v2' }], rowCount: 2 };
             if (String(sql).includes('COUNT(*)::INT AS total')) return { rows: [{ total: 1 }], rowCount: 1 };
             if (String(sql).includes('SELECT conversation.*')) return { rows: [], rowCount: 0 };
             return { rows: [], rowCount: 0 };
