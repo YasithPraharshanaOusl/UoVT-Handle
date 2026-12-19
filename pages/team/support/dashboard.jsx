@@ -12,7 +12,7 @@ export default async function (req, res) {
         ? `<ul>${s.misses.map(m => `<li>${e(m.question)} <span class="team-chip">${m.times}×</span>${mayAdd ? ` <a href="/team/support/bot?title=${encodeURIComponent(m.question.slice(0, 120))}#add-answer">Add answer</a>` : ''}</li>`).join('')}</ul>${mayAdd ? '<p><small>"Add answer" opens Bot &amp; replies with the question filled in.</small></p>' : '<p><small>A support agent or admin can turn these into bot answers.</small></p>'}`
         : '<p class="team-empty">None yet.</p>';
     const names = new Map(teamMembers.map(member => [`staff:${member.id}`, member.display_name || member.username]));
-    const visiblePerformance = performance.filter(row => staff.role === 'admin' || row.assigned_staff === (staff.id ? `staff:${staff.id}` : `admin:${staff.username || staff.name}`));
+    const visiblePerformance = performance.filter(row => can(staff.role, 'support.handoffs.review') || row.assigned_staff === (staff.id ? `staff:${staff.id}` : `admin:${staff.username || staff.name}`));
     const performanceRows = visiblePerformance.map(row => {
         const name = row.assigned_staff.startsWith('admin:') ? `Admin (${row.assigned_staff.slice(6)})` : (names.get(row.assigned_staff) || row.assigned_staff);
         const reply = row.avg_first_response_s == null ? '—' : duration(row.avg_first_response_s);
