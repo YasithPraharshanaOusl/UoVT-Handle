@@ -354,8 +354,8 @@ test('a failed staff enable/disable does not record a security event; removed ac
     assert.match(page.body, /\/team\/support\/staff\/5\/disable/);
     assert.match(page.body, />removed</);
     assert.match(page.body, />blocked</);
-    assert.match(page.body, /\\/team\\/support\\/staff\\/6\\/restore/);
-    assert.match(page.body, /\\/team\\/support\\/staff\\/7\\/unblock/);
+    assert.match(page.body, /\/team\/support\/staff\/6\/restore/);
+    assert.match(page.body, /\/team\/support\/staff\/7\/unblock/);
     assert.doesNotMatch(page.body, /\/team\/support\/staff\/6\/enable/);
     assert.doesNotMatch(page.body, /\/team\/support\/staff\/7\/enable/);
     assert.match(page.body, /manage in the admin panel/);
