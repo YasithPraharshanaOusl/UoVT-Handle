@@ -52,6 +52,32 @@ test('both backends offer exactly the same functions', () => {
     }
 });
 
+test('SQL Mine inbox uses positional parameters for stable ID, legacy display name and username', async () => {
+    const calls = [];
+    const pool = {
+        async query(sql, params = []) {
+            calls.push({ sql: String(sql), params });
+            if (/COUNT\\(\\*\\)::INT AS total/.test(sql)) return { rows: [{ total: 1 }], rowCount: 1 };
+            if (/SELECT conversation\\.\\*/.test(sql)) return { rows: [], rowCount: 0 };
+            return { rows: [], rowCount: 0 };
+        }
+    };
+    const chat = createDatabaseChat({ getPool: () => pool });
+    const page = await chat.listInboxPage({
+        filter: 'mine', staffKey: 'staff:7', staffName: 'Maya Perera', staffUsername: 'maya',
+        page: 1, pageSize: 25
+    });
+    assert.deepEqual(page, { rows: [], total: 1, page: 1, pageSize: 25, pageCount: 1 });
+    const countQuery = calls.find(call => /COUNT\\(\\*\\)::INT AS total/.test(call.sql));
+    const listQuery = calls.find(call => /SELECT conversation\\.\\*/.test(call.sql));
+    for (const query of [countQuery, listQuery]) {
+        assert.match(query.sql, /assigned_staff = \\$1/);
+        assert.match(query.sql, /assigned_staff = \\$2/);
+        assert.match(query.sql, /assigned_staff = \\$3/);
+        assert.deepEqual(query.params.slice(0, 3), ['staff:7', 'Maya Perera', 'maya']);
+    }
+});
+
 test('the support store takes the chat from the backend the settings choose, and keeps accounts and settings itself', () => {
     const fakeStore = { getPool: () => { throw new Error('not used'); } };
     const chat = { createConversation: () => 'from-stub', listKb: () => [] };
