@@ -30,7 +30,7 @@ import { SEED_KB, planSeedUpgrade } from '../lib/support-chat-seed.js';
 
 export { SEED_KB };
 
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 export const COLLECTIONS = {
     conversations: 'support_conversations',
@@ -63,7 +63,16 @@ export const INDEXES = [
             conversation_id: { $type: 'number' }
         }
     }]
-];
+,
+    ['handoffs', { conversation_id: 1 }, {
+        name: 'one_open_support_handoff_per_conversation',
+        unique: true,
+        partialFilterExpression: {
+            kind: 'support_to_admin',
+            status: 'open',
+            conversation_id: { $type: 'number' }
+        }
+    }]];
 
 // Indexes that make MongoDB delete old documents by itself (free tier = 512 MB, so nothing may pile up).
 // Lengths come from lib/retention.js. If an admin changes a limit, collMod below updates the existing index.
@@ -93,6 +102,27 @@ export async function ensureSupportChatSchema(db, { force = false } = {}) {
     if (!force) {
         const done = await meta.findOne({ _id: 'schema' });
         if (done && done.version >= SCHEMA_VERSION) return false;
+    }
+    // Before adding the partial unique support-to-admin index, consolidate historical duplicates.
+    // Keep the oldest request; close later duplicates with an audit-friendly explanation.
+    const duplicateSupportHandoffs = await db.collection(COLLECTIONS.handoffs).aggregate([
+        { $match: { kind: 'support_to_admin', status: 'open', conversation_id: { $type: 'number' } } },
+        { $sort: { _id: 1 } },
+        { $group: { _id: '$conversation_id', ids: { $push: '$_id' } } },
+        { $match: { 'ids.1': { $exists: true } } }
+    ]).toArray();
+    for (const group of duplicateSupportHandoffs) {
+        const now = new Date();
+        await db.collection(COLLECTIONS.handoffs).updateMany(
+            { _id: { $in: group.ids.slice(1) } },
+            { $set: {
+                status: 'closed',
+                resolution: 'Duplicate open escalation consolidated during support schema upgrade.',
+                resolved_by: 'system',
+                resolved_at: now,
+                updated_at: now
+            } }
+        );
     }
     await Promise.all(INDEXES.map(([key, keys, options]) => db.collection(COLLECTIONS[key]).createIndex(keys, options)));
     await Promise.all(ttlIndexes().map(index => createTtlIndex(db, index)));
