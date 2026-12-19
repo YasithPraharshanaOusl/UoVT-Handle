@@ -71,7 +71,7 @@ export default async function (req, res) {
         <label>${row.kind === 'student_to_support' ? 'Answer to the student' : 'Final answer to the student'}<textarea name="resolution" rows="3" maxlength="1000" required></textarea></label>
         <button class="admin-button" type="submit">${row.kind === 'student_to_support' ? 'Send answer and mark answered' : 'Send final answer and close request'}</button></form>`;
     const Item = row => `<article class="team-card"><h3>${e(row.title)} <span class="team-chip">${e(row.status)}</span></h3>
-            <p><small>${row.kind === 'student_to_support' ? 'Student request' : `From ${e(row.created_by)}`} · <time datetime="${e(new Date(row.created_at).toISOString())}">${e(new Date(row.created_at).toLocaleString())}</time> (${agoText(row.created_at)})${row.conversation_id ? ` · <a href="/team/support/c/${row.conversation_id}">open chat</a>` : ''}</small></p>
+            <p><small>${row.kind === 'student_to_support' ? 'Student request' : `From ${e(row.created_by)}`} · <time class="team-local-time" datetime="${e(new Date(row.created_at).toISOString())}" data-at="${e(new Date(row.created_at).toISOString())}" title="Shown in your local timezone">${e(new Date(row.created_at).toISOString())}</time> (${agoText(row.created_at)})${row.conversation_id ? ` · <a href="/team/support/c/${row.conversation_id}">open chat</a>` : ''}</small></p>
             ${row.kind === 'student_to_support' ? `<dl class="team-ticket-details">
                 <div><dt>Student</dt><dd>${row.student_username ? e(row.student_username) : 'Guest'}</dd></div>
                 <div><dt>Contact e-mail</dt><dd>${e(row.contact_email || 'Not provided')}</dd></div>
