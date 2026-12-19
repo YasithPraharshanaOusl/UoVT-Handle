@@ -117,10 +117,14 @@ export default async function (req, res) {
         }
         if (action === 'close') {
             if (!conversation) return back(res, '/team/support', 'Not found.', 'error');
-            if (conversation.status === 'closed') return back(res, '/team/support', 'That conversation was already closed.');
-            await support.addMessage(id, { senderType: 'system', body: 'This conversation was closed by the support team. You can start a new one any time.' });
-            await support.setStatus(id, 'closed');
-            return back(res, '/team/support', 'Conversation closed.');
+            if (conversation.status !== 'closed') {
+                await support.addMessage(id, { senderType: 'system', body: 'This conversation was closed by the support team. You can start a new one any time.' });
+                await support.setStatus(id, 'closed');
+            }
+            if (typeof support.closeStudentHandoffForConversation === 'function') {
+                await support.closeStudentHandoffForConversation(id, 'Closed with the conversation.', staff.name);
+            }
+            return back(res, '/team/support', conversation.status === 'closed' ? 'The conversation and any open student request are already closed.' : 'Conversation and linked student request closed.');
         }
         if (action === 'reopen') {
             if (!conversation) return back(res, '/team/support', 'Not found.', 'error');
