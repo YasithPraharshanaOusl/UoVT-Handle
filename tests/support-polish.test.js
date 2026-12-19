@@ -819,6 +819,7 @@ test('staff account guards block self-disable, the last admin, plain enable of r
     assert.equal(await support.setStaffActive(5, true, 'boss'), false, 'timed-blocked accounts stay blocked');
     // Overflow: this is the first settings read for this store, so it remembers staffLimit = 1 and one active support is full.
     assert.equal(await support.setStaffActive(6, true, 'boss'), false, 'team limit is enforced');
+    assert.equal((await support.setStaffState(6, { action: 'block', days: 7 }, 'boss')).reason, 'inactive', 'a disabled account is not given a timed block that could later re-enable it');
 
     // A successful enable needs a store that has not remembered a full limit yet (settings are memoized for 15 s).
     staffLimit = 5;
