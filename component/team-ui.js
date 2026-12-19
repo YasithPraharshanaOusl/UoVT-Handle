@@ -69,6 +69,6 @@ export function Page({ title, staff = null, active = '', body, head = '', csrfTo
 ${staff ? `<nav class="admin-topnav" aria-label="Support pages">${links.map(([href, id, label]) => `<a href="${href}"${id === active ? ' class="active" aria-current="page"' : ''}>${label}</a>`).join('')}</nav>
 <div class="admin-topbar-actions"><span class="team-who">${staff.name === staff.role ? e(staff.role) : e(staff.name) + ' · ' + e(staff.role)}</span>
 ${can(staff.role, 'admin.dashboard.use') ? '<a class="admin-view-site" href="/team/admin/dashboard">Admin</a>' : ''}
-<form action="/team/support/logout" method="POST"><button class="admin-logout-button" type="submit">Log out</button></form></div>` : ''}
+<form action="/team/support/logout" method="POST">${tokenField}<button class="admin-logout-button" type="submit">Log out</button></form></div>` : ''}
 </div></header><main id="main" tabindex="-1" class="admin-container team-container">${protectedBody}</main></body></html>`;
 }
