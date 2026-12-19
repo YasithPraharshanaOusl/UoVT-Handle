@@ -65,7 +65,16 @@ export function runSteps(steps, run, log = console.log) {
 
 function realRun(step) {
     const done = spawnSync(step.cmd, step.args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-    return { status: done.status ?? 1, output: `${done.stdout || ''}\n${done.stderr || ''}` };
+    let output = `${done.stdout || ''}\n${done.stderr || ''}`;
+    if ((done.status ?? 1) !== 0 && step.name === 'Tests') {
+        // Re-run the flaky worker file alone with the spec reporter. The aggregate TAP reporter can
+        // otherwise reduce an early worker exit to the unhelpful message "test failed".
+        const diagnostic = spawnSync(process.execPath, ['--test', '--test-reporter=spec', 'tests/support-polish.test.js'], {
+            cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024
+        });
+        output += `\n--- isolated support-polish diagnostics (spec reporter) ---\n${diagnostic.stdout || ''}\n${diagnostic.stderr || ''}`;
+    }
+    return { status: done.status ?? 1, output };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
