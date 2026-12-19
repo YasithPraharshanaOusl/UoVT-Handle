@@ -716,7 +716,7 @@ test('staff account guards block self-disable, the last admin, plain enable of r
             if (/SELECT COUNT\(\*\)::INT AS active FROM public\.portal_staff WHERE role = 'support'/.test(text)) {
                 return { rows: [{ active: rows.filter(r => r.role === 'support' && r.active && r.approval === 'approved').length }], rowCount: 1 };
             }
-            if (/UPDATE public\\.portal_staff SET active = \\$2.*WHERE id = \\$1 RETURNING username/.test(text)) {
+            if (/UPDATE public\.portal_staff SET active = \$2.*WHERE id = \$1 RETURNING username/.test(text)) {
                 const found = rows.find(r => r.id === params[0]);
                 if (!found) return { rows: [], rowCount: 0 };
                 found.active = params[1];
