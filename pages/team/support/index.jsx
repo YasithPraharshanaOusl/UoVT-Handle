@@ -70,7 +70,7 @@ export default async function (req, res) {
                 <span>Search</span>
             </button>
         </form>
-        <div id="inboxList" class="team-inbox-results" data-count="${rows.filter(r => r.status === 'waiting_staff').length}">
+        <div id="inboxList" class="team-inbox-results" data-visible-count="${rows.length}" data-count="${rows.filter(r => r.status === 'waiting_staff').length}">
             <div class="team-inbox-list-heading">
                 <div><h2>Conversations</h2><p>Open a conversation to view the full message history.</p></div>
                 <span class="team-inbox-count">${rows.length} <span>${rows.length === 1 ? 'shown' : 'shown'}</span></span>
