@@ -56,7 +56,7 @@ export default async function (req, res) {
     if (req.method === 'POST') {
         // A reply sent by the page script (X-Requested-With: fetch) gets the problem back as JSON. A redirect would be followed by the browser as
         // "200 OK", the script would clear the box and the message would be lost without a word.
-        const viaScript = req.get('x-requested-with') === 'fetch';
+        const viaScript = req.get?.('x-requested-with') === 'fetch';
         const refuse = (message, code = 400) => (viaScript ? res.status(code).json({ error: message }) : back(res, here, message, 'error'));
         if (action === 'reply') {
             if (!conversation || conversation.status === 'closed') return viaScript ? refuse('This conversation is closed. Your message was not sent. Reopen it to reply.', 410) : back(res, '/team/support', 'That conversation was closed.', 'error');
