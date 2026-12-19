@@ -119,7 +119,7 @@ export default async function (req, res) {
     if (!conversation) {
         return res.status(404).send(Page({ title: 'Not found', staff, body: '<h1>Conversation not found</h1><p>It may have been removed after the retention period.</p>' }));
     }
-    const [messages, canned] = early || await Promise.all([support.listMessages(id, { includeInternal: true, limit: 200, latest: true }), support.listCanned()]);
+    const [messages, canned] = early || await Promise.all([support.listMessages(id, { includeInternal: true, limit: 500, latest: true }), support.listCanned()]);
     const studentProfile = conversation.student_username && typeof store.getStudentProfile === 'function'
         ? await store.getStudentProfile(conversation.student_username).catch(() => null) : null;
     const profileCard = studentProfile ? `<details class="team-student-context">
@@ -160,7 +160,7 @@ export default async function (req, res) {
             <p class="team-hint">“Send to student” shows the message in the student's chat. “Save internal note” is visible to staff only.</p></form>` : ''}
         <div class="team-actions">
             ${mine || !open ? '' : (conversation.assigned_staff
-                ? `<form method="POST" action="${here}/assign" data-confirm="${e(`This chat belongs to ${assignmentName(conversation.assigned_staff)}. Take it over?`)}"><input type="hidden" name="confirm" value="1"><label>Note for ${e(conversation.assigned_staff)}<input name="note" maxlength="300" required placeholder="Why are you taking this chat?"></label><button class="admin-button secondary" type="submit">Take over from ${e(conversation.assigned_staff)}</button></form>`
+                ? `<form method="POST" action="${here}/assign" data-confirm="${e(`This chat belongs to ${assignmentName(conversation.assigned_staff)}. Take it over?`)}"><input type="hidden" name="confirm" value="1"><label>Note for ${e(assignmentName(conversation.assigned_staff))}<input name="note" maxlength="300" required placeholder="Why are you taking this chat?"></label><button class="admin-button secondary" type="submit">Take over from ${e(assignmentName(conversation.assigned_staff))}</button></form>`
                 : `<form method="POST" action="${here}/assign"><button class="admin-button secondary" type="submit">Take this chat</button></form>`)}
             ${open ? `<form method="POST" action="${here}/close" data-confirm="Close this conversation? The student will see that it was closed."><button class="admin-button secondary" type="submit">Close</button></form>` : `<form method="POST" action="${here}/reopen"><button class="admin-button secondary" type="submit">Reopen</button></form>`}
         </div>
