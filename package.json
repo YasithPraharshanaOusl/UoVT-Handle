@@ -14,7 +14,7 @@
     "setup:db": "node scripts/setup-database.js",
     "conf:from-env": "node scripts/env-to-conf.js",
     "setup:support-db": "node mongodb/support-chat-schema.js",
-    "audit": "npm audit --omit=dev --audit-level=high",
+    "audit": "npm audit --omit=dev --audit-level=moderate",
     "check": "node scripts/check-all.js",
     "reset:staff": "node scripts/reset-staff-credentials.js"
   },
