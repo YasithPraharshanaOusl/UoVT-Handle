@@ -39,3 +39,31 @@
 .team-hours-grid label { min-width: 0; }
 
 @media (max-width: 520px) { .team-hours-grid { grid-template-columns: 1fr; } }
+
+.team-password-control {
+    display: flex;
+    align-items: stretch;
+    gap: var(--sp-2);
+    min-width: 0;
+}
+.team-password-control input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.team-password-toggle {
+    flex: 0 0 auto;
+    min-width: 58px;
+    padding: 0 var(--sp-3);
+    border: 1px solid var(--t-border);
+    border-radius: var(--r-md);
+    background: var(--t-surface-muted);
+    color: var(--t-text);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 750;
+    cursor: pointer;
+}
+.team-password-toggle:focus-visible {
+    outline: 2px solid var(--t-focus);
+    outline-offset: 2px;
+}
