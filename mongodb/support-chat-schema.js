@@ -62,8 +62,7 @@ export const INDEXES = [
             status: 'open',
             conversation_id: { $type: 'number' }
         }
-    }]
-,
+    }],
     ['handoffs', { conversation_id: 1 }, {
         name: 'one_open_support_handoff_per_conversation',
         unique: true,
@@ -72,7 +71,8 @@ export const INDEXES = [
             status: 'open',
             conversation_id: { $type: 'number' }
         }
-    }]];
+    }]
+];
 
 // Indexes that make MongoDB delete old documents by itself (free tier = 512 MB, so nothing may pile up).
 // Lengths come from lib/retention.js. If an admin changes a limit, collMod below updates the existing index.
