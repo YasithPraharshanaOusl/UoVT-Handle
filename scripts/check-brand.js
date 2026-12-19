@@ -38,8 +38,8 @@ const LEGACY = {
     'lib/platform-schema.js': ['is_uovt'],
     'lib/representative-store.js': ["'UoVT Admin'"],
     // These two files are import utilities for historical BST resource datasets and must retain their source identifiers.
-    'scripts/build-uovt-seed-sql.js': ['UoVT', 'uovt'],
-    'supabase/uovt_bst_resources_import.sql': ['UoVT', 'uovt']
+    'scripts/build-uovt-seed-sql.js': ['UoVT', 'uovt', 'vocational technology'],
+    'supabase/uovt_bst_resources_import.sql': ['UoVT', 'uovt', 'vocational technology']
 };
 
 function walk(dir, out = []) {
@@ -65,7 +65,10 @@ export function findBrandProblems(root = ROOT) {
                 problems.push({ file: relative, line: index + 1, found: match[0], expected: 'ULLMS' });
             }
             let rest = line;
-            for (const text of allowed) rest = rest.split(text).join(' ');
+            for (const text of allowed) {
+                const escaped = text.replace(/[.*+?^${}()|[\]\\]/g, '\\for (const text of allowed) rest = rest.split(text).join(' ');');
+                rest = rest.replace(new RegExp(escaped, 'gi'), ' ');
+            }
             for (const match of rest.matchAll(OLD_BRAND)) problems.push({ file: relative, line: index + 1, found: match[0], expected: 'ULLMS (the old name is gone)' });
         });
     }
