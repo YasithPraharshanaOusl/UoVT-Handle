@@ -71,7 +71,7 @@ export default async function (req, res) {
             const message = await support.addMessage(id, { senderType: internal ? 'system' : 'staff', senderName: staff.name, body: req.body?.body, isInternal: internal });
             if (!message) return refuse('Write a message (max 1,000 characters).');
             if (!internal) await support.setStatus(id, 'waiting_student', { assignTo: !conversation.assigned_staff || conversation.assigned_staff === staff.name ? assignmentKey : conversation.assigned_staff, firstResponse: true });
-            else if (!conversation.assigned_staff) await support.assign(id, assignmentKey);
+            // Internal notes are private staff annotations; they must not claim an unassigned chat.
             if (viaScript) return res.json({ ok: true });
             return back(res, here, internal ? 'Note saved.' : 'Reply sent.');
         }
@@ -81,7 +81,7 @@ export default async function (req, res) {
             const owner = conversation.assigned_staff;
             const takeover = Boolean(owner) && owner !== assignmentKey && owner !== staff.name;
             // A chat that belongs to a colleague is only taken after an explicit confirmation, and the colleague can see who took it.
-            if (takeover && req.body?.confirm !== '1') return back(res, here, `This chat belongs to ${owner}. Use “Take over from ${owner}” to confirm.`, 'error');
+            if (takeover && req.body?.confirm !== '1') return back(res, here, `This chat belongs to ${assignmentName(owner)}. Use “Take over from ${assignmentName(owner)}” to confirm.`, 'error');
             const note = String(req.body?.note ?? '').trim().slice(0, 300);
             if (takeover && !note) return back(res, here, `Write a short note for ${owner} (why you are taking this chat).`, 'error');
             await support.assign(id, assignmentKey);
