@@ -58,7 +58,7 @@ export function Page({ title, staff = null, active = '', body, head = '', csrfTo
     else links.push(['/team/support/handoffs', 'handoffs', 'Escalations']);
     if (staff?.id) links.push(['/team/support/password', 'password', 'Password']);
     const tokenField = csrfToken ? `<input type="hidden" name="_csrf" value="${e(csrfToken)}">` : '';
-    const protectedBody = tokenField ? String(body).replace(/<form\\b[^>]*\\bmethod=(?:"POST"|'POST'|POST)[^>]*>/gi, form => form + tokenField) : body;
+    const protectedBody = tokenField ? String(body).replace(/<form\b[^>]*\bmethod=(?:"POST"|'POST'|POST)[^>]*>/gi, form => form + tokenField) : body;
     const sessionExpiry = Number(staff?.sessionExpiresAt) || 0;
     const sessionWarning = sessionExpiry ? '<p class="team-session-warning" id="teamSessionWarning" role="status" hidden></p>' : '';
     return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
