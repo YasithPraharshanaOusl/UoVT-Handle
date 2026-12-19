@@ -1,8 +1,8 @@
 // /team/support/login — sign-in for support staff (admins can also use /team/admin/login and open Support).
 import { Page, Notice, e } from '../../../component/team-ui.js';
 
-const loginPage = (error = '', csrfToken = '') => Page({ title: 'Sign in', csrfToken, body: `<section class="admin-auth-card team-login"><h1>Support team sign-in</h1>
-        <p>For support staff and admins.</p>${Notice(error, 'error')}
+const loginPage = (error = '', csrfToken = '', success = '') => Page({ title: 'Sign in', csrfToken, body: `<section class="admin-auth-card team-login"><h1>Support team sign-in</h1>
+        <p>For support staff and admins.</p>${Notice(success, 'success')}${Notice(error, 'error')}
         <form method="POST" action="/team/support/login" class="admin-form" autocomplete="off">
             <label>Username<input name="username" required maxlength="60" autocomplete="username"></label>
             <label>Password<input name="password" type="password" required maxlength="200" autocomplete="current-password"></label>
@@ -14,7 +14,7 @@ export default async function (req, res) {
     const { staff, security } = req.team;
     if (req.method === 'GET') {
         if (staff) return res.redirect(302, '/team/support');
-        return res.send(loginPage('', req.team.csrfToken));
+        return res.send(loginPage('', req.team.csrfToken, String(req.query.ok || '').slice(0, 120)));
     }
     if (req.method !== 'POST') return res.status(405).send('Method not allowed.');
     try {
