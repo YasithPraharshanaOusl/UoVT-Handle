@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { smallTalkReply, matchKnowledgeBase } from '../lib/support-chat-rules.js';
+import { smallTalkReply, matchKnowledgeBase, planBotReply } from '../lib/support-chat-rules.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n');
@@ -19,12 +19,17 @@ test('small talk: real questions and long messages are left to the knowledge bas
     for (const text of ['', '   ', 'hi i cannot login to my account', 'my link is broken', 'history of rome']) assert.equal(smallTalkReply(text), null, text);
 });
 
-test('small talk never hides a knowledge-base answer (the knowledge base is tried first in api/support.js)', () => {
+test('small talk never hides a knowledge-base answer (the knowledge base is tried first in planBotReply)', () => {
     const kb = [{ id: 1, keywords: 'forgot password', answer: 'Use the reset link.', enabled: true }];
     assert.ok(matchKnowledgeBase('hi forgot password', kb));
+    assert.equal(planBotReply('hi forgot password', kb).type, 'answer');
+    assert.equal(planBotReply('hi', kb).type, 'small');
+    const rules = read('lib/support-chat-rules.js');
+    const plan = rules.slice(rules.indexOf('export function planBotReply'));
+    assert.ok(plan.indexOf('rankKnowledge(text, entries)') < plan.indexOf('smallTalkReply(text)'), 'knowledge base first');
     const api = read('api/support.js');
-    assert.ok(api.indexOf('matchKnowledgeBase(text, kb)') < api.indexOf('smallTalkReply(text)'), 'knowledge base first');
-    assert.ok(api.indexOf('smallTalkReply(text)') < api.indexOf('support.recordMiss(text)'), 'small talk before the miss is recorded');
+    assert.ok(api.includes('planBotReply(text, kb)'), 'the API asks planBotReply');
+    assert.ok(api.indexOf("plan.type === 'small'") < api.indexOf('support.recordMiss(text)'), 'small talk before the miss is recorded');
 });
 
 test('widget: everything on screen comes from render(); the old dead ends are gone', () => {

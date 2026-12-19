@@ -73,8 +73,8 @@ test('chat widget base rules follow the tokens and keep the dark overrides', () 
     const css = fs.readFileSync(path.join(cssDir, 'support-widget.css'), 'utf8');
     assert.match(css, /\.support-panel p \{[^}]*color: var\(--t-muted, #526579\)/);
     assert.match(css, /\.support-msg \{[^}]*background: var\(--t-surface-muted, #eef3f9\); color: var\(--t-text, #17324d\)/);
-    // the student bubble keeps its green with white text; the dark overrides stay (they win by specificity)
+    // the student bubble keeps its green with white text (--sw-brand #15803d on --sw-on-brand #fff is 5:1); the dark overrides stay (they win by specificity)
+    assert.match(css, /--sw-brand: #15803d;[^\n]*--sw-on-brand: #fff;/);
     assert.match(css, /\.support-msg\.from-student[^}]*background: var\(--sw-brand\); color: var\(--sw-on-brand\)/);
-    assert.match(css, /--sw-brand: #15803d/, 'white text on this green is 5.0 to 1 (the old #16a34a was 3.3 to 1)');
     assert.match(css, /html\[data-theme="dark"\] \.support-panel \{[^}]*background: #0f1b2d/);
 });

@@ -74,13 +74,14 @@ test('the store ends a pause by itself and the status route tells the widget', (
     assert.match(api, /pausedUntil: settings\.chatPausedUntil \|\| null/);
     assert.match(api, /Support chat is paused for a while/);
     const widget = read('pages/js/support-widget.js');
-    assert.match(widget, /showSupportPaused\(payload\.pausedUntil\)/);
+    assert.match(widget, /payload\.enabled !== true && payload\.pausedUntil/);
 });
 
 test('the old bot page no longer undoes a pause by accident', () => {
     const bot = read('pages/team/support/bot.jsx');
     assert.match(bot, /switchChanged/);
-    assert.match(bot, /!settings\.chatSwitchedOff/);
+    assert.match(bot, /before\.chatSwitchedOff/);
+    assert.match(bot, /value="paused"/, 'a running pause is its own choice in the form, so saving the page does not end it');
 });
 
 test('new admin styles use tokens only and the admin CSS stays inside the 40 KB budget', () => {

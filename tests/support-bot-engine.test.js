@@ -162,6 +162,8 @@ function chatWorld({ botEnabled = true, unmatched = 0, status = 'bot' } = {}) {
         bumpKb: async () => {},
         recordMiss: async () => { log.misses++; },
         noteUnmatched: async (id, options = {}) => { if (options.reset) { streak = 0; log.resets++; return 0; } return ++streak; },
+        resetUnmatched: async () => { streak = 0; log.resets++; return true; },
+        listMessages: async () => [{ id: 3, sender_type: 'bot', helpful: null }], // /rate looks at the answer first: one rating per answer
         createStudentEscalation: async value => { log.escalations.push(value); return 9; },
         rateMessage: async () => true
     };

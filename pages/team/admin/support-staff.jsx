@@ -119,9 +119,10 @@ export default async function (req, res) {
                 if (enable && (await slotInfo()).free <= 0) return go('The support team is full. Raise the limit first.', 'error');
                 if (!enable) {
                     const resState = await support.setStaffState(id, { action: 'remove', reason: 'Disabled by admin' }, actor);
-                    if (resState && !resState.ok && resState.error) return go(resState.error, 'error');
+                    if (!resState || !resState.ok) return go(resState?.error || 'Could not disable that staff account.', 'error');
                 } else {
-                    await support.setStaffActive(id, true);
+                    const enabled = await support.setStaffActive(id, true, actor);
+                    if (!enabled) return go('That account could not be enabled. It may be removed, blocked, or the team may be full; use Reset & restore or Unblock instead.', 'error');
                 }
                 await store.recordSecurityEvent({ eventType: `staff_${action}d`, actor, detail: `Support staff #${id} ${action}d.` });
                 return go(enable ? 'Account enabled.' : 'Account disabled and signed out.');
@@ -132,7 +133,7 @@ export default async function (req, res) {
                     if ((await slotInfo()).free <= 0) return go('The support team is full. Raise the limit first.', 'error');
                 }
                 const resState = await support.setStaffState(id, { action, days, reason: b.reason }, actor);
-                if (!resState.ok) return go(resState.error || 'Could not update that staff account.', 'error');
+                if (!resState || !resState.ok) return go(resState?.error || 'Could not update that staff account.', 'error');
                 await store.recordSecurityEvent({
                     eventType: `staff_${action}`,
                     actor,

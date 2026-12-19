@@ -26,11 +26,11 @@
 
 import { pathToFileURL } from 'node:url';
 import { getRetentionPolicy } from '../lib/retention.js';
-import { SEED_KB } from '../lib/support-chat-seed.js';
+import { SEED_KB, planSeedUpgrade } from '../lib/support-chat-seed.js';
 
 export { SEED_KB };
 
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export const COLLECTIONS = {
     conversations: 'support_conversations',
@@ -98,7 +98,8 @@ export async function ensureSupportChatSchema(db, { force = false } = {}) {
     await Promise.all(ttlIndexes().map(index => createTtlIndex(db, index)));
 
     const kb = db.collection(COLLECTIONS.kb);
-    if (await kb.estimatedDocumentCount() === 0) {
+    const seeded = await meta.findOne({ _id: 'seed' });
+    if (!seeded && await kb.estimatedDocumentCount() === 0) {
         const now = new Date();
         await kb.insertMany(SEED_KB.map(([title, keywords, answer, link], index) => ({
             _id: index + 1, title, keywords, answer, link_url: link, enabled: true,
@@ -106,6 +107,23 @@ export async function ensureSupportChatSchema(db, { force = false } = {}) {
         })));
         await db.collection(COLLECTIONS.counters).updateOne(
             { _id: 'kb' }, { $max: { seq: SEED_KB.length } }, { upsert: true });
+        await meta.updateOne({ _id: 'seed' }, { $set: { version: 2, updated_at: now } }, { upsert: true });
+    } else if (!seeded) {
+        // A database seeded by an older version: add the new answers once and bring UNCHANGED old ones up to date (planSeedUpgrade).
+        // A row a person edited is left alone and one they deleted does not come back.
+        const claim = await meta.updateOne({ _id: 'seed' }, { $setOnInsert: { version: 2, updated_at: new Date() } }, { upsert: true });
+        if (claim.upsertedCount === 1) {
+            const plan = planSeedUpgrade(await kb.find({}, { projection: { title: 1, keywords: 1, answer: 1 } }).toArray());
+            const counters = db.collection(COLLECTIONS.counters);
+            for (const [title, keywords, answer, link] of plan.insert) {
+                const next = await counters.findOneAndUpdate({ _id: 'kb' }, { $inc: { seq: 1 } }, { upsert: true, returnDocument: 'after' });
+                const id = (next?.value ?? next).seq;
+                await kb.insertOne({ _id: id, title, keywords, answer, link_url: link, enabled: true, hits: 0, helpful: 0, unhelpful: 0, updated_at: new Date() });
+            }
+            for (const item of plan.update) {
+                await kb.updateOne({ title: item.title }, { $set: { keywords: item.keywords, answer: item.answer, link_url: item.link, updated_at: new Date() } });
+            }
+        }
     }
     await meta.updateOne({ _id: 'schema' }, { $set: { version: SCHEMA_VERSION, updated_at: new Date() } }, { upsert: true });
     return true;

@@ -52,6 +52,7 @@ test('support chat on MongoDB', { skip }, async t => {
         const staff = await support.listMessages(1, { includeInternal: true });
         assert.equal(staff.length, 3);
         assert.deepEqual((await support.listMessages(1, { after: 2 })).map(m => m.id), [3]);
+        assert.deepEqual((await support.listMessages(1, { includeInternal: true, limit: 2, latest: true })).map(m => m.id), [2, 3]); // newest messages, oldest first
         assert.equal((await support.getConversation(1)).subject, 'no pastpaper'); // first student message becomes the subject
     });
 
@@ -70,8 +71,13 @@ test('support chat on MongoDB', { skip }, async t => {
         assert.equal(await support.setStatus(999, 'open'), null);
         assert.equal(await support.assign(1, 'maya'), true);
         assert.equal(await support.assign(999, 'maya'), false);
+        assert.equal((await support.setStatus(1, 'waiting_student', { assignTo: null })).assigned_staff, null); // a handoff to staff clears the owner
+        assert.equal(await support.assign(1, 'maya'), true);
         assert.equal(await support.noteUnmatched(1), 1);
         assert.equal(await support.noteUnmatched(1), 2);
+        assert.equal(await support.resetUnmatched(1), true);
+        assert.equal(await support.resetUnmatched(999), false);
+        assert.equal(await support.noteUnmatched(1), 1);
     });
 
     await t.test('guest chats, ownership and inbox filters', async () => {
@@ -108,10 +114,11 @@ test('support chat on MongoDB', { skip }, async t => {
         assert.equal(await support.rateMessage(1, bot.id, 1), true);
         assert.equal(await support.rateMessage(1, 1, 1), false); // only bot messages can be rated
         assert.equal(await support.rateMessage(2, bot.id, 1), false); // wrong conversation
-        await support.rateMessage(1, bot.id, -1);
+        assert.equal(await support.rateMessage(1, bot.id, 1), false); // an answer is rated once: the same vote again is not counted twice
+        assert.equal(await support.rateMessage(1, bot.id, -1), false); // and a second tap with another vote does not count either
         const kb = (await support.listKb()).find(k => k.id === 6);
         assert.equal(kb.helpful, 1);
-        assert.equal(kb.unhelpful, 1);
+        assert.equal(kb.unhelpful, 0);
         await support.bumpKb(6, 'hits');
         await support.bumpKb(6, 'not_a_field');
         assert.equal((await support.listKb()).find(k => k.id === 6).hits, 1);
@@ -167,12 +174,20 @@ test('support chat on MongoDB', { skip }, async t => {
         assert.equal(studentRequest.student_username, 'kasun');
         assert.equal(studentRequest.escalation_reason, 'The notes link still does not work.');
         assert.equal(studentRequest.messages.at(-1).body, 'I am checking the resource link.');
+        const detail = await support.getHandoff(studentTicket);
+        assert.equal(detail.id, studentTicket);
+        assert.equal(detail.student_username, 'kasun');
+        assert.equal(detail.messages.at(-1).body, 'I am checking the resource link.');
+        assert.equal(await support.getHandoff(9999), null);
         assert.deepEqual(await support.resolveHandoff(studentTicket, 'The link has been fixed.', 'admin'), {
             id: studentTicket,
             conversation_id: 1,
             title: 'no pastpaper',
             created_by: 'kasun'
         });
+        const answeredDetail = await support.getHandoff(studentTicket);
+        assert.equal(answeredDetail.status, 'answered');
+        assert.ok(answeredDetail.messages.some(message => message.body === 'The link has been fixed.'));
     });
 
     await t.test('answered student escalations can reopen without violating the one-open rule', async () => {
@@ -199,7 +214,7 @@ test('support chat on MongoDB', { skip }, async t => {
         assert.equal(stats.open_guests, 1);
         assert.equal(stats.opened_7d, 2);
         assert.equal(stats.helpful, 1);
-        assert.equal(stats.unhelpful, 1);
+        assert.equal(stats.unhelpful, 0);
         assert.equal(stats.openHandoffs, 0);
         assert.deepEqual(stats.misses, [{ question: 'how do i get past papers', times: 2 }]);
         assert.ok(stats.oldest_wait_s >= 0);

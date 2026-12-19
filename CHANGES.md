@@ -1,3 +1,58 @@
+## Support chat: the panel fits every screen, one rating per answer, ratings visible to staff, safer staff screens
+
+Panel (`pages/js/support-widget.js`, `pages/css/support-widget.css`, `pages/js/site-preferences.js`, `pages/css/theme.css`)
+
+- **Fixed: the panel header was cut off at the top and "Talk to the support team" at the bottom** (a normal laptop window, a short message list, six quick questions). The panel hangs above the floating buttons and had a fixed maximum height, so on a short window it ran off the screen. It is now three parts: the header (always visible), ONE scrolling body (messages, quick questions, rating card) and a compact foot (state line, e-mail, topic, message box, buttons). `fitPanel()` measures the room above the buttons (`--sw-room`) and the panel never grows past it. A phone gets a bottom sheet above the buttons (`--sw-bottom`, follows the on-screen keyboard), a phone on its side a scrolling panel with a sticky header.
+- The display-settings panel and the chat panel opened in the same place and covered each other; opening one now closes the other (`ullms:panel-open`). The display panel's own height limit no longer runs under the top of the screen.
+- New messages no longer pull the list down while you are reading older ones; the focus goes to the message box (or "Start a new chat"); "End this chat?" focuses the safe button ("Keep chatting"); Escape first backs out of that question, then closes the panel.
+- Rating: the thumbs say "Was this helpful?"; the 1-5 star card fills the stars while you hover or focus, and afterwards shows what you gave ("Thank you for rating the support team (4 / 5)"). A link at the end of a sentence no longer swallows the full stop. If the widget script cannot load, the button's tooltip says to press again.
+
+Ratings
+
+- A bot answer can be rated ONCE. A second tap, or a second tab, used to count again in the knowledge-base totals; now the API answers 409 ("This answer was already rated.") and the store only writes while `helpful IS NULL` (both backends). `/rate` has a rate limit of its own and the star rating uses a different one.
+- Staff now see the stars a student gave: on the conversation page, as "★ n/5" next to closed chats in the inbox (the dashboard already had the average).
+
+Staff screens and store
+
+- Long chats: the handoff, the escalation page, the staff conversation page and the "colleague already replied" check read the NEWEST 200 messages (`listMessages(..., { latest: true })`), not the first 200.
+- Bot & replies: the bot's answers and the saved replies are changed by admins only (`support.bot.configure`); support staff see them read-only, the server refuses their POSTs (403) and the dashboard no longer offers them "Add answer". A running chat pause is shown as its own choice in the settings form, so saving the form no longer silently keeps (or ends) it; choosing On or Off ends the pause.
+- Escalation answers from the admin screen also leave the chat "waiting for the student" (like a reply from the support screen); the admin screen can open a request older than the newest 100 (`getHandoff`), and `resetUnmatched` exists in both backends.
+- The staff chat page reloads when a closed chat is reopened by a colleague (it had no reply box). `setStaffActive` refuses self-disable, disabling the last active admin, enabling a removed or blocked account and going over the team limit. `setStatus(..., { assignTo: null })` clears the owner. The inbox error names the real backend (not always MongoDB). Dark theme: the sender line in staff and bot bubbles was unreadable.
+
+Tests
+
+- `tests/support-polish.test.js` (23 tests) is new for this pass; stale expectations were brought up to date (quick questions instead of "suggestions", the status after an answer, the widget's markup, CSS tokens) and fixtures got the new store functions. The real-database tests (`ULLMS_TEST_SERVERS`) pass on PostgreSQL. Still failing, and not related to the chat: a leftover seed file in `lib/` that still carries the old brand name (2 tests) and the `.github` folder that is not in the zip (2 tests).
+
+## Support chat: a smarter bot, auto hand-over to a person, a "Try the bot" box for staff, and fixes in the panel, the API and the staff screens
+
+Bot (`lib/support-chat-rules.js`, `lib/support-chat-seed.js`)
+
+- The bot now forgives what students really write: spelling slips ("pasword", "forgoten my passwrod"), word endings (lock / locked / locking), filler words ("how do I ...", "please"), words in any order, Singlish ("login wenna baha", "mail eka enne naha") and Sinhala letters. Short words must still be exact, and "personal" is no longer taken for "person" (it used to open the "Contact an admin" answer).
+- Sinhala (and Tamil) text was cut to pieces before matching, because the vowel signs are marks and were removed as punctuation. Fixed in `normalizeText`.
+- Two of the five quick-question buttons ("A link is not working", "Change my department or degree") found NO answer, so pressing them counted a miss. Every answer is now also found by its own title, and the panel shows the most used answers as buttons (`/api/support/status` sends `quick`).
+- When the bot is not sure it offers the nearest answers ("Did you mean ...", shown as buttons) instead of a dead end.
+- "Thank you very much", "okay thanks", "who are you" and "help" are small talk now, not misses.
+- A student who asks for a person ("I want to talk to a person") is handed to the team and an escalation is opened at once, without another button press.
+- The "two unanswered questions call the team" rule counted misses over the whole chat; it now counts misses IN A ROW (an answer or small talk starts the count again).
+- A chat that began with the bot kept talking to the bot after staff switched the bot off. It now goes to the team.
+- A thumbs-down on an answer gets a kind follow-up ("try other words or press Talk to the support team"). A bot answer can be rated after the chat ended too.
+- The starting answers grew from 9 to 20 (sign-in problems, sign-up, changing the password, finding notes, approval, blocked access, phone install, report a problem, reply time ...). A database that already has the old answers gets the new ones once (marker `support-chat-seed-v2`, `planSeedUpgrade`); old answers a person edited are never touched and ones they deleted do not come back. The reset-link answer now says the link goes to the recovery e-mail when one is saved.
+
+Panel (`pages/js/support-widget.js`)
+
+- A closed chat that a colleague reopens shows again (the "dismissed" check hid it for ever), and the poll stays light afterwards.
+- "Did you mean" lines become buttons inside the bot bubble; a thumbs-down shows the bot's follow-up at once.
+
+Staff screens
+
+- Reply: when the reply could not be saved (the chat was closed meanwhile, an empty text) the page script took the redirect for success, cleared the box and the message was lost. The server now answers JSON and the problem is shown in place, with the text kept. A session that ended meanwhile no longer swallows the text either.
+- Escalations: an answer now leaves the chat "waiting for the student" and counts as the first response (it used to set "open"); one request is found by its number however old (the list holds only the newest 100).
+- Support inbox: the search words are kept when you press a filter.
+- Bot & replies: new "Try the bot" box (type a student message, see the answer, the "Did you mean" list or the hand-over; nothing is counted), answers rated down are flagged "needs work", saved replies can be edited, and a bad link, a too long text or an answer someone else deleted is reported instead of being cut or ignored silently.
+- Statistics: "With the bot right now" counts only chats active in the last 30 minutes (abandoned chats stayed "with the bot" for ever).
+
+Tests: `tests/support-bot-engine.test.js` is new (21 tests). `tests/support-chat-config.test.js` fake pools now answer both seed markers, the order test in `tests/support-widget-state.test.js` now checks `planBotReply`, and the escalation-answer test expects `waiting_student`.
+
 ## Student support chat: redesigned panel, a way to start a new chat, and fixes
 
 Panel (`pages/js/support-widget.js`, `pages/css/support-widget.css`)
@@ -16,10 +71,6 @@ Fixed
 - Sending disabled the box, which closed the phone keyboard on every send. Only the Send button is disabled now.
 - The bot counted "hi" and "thanks" as questions it could not answer, and two of those in a row called the support team. Greetings, thanks and goodbyes now get a short kind answer and no miss (`smallTalkReply` in `lib/support-chat-rules.js`; the knowledge base is always tried first).
 - Tests: `tests/support-widget-state.test.js` is new. Four older tests described how the old panel was written, not what it must do, and were updated to the new panel: the poll test (a closed panel is now watched while a chat runs; a hidden tab still makes no request), the retry-button test (the button's visibility is decided in `render()`), the colour ratchet (the bubble green is now #15803d, 5.0 to 1) and `tests/css-colour-baseline.json` (support-widget.css 35 to 34 raw hex colours; the stylesheet now names its colours once as `--sw-*` variables and uses the spacing, radius and shadow tokens).
-
-Support team page (`/team/support/c/<id>`, `pages/js/team-chat.js`)
-
-- Fixed: a staff reply could be lost without any message. When the chat had just been closed (or the session had ended) the server answered the reply with a redirect, the browser followed it to an ordinary page, and the script took that 200 for "sent" and cleared the box. Now the server answers a refused reply from the page script with JSON and a real status (410 closed, 400 empty), the script clears the box only for a JSON answer that was not redirected, and every other case shows the reason above the box and keeps the typed text. The blind `form.submit()` fallback is gone (it could send a reply twice). Test: `tests/team-reply-not-lost.test.js`.
 
 ## Smart TV support for students, a reorganised Public page, What's new, changing who sees many links at once, and a fix for "Check all links"
 

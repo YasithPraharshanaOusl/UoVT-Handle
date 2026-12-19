@@ -50,9 +50,9 @@ test('support and admin can exchange messages in an escalation conversation', as
             rest: ['12'],
             async allow() { return true; },
             support: {
-                async listHandoffs(status) {
-                    assert.equal(status, 'all');
-                    return [{
+                async getHandoff(id) {
+                    assert.equal(id, 12);
+                    return {
                         id: 12, title: 'Broken resource', status: 'open', created_by: 'Support user',
                         body: 'Please check this link.', created_at: new Date().toISOString(),
                         messages: [
@@ -60,7 +60,7 @@ test('support and admin can exchange messages in an escalation conversation', as
                             { sender: 'Admin user', role: 'admin', body: 'I am checking it.', created_at: new Date().toISOString() }
                         ],
                         conversation_id: 7
-                    }];
+                    };
                 },
                 async addHandoffMessage(id, message) {
                     posted = { id, message };
@@ -225,7 +225,7 @@ test('student escalation ticket shows student details and an answer-to-resolve a
         id: 23,
         message: { senderType: 'staff', senderName: 'Admin user', body: 'The link is fixed.' }
     });
-    assert.deepEqual(chatStatus, { id: 23, status: 'open' });
+    assert.deepEqual(chatStatus, { id: 23, status: 'waiting_student' });
     assert.match(response.location, /Answer%20sent\./);
 });
 

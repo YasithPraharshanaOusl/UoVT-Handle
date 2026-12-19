@@ -85,15 +85,17 @@ test('a suggested question title always finds its answer, even when the admin ke
 });
 
 // ---------- /status suggestions and pause state ----------
-test('status sends up to four enabled answer titles as suggestions, only for a signed-in student using the bot', async () => {
+test('status sends the enabled answer titles as quick questions (most used first, at most six), only for a signed-in student using the bot', async () => {
     const settings = { chatEnabled: true, chatPausedUntil: null, botEnabled: true, greeting: 'Hi' };
     const kb = [
         { id: 1, title: '  Reset my password  ', enabled: true },
         { id: 2, title: 'Past papers', enabled: true },
         { id: 3, title: '', enabled: true },
         { id: 4, title: 'Lecture notes', enabled: true },
-        { id: 5, title: 'Account locked', enabled: true },
-        { id: 6, title: 'Fifth one', enabled: true }
+        { id: 5, title: 'Account locked', enabled: true, hits: 9 },
+        { id: 6, title: 'Fifth one', enabled: true },
+        { id: 7, title: 'Sixth one', enabled: true },
+        { id: 8, title: 'Seventh one', enabled: true }
     ];
     let asked = null;
     const support = {
@@ -107,11 +109,11 @@ test('status sends up to four enabled answer titles as suggestions, only for a s
     assert.equal(student.body.bot, true);
     assert.equal(student.body.signedIn, true);
     assert.deepEqual(asked, { onlyEnabled: true });
-    assert.deepEqual(student.body.suggestions, ['Reset my password', 'Past papers', 'Lecture notes', 'Account locked']);
+    assert.deepEqual(student.body.quick, ['Account locked', 'Reset my password', 'Past papers', 'Lecture notes', 'Fifth one', 'Sixth one'], 'most used first, blank titles dropped, six at most');
 
     const guest = await harness.request('GET', '/api/support/status', { cookie: '' });
     assert.equal(guest.body.bot, false);
-    assert.deepEqual(guest.body.suggestions, []);
+    assert.deepEqual(guest.body.quick, []);
 });
 
 test('status keeps the pause end time when chat is paused by an admin', async () => {
@@ -129,7 +131,7 @@ test('status keeps the pause end time when chat is paused by an admin', async ()
 // ---------- /message ----------
 test('a knowledge-base answer resets the unmatched count and a suggested title reaches its answer', async () => {
     const calls = { added: [], bumps: [], resets: [], misses: 0 };
-    const conversation = { id: 15, status: 'bot' };
+    const conversation = { id: 15, status: 'bot', unmatched_count: 2 };
     const support = {
         async getSettings() { return { chatEnabled: true, botEnabled: true }; },
         async checkSpam() { return { allowed: true }; },
@@ -150,6 +152,11 @@ test('a knowledge-base answer resets the unmatched count and a suggested title r
     const botMessage = calls.added.find(item => item.message.senderType === 'bot');
     assert.equal(botMessage.message.kbId, 7);
     assert.match(botMessage.message.body, /9am to 5pm\n\/contact/);
+
+    // A chat that never missed does not pay for a database write on every bot answer.
+    conversation.unmatched_count = 0;
+    await apiHarness({ support }).request('POST', '/api/support/message', { body: { text: 'Library opening hours' } });
+    assert.deepEqual(calls.resets, [15]);
 });
 
 // ---------- /rate ----------
@@ -303,7 +310,7 @@ test('only an admin can change bot settings or answers, and answer links must be
         const res = makeResponse();
         await handler({ method: 'POST', query: {}, body: { title: 'T', keywords: 'k', answer: 'A', linkUrl }, team: { ...adminTeam, rest: ['kb'] } }, res);
         assert.equal(res.code, 303);
-        assert.match(res.location, /err=The%20link%20must%20be/);
+        assert.match(res.location, /err=The%20link%20must%20start/);
     }
     for (const linkUrl of ['/account/settings', 'https://example.com/guide']) {
         const res = makeResponse();
@@ -409,7 +416,7 @@ test('admin support-staff handles a missing action result and only records succe
 });
 
 // ---------- handoffs ----------
-test('handoff detail uses getHandoff when available and answering clears the bot unmatched count', async () => {
+test('handoff detail reads the request with getHandoff and answering clears the bot unmatched count', async () => {
     const handler = await loadPage('pages/team/support/handoffs.jsx');
     let listCalled = 0;
     const calls = [];
@@ -441,7 +448,7 @@ test('handoff detail uses getHandoff when available and answering clears the bot
     assert.equal(res.code, 303);
     assert.deepEqual(calls.slice(0, 3).map(item => item[0]), ['resolve', 'chat', 'status']);
     assert.deepEqual(calls[3], ['reset', 7]);
-    assert.equal(calls[2][2], 'open');
+    assert.equal(calls[2][2], 'waiting_student', 'a final answer is the student\'s turn, like any team reply');
 });
 
 test('admin handoffs reads an older request directly and clears unmatched on answer', async () => {
@@ -476,13 +483,13 @@ test('admin handoffs reads an older request directly and clears unmatched on ans
     assert.equal(res.code, 303);
     assert.equal(res.location, '/team/admin/handoffs?done=answer');
     assert.ok(calls.some(item => item[0] === 'chat' && item[1] === 7));
-    assert.ok(calls.some(item => item[0] === 'status' && item[1] === 7 && item[2] === 'open'));
+    assert.ok(calls.some(item => item[0] === 'status' && item[1] === 7 && item[2] === 'waiting_student'));
     assert.deepEqual(calls.find(item => item[0] === 'reset'), ['reset', 7]);
     assert.equal(events.at(-1).eventType, 'admin_handoff_answered');
 });
 
 // ---------- staff conversation ----------
-test('staff reply checks the lock with the newest messages and clears unmatched only for public replies', async () => {
+test('staff reply checks the lock with the newest messages; notes stay internal and do not change the status', async () => {
     const handler = await loadPage('pages/team/support/conversation.jsx');
     const calls = [];
     let messages = [];
@@ -506,13 +513,12 @@ test('staff reply checks the lock with the newest messages and clears unmatched 
     assert.equal(res.code, 200);
     assert.deepEqual(calls[0], ['listMessages', 12, { includeInternal: false, limit: 200, latest: true }]);
     assert.deepEqual(calls.find(item => item[0] === 'setStatus'), ['setStatus', 12, 'waiting_student', { assignTo: 'Maya', firstResponse: true }]);
-    assert.deepEqual(calls.find(item => item[0] === 'resetUnmatched'), ['resetUnmatched', 12]);
 
     calls.length = 0;
     res = makeResponse();
     await handler(req('POST', { body: 'Internal note', internal: '1' }), res);
     assert.equal(res.code, 200);
-    assert.equal(calls.some(item => item[0] === 'resetUnmatched'), false, 'notes do not reset the bot miss count');
+    assert.equal(calls.some(item => item[0] === 'setStatus'), false, 'an internal note does not hand the chat back to the student');
     assert.equal(calls.find(item => item[0] === 'addMessage')[2].isInternal, true);
     assert.deepEqual(calls.find(item => item[0] === 'assign'), ['assign', 12, 'Maya']);
 
@@ -592,24 +598,87 @@ test('the staff chat page reloads when a closed conversation reopens without a r
 });
 
 // ---------- widget features ----------
-test('the support widget ships suggestion chips, a textarea composer and visible error recovery', () => {
+test('the support widget ships quick-question chips, a textarea composer and visible error recovery', () => {
     const widget = read('pages/js/support-widget.js');
     const css = read('pages/css/support-widget.css');
-    assert.match(widget, /data-support-suggestions role="group"/);
+    assert.match(widget, /data-support-chips role="group"/);
     assert.match(widget, /<textarea data-support-input rows="1" maxlength="1000"[^>]*enterkeyhint="send"/);
-    assert.match(widget, /className = 'support-suggestion'/);
-    assert.match(widget, /chip\.addEventListener\('click', \(\) => \{ supportInput\.value = text; if \(typeof supportForm\.requestSubmit === 'function'\) supportForm\.requestSubmit\(\);/);
-    assert.match(widget, /const show = support\.bot && !support\.cid && !support\.hadChat && support\.suggestions\.length > 0;/);
+    assert.match(widget, /const chipButton = label => \{ const chip = el\('button', 'support-chip', label\);/);
+    assert.match(widget, /chip\.addEventListener\('click', \(\) => \{ sendText\(label\); \}\)/);
+    assert.match(widget, /if \(Array\.isArray\(payload\.quick\)\) setChips\(payload\.quick\)/);
     assert.match(widget, /if \(event\.key === 'Enter' && !event\.shiftKey && !event\.isComposing\)/);
-    assert.match(widget, /function showSupportError\(message\) \{ support\.noticeError = true; setSupportMessage\(message\); \}/);
-    assert.match(widget, /function refreshSupportMessage\(\) \{ if \(!support\.noticeError\) return;/);
-    assert.match(widget, /if \(!response\.ok\) \{ showSupportError\(data\.error \|\| 'Could not send\. Please try again\.'\);/);
-    assert.match(widget, /showSupportError\('Could not save your rating\. Please try again\.'\)/);
-    assert.match(widget, /data-support-greeting/);
-    assert.match(widget, /Array\.isArray\(payload\.suggestions\) \? payload\.suggestions\.filter\(item => typeof item === 'string' && item\.trim\(\)\)\.slice\(0, 4\) : \[\]/);
-    assert.match(css, /\.support-suggestions/);
-    assert.match(css, /\.support-suggestion/);
+    assert.match(widget, /failed\(data\.error \|\| 'Could not send\. Please try again\.'\)/);
+    assert.match(widget, /failed\('Could not send\. Check your connection\.'\)/);
+    assert.match(widget, /Could not save your rating\. Please try again\./);
+    assert.match(widget, /support\.greeting = payload\.greeting/);
+    assert.match(css, /\.support-chips/);
+    assert.match(css, /\.support-chip\b/);
     assert.match(css, /textarea/);
+});
+
+// ---------- panel layout (the clipped header / cut-off button bug) ----------
+test('the chat panel is header / one scrolling body / foot, sized to the room above the buttons', () => {
+    const widget = read('pages/js/support-widget.js');
+    const css = read('pages/css/support-widget.css');
+    // markup: the log, quick questions and the rating card live in the body; the form and buttons in the foot
+    assert.match(widget, /class="support-body" data-support-body/);
+    assert.match(widget, /class="support-foot"/);
+    assert.ok(widget.indexOf('data-support-body') < widget.indexOf('data-support-chips') && widget.indexOf('data-support-chips') < widget.indexOf('class="support-foot"'));
+    // the script measures the free height above the buttons and gives it to the CSS
+    assert.match(widget, /setProperty\('--sw-room'/);
+    assert.match(widget, /setProperty\('--sw-bottom'/);
+    assert.match(widget, /function fitPanel\(\)/);
+    // the panel never grows past that room; only the body scrolls, the message list itself does not
+    assert.match(css, /\.support-panel \{[^}]*max-height: var\(--sw-room, [^}]*overflow: hidden;/);
+    assert.match(css, /\.support-body \{[^}]*flex: 1 1 auto;[^}]*min-height: 0;[^}]*overflow-y: auto;/);
+    assert.match(css, /\.support-foot \{[^}]*flex: none;/);
+    assert.match(css, /\.support-head \{[^}]*flex: none;/);
+    assert.doesNotMatch(css, /\.support-log \{[^}]*(min-height: 150px|max-height: 380px|overflow-y: auto)/);
+    // small screens: a phone gets a bottom sheet above the buttons, a phone on its side gets a scrolling panel with a sticky header
+    assert.match(css, /@media \(max-width: 520px\) \{[^}]*\.support-panel \{[^}]*position: fixed;[^}]*bottom: var\(--sw-bottom/);
+    assert.match(css, /@media \(max-height: 420px\)/);
+    assert.match(css, /prefers-reduced-motion/);
+});
+
+test('the chat panel and the display panel never stay open together', () => {
+    const widget = read('pages/js/support-widget.js');
+    const prefs = read('pages/js/site-preferences.js');
+    assert.match(widget, /new CustomEvent\('ullms:panel-open', \{ detail: 'support' \}\)/);
+    assert.match(widget, /addEventListener\('ullms:panel-open', event => \{ if \(event\.detail !== 'support' && !supportPanel\.hidden\) closePanel\(\); \}\)/);
+    assert.match(prefs, /new CustomEvent\('ullms:panel-open', \{ detail: 'display' \}\)/);
+    assert.match(prefs, /addEventListener\('ullms:panel-open', event => \{ if \(event\.detail === 'support'\) closePanel\(\); \}\)/);
+    assert.match(prefs, /Support chat could not be loaded\. Press again to retry\./);
+    assert.ok(widget.split('\n').length < 400 && prefs.split('\n').length < 400, 'both scripts stay under the 400-line limit');
+});
+
+test('the rating card is a real star control and the thumbs say what they are for', () => {
+    const widget = read('pages/js/support-widget.js');
+    const css = read('pages/css/support-widget.css');
+    assert.match(widget, /Was this helpful\?/);
+    assert.match(widget, /paintStars/);
+    assert.match(widget, /Thank you for rating the support team/);
+    assert.match(css, /\.support-team-rating-options button\.is-on/);
+    assert.match(css, /\.support-rate span/);
+});
+
+// ---------- staff see the student's rating ----------
+test('staff see the star rating a student gave, on the conversation page and in the closed inbox', async () => {
+    const conversationPage = await loadPage('pages/team/support/conversation.jsx');
+    const support = {
+        async getConversation(id) { return { id, status: 'closed', student_username: 'kasun', category: 'other', subject: 'Help', assigned_staff: null, support_rating: { score: 4, at: new Date().toISOString() } }; },
+        async listMessages() { return []; },
+        async listCanned() { return []; }
+    };
+    const res = makeResponse();
+    await conversationPage({ method: 'GET', query: {}, team: { staff: { name: 'Maya', role: 'support' }, support, store: {}, rest: ['12'] } }, res);
+    assert.match(res.body, /student rating <strong>★★★★☆<\/strong> \(4 \/ 5\)/);
+
+    const inboxPage = await loadPage('pages/team/support/index.jsx');
+    const inboxRes = makeResponse();
+    const row = { id: 12, status: 'closed', student_username: 'kasun', subject: 'Help', category: 'other', priority: 50, last_message_at: new Date().toISOString(), created_at: new Date().toISOString(), last_message: null };
+    await inboxPage({ query: { f: 'closed' }, path: '/team/support', team: { staff: { name: 'Maya', role: 'support' }, support: { kind: 'database', async listInbox() { return [{ ...row, support_rating: 5 }, { ...row, id: 13, support_rating: null }]; } } } }, inboxRes);
+    assert.equal((inboxRes.body.match(/★ \d\/5/g) || []).length, 1, 'only the chat with a rating shows one');
+    assert.match(inboxRes.body, /★ 5\/5/);
 });
 
 // ---------- store guards ----------

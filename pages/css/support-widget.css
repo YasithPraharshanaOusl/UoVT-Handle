@@ -14,7 +14,7 @@
     display: flex;
     flex-direction: column;
     width: min(380px, calc(100vw - 32px));
-    max-height: min(82vh, 640px);
+    max-height: var(--sw-room, calc(100vh - 190px)); /* fitPanel() in support-widget.js sets --sw-room to the height that is really free above the buttons */
     overflow: hidden;
     border: 1px solid var(--t-border, #dbe3ee);
     border-radius: var(--r-lg);
@@ -27,7 +27,7 @@
 .support-panel p { margin: 0; color: var(--t-muted, #526579); font-size: 13px; line-height: 1.6; }
 
 /* Header */
-.support-head { display: flex; align-items: center; gap: var(--sp-3); padding: 13px 14px 13px var(--sp-4); background: linear-gradient(135deg, var(--sw-brand), var(--sw-brand-deep)); color: var(--sw-on-brand); }
+.support-head { display: flex; flex: none; align-items: center; gap: var(--sp-3); padding: 13px 14px 13px var(--sp-4); background: linear-gradient(135deg, var(--sw-brand), var(--sw-brand-deep)); color: var(--sw-on-brand); }
 .support-avatar { display: grid; flex: none; width: 38px; height: 38px; place-items: center; border-radius: 50%; background: rgba(255, 255, 255, 0.18); }
 .support-avatar svg, .support-panel-close svg, .support-send svg { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.9; }
 .support-avatar svg { width: 20px; height: 20px; }
@@ -41,8 +41,9 @@
 .support-panel-close:hover { background: rgba(255, 255, 255, 0.2); }
 .support-panel-close svg { width: 18px; height: 18px; }
 
-/* Conversation */
-.support-log { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--sp-2); min-height: 150px; max-height: 380px; padding: 14px; overflow-y: auto; overscroll-behavior: contain; scroll-behavior: smooth; background: var(--sw-log); }
+/* Body: the only part that scrolls (messages, quick questions, rating card). Header and foot always stay on screen. */
+.support-body { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scroll-behavior: smooth; background: var(--sw-log); }
+.support-log { display: flex; flex: none; flex-direction: column; gap: var(--sp-2); padding: 14px; }
 .support-msg { max-width: 86%; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-lg) var(--r-lg) var(--r-lg) var(--r-sm); align-self: flex-start; background: var(--t-surface-muted, #eef3f9); color: var(--t-text, #17324d); font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .support-msg p { margin: 0; color: inherit; font-size: inherit; }
 .support-msg.from-staff { background: var(--t-soft, #dbeafe); }
@@ -52,21 +53,27 @@
 .support-msg a { color: inherit; text-decoration: underline; overflow-wrap: anywhere; }
 .support-who { display: block; margin-bottom: 2px; font-size: 11px; opacity: 0.72; white-space: normal; }
 .support-msg.from-student .support-who, .support-msg.from-guest .support-who { text-align: right; }
-.support-rate { display: flex; gap: var(--sp-2); margin-top: var(--sp-1); }
-.support-rate button { min-width: 36px; min-height: 30px; padding: 1px var(--sp-2); border: 1px solid var(--sw-line); border-radius: var(--r-md); background: var(--sw-field); color: inherit; cursor: pointer; }
-.support-panel .support-state { padding: 9px var(--sp-4); border-top: 1px solid var(--sw-line); font-size: 12.5px; }
+.support-rate { display: flex; align-items: center; gap: var(--sp-2); margin-top: var(--sp-1); }
+.support-rate span { margin-right: auto; font-size: 12px; opacity: 0.8; }
+.support-rate button { min-width: 38px; min-height: 32px; padding: 1px var(--sp-2); border: 1px solid var(--sw-line); border-radius: var(--r-md); background: var(--sw-field); color: inherit; cursor: pointer; }
+
+/* Foot: state line, e-mail, topic, message box and buttons stay together under the body */
+.support-foot { flex: none; border-top: 1px solid var(--sw-line); background: var(--t-surface, #fff); }
+.support-panel .support-state { padding: 8px var(--sp-4); font-size: 12.5px; line-height: 1.45; }
 
 /* Quick questions */
-.support-chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); padding: 0 14px var(--sp-2); }
+.support-chips { display: flex; flex: none; flex-wrap: wrap; gap: var(--sp-2); padding: 0 14px 14px; }
+.support-suggest { padding: var(--sp-2) 0 0; }
+.support-chip { max-width: 100%; text-align: left; line-height: 1.3; overflow-wrap: anywhere; }
 .support-chip { padding: var(--sp-2) var(--sp-3); border: 1px solid var(--sw-line); border-radius: var(--r-pill); background: var(--sw-field); color: inherit; font: inherit; font-size: 12.5px; cursor: pointer; }
 .support-chip:hover { border-color: var(--sw-brand); background: var(--sw-chip-hover); color: var(--sw-brand-deep); }
 
 /* Rating */
-.support-team-rating { margin: var(--sp-2) 14px; padding: 10px; border: 1px solid var(--sw-line); border-radius: var(--r-md); background: var(--sw-bubble); }
+.support-team-rating { flex: none; margin: 0 14px 14px; padding: 10px; border: 1px solid var(--sw-line); border-radius: var(--r-md); background: var(--sw-bubble); }
 .support-team-rating p { margin: 0 0 var(--sp-2); }
 .support-team-rating-options { display: flex; gap: var(--sp-2); }
 .support-team-rating-options button { min-width: 38px; min-height: 36px; border: 1px solid var(--sw-line); border-radius: var(--r-md); background: var(--sw-field); color: var(--sw-star); font-size: 19px; cursor: pointer; }
-.support-team-rating-options button:hover:not(:disabled) { border-color: var(--sw-star-line); background: var(--sw-star-bg); }
+.support-team-rating-options button:hover:not(:disabled), .support-team-rating-options button.is-on { border-color: var(--sw-star-line); background: var(--sw-star-bg); }
 .support-team-rating-options button:disabled { cursor: wait; opacity: 0.6; }
 .support-team-rating-message:empty { display: none; }
 
@@ -109,12 +116,19 @@ html[data-theme="dark"] .support-msg p { color: inherit; }
 html[data-theme="dark"] .support-msg { background: var(--sw-bubble); color: inherit; }
 html[data-theme="dark"] .support-msg.from-staff { background: #1d4ed8; color: var(--sw-on-brand); }
 html[data-theme="dark"] .support-msg.from-student, html[data-theme="dark"] .support-msg.from-guest { background: var(--sw-brand); color: var(--sw-on-brand); }
+html[data-theme="dark"] .support-foot { background: #0f1b2d; }
 html[data-theme="dark"] .support-msg.from-system { background: transparent; color: var(--sw-muted); }
 
-/* Phones: panel becomes a bottom sheet that never runs off-screen */
+/* Phones: panel becomes a bottom sheet that sits just above the buttons and never runs off-screen */
 @media (max-width: 520px) {
-    .support-panel { position: fixed; left: var(--sp-2); right: var(--sp-2); bottom: 84px; width: auto; max-height: calc(100vh - 110px); max-height: calc(100dvh - 110px); }
-    .support-log { max-height: none; }
+    .support-panel { position: fixed; left: var(--sp-2); right: var(--sp-2); bottom: var(--sw-bottom, 84px); width: auto; max-height: var(--sw-room, calc(100dvh - 110px)); }
     .support-form textarea, .support-email { font-size: 16px; } /* stops iOS zooming into the field */
 }
-@media (prefers-reduced-motion: reduce) { .support-log { scroll-behavior: auto; } }
+/* Very short screens (phone on its side): the panel fills the height beside the buttons; if the header, a small message list and the foot still do not fit,
+   the whole panel scrolls and the header sticks, so every button can be reached */
+@media (max-height: 420px) {
+    .support-panel { position: fixed; top: 8px; right: 84px; bottom: 8px; left: auto; width: min(380px, calc(100vw - 100px)); max-height: none; overflow-y: auto; overscroll-behavior: contain; }
+    .support-head { position: sticky; top: 0; z-index: 1; }
+    .support-body { min-height: 96px; }
+}
+@media (prefers-reduced-motion: reduce) { .support-body { scroll-behavior: auto; } }

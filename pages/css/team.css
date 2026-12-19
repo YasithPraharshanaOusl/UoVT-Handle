@@ -372,7 +372,8 @@ html[data-theme="dark"] .admin-table td, html[data-theme="dark"] .admin-table th
 html[data-theme="dark"] .admin-button.secondary { background: transparent; color: #cbd5e1; border-color: #475569; }
 html[data-theme="dark"] .team-container a { color: #93c5fd; }
 html[data-theme="dark"] .team-msg.from-student, html[data-theme="dark"] .team-msg.from-guest { background: #1a2740; color: #e2e8f0; border-color: #334155; }
-html[data-theme="dark"] .team-msg.from-staff { background: rgba(22,163,74,.28); }
+html[data-theme="dark"] .team-msg.from-staff { background: rgba(22,163,74,.28); color: var(--t-text); } /* the light-theme dark text would vanish on the dark bubble (name and time line) */
+html[data-theme="dark"] .team-msg.from-bot { color: var(--t-text); }
 html[data-theme="dark"] .team-msg.internal { background: rgba(250,204,21,.16); color: #fde68a; }
 html[data-theme="dark"] .team-filters a.active { background: rgba(34,197,94,.2); }
 .staff-shortcuts { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: var(--t-overlay); }

@@ -61,6 +61,7 @@ function buildApp({ renderPage, store = {}, developer = true, support = {} } = {
         createConversation: async () => ({ id: 1, status: 'open' }),
         addMessage: async (...a) => { record('addMessage')(...a); return true; },
         rateMessage: async (...a) => { record('rateMessage')(...a); },
+        listMessages: async () => [{ id: 5, sender_type: 'bot', helpful: null }], // /rate looks at the answer first: one rating per answer
         ...support
     };
     registerApi(app, { renderPage });

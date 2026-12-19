@@ -41,6 +41,7 @@
 }
 
 .support-bot-trigger { order: 1; z-index: 3; background: linear-gradient(145deg, #16a34a, #15803d); }
+.support-bot-trigger[aria-busy="true"] { opacity: 0.7; cursor: progress; }
 .site-preference-trigger { order: 2; z-index: 2; }
 .scroll-top-trigger { order: 3; z-index: 1; }
 
@@ -1304,7 +1305,7 @@ html[data-theme="dark"] .pin-board-heading span { color: #b6c2d4; }
 html[data-theme="dark"] .auth-card .auth-intro { color: #b6c2d4; }
 html[data-tone="sepia"] .auth-card .auth-intro, html[data-tone="sepia"] .optional-label, html[data-tone="sepia"] .field-help { color: #4a4130; }
 html[data-tone="sepia"] .home-features .home-eyebrow { color: #7a5a1e; }
-.site-preference-panel { max-height: calc(100vh - 24px); overflow-y: auto; } /* the panel now has a Style row: keep it reachable on short phone screens */
+.site-preference-panel { max-height: calc(100vh - 190px); max-height: calc(100dvh - 190px); min-height: 0; overflow-y: auto; overscroll-behavior: contain; } /* the panel now has a Style row: keep it reachable on short phone screens */
 
 /* Smooth theme switching: while html has the short-lived class `theme-changing` (theme-boot.js, about 260 ms) only colour
    properties fade, with one shared duration. Nothing else is animated, so the layout never moves. */

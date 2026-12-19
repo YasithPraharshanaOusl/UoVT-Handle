@@ -106,6 +106,7 @@
         loadSupportWidget().catch(error => {
             console.error('Support chat load error:', error);
             supportTrigger.removeAttribute('aria-busy');
+            supportTrigger.title = 'Support chat could not be loaded. Press again to retry.';
             document.querySelectorAll('script[src^="/js/support-widget.js"], link[href^="/css/support-widget.css"]').forEach(node => node.remove());
             supportTrigger.addEventListener('click', onFirstSupportClick, { once: true }); // press again to retry
         });
@@ -226,8 +227,10 @@
         trigger.setAttribute('aria-expanded', String(open));
         panel.hidden = !open;
         controls.classList.toggle('is-open', open);
+        if (open) window.dispatchEvent(new CustomEvent('ullms:panel-open', { detail: 'display' })); // the support chat closes itself: both panels grow upward from the same buttons
         if (open && !(window.ullmsTranslator && language.options.length > 1)) connectLanguageList();
     });
+    window.addEventListener('ullms:panel-open', event => { if (event.detail === 'support') closePanel(); });
     document.addEventListener('pointerdown', event => {
         if (panel && !controls.contains(event.target) && !panel.hidden) closePanel();
     });

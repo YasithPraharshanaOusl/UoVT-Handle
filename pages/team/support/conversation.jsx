@@ -30,7 +30,7 @@ export default async function (req, res) {
     const [conversation, early] = await Promise.all([
         id ? support.getConversation(id) : null,
         !id ? null
-            : isPage ? Promise.all([support.listMessages(id, { includeInternal: true, limit: 200 }), support.listCanned()])
+            : isPage ? Promise.all([support.listMessages(id, { includeInternal: true, limit: 200, latest: true }), support.listCanned()])
             : isPoll ? support.listMessages(id, { after: toInt(req.query.after) || 0, includeInternal: true })
             : null
     ]);
@@ -42,15 +42,15 @@ export default async function (req, res) {
     }
 
     if (req.method === 'POST') {
+        // A reply sent by the page script (X-Requested-With: fetch) gets the problem back as JSON. A redirect would be followed by the browser as
+        // "200 OK", the script would clear the box and the message would be lost without a word.
+        const viaScript = req.get('x-requested-with') === 'fetch';
+        const refuse = (message, code = 400) => (viaScript ? res.status(code).json({ error: message }) : back(res, here, message, 'error'));
         if (action === 'reply') {
-            // The page sends replies with fetch(). A redirect (the old answer to every refusal) is followed by the browser and arrives as a normal page,
-            // which the script took for "sent": it cleared the box and the staff member's text was lost. A refusal now answers JSON with a real status.
-            const viaScript = req.get('x-requested-with') === 'fetch';
-            const refuse = (status, text, to) => (viaScript ? res.status(status).json({ error: text }) : back(res, to, text, 'error'));
-            if (!conversation || conversation.status === 'closed') return refuse(410, 'This conversation was closed, so your reply was not sent. Your text is still in the box.', '/team/support');
+            if (!conversation || conversation.status === 'closed') return viaScript ? refuse('That conversation is closed. Reopen it to reply.', 409) : back(res, '/team/support', 'That conversation is closed.', 'error');
             const internal = req.body?.internal === '1';
             if (!internal && req.body?.force !== '1' && typeof support.listMessages === 'function') {
-                const lock = recentColleagueReply(await support.listMessages(id, { includeInternal: false, limit: 200 }), staff.name);
+                const lock = recentColleagueReply(await support.listMessages(id, { includeInternal: false, limit: 200, latest: true }), staff.name);
                 if (lock) {
                     const text = `${lock.name} replied ${lock.seconds} s ago. Read their message first, then tick “Send anyway” and send again.`;
                     if (viaScript) return res.status(409).json({ error: text, locked: true });
@@ -58,7 +58,7 @@ export default async function (req, res) {
                 }
             }
             const message = await support.addMessage(id, { senderType: internal ? 'system' : 'staff', senderName: staff.name, body: req.body?.body, isInternal: internal });
-            if (!message) return refuse(400, 'Write a message (max 1,000 characters).', here);
+            if (!message) return refuse('Write a message (max 1,000 characters).');
             if (!internal) await support.setStatus(id, 'waiting_student', { assignTo: conversation.assigned_staff || staff.name, firstResponse: true });
             else if (!conversation.assigned_staff) await support.assign(id, staff.name);
             if (viaScript) return res.json({ ok: true });
@@ -94,6 +94,7 @@ export default async function (req, res) {
         if (action === 'escalate') {
             const note = String(req.body?.note ?? '').trim();
             if (!conversation || !note) return back(res, here, 'Write a note for the admin.', 'error');
+            if (conversation.status === 'closed') return back(res, here, 'This conversation is closed. Reopen it first.', 'error');
             await support.createHandoff({ conversationId: id, title: conversation.subject || 'Support escalation', body: note, createdBy: staff.name });
             await support.setStatus(id, 'escalated');
             await support.addMessage(id, { senderType: 'system', body: 'The support team passed your request to an admin. We will reply here as soon as there is an answer.' });
@@ -107,7 +108,7 @@ export default async function (req, res) {
     if (!conversation) {
         return res.status(404).send(Page({ title: 'Not found', staff, body: '<h1>Conversation not found</h1><p>It may have been removed after the retention period.</p>' }));
     }
-    const [messages, canned] = early || await Promise.all([support.listMessages(id, { includeInternal: true, limit: 200 }), support.listCanned()]);
+    const [messages, canned] = early || await Promise.all([support.listMessages(id, { includeInternal: true, limit: 200, latest: true }), support.listCanned()]);
     const lock = recentColleagueReply(messages, staff.name);
     const mine = conversation.assigned_staff === staff.name;
     const open = conversation.status !== 'closed';
@@ -115,12 +116,14 @@ export default async function (req, res) {
         <h1>${e(conversation.subject || 'Conversation')}</h1>${Flash(req)}
         <p class="team-meta">${StatusChip(conversation.status, 'statusChip')}
           ${conversation.student_username ? 'Student <strong>' + e(conversation.student_username) + '</strong>' : 'Guest · ' + e(conversation.contact_email || 'no e-mail')}
-          · topic ${e(conversation.category)} · assigned ${e(conversation.assigned_staff || 'nobody')}</p>
+          · topic ${e(conversation.category)} · assigned ${e(conversation.assigned_staff || 'nobody')}
+          ${conversation.support_rating?.score ? `· student rating <strong>${'★'.repeat(Number(conversation.support_rating.score))}${'☆'.repeat(5 - Number(conversation.support_rating.score))}</strong> (${Number(conversation.support_rating.score)} / 5)` : ''}</p>
         <div class="team-thread" id="thread" data-id="${id}" data-last="${messages.length ? messages[messages.length - 1].id : 0}">${messages.map(Bubble).join('')}</div>
         <p class="team-empty" id="closedNote"${open ? ' hidden' : ''}>This conversation is closed.</p>
         ${open ? `
         <form class="team-reply admin-form" id="replyForm" method="POST" action="${here}/reply">
             ${canned.length ? `<label>Quick reply<select id="cannedPick"><option value="">Choose a saved reply…</option>${canned.map(c => `<option value="${e(c.body)}">${e(c.title)}</option>`).join('')}</select></label>` : ''}
+            <p class="admin-alert error" id="replyError" role="alert" hidden></p>
             ${lock ? `<p class="team-hint" id="replyLock" role="status">${e(lock.name)} replied ${lock.seconds} s ago. Read their message before you answer.</p>` : '<p class="team-hint" id="replyLock" role="status" hidden></p>'}
             <label>Message<textarea name="body" id="replyBody" rows="4" maxlength="1000" required></textarea><small class="team-counter" id="replyCount" aria-live="off">0 / 1000 · Ctrl+Enter to send</small></label>
             <div class="team-actions">

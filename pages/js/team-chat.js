@@ -44,6 +44,8 @@
         if (!data.status) return;
         if (chip) { chip.textContent = data.label || data.status; chip.className = 'team-chip s-' + data.status; }
         const closed = data.status === 'closed';
+        // The page was drawn for a closed chat, so it has no reply form. A colleague reopened the chat: load the page again to get the form back.
+        if (!form && !closed) { location.reload(); return; }
         if (form) form.hidden = closed;
         if (closedNote) closedNote.hidden = !closed;
     }
@@ -95,23 +97,20 @@
             buttons.forEach(b => { b.disabled = true; });
             try {
                 const r = await fetch(form.action, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'fetch', Accept: 'application/json' }, body: data });
-                // Only a JSON answer that was not redirected means "sent". A redirect ends on an ordinary page (signed out, or the chat changed) and
-                // is a 200 too, so r.ok alone used to clear the box for a reply that never left.
-                const sent = r.ok && !r.redirected && (r.headers.get('content-type') || '').includes('json');
-                const notice = text => { const lk = document.getElementById('replyLock'); if (lk) { lk.textContent = text; lk.hidden = false; } };
-                if (sent) { body.value = ''; const fb = form.querySelector('[name=force]'); if (fb) fb.checked = false; const fx = document.getElementById('forceBox'); if (fx) fx.hidden = true; const lk = document.getElementById('replyLock'); if (lk) lk.hidden = true; updateCount(); await poll(); toBottom(); }
+                const problem = document.getElementById('replyError'); if (problem) problem.hidden = true;
+                if (r.redirected) { location.href = '/team/support/login'; return; } // signed out meanwhile: the text stays in the box
+                if (r.ok) { body.value = ''; const fb = form.querySelector('[name=force]'); if (fb) fb.checked = false; const fx = document.getElementById('forceBox'); if (fx) fx.hidden = true; const lk = document.getElementById('replyLock'); if (lk) lk.hidden = true; updateCount(); await poll(); toBottom(); }
                 else if (r.status === 409) {
                     const info = await r.json().catch(() => ({}));
                     const lock = document.getElementById('replyLock'); const force = document.getElementById('forceBox');
                     if (lock) { lock.textContent = info.error || 'A colleague replied a moment ago.'; lock.hidden = false; }
                     if (force) force.hidden = false;
-                } else if (r.redirected || r.status === 401) {
-                    notice(/\/login\b/.test(r.url) ? 'You were signed out, so the reply was not sent. Your text is still here: sign in again in a new tab, then send it.' : 'The reply was not sent (the chat may have changed). Your text is still here; reload the page and try again.');
                 } else {
-                    const info = await r.json().catch(() => ({}));
-                    notice(info.error || 'The reply was not sent. Your text is still here; please try again.');
+                    const info = await r.json().catch(() => null);
+                    if (info && info.error) { if (problem) { problem.textContent = info.error; problem.hidden = false; } } // the text stays in the box
+                    else form.submit();
                 }
-            } catch { notice('The reply could not be sent. Check your connection; your text is still here.'); } finally { buttons.forEach(b => { b.disabled = false; }); }
+            } catch { form.submit(); } finally { buttons.forEach(b => { b.disabled = false; }); }
         });
         body.addEventListener('keydown', event => {
             if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); form.requestSubmit(); }

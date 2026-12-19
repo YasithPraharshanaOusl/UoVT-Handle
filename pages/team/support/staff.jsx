@@ -44,7 +44,10 @@ export default async function (req, res) {
         if (action === 'disable' || action === 'enable') {
             const active = action === 'enable';
             if (active && (await slotInfo()).free <= 0) return back(res, HERE, 'The support team is full. Raise the limit first.', 'error');
-            await support.setStaffActive(id, active);
+            const changed = await support.setStaffActive(id, active, staff.name);
+            if (!changed) return back(res, HERE, active
+                ? 'That account could not be enabled. It may be removed or blocked; restore it from the admin panel.'
+                : 'That account could not be disabled. You cannot disable yourself or the last active admin.', 'error');
             await store.recordSecurityEvent({ eventType: 'staff_' + action + 'd', actor: staff.name, detail: `Staff account ${action}d.` });
             return back(res, HERE, active ? 'Account enabled.' : 'Account disabled and signed out.');
         }
@@ -90,8 +93,15 @@ export default async function (req, res) {
             <label>Temporary password (10+ characters)<input name="password" type="password" required minlength="10" maxlength="200" autocomplete="new-password"></label>
             <button class="admin-button" type="submit">Create support account</button></form><p><small>They must choose their own password at first sign-in. Accounts created here have the support role only. People can also ask for an account themselves at <a href="/team/support/signup">/team/support/signup</a>.</small></p></section>`;
 
-    const memberRow = r => `<tr><td>${e(r.display_name)}</td><td>${e(r.username)}</td><td>${e(r.role)}</td><td>${r.last_login_at ? agoText(r.last_login_at) : 'never'}</td><td>${r.active ? 'active' : 'disabled'}</td>
-            <td>${ActionForm({ action: `${HERE}/${r.id}/${r.active ? 'disable' : 'enable'}`, label: r.active ? 'Disable' : 'Enable', confirm: r.active ? 'Disable this account? They will be signed out.' : '' })}</td></tr>`;
+    const memberState = r => r.removed_at ? 'removed' : (r.blocked_permanent || (r.blocked_until && Date.parse(r.blocked_until) > Date.now())) ? 'blocked' : r.active ? 'active' : 'disabled';
+    const memberAction = r => {
+        const state = memberState(r);
+        if (r.role === 'admin') return '<small>Admin — manage in the admin panel</small>';
+        if (state !== 'active' && state !== 'disabled') return '<small>' + (state === 'removed' ? 'Restore in the admin panel' : 'Unblock in the admin panel') + '</small>';
+        return ActionForm({ action: `${HERE}/${r.id}/${state === 'active' ? 'disable' : 'enable'}`, label: state === 'active' ? 'Disable' : 'Enable', confirm: state === 'active' ? 'Disable this account? They will be signed out.' : '' });
+    };
+    const memberRow = r => `<tr><td>${e(r.display_name)}</td><td>${e(r.username)}</td><td>${e(r.role)}</td><td>${r.last_login_at ? agoText(r.last_login_at) : 'never'}</td><td>${memberState(r)}</td>
+            <td>${memberAction(r)}</td></tr>`;
     const membersTable = `${members.length ? '' : '<p class="team-empty">No support staff yet. Add the first one above.</p>'}
         <div class="admin-table-wrap"${members.length ? '' : ' hidden'}><table class="admin-table"><caption class="admin-sr-only">Support staff</caption><thead><tr><th scope="col">Name</th><th scope="col">Username</th><th scope="col">Role</th><th scope="col">Last sign-in</th><th scope="col">State</th><th scope="col"><span class="admin-sr-only">Action</span></th></tr></thead><tbody>
         ${members.map(memberRow).join('')}</tbody></table></div>`;
