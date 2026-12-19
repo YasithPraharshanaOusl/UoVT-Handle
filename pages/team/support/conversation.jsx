@@ -23,7 +23,7 @@ export default async function (req, res) {
     const { id, words } = parseRest(req.team.rest);
     const action = words[0] || '';
     const here = `/team/support/c/${id}`;
-    const assignmentKey = staff.id ? 'staff:' + staff.id : (staff.role === 'admin' ? 'admin:' + (staff.username || staff.name) : staff.name);
+    const assignmentKey = staff.id ? 'staff:' + staff.id : (can(staff.role, 'admin.dashboard.use') ? 'admin:' + (staff.username || staff.name) : staff.name);
     const staffRows = typeof support.listStaff === 'function' ? await support.listStaff().catch(() => []) : [];
     const assignmentName = owner => {
         if (!owner) return 'nobody';
@@ -59,7 +59,7 @@ export default async function (req, res) {
         const viaScript = req.get('x-requested-with') === 'fetch';
         const refuse = (message, code = 400) => (viaScript ? res.status(code).json({ error: message }) : back(res, here, message, 'error'));
         if (action === 'reply') {
-            if (!conversation || conversation.status === 'closed') return viaScript ? refuse('That conversation was closed. Reopen it to reply.', 410) : back(res, '/team/support', 'That conversation was closed.', 'error');
+            if (!conversation || conversation.status === 'closed') return viaScript ? refuse('This conversation is closed. Your message was not sent. Reopen it to reply.', 410) : back(res, '/team/support', 'That conversation was closed.', 'error');
             const internal = req.body?.internal === '1';
             if (!internal && req.body?.force !== '1' && typeof support.listMessages === 'function') {
                 const lock = recentColleagueReply(await support.listMessages(id, { includeInternal: false, limit: 200, latest: true }), staff.name);
