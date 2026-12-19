@@ -7,9 +7,9 @@ export default async function (req, res) {
     const [s, performance, teamMembers] = await Promise.all([support.getStats(), typeof support.getStaffPerformanceStats === 'function' ? support.getStaffPerformanceStats({ days: 30 }) : [], typeof support.listStaff === 'function' ? support.listStaff() : []]);
     const rated = s.helpful + s.unhelpful;
     const supportRating = s.support_rating_average == null ? '—' : `${Number(s.support_rating_average).toFixed(1)} / 5`;
-    const mayAdd = can(staff.role, 'support.bot.manage'); // only admins change the bot's answers, so only they get the link
+    const mayAdd = can(staff.role, 'support.bot.manage'); // support agents and admins can add knowledge-base answers
     const misses = s.misses.length
-        ? `<ul>${s.misses.map(m => `<li>${e(m.question)} <span class="team-chip">${m.times}×</span>${mayAdd ? ` <a href="/team/support/bot?title=${encodeURIComponent(m.question.slice(0, 120))}#add-answer">Add answer</a>` : ''}</li>`).join('')}</ul>${mayAdd ? '<p><small>"Add answer" opens Bot &amp; replies with the question filled in.</small></p>' : '<p><small>An admin can turn these into bot answers.</small></p>'}`
+        ? `<ul>${s.misses.map(m => `<li>${e(m.question)} <span class="team-chip">${m.times}×</span>${mayAdd ? ` <a href="/team/support/bot?title=${encodeURIComponent(m.question.slice(0, 120))}#add-answer">Add answer</a>` : ''}</li>`).join('')}</ul>${mayAdd ? '<p><small>"Add answer" opens Bot &amp; replies with the question filled in.</small></p>' : '<p><small>A support agent or admin can turn these into bot answers.</small></p>'}`
         : '<p class="team-empty">None yet.</p>';
     const names = new Map(teamMembers.map(member => [`staff:${member.id}`, member.display_name || member.username]));
     const visiblePerformance = performance.filter(row => staff.role === 'admin' || row.assigned_staff === (staff.id ? `staff:${staff.id}` : `admin:${staff.username || staff.name}`));
