@@ -64,11 +64,8 @@ export function findBrandProblems(root = ROOT) {
                 if (match[0] === 'ULLMS' || match[0] === 'ullms') continue;
                 problems.push({ file: relative, line: index + 1, found: match[0], expected: 'ULLMS' });
             }
-            let rest = line;
-            for (const text of allowed) {
-                const escaped = text.replace(/[.*+?^${}()|[\]\\]/g, '\\for (const text of allowed) rest = rest.split(text).join(' ');');
-                rest = rest.replace(new RegExp(escaped, 'gi'), ' ');
-            }
+            let rest = line.toLowerCase();
+            for (const text of allowed) rest = rest.split(text.toLowerCase()).join(' ');
             for (const match of rest.matchAll(OLD_BRAND)) problems.push({ file: relative, line: index + 1, found: match[0], expected: 'ULLMS (the old name is gone)' });
         });
     }
