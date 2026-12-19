@@ -73,7 +73,7 @@ export default async function (req, res) {
             if (!message) return refuse('Write a message (max 1,000 characters).');
             if (!internal) await support.setStatus(id, 'waiting_student', { assignTo: !conversation.assigned_staff || conversation.assigned_staff === staff.name || conversation.assigned_staff === staff.username ? assignmentKey : conversation.assigned_staff, firstResponse: true });
             if (!internal && typeof support.answerStudentHandoffForConversation === 'function') {
-                await support.answerStudentHandoffForConversation(id, message.body, staff.name);
+                await support.answerStudentHandoffForConversation(id, String(message.body ?? req.body?.body ?? '').trim().slice(0, 1000), staff.name);
             }
             if (!internal && !conversation.student_username && conversation.contact_email) {
                 const mail = req.app?.locals?.mailService;
