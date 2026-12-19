@@ -27,6 +27,24 @@ export default async function (req, res) {
         return back(res, '/team/support/handoffs', 'Answer sent.');
     }
 
+    if (req.method === 'POST' && words[0] === 'close') {
+        if (!req.team.allow(res, 'support.handoffs.close')) return;
+        const row = await support.getHandoff(id);
+        if (!row || row.kind !== 'student_to_support' || row.status !== 'open') {
+            return back(res, '/team/support/handoffs', 'This student request is already closed or could not be found.', 'error');
+        }
+        const closed = await support.closeHandoff(id, 'Closed by the support team.', staff.name);
+        if (!closed) return back(res, '/team/support/handoffs', 'This request was already closed.', 'error');
+        if (row.conversation_id) {
+            const conversation = await support.getConversation(row.conversation_id);
+            if (conversation && conversation.status !== 'closed') {
+                await support.addMessage(row.conversation_id, { senderType: 'system', senderName: staff.name, body: 'The support request was closed by the support team.' });
+                await support.setStatus(row.conversation_id, 'closed');
+            }
+        }
+        return back(res, '/team/support/handoffs', 'Student support request closed.');
+    }
+
     if (req.method === 'POST' && words[0] === 'reply') {
         const body = String(req.body?.body ?? '').trim();
         if (!body || body.length > 1000) return back(res, `/team/support/handoffs/${id}`, 'Write a message of up to 1,000 characters.', 'error');
@@ -70,6 +88,7 @@ export default async function (req, res) {
                     </div>`).join('')}
             </div>` : `<p>${e(row.body)}</p><p><a class="admin-button secondary" href="/team/support/handoffs/${row.id}">Open conversation</a></p>`}
             ${row.status === 'open' ? replyForm(row) : ''}
+            ${row.status === 'open' && row.kind === 'student_to_support' && can(staff.role, 'support.handoffs.close') ? `<form method="POST" action="/team/support/handoffs/${row.id}/close" data-confirm="Close this student request? The linked chat will also be closed."><button class="admin-button secondary" type="submit">Close student request</button></form>` : ''}
             ${row.status === 'open' && can(staff.role, 'support.handoffs.review') && row.conversation_id ? answerForm(row) : ''}
             ${row.status === 'answered' && row.resolution ? `<p class="team-answer"><strong>Student answer sent (${e(row.resolved_by || '')}):</strong> ${e(row.resolution)}</p>` : ''}
         </article>`;
