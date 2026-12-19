@@ -75,6 +75,14 @@ export default async function (req, res) {
             if (!internal && typeof support.answerStudentHandoffForConversation === 'function') {
                 await support.answerStudentHandoffForConversation(id, message.body, staff.name);
             }
+            if (!internal && !conversation.student_username && conversation.contact_email) {
+                const mail = req.app?.locals?.mailService;
+                if (typeof mail?.sendSupportReply === 'function') {
+                    await mail.sendSupportReply(conversation.contact_email, conversation.subject || 'Your support request', message.body).catch(error => {
+                        req.app?.locals?.runtimeMonitor?.recordError(error, { path: req.path, kind: 'guest-support-reply-email' });
+                    });
+                }
+            }
             // Internal notes are private staff annotations; they must not claim an unassigned chat.
             if (viaScript) return res.json({ ok: true });
             return back(res, here, internal ? 'Note saved.' : 'Reply sent.');
