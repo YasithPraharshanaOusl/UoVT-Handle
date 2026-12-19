@@ -11,34 +11,27 @@
 }
 
 .team-inbox-workspace {
-    --inbox-accent: var(--t-accent, var(--inbox-muted));
-    --inbox-accent-strong: var(--t-accent-dark, var(--inbox-muted));
-    --inbox-accent-soft: var(--t-soft, var(--inbox-muted));
-    --inbox-text: var(--t-text, var(--inbox-muted));
-    --inbox-muted: var(--t-muted, var(--inbox-muted));
-    --inbox-border: var(--t-border, var(--inbox-muted));
-    --inbox-surface: var(--t-surface, var(--inbox-on-accent));
-    --inbox-surface-muted: var(--t-surface-muted, var(--inbox-muted));
-    --inbox-on-accent: var(--t-on-accent, var(--inbox-on-accent));
-    --inbox-danger: var(--t-danger, var(--inbox-muted));
-    --inbox-danger-soft: var(--t-danger-soft, var(--inbox-muted));
-    --inbox-danger-text: var(--t-danger-text, var(--inbox-muted));
-    --inbox-warning: var(--t-warning, var(--inbox-muted));
-    --inbox-warning-soft: var(--t-warning-soft, var(--inbox-muted));
-    --inbox-warning-text: var(--t-warning-text, var(--inbox-muted));
-    --inbox-success: var(--t-success, var(--inbox-muted));
-    --inbox-success-soft: var(--t-success-soft, var(--inbox-muted));
-    --inbox-success-text: var(--t-success-text, var(--inbox-muted));
-    --inbox-focus: var(--t-focus, var(--inbox-muted));
+    --inbox-accent: var(--t-accent, #2563eb);
+    --inbox-accent-strong: var(--t-accent-dark, #1d4ed8);
+    --inbox-accent-soft: var(--t-soft, #dbeafe);
+    --inbox-text: var(--t-text, #18324d);
+    --inbox-muted: var(--t-muted, #4b5d73);
+    --inbox-border: var(--t-border, #cbd5e1);
+    --inbox-surface: var(--t-surface, #fff);
+    --inbox-surface-muted: var(--t-surface-muted, #f1f5f9);
+    --inbox-on-accent: var(--t-on-accent, #fff);
+    --inbox-danger: var(--t-danger, #b91c1c);
+    --inbox-danger-soft: var(--t-danger-soft, #fee2e2);
+    --inbox-danger-text: var(--t-danger-text, #7f1d1d);
+    --inbox-warning: var(--t-warning, #b45309);
+    --inbox-warning-soft: var(--t-warning-soft, #fef3c7);
+    --inbox-warning-text: var(--t-warning-text, #78350f);
+    --inbox-success: var(--t-success, #15803d);
+    --inbox-success-soft: var(--t-success-soft, #dcfce7);
+    --inbox-success-text: var(--t-success-text, #14532d);
+    --inbox-focus: var(--t-focus, #1d4ed8);
 }
 .team-inbox-workspace {
-    --inbox-accent: var(--inbox-accent);
-    --inbox-accent-strong: var(--inbox-accent-strong);
-    --inbox-text: var(--inbox-text);
-    --inbox-muted: var(--inbox-muted);
-    --inbox-border: var(--inbox-border);
-    --inbox-surface: var(--inbox-surface);
-    --inbox-soft: var(--inbox-surface-muted);
     position: relative;
     isolation: isolate;
     overflow: hidden;
@@ -488,27 +481,6 @@
 }
 
 
-.team-inbox-workspace {
-    --inbox-accent: var(--t-accent, var(--inbox-muted));
-    --inbox-accent-strong: var(--t-accent-dark, var(--inbox-muted));
-    --inbox-accent-soft: var(--t-soft, var(--inbox-muted));
-    --inbox-text: var(--t-text, var(--inbox-muted));
-    --inbox-muted: var(--t-muted, var(--inbox-muted));
-    --inbox-border: var(--t-border, var(--inbox-muted));
-    --inbox-surface: var(--t-surface, var(--inbox-on-accent));
-    --inbox-surface-muted: var(--t-surface-muted, var(--inbox-muted));
-    --inbox-on-accent: var(--t-on-accent, var(--inbox-on-accent));
-    --inbox-danger: var(--t-danger, var(--inbox-muted));
-    --inbox-danger-soft: var(--t-danger-soft, var(--inbox-muted));
-    --inbox-danger-text: var(--t-danger-text, var(--inbox-muted));
-    --inbox-warning: var(--t-warning, var(--inbox-muted));
-    --inbox-warning-soft: var(--t-warning-soft, var(--inbox-muted));
-    --inbox-warning-text: var(--t-warning-text, var(--inbox-muted));
-    --inbox-success: var(--t-success, var(--inbox-muted));
-    --inbox-success-soft: var(--t-success-soft, var(--inbox-muted));
-    --inbox-success-text: var(--t-success-text, var(--inbox-muted));
-    --inbox-focus: var(--t-focus, var(--inbox-muted));
-}
 .team-pagination {
     display: flex;
     flex-wrap: wrap;
