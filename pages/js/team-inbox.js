@@ -82,7 +82,18 @@
             const data = await response.json();
             if (!data.ok || typeof data.html !== 'string') return;
             const before = Number(list.dataset.count) || 0;
-            const priorVisible = Number(list.dataset.visibleCount) || 0;
+            const priorRows = new Map([...list.querySelectorAll('tr[data-conversation-id]')].map(row => [
+                row.dataset.conversationId,
+                { at: Date.parse(row.dataset.lastMessageAt || '') || 0, status: row.dataset.status }
+            ]));
+            const parsed = document.createElement('template');
+            parsed.innerHTML = data.html;
+            const incomingRows = [...parsed.content.querySelectorAll('tr[data-conversation-id]')];
+            const newlyWaiting = incomingRows.filter(row => {
+                if (row.dataset.status !== 'waiting_staff') return false;
+                const old = priorRows.get(row.dataset.conversationId);
+                return !old || (Date.parse(row.dataset.lastMessageAt || '') || 0) > old.at;
+            }).length;
             list.innerHTML = data.html;
             list.dataset.count = String(Number(data.count) || 0);
             list.dataset.visibleCount = String(Number(data.visibleCount) || 0);
@@ -100,16 +111,16 @@
             if (window.teamRefreshTimes) window.teamRefreshTimes(list);
             showCount();
             const after = Number(list.dataset.count) || 0;
-            if (after > before || Number(data.visibleCount) > priorVisible) {
+            if (after > before || newlyWaiting > 0) {
                 list.classList.add('flash-new');
                 setTimeout(() => list.classList.remove('flash-new'), 1500);
-                notifyNewWork(Math.max(1, after - before));
+                notifyNewWork(Math.max(1, after - before, newlyWaiting));
             }
         } catch { /* try again next time */ } finally { busy = false; }
     }
     function schedule() {
         setTimeout(async () => {
-            if (!document.hidden) await refresh();
+            await refresh();
             schedule();
         }, document.hidden ? 60000 : 20000);
     }
