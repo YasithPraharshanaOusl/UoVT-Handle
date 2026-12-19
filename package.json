@@ -24,7 +24,7 @@
     "dotenv": "^16.4.5",
     "esbuild": "^0.28.2",
     "express": "^4.19.2",
-    "mongodb": "^7.8.0",
+    "mongodb": "^7.9.1",
     "multer": "^2.5.0",
     "mysql2": "^3.24.6",
     "nodemailer": "^10.3.1",
