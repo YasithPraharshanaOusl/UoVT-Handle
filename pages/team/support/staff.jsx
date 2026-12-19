@@ -46,10 +46,19 @@ export default async function (req, res) {
             if (active && (await slotInfo()).free <= 0) return back(res, HERE, 'The support team is full. Raise the limit first.', 'error');
             const changed = await support.setStaffActive(id, active, staff.name);
             if (!changed) return back(res, HERE, active
-                ? 'That account could not be enabled. It may be removed or blocked; restore it from the admin panel.'
+                ? 'That account could not be enabled. It may be removed or blocked; use Restore or Unblock first.'
                 : 'That account could not be disabled. You cannot disable yourself or the last active admin.', 'error');
             await store.recordSecurityEvent({ eventType: 'staff_' + action + 'd', actor: staff.name, detail: `Staff account ${action}d.` });
-            return back(res, HERE, active ? 'Account enabled.' : 'Account disabled and signed out.');
+            return back(res, HERE, active ? 'Account enabled.' : 'Account disabled and signed out; its assigned conversations were released.');
+        }
+        if (['block', 'unblock', 'remove', 'restore'].includes(action)) {
+            if (['unblock', 'restore'].includes(action) && (await slotInfo()).free <= 0) return back(res, HERE, 'The support team is full. Raise the limit first.', 'error');
+            const days = b.blockFor === 'permanent' ? null : (Number.isInteger(Number(b.blockFor)) ? Number(b.blockFor) : 7);
+            const stateAction = action === 'restore' ? 'reset' : action;
+            const result = await support.setStaffState(id, { action: stateAction, days, reason: String(b.reason || '').slice(0, 200) }, staff.name);
+            if (!result?.ok) return back(res, HERE, result?.error || 'That account state could not be changed.', 'error');
+            await store.recordSecurityEvent({ eventType: 'staff_' + stateAction, actor: staff.name, subject: result.username, detail: `Support staff account ${stateAction}d from the support workspace.` });
+            return back(res, HERE, ({ block: 'Account blocked and all assigned conversations were released.', unblock: 'Account unblocked.', remove: 'Account removed from the active team; assigned conversations were released.', reset: 'Account restored and enabled.' })[stateAction]);
         }
         if (action === '') { // create an account directly
             const username = String(b.username ?? '').trim(), displayName = String(b.displayName ?? '').trim(), password = String(b.password ?? '');
@@ -97,8 +106,16 @@ export default async function (req, res) {
     const memberAction = r => {
         const state = memberState(r);
         if (r.role === 'admin') return '<small>Admin — manage in the admin panel</small>';
-        if (state !== 'active' && state !== 'disabled') return '<small>' + (state === 'removed' ? 'Restore in the admin panel' : 'Unblock in the admin panel') + '</small>';
-        return ActionForm({ action: `${HERE}/${r.id}/${state === 'active' ? 'disable' : 'enable'}`, label: state === 'active' ? 'Disable' : 'Enable', confirm: state === 'active' ? 'Disable this account? They will be signed out.' : '' });
+        if (state === 'removed') return ActionForm({ action: `${HERE}/${r.id}/restore`, label: 'Restore', confirm: 'Restore and enable this support account?' });
+        if (state === 'blocked') return ActionForm({ action: `${HERE}/${r.id}/unblock`, label: 'Unblock', confirm: 'Unblock this support account?' });
+        const toggle = ActionForm({ action: `${HERE}/${r.id}/${state === 'active' ? 'disable' : 'enable'}`, label: state === 'active' ? 'Disable' : 'Enable', confirm: state === 'active' ? 'Disable this account? Assigned chats will become unassigned and the user will be signed out.' : '' });
+        if (state === 'disabled') return toggle;
+        return `${toggle}
+            <form method="POST" action="${HERE}/${r.id}/block" class="inline">
+                <select name="blockFor" aria-label="Block duration"><option value="1">1 day</option><option value="7" selected>7 days</option><option value="30">30 days</option><option value="permanent">Permanent</option></select>
+                <button class="admin-button secondary" type="submit">Block</button>
+            </form>
+            ${ActionForm({ action: `${HERE}/${r.id}/remove`, label: 'Remove', confirm: 'Remove this staff account? Assigned chats will become unassigned.' })}`;
     };
     const memberRow = r => `<tr><td>${e(r.display_name)}</td><td>${e(r.username)}</td><td>${e(r.role)}</td><td>${r.last_login_at ? agoText(r.last_login_at) : 'never'}</td><td>${memberState(r)}</td>
             <td>${memberAction(r)}</td></tr>`;
