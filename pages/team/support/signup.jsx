@@ -2,7 +2,7 @@
 import { adminUsername } from '../../../lib/admin-auth.js';
 import { Page, Notice, e, EMAIL_PATTERN } from '../../../component/team-ui.js';
 
-const signupForm = (message = '', values = {}) => Page({ title: 'Request an account', body: `<section class="admin-auth-card team-login"><h1>Request a support account</h1>
+const signupForm = (message = '', values = {}, csrfToken = '') => Page({ title: 'Request an account', csrfToken, body: `<section class="admin-auth-card team-login"><h1>Request a support account</h1>
         <p>Fill this in and an admin will review it. You can sign in once it is approved.</p>${Notice(message, 'error')}
         <form method="POST" action="/team/support/signup" class="admin-form" autocomplete="off">
             <label>Full name<input name="displayName" required maxlength="60" value="${e(values.displayName || '')}" autocomplete="name"></label>
@@ -21,7 +21,7 @@ export default async function (req, res) {
     const { staff, support, store, security } = req.team;
     if (req.method === 'GET') {
         if (staff) return res.redirect(302, '/team/support');
-        return res.send(signupForm());
+        return res.send(signupForm('', {}, req.team.csrfToken));
     }
     if (req.method !== 'POST') return res.status(405).send('Method not allowed.');
     try {
@@ -31,14 +31,14 @@ export default async function (req, res) {
         const username = String(b.username ?? '').trim(), displayName = String(b.displayName ?? '').trim();
         const email = String(b.email ?? '').trim(), password = String(b.password ?? ''), password2 = String(b.password2 ?? '');
         const values = { username, displayName, email };
-        if (!/^[A-Za-z0-9._-]{3,40}$/.test(username) || !displayName || displayName.length > 60) return res.status(400).send(signupForm('Check your name and username (3-40 letters, numbers, . _ -).', values));
-        if (!EMAIL_PATTERN.test(email)) return res.status(400).send(signupForm('Enter a valid e-mail address.', values));
-        if (password.length < 10 || password.length > 200) return res.status(400).send(signupForm('Use a password of at least 10 characters.', values));
-        if (password !== password2) return res.status(400).send(signupForm('The two passwords do not match.', values));
-        if (username.toLowerCase() === String((await adminUsername(req.app.locals.portalStore) || '')).toLowerCase()) return res.status(400).send(signupForm('That username is not available.', values));
+        if (!/^[A-Za-z0-9._-]{3,40}$/.test(username) || !displayName || displayName.length > 60) return res.status(400).send(signupForm('Check your name and username (3-40 letters, numbers, . _ -).', values, req.team.csrfToken));
+        if (!EMAIL_PATTERN.test(email)) return res.status(400).send(signupForm('Enter a valid e-mail address.', values, req.team.csrfToken));
+        if (password.length < 10 || password.length > 200) return res.status(400).send(signupForm('Use a password of at least 10 characters.', values, req.team.csrfToken));
+        if (password !== password2) return res.status(400).send(signupForm('The two passwords do not match.', values, req.team.csrfToken));
+        if (username.toLowerCase() === String((await adminUsername(req.app.locals.portalStore) || '')).toLowerCase()) return res.status(400).send(signupForm('That username is not available.', values, req.team.csrfToken));
         const [settings, counts] = await Promise.all([support.getSettings(), support.countStaff()]);
         // Active accounts plus waiting requests count toward the limit, so the queue cannot grow without bound.
-        if (counts.active + counts.pending >= settings.staffLimit) return res.status(409).send(signupForm('The support team is full right now. Please ask an admin.', values));
+        if (counts.active + counts.pending >= settings.staffLimit) return res.status(409).send(signupForm('The support team is full right now. Please ask an admin.', values, req.team.csrfToken));
         const created = await support.createStaff({ username, displayName: displayName.slice(0, 60), email, role: 'support', password, pending: true }, 'self sign-up');
         if (!created) return res.status(409).send(signupForm('That username is not available.', values));
         await store.recordSecurityEvent({ eventType: 'staff_signup_requested', actor: username, deviceHash: security.identify(req).deviceHash, detail: 'Support account requested; waiting for admin approval.' });
@@ -46,6 +46,6 @@ export default async function (req, res) {
         return res.send(done());
     } catch (error) {
         console.error('Staff sign-up error:', error);
-        if (!res.headersSent) res.status(500).send(signupForm('Sign-up is unavailable. Please try again later.'));
+        if (!res.headersSent) res.status(500).send(signupForm('Sign-up is unavailable. Please try again later.', {}, req.team.csrfToken));
     }
 }
