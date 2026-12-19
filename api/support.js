@@ -76,6 +76,9 @@ export function registerSupportApi(app) {
             chatBlocked: Boolean(chatBlock),
             chatBlockedUntil: chatBlock?.blocked_until || null,
             greeting: settings.greeting,
+            supportOpen: settings.supportOpen !== false,
+            offlineMessage: settings.supportOfflineMessage || 'Our support team is currently offline. Leave your message and we will respond during support hours.',
+            supportHours: { enabled: Boolean(settings.supportHoursEnabled), start: settings.supportHoursStart, end: settings.supportHoursEnd, timezone: settings.supportHoursTimezone, days: settings.supportHoursDays },
             quick: bot && settings.chatEnabled ? await quickTitles() : []
         });
     });
