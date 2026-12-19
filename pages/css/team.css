@@ -936,3 +936,126 @@ html[data-theme="dark"] .team-inbox-footnote > span { background: #53c49a; }
 @media (prefers-reduced-motion: reduce) {
     .team-inbox-filters a, .team-inbox-table tbody tr { transition: none; }
 }
+
+
+/* ---- Support workflow additions: pagination, alerts, session notice and student context ---- */
+.team-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    margin: 18px 0 4px;
+}
+.team-pagination a,
+.team-pagination .team-page-disabled,
+.team-pagination .team-page-gap {
+    display: inline-flex;
+    min-width: 34px;
+    min-height: 34px;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 10px;
+    border: 1px solid #dce4ef;
+    border-radius: 9px;
+    background: #fff;
+    color: #526784;
+    font-size: 12px;
+    font-weight: 750;
+    text-decoration: none;
+}
+.team-pagination a:hover,
+.team-pagination a[aria-current="page"] {
+    border-color: #315fbd;
+    background: #315fbd;
+    color: #fff;
+}
+.team-pagination .team-page-disabled { opacity: .45; }
+.team-pagination .team-page-gap { min-width: 18px; padding: 0; border: 0; background: transparent; }
+
+.team-alert-enable {
+    min-height: 36px;
+    margin-top: 13px;
+    padding: 7px 12px;
+    border: 1px solid #c8d7ed;
+    border-radius: 9px;
+    background: #f3f7fd;
+    color: #355b96;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 750;
+    cursor: pointer;
+}
+.team-alert-enable:hover { background: #e9f0fb; }
+.team-alert-status { display: inline-block; margin: 0 0 0 8px; color: #8291a7 !important; font-size: 11px; }
+
+.team-session-warning {
+    position: sticky;
+    top: 0;
+    z-index: 1001;
+    margin: 0;
+    padding: 9px 16px;
+    background: #fff4d9;
+    color: #805719;
+    border-bottom: 1px solid #efd59a;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+}
+.team-session-warning[hidden] { display: none !important; }
+
+.team-student-context {
+    margin: 16px 0;
+    border: 1px solid rgba(100,116,139,.24);
+    border-radius: 13px;
+    background: rgba(100,116,139,.04);
+}
+.team-student-context summary {
+    padding: 12px 15px;
+    color: #53647e;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+}
+.team-student-context[open] summary { border-bottom: 1px solid rgba(100,116,139,.18); }
+.team-student-context .team-ticket-details { margin: 0; border: 0; background: transparent; border-radius: 0 0 13px 13px; }
+.team-student-context .team-ticket-details div:last-child { grid-column: auto; }
+
+.team-hours-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+.team-hours-grid label { min-width: 0; }
+
+html[data-theme="dark"] .team-pagination a,
+html[data-theme="dark"] .team-pagination .team-page-disabled {
+    border-color: #34455e;
+    background: #142137;
+    color: #c0cde0;
+}
+html[data-theme="dark"] .team-pagination a:hover,
+html[data-theme="dark"] .team-pagination a[aria-current="page"] {
+    border-color: #4c77c6;
+    background: #315fbd;
+    color: #fff;
+}
+html[data-theme="dark"] .team-pagination .team-page-gap { border: 0; background: transparent; color: #94a7c3; }
+html[data-theme="dark"] .team-alert-enable { border-color: #3b5274; background: #172a47; color: #c4d8f8; }
+html[data-theme="dark"] .team-alert-enable:hover { background: #1d3558; }
+html[data-theme="dark"] .team-alert-status { color: #90a2bd !important; }
+html[data-theme="dark"] .team-session-warning { border-color: #765a2b; background: #342a18; color: #f3d18d; }
+html[data-theme="dark"] .team-student-context { border-color: #31435d; background: rgba(18,31,51,.72); }
+html[data-theme="dark"] .team-student-context summary { color: #c0cde0; }
+html[data-theme="dark"] .team-student-context[open] summary { border-color: #31435d; }
+html[data-theme="dark"] .team-student-context .team-ticket-details { background: transparent; }
+html[data-theme="dark"] .team-hours-grid label { color: #cbd7e8; }
+
+@media (max-width: 520px) {
+    .team-alert-enable { width: 100%; }
+    .team-alert-status { display: block; margin: 7px 0 0; }
+    .team-hours-grid { grid-template-columns: 1fr; }
+    .team-pagination { gap: 5px; }
+    .team-pagination a, .team-pagination .team-page-disabled { min-width: 31px; min-height: 32px; padding: 5px 8px; }
+}
+
