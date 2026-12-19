@@ -4,7 +4,7 @@
     top: 0;
     z-index: 1001;
     margin: 0;
-    padding: 9px 16px;
+    padding: var(--sp-2) var(--sp-4);
     background: var(--t-warning-soft, #fef3c7);
     color: var(--t-warning-text, #78350f);
     border-bottom: 1px solid var(--t-border, #cbd5e1);
@@ -15,13 +15,13 @@
 .team-session-warning[hidden] { display: none !important; }
 
 .team-student-context {
-    margin: 16px 0;
+    margin: var(--sp-4) 0;
     border: 1px solid rgba(100,116,139,.24);
-    border-radius: 13px;
+    border-radius: var(--r-lg);
     background: rgba(100,116,139,.04);
 }
 .team-student-context summary {
-    padding: 12px 15px;
+    padding: var(--sp-3) var(--sp-4);
     color: var(--t-muted, #4b5d73);
     font-size: 12px;
     font-weight: 800;
@@ -34,7 +34,7 @@
 .team-hours-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+    gap: var(--sp-3);
 }
 .team-hours-grid label { min-width: 0; }
 
