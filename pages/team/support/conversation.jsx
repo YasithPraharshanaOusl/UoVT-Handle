@@ -76,6 +76,20 @@ export default async function (req, res) {
             if (viaScript) return res.json({ ok: true });
             return back(res, here, internal ? 'Note saved.' : 'Reply sent.');
         }
+        if (action === 'unassign') {
+            if (!conversation || conversation.status === 'closed') return back(res, here, 'This conversation cannot be unassigned.', 'error');
+            const owner = conversation.assigned_staff;
+            const ownedByMe = owner === assignmentKey || owner === staff.name || owner === staff.username;
+            if (!ownedByMe) return back(res, here, 'You can only release a conversation assigned to your account.', 'error');
+            const released = await support.assign(id, null);
+            if (!released) return back(res, here, 'The conversation could not be released. Refresh and try again.', 'error');
+            await support.addMessage(id, {
+                senderType: 'system', senderName: staff.name,
+                body: `${staff.name} released this conversation back to the unassigned queue.`,
+                isInternal: true
+            });
+            return back(res, here, 'Conversation released to the unassigned queue.');
+        }
         if (action === 'assign') {
             if (!conversation) return back(res, '/team/support', 'Not found.', 'error');
             if (conversation.status === 'closed') return back(res, here, 'This conversation is closed. Reopen it first.', 'error');
@@ -139,6 +153,7 @@ export default async function (req, res) {
     const lock = recentColleagueReply(messages, staff.name);
     const mine = conversation.assigned_staff === assignmentKey || conversation.assigned_staff === staff.name || conversation.assigned_staff === staff.username;
     const open = conversation.status !== 'closed';
+    const canEscalate = open && conversation.status !== 'escalated' && can(staff.role, 'support.chat.escalate');
     const body = `<p class="admin-eyebrow"><a href="/team/support">← Inbox</a></p>
         <h1>${e(conversation.subject || 'Conversation')}</h1>${Flash(req)}
         <p class="team-meta">${StatusChip(conversation.status, 'statusChip')}
@@ -163,9 +178,11 @@ export default async function (req, res) {
             ${mine || !open ? '' : (conversation.assigned_staff
                 ? `<form method="POST" action="${here}/assign" data-confirm="${e(`This chat belongs to ${assignmentName(conversation.assigned_staff)}. Take it over?`)}"><input type="hidden" name="confirm" value="1"><label>Note for ${e(assignmentName(conversation.assigned_staff))}<input name="note" maxlength="300" required placeholder="Why are you taking this chat?"></label><button class="admin-button secondary" type="submit">Take over from ${e(assignmentName(conversation.assigned_staff))}</button></form>`
                 : `<form method="POST" action="${here}/assign"><button class="admin-button secondary" type="submit">Take this chat</button></form>`)}
+            ${open && mine && conversation.assigned_staff ? `<form method="POST" action="${here}/unassign" data-confirm="Release this conversation back to the team queue?"><button class="admin-button secondary" type="submit">Unassign</button></form>` : ''}
             ${open ? `<form method="POST" action="${here}/close" data-confirm="Close this conversation? The student will see that it was closed."><button class="admin-button secondary" type="submit">Close</button></form>` : `<form method="POST" action="${here}/reopen"><button class="admin-button secondary" type="submit">Reopen</button></form>`}
         </div>
-        ${open && can(staff.role, 'support.chat.escalate') ? `<details class="team-escalate"><summary>Send to admin</summary><form method="POST" action="${here}/escalate" class="admin-form">
+        ${conversation.status === 'escalated' ? '<p class="team-hint" role="status">This conversation has already been sent to an admin. Continue replying to the student here while the admin reviews it.</p>' : ''}
+        ${canEscalate ? `<details class="team-escalate"><summary>Send to admin</summary><form method="POST" action="${here}/escalate" class="admin-form">
             <label>What does the admin need to do?<textarea name="note" rows="3" maxlength="800" required></textarea></label><button class="admin-button" type="submit">Send to admin</button></form></details>` : ''}
         <script src="/js/team-chat.js" defer></script>`;
     res.send(Page({ title: 'Conversation', staff, active: 'inbox', body }));
