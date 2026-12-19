@@ -62,6 +62,6 @@ test('an accepted reply still answers { ok: true }', async () => {
 test('the chat script clears the box only for a JSON answer that was not redirected', () => {
     const js = read('pages/js/team-chat.js');
     assert.match(js, /const sent = r\.ok && !r\.redirected && \(r\.headers\.get\('content-type'\) \|\| ''\)\.includes\('json'\)/);
-    assert.match(js, /if \(sent\) \{ body\.value = ''/);
+    assert.match(js, /if \(sent\) \{\s*body\.value = ''/);
     assert.ok(!/else form\.submit\(\)/.test(js), 'no blind re-post of the form (it could send the reply twice)');
 });
