@@ -520,7 +520,7 @@ test('staff reply checks the lock with the newest messages; notes stay internal 
     assert.equal(res.code, 200);
     assert.equal(calls.some(item => item[0] === 'setStatus'), false, 'an internal note does not hand the chat back to the student');
     assert.equal(calls.find(item => item[0] === 'addMessage')[2].isInternal, true);
-    assert.deepEqual(calls.find(item => item[0] === 'assign'), ['assign', 12, 'Maya']);
+    assert.equal(calls.some(item => item[0] === 'assign'), false, 'an internal note does not take ownership of an unassigned chat');
 
     calls.length = 0;
     messages = [{ id: 5, sender_type: 'student', sender_name: 'kasun', body: 'Hi', created_at: new Date().toISOString() }];
