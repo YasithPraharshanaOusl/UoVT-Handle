@@ -84,7 +84,7 @@ export default async function (req, res) {
             if (takeover && req.body?.confirm !== '1') return back(res, here, `This chat belongs to ${owner}. Use “Take over from ${owner}” to confirm.`, 'error');
             const note = String(req.body?.note ?? '').trim().slice(0, 300);
             if (takeover && !note) return back(res, here, `Write a short note for ${owner} (why you are taking this chat).`, 'error');
-            await support.assign(id, staff.name);
+            await support.assign(id, assignmentKey);
             if (takeover) await support.addMessage(id, { senderType: 'system', senderName: staff.name, body: `${staff.name} took over this chat from ${assignmentName(owner)}. Note: ${note}`, isInternal: true });
             if (conversation.status === 'waiting_staff') await support.setStatus(id, 'open', { firstResponse: false });
             return back(res, here, takeover ? `You took over this chat from ${assignmentName(owner)}.` : 'You took this chat.');
@@ -120,6 +120,21 @@ export default async function (req, res) {
         return res.status(404).send(Page({ title: 'Not found', staff, body: '<h1>Conversation not found</h1><p>It may have been removed after the retention period.</p>' }));
     }
     const [messages, canned] = early || await Promise.all([support.listMessages(id, { includeInternal: true, limit: 200, latest: true }), support.listCanned()]);
+    const studentProfile = conversation.student_username && typeof store.getStudentProfile === 'function'
+        ? await store.getStudentProfile(conversation.student_username).catch(() => null) : null;
+    const profileCard = studentProfile ? `<details class="team-student-context">
+        <summary>Student profile and study context</summary>
+        <dl class="team-ticket-details">
+            <div><dt>Student name</dt><dd>${e(studentProfile.display_name || studentProfile.username || conversation.student_username)}</dd></div>
+            <div><dt>Index number</dt><dd>${e(studentProfile.university_index_no || 'Not provided')}</dd></div>
+            <div><dt>University / campus</dt><dd>${e(studentProfile.university || studentProfile.university_name || 'Not provided')}</dd></div>
+            <div><dt>Faculty</dt><dd>${e(studentProfile.faculty || 'Not provided')}</dd></div>
+            <div><dt>Department</dt><dd>${e(studentProfile.department || 'Not provided')}</dd></div>
+            <div><dt>Degree</dt><dd>${e(studentProfile.degree_course || studentProfile.degree_custom?.field || 'Not provided')}</dd></div>
+            <div><dt>Current semester</dt><dd>${e(studentProfile.current_semester || 'Not provided')}</dd></div>
+            <div><dt>University e-mail</dt><dd>${e(studentProfile.university_email || 'Not provided')}</dd></div>
+            <div><dt>Telephone</dt><dd>${e(studentProfile.telephone || 'Not provided')}</dd></div>
+        </dl></details>` : '';
     const lock = recentColleagueReply(messages, staff.name);
     const mine = conversation.assigned_staff === assignmentKey || conversation.assigned_staff === staff.name;
     const open = conversation.status !== 'closed';
@@ -127,9 +142,9 @@ export default async function (req, res) {
         <h1>${e(conversation.subject || 'Conversation')}</h1>${Flash(req)}
         <p class="team-meta">${StatusChip(conversation.status, 'statusChip')}
           ${conversation.student_username ? 'Student <strong>' + e(conversation.student_username) + '</strong>' : 'Guest · ' + e(conversation.contact_email || 'no e-mail')}
-          · topic ${e(conversation.category)} · assigned ${e(assignmentName(assignmentName(conversation.assigned_staff)))}
+          · topic ${e(conversation.category)} · assigned ${e(assignmentName(conversation.assigned_staff))}
           ${conversation.support_rating?.score ? `· student rating <strong>${'★'.repeat(Number(conversation.support_rating.score))}${'☆'.repeat(5 - Number(conversation.support_rating.score))}</strong> (${Number(conversation.support_rating.score)} / 5)` : ''}</p>
-        <div class="team-thread" id="thread" role="log" aria-live="polite" aria-relevant="additions text" aria-label="Conversation messages" data-id="${id}" data-last="${messages.length ? messages[messages.length - 1].id : 0}">${messages.map(Bubble).join('')}</div>
+        ${profileCard}\n        <div class="team-thread" id="thread" role="log" aria-live="polite" aria-relevant="additions text" aria-label="Conversation messages" data-id="${id}" data-last="${messages.length ? messages[messages.length - 1].id : 0}">${messages.map(Bubble).join('')}</div>
         <p class="team-empty" id="closedNote"${open ? ' hidden' : ''}>This conversation is closed.</p>
         ${open ? `
         <form class="team-reply admin-form" id="replyForm" method="POST" action="${here}/reply">
