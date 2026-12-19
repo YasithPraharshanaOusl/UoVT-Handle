@@ -22,6 +22,9 @@ export default async function (req, res) {
             if (linkedConversation?.status !== 'closed') {
                 await support.setStatus(resolved.conversation_id, 'waiting_student', { firstResponse: true });
             }
+            if (typeof support.answerStudentHandoffForConversation === 'function') {
+                await support.answerStudentHandoffForConversation(resolved.conversation_id, answer, staff.name);
+            }
             if (typeof support.resetUnmatched === 'function') await support.resetUnmatched(resolved.conversation_id);
         }
         return back(res, '/team/support/handoffs', 'Answer sent.');
