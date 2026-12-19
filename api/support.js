@@ -238,7 +238,7 @@ export function registerSupportApi(app) {
         if (createdConversation || returnedToStaffQueue) {
             const latest = typeof support.getConversation === 'function' ? await support.getConversation(conversation.id) : conversation;
             if (latest?.status !== 'bot' && latest?.status !== 'closed') {
-                await notifyTeam('A support conversation needs attention', `${who.studentUsername || (contactEmail || 'Guest')} · ${latest?.subject || conversation.subject || text.slice(0, 100)}`, `support-conversation-${conversation.id}`);
+                await notifyTeam('A support conversation needs attention', `${who.studentUsername || conversation.contact_email || 'Guest'} · ${latest?.subject || conversation.subject || text.slice(0, 100)}`, `support-conversation-${conversation.id}`);
             }
         }
         res.json({ ok: true, conversationId: Number(conversation.id) });
@@ -265,6 +265,9 @@ export function registerSupportApi(app) {
             await support.setStatus(conversation.id, 'waiting_staff');
             await support.addMessage(conversation.id, { senderType: 'system', body: 'You asked for a person. The support team has been told and will reply here.' });
         }
+        await notifyTeam('A student asked to talk to the support team',
+            `${who.studentUsername || conversation.contact_email || 'Guest'} · ${conversation.subject || 'Support request'}`,
+            `support-ticket-${ticketId}`);
         res.json({ ok: true, ticketId, message: 'Your request has been sent to the support team.' });
     });
 
