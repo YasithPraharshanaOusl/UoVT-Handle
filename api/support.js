@@ -309,8 +309,13 @@ export function registerSupportApi(app) {
 
     api('/close', 'post', async (req, res) => {
         const who = await whoAmI(req, res);
-        const conversation = await support.findOpenConversation(who);
-        if (conversation) await support.setStatus(conversation.id, 'closed');
+        const conversation = await support.findOpenConversation(who) || await support.findLatestConversation(who);
+        if (conversation) {
+            if (conversation.status !== 'closed') await support.setStatus(conversation.id, 'closed');
+            if (typeof support.closeStudentHandoffForConversation === 'function') {
+                await support.closeStudentHandoffForConversation(Number(conversation.id), 'Closed by the student.', who.studentUsername || 'Guest');
+            }
+        }
         res.json({ ok: true, conversationId: conversation ? Number(conversation.id) : null });
     });
 
