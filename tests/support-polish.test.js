@@ -531,6 +531,30 @@ test('staff reply checks the lock with the newest messages; notes stay internal 
     assert.deepEqual(calls[0], ['listMessages', 12, { includeInternal: true, limit: 200, latest: true }]);
 });
 
+test('public replies to guest chats are emailed to the contact address; internal notes are never emailed', async () => {
+    const handler = await loadPage('pages/team/support/conversation.jsx');
+    const sent = [];
+    const support = {
+        async getConversation(id) { return { id, status: 'waiting_staff', assigned_staff: null, contact_email: 'visitor@example.test', subject: 'Guest request' }; },
+        async listMessages() { return []; },
+        async addMessage(id, message) { return { id: 10, body: message.body }; },
+        async setStatus() { return true; },
+        async answerStudentHandoffForConversation() { return null; },
+        async listCanned() { return []; }
+    };
+    const app = { locals: { mailService: { async sendSupportReply(...args) { sent.push(args); } } } };
+    const request = body => ({
+        method: 'POST', query: {}, body, app,
+        team: { staff: { name: 'Maya', role: 'support' }, support, store: {}, rest: ['12', 'reply'] }
+    });
+    await handler(request({ body: 'Your guest request has been handled.' }), makeResponse());
+    assert.deepEqual(sent, [['visitor@example.test', 'Guest request', 'Your guest request has been handled.']]);
+
+    sent.length = 0;
+    await handler(request({ body: 'Private staff note', internal: '1' }), makeResponse());
+    assert.deepEqual(sent, [], 'internal-only notes must not be emailed to the visitor');
+});
+
 test('a staff member can release only their own conversation back to the unassigned queue', async () => {
     const handler = await loadPage('pages/team/support/conversation.jsx');
     const calls = [];
