@@ -77,7 +77,7 @@ export default async function (req, res) {
             <span class="team-inbox-count">${Number(result.total ?? rows.length)} <span>${visibleLabel} found</span></span>
         </div>
         ${rowsHtml}
-        ${pagination(result, { page: result.page, pageCount: result.pageCount, filter, search })}`;
+        ${pagination({ page: result.page, pageCount: result.pageCount, filter, search })}`;
     const waitingCount = rows.filter(row => row.status === 'waiting_staff').length;
 
     if (req.get?.('accept')?.includes('application/json')) {
