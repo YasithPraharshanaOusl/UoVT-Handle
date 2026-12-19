@@ -124,5 +124,5 @@ export default async function (req, res) {
         <p class="team-alert-status" id="teamAlertStatus" role="status">Alerts are off in this browser.</p>
         <script src="/js/team-inbox.js" defer></script>
     </section>`;
-    res.send(Page({ title: 'Inbox', staff, active: 'inbox', body }));
+    res.send(Page({ title: 'Inbox', staff, active: 'inbox', body, head: '<link href="/css/support-inbox.css" rel="stylesheet">' }));
 }
