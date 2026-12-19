@@ -499,6 +499,7 @@ test('staff reply checks the lock with the newest messages; notes stay internal 
         async addMessage(id, message) { calls.push(['addMessage', id, message]); return { id: 1 }; },
         async setStatus(id, status, options) { calls.push(['setStatus', id, status, options]); },
         async assign(id, name) { calls.push(['assign', id, name]); },
+        async answerStudentHandoffForConversation(id, answer, staff) { calls.push(['answerStudentHandoffForConversation', id, answer, staff]); },
         async resetUnmatched(id) { calls.push(['resetUnmatched', id]); return true; },
         async listCanned() { return []; }
     };
@@ -513,6 +514,7 @@ test('staff reply checks the lock with the newest messages; notes stay internal 
     assert.equal(res.code, 200);
     assert.deepEqual(calls[0], ['listMessages', 12, { includeInternal: false, limit: 200, latest: true }]);
     assert.deepEqual(calls.find(item => item[0] === 'setStatus'), ['setStatus', 12, 'waiting_student', { assignTo: 'Maya', firstResponse: true }]);
+    assert.deepEqual(calls.find(item => item[0] === 'answerStudentHandoffForConversation'), ['answerStudentHandoffForConversation', 12, 'Hello student', 'Maya']);
 
     calls.length = 0;
     res = makeResponse();
@@ -521,6 +523,7 @@ test('staff reply checks the lock with the newest messages; notes stay internal 
     assert.equal(calls.some(item => item[0] === 'setStatus'), false, 'an internal note does not hand the chat back to the student');
     assert.equal(calls.find(item => item[0] === 'addMessage')[2].isInternal, true);
     assert.equal(calls.some(item => item[0] === 'assign'), false, 'an internal note does not take ownership of an unassigned chat');
+    assert.equal(calls.some(item => item[0] === 'answerStudentHandoffForConversation'), false, 'an internal note does not resolve the student request');
 
     calls.length = 0;
     messages = [{ id: 5, sender_type: 'student', sender_name: 'kasun', body: 'Hi', created_at: new Date().toISOString() }];
