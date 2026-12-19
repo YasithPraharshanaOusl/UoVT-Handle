@@ -36,7 +36,13 @@ export function failureExcerpt(name, output) {
             failures.push(lines.slice(start, Math.min(end, i + 45)).join('\n'));
             if (failures.length >= 30) break;
         }
-        if (failures.length) return failures.join('\n\n').slice(0, 24000);
+        if (failures.length) {
+            // A test worker can terminate before it emits its own TAP failure (for example, an uncaught
+            // exception during module teardown). Keep the raw tail as well as parsed TAP blocks so CI
+            // shows the worker's diagnostic instead of only "test failed".
+            const tail = lines.slice(-180).join('\n');
+            return (failures.join('\n\n') + '\n\n--- raw test-runner tail ---\n' + tail).slice(0, 48000);
+        }
     }
     return lines.slice(-50).join('\n');
 }
