@@ -36,7 +36,10 @@ const LEGACY = {
     'supabase/schema.sql': ['is_uovt'],
     'database/install/postgres/002-schema.sql': ['is_uovt'],
     'lib/platform-schema.js': ['is_uovt'],
-    'lib/representative-store.js': ["'UoVT Admin'"]
+    'lib/representative-store.js': ["'UoVT Admin'"],
+    // These two files are import utilities for historical BST resource datasets and must retain their source identifiers.
+    'scripts/build-uovt-seed-sql.js': ['UoVT', 'uovt'],
+    'supabase/uovt_bst_resources_import.sql': ['UoVT', 'uovt']
 };
 
 function walk(dir, out = []) {
