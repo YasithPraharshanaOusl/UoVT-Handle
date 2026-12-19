@@ -1,7 +1,7 @@
 // /team/support/login — sign-in for support staff (admins can also use /team/admin/login and open Support).
 import { Page, Notice, e } from '../../../component/team-ui.js';
 
-const loginPage = (error = '') => Page({ title: 'Sign in', body: `<section class="admin-auth-card team-login"><h1>Support team sign-in</h1>
+const loginPage = (error = '', csrfToken = '') => Page({ title: 'Sign in', csrfToken, body: `<section class="admin-auth-card team-login"><h1>Support team sign-in</h1>
         <p>For support staff and admins.</p>${Notice(error, 'error')}
         <form method="POST" action="/team/support/login" class="admin-form" autocomplete="off">
             <label>Username<input name="username" required maxlength="60" autocomplete="username"></label>
@@ -14,7 +14,7 @@ export default async function (req, res) {
     const { staff, security } = req.team;
     if (req.method === 'GET') {
         if (staff) return res.redirect(302, '/team/support');
-        return res.send(loginPage());
+        return res.send(loginPage('', req.team.csrfToken));
     }
     if (req.method !== 'POST') return res.status(405).send('Method not allowed.');
     try {
@@ -22,17 +22,17 @@ export default async function (req, res) {
         const throttle = await security.checkThrottle(req, 'staff');
         if (throttle.blocked) {
             res.setHeader('Retry-After', String(throttle.retryAfter));
-            return res.status(429).send(loginPage(`Too many failed attempts. Try again in ${security.describeWait(throttle.retryAfter)}.`));
+            return res.status(429).send(loginPage(`Too many failed attempts. Try again in ${security.describeWait(throttle.retryAfter)}.`, req.team.csrfToken));
         }
         const username = String(req.body?.username ?? '').slice(0, 60);
         const password = String(req.body?.password ?? '').slice(0, 200);
         const { row, valid } = await req.team.checkPassword(username, password);
         if (row && valid && row.approval === 'pending') {
-            return res.status(403).send(loginPage('Your account is waiting for admin approval. You can sign in as soon as it is approved.'));
+            return res.status(403).send(loginPage('Your account is waiting for admin approval. You can sign in as soon as it is approved.', req.team.csrfToken));
         }
         const blocked = row && (row.removed_at || row.blocked_permanent || (row.blocked_until && Date.parse(row.blocked_until) > Date.now()));
         if (row && valid && blocked) {
-            return res.status(403).send(loginPage('This support account is blocked or removed. Contact an admin to restore it.'));
+            return res.status(403).send(loginPage('This support account is blocked or removed. Contact an admin to restore it.', req.team.csrfToken));
         }
         if (row && row.active && valid) {
             await security.recordSuccess(req, 'staff');
@@ -41,9 +41,9 @@ export default async function (req, res) {
         }
         const failure = await security.recordFailure(req, 'staff', { username: username || null, detail: 'Support staff sign-in failed.' });
         if (failure.deviceBlocked) return res.status(403).send('This device has been blocked after repeated failed attempts.');
-        return res.status(401).send(loginPage('Username or password is incorrect.'));
+        return res.status(401).send(loginPage('Username or password is incorrect.', req.team.csrfToken));
     } catch (error) {
         console.error('Staff login error:', error);
-        if (!res.headersSent) res.status(500).send(loginPage('Sign-in is unavailable. Please try again later.'));
+        if (!res.headersSent) res.status(500).send(loginPage('Sign-in is unavailable. Please try again later.', req.team.csrfToken));
     }
 }
