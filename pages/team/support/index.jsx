@@ -78,7 +78,9 @@ export default async function (req, res) {
         </div>
         ${rowsHtml}
         ${pagination({ page: result.page, pageCount: result.pageCount, filter, search })}`;
-    const waitingCount = rows.filter(row => row.status === 'waiting_staff').length;
+    const waitingCount = typeof support.countInbox === 'function'
+        ? await support.countInbox({ filter: 'waiting_staff' }).catch(() => rows.filter(row => row.status === 'waiting_staff').length)
+        : rows.filter(row => row.status === 'waiting_staff').length;
 
     if (req.get?.('accept')?.includes('application/json')) {
         return res.set('Cache-Control', 'no-store').json({
