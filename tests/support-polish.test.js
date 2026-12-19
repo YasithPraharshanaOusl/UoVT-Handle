@@ -701,15 +701,15 @@ test('staff account guards block self-disable, the last admin, plain enable of r
             if (/SELECT COUNT\(\*\)::INT AS c FROM public\.portal_staff WHERE role = 'admin'/.test(text)) {
                 return { rows: [{ c: rows.filter(r => r.role === 'admin' && r.active && !r.removed_at && !r.blocked_permanent && (!r.blocked_until || Date.parse(r.blocked_until) <= Date.now())).length }], rowCount: 1 };
             }
-            if (/SELECT id, username, role, active, removed_at, blocked_permanent, blocked_until FROM public\.portal_staff WHERE id = \$1/.test(text)) {
+            if (/SELECT id, username, display_name, role, active, approval, removed_at, blocked_permanent, blocked_until FROM public\.portal_staff WHERE id = \$1/.test(text)) {
                 const found = rows.find(r => r.id === params[0]);
                 return { rows: found ? [found] : [], rowCount: found ? 1 : 0 };
             }
-            if (/SELECT id, username, role, active FROM public\.portal_staff WHERE id = \$1/.test(text)) {
+            if (/SELECT id, username, display_name, role, active, approval FROM public\.portal_staff WHERE id = \$1/.test(text)) {
                 const found = rows.find(r => r.id === params[0]);
                 return { rows: found ? [found] : [], rowCount: found ? 1 : 0 };
             }
-            if (/SELECT id, username, role FROM public\.portal_staff WHERE id = \$1/.test(text)) {
+            if (/SELECT id, username, display_name, role FROM public\.portal_staff WHERE id = \$1/.test(text)) {
                 const found = rows.find(r => r.id === params[0]);
                 return { rows: found ? [found] : [], rowCount: found ? 1 : 0 };
             }
