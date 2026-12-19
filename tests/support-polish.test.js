@@ -528,6 +528,50 @@ test('staff reply checks the lock with the newest messages; notes stay internal 
     assert.deepEqual(calls[0], ['listMessages', 12, { includeInternal: true, limit: 200, latest: true }]);
 });
 
+test('a staff member can release only their own conversation back to the unassigned queue', async () => {
+    const handler = await loadPage('pages/team/support/conversation.jsx');
+    const calls = [];
+    const support = {
+        async getConversation(id) { return { id, status: 'open', assigned_staff: 'Maya' }; },
+        async listMessages() { return []; },
+        async listCanned() { return []; },
+        async assign(id, owner) { calls.push(['assign', id, owner]); return true; },
+        async addMessage(id, message) { calls.push(['addMessage', id, message]); return { id: 2 }; }
+    };
+    const res = makeResponse();
+    await handler({
+        method: 'POST', query: {}, body: {},
+        team: { staff: { name: 'Maya', role: 'support' }, support, store: {}, rest: ['12', 'unassign'] }
+    }, res);
+    assert.equal(res.code, 303);
+    assert.deepEqual(calls[0], ['assign', 12, null]);
+    assert.equal(calls[1][0], 'addMessage');
+    assert.equal(calls[1][2].isInternal, true);
+
+    const stranger = makeResponse();
+    await handler({
+        method: 'POST', query: {}, body: {},
+        team: { staff: { name: 'Nimali', role: 'support' }, support, store: {}, rest: ['12', 'unassign'] }
+    }, stranger);
+    assert.equal(calls.length, 2, 'another staff member cannot release an assignment they do not own');
+});
+
+test('an already-escalated conversation does not show another Send to admin form', async () => {
+    const handler = await loadPage('pages/team/support/conversation.jsx');
+    const support = {
+        async getConversation(id) { return { id, status: 'escalated', assigned_staff: 'Maya', subject: 'Need help' }; },
+        async listMessages() { return []; },
+        async listCanned() { return []; }
+    };
+    const res = makeResponse();
+    await handler({
+        method: 'GET', query: {},
+        team: { staff: { name: 'Maya', role: 'support' }, support, store: {}, rest: ['12'] }
+    }, res);
+    assert.match(res.body, /already been sent to an admin/);
+    assert.doesNotMatch(res.body, /class="team-escalate"/);
+});
+
 // ---------- support sign-in ----------
 test('a blocked or removed support account is told so at sign-in, and a normal account still signs in', async () => {
     const handler = await loadPage('pages/team/support/login.jsx');
