@@ -63,8 +63,8 @@ export function Page({ title, staff = null, active = '', body, head = '', csrfTo
     const sessionWarning = sessionExpiry ? '<p class="team-session-warning" id="teamSessionWarning" role="status" hidden></p>' : '';
     return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow"><title>${e(pageTitle(title, { space: 'support' }))}</title>
-<link href="/css/global.css" rel="stylesheet"><link href="/css/admin.css" rel="stylesheet"><link href="/css/admin-polish.css" rel="stylesheet"><link href="/css/team.css" rel="stylesheet"><link href="/css/admin-a11y.css" rel="stylesheet">${head}<script src="/js/team-ui.js" defer></script></head>
-<body data-support-session-expires="${sessionExpiry}"><a class="team-skip" href="#main">Skip to content</a>${sessionWarning}<header class="admin-topbar"><div class="admin-topbar-inner">
+<link href="/css/global.css" rel="stylesheet"><link href="/css/admin.css" rel="stylesheet"><link href="/css/admin-polish.css" rel="stylesheet"><link href="/css/team.css" rel="stylesheet"><link href="/css/support-workspace.css" rel="stylesheet"><link href="/css/admin-a11y.css" rel="stylesheet">${head}<script src="/js/team-ui.js" defer></script></head>
+<body${sessionExpiry ? ` data-support-session-expires="${sessionExpiry}"` : ''}><a class="team-skip" href="#main">Skip to content</a>${sessionWarning}<header class="admin-topbar"><div class="admin-topbar-inner">
 <a class="admin-brand" href="/team/support"><span class="admin-brand-mark" aria-hidden="true">U</span><span>ULLMS <small>Support Team</small></span></a>
 ${staff ? `<nav class="admin-topnav" aria-label="Support pages">${links.map(([href, id, label]) => `<a href="${href}"${id === active ? ' class="active" aria-current="page"' : ''}>${label}</a>`).join('')}</nav>
 <div class="admin-topbar-actions"><span class="team-who">${staff.name === staff.role ? e(staff.role) : e(staff.name) + ' · ' + e(staff.role)}</span>
