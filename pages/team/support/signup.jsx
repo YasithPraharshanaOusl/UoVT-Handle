@@ -8,8 +8,8 @@ const signupForm = (message = '', values = {}, csrfToken = '') => Page({ title: 
             <label>Full name<input name="displayName" required maxlength="60" value="${e(values.displayName || '')}" autocomplete="name"></label>
             <label>Username (letters, numbers, . _ -)<input name="username" required pattern="[A-Za-z0-9._\\-]{3,40}" maxlength="40" value="${e(values.username || '')}" autocomplete="username"></label>
             <label>E-mail<input name="email" type="email" required maxlength="200" value="${e(values.email || '')}" autocomplete="email"></label>
-            <label>Password (10+ characters)<input name="password" type="password" required minlength="10" maxlength="200" autocomplete="new-password"></label>
-            <label>Repeat password<input name="password2" type="password" required minlength="10" maxlength="200" autocomplete="new-password"></label>
+            <label>Password (10+ characters)<div class="team-password-control"><input id="supportSignupPassword" name="password" type="password" required minlength="10" maxlength="200" autocomplete="new-password"><button class="team-password-toggle" type="button" data-password-toggle="supportSignupPassword" aria-label="Show password" aria-pressed="false">Show</button></div></label>
+            <label>Repeat password<div class="team-password-control"><input id="supportSignupPassword2" name="password2" type="password" required minlength="10" maxlength="200" autocomplete="new-password"><button class="team-password-toggle" type="button" data-password-toggle="supportSignupPassword2" aria-label="Show password" aria-pressed="false">Show</button></div></label>
             <div class="team-hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
             <button class="admin-button" type="submit">Send request</button></form>
         <p class="team-hint">Already approved? <a href="/team/support/login">Sign in</a></p></section>` });
@@ -40,7 +40,7 @@ export default async function (req, res) {
         // Active accounts plus waiting requests count toward the limit, so the queue cannot grow without bound.
         if (counts.active + counts.pending >= settings.staffLimit) return res.status(409).send(signupForm('The support team is full right now. Please ask an admin.', values, req.team.csrfToken));
         const created = await support.createStaff({ username, displayName: displayName.slice(0, 60), email, role: 'support', password, pending: true }, 'self sign-up');
-        if (!created) return res.status(409).send(signupForm('That username is not available.', values));
+        if (!created) return res.status(409).send(signupForm('That username is not available.', values, req.team.csrfToken));
         await store.recordSecurityEvent({ eventType: 'staff_signup_requested', actor: username, deviceHash: security.identify(req).deviceHash, detail: 'Support account requested; waiting for admin approval.' });
         await store.createNotification({ audience: 'admin', kind: 'support_signup', severity: 'info', title: 'New support account request', message: `${displayName} (${username}) asked for a support account. Review it under Support team > Staff.`, dedupeKey: `staff-signup-${username.toLowerCase()}` }).catch(() => {});
         return res.send(done());
