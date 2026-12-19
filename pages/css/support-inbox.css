@@ -20,6 +20,8 @@
     --inbox-surface: var(--t-surface, #fff);
     --inbox-surface-muted: var(--t-surface-muted, #f1f5f9);
     --inbox-on-accent: var(--t-on-accent, #fff);
+    --inbox-glass: color-mix(in srgb, var(--inbox-surface) 90%, transparent);
+    --inbox-shadow: 0 7px 20px color-mix(in srgb, var(--inbox-text) 5%, transparent);
     --inbox-danger: var(--t-danger, #b91c1c);
     --inbox-danger-soft: var(--t-danger-soft, #fee2e2);
     --inbox-danger-text: var(--t-danger-text, #7f1d1d);
@@ -85,7 +87,7 @@
     padding: 13px 17px;
     border: 1px solid var(--inbox-border);
     border-radius: 17px;
-    background: rgba(255,255,255,.82);
+    background: var(--inbox-glass);
     box-shadow: 0 5px 16px rgba(35, 58, 94, .045);
 }
 .team-inbox-overview-icon {
@@ -247,7 +249,7 @@
     border: 1px solid var(--inbox-border);
     border-radius: 17px;
     background: var(--inbox-surface);
-    box-shadow: 0 7px 20px rgba(31, 52, 84, .035);
+    box-shadow: var(--inbox-shadow);
 }
 .team-inbox-table {
     width: 100%;
@@ -440,7 +442,7 @@
         border: 1px solid var(--inbox-border);
         border-radius: 15px;
         background: var(--inbox-surface);
-        box-shadow: 0 4px 12px rgba(31, 52, 84, .035);
+        box-shadow: var(--inbox-shadow);
     }
     .team-inbox-table td {
         display: flex;
@@ -498,7 +500,7 @@
     padding: 6px 10px;
     border: 1px solid var(--inbox-border);
     border-radius: 9px;
-    background: var(--inbox-on-accent);
+    background: var(--inbox-surface);
     color: var(--inbox-muted);
     font-size: 12px;
     font-weight: 750;
@@ -519,13 +521,13 @@
     padding: 7px 12px;
     border: 1px solid var(--inbox-muted);
     border-radius: 9px;
-    background: var(--inbox-muted);
-    color: var(--inbox-muted);
+    background: var(--inbox-accent-soft);
+    color: var(--inbox-accent-strong);
     font: inherit;
     font-size: 11px;
     font-weight: 750;
     cursor: pointer;
 }
-.team-alert-enable:hover { background: var(--inbox-muted); }
+.team-alert-enable:hover { background: var(--inbox-accent); color: var(--inbox-on-accent); }
 .team-alert-status { display: inline-block; margin: 0 0 0 8px; color: var(--inbox-muted) !important; font-size: 11px; }
 
