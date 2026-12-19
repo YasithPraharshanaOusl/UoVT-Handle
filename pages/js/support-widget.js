@@ -58,7 +58,7 @@
     const support = {
         mode: 'loading', offMessage: '', canRetry: false, signedIn: false, bot: false, greeting: '', note: '', last: 0, cid: 0, status: null, active: false,
         dismissed: 0, rated: false, score: 0, ratingNote: '', canRate: false, ratingConversationId: null, shown: new Set(), idle: 0, bgIdle: 0, failures: 0,
-        timer: null, polling: false, again: false, sending: false, confirmEnd: false, unread: 0
+        timer: null, polling: false, again: false, sending: false, confirmEnd: false, unread: 0, offlineMessage: ''
     };
     const supportLabels = {
         bot: 'Chatting with the assistant.', waiting_staff: 'Waiting for the support team. You can close this panel; we will tell you when they reply.',
@@ -114,7 +114,7 @@
         else if (support.mode === 'off') text = support.offMessage;
         else if (active) text = supportLabels[status] || 'Chat in progress.';
         else text = support.signedIn ? (support.bot ? 'Ask the assistant, or talk to the team.' : 'The support team will reply here.') : 'Not signed in? Leave your e-mail and the team will reply here.';
-        supportMessage.textContent = support.note || text;
+        supportMessage.textContent = support.note || support.offlineMessage || text;
         supportPill.textContent = support.mode === 'off' ? 'Unavailable' : support.mode === 'loading' ? 'Checking…' : (active ? supportPills[status] : (support.bot ? 'Assistant' : 'Team')) || 'Support';
         supportPanel.setAttribute('data-state', support.mode === 'ready' ? (status || 'new') : support.mode);
         fitSoon();
@@ -271,6 +271,7 @@
             support.signedIn = payload.signedIn === true;
             support.bot = payload.bot === true;
             support.greeting = payload.greeting || 'Hi! How can we help?';
+            support.offlineMessage = payload.supportOpen === false ? (payload.offlineMessage || 'Our support team is currently offline. Leave a message and we will respond during support hours.') : '';
             if (Array.isArray(payload.quick)) setChips(payload.quick);
             if (!supportLog.children.length) resetLog();
             render();
