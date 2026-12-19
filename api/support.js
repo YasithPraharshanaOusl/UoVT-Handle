@@ -51,10 +51,12 @@ export function registerSupportApi(app) {
     async function notifyTeam(title, message, dedupeKey) {
         const safeTitle = String(title || 'New support request').slice(0, 160);
         const safeMessage = String(message || '').slice(0, 500);
-        await store.createNotification({
-            audience: 'admin', kind: 'support_message', severity: 'info',
-            title: safeTitle, message: safeMessage, dedupeKey
-        }).catch(() => {});
+        if (typeof store.createNotification === 'function') {
+            await store.createNotification({
+                audience: 'admin', kind: 'support_message', severity: 'info',
+                title: safeTitle, message: safeMessage, dedupeKey
+            }).catch(() => {});
+        }
         const recipient = process.env.SUPPORT_NOTIFICATION_EMAIL || process.env.CONTACT_EMAIL;
         const mail = app.locals.mailService;
         if (recipient && mail?.sendSecurityAlert) {
