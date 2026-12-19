@@ -48,6 +48,22 @@ export function registerSupportApi(app) {
             at: message.created_at, rated: message.helpful ?? null, canRate: message.sender_type === 'bot' && message.kb_id != null && message.helpful == null };
     }
 
+    async function notifyTeam(title, message, dedupeKey) {
+        const safeTitle = String(title || 'New support request').slice(0, 160);
+        const safeMessage = String(message || '').slice(0, 500);
+        await store.createNotification({
+            audience: 'admin', kind: 'support_message', severity: 'info',
+            title: safeTitle, message: safeMessage, dedupeKey
+        }).catch(() => {});
+        const recipient = process.env.SUPPORT_NOTIFICATION_EMAIL || process.env.CONTACT_EMAIL;
+        const mail = app.locals.mailService;
+        if (recipient && mail?.sendSecurityAlert) {
+            await mail.sendSecurityAlert(recipient, safeTitle, safeMessage).catch(error => {
+                app.locals.runtimeMonitor?.recordError(error, { path: '/api/support', kind: 'support-notification-email' });
+            });
+        }
+    }
+
     // The quick-question buttons of the panel are the most used staff answers (remembered for 30 s). Tapping one sends its title, which always finds itself.
     let quickMemo = { at: 0, titles: [] };
     async function quickTitles() {
@@ -154,6 +170,8 @@ export function registerSupportApi(app) {
         }
 
         let conversation = await support.findOpenConversation(who);
+        let createdConversation = false;
+        let returnedToStaffQueue = false;
         if (!conversation) {
             const limit = who.studentUsername ? MAX_STUDENT_CONVERSATIONS_PER_DAY : MAX_GUEST_CONVERSATIONS_PER_DAY;
             if (await support.countRecentConversations(who) >= limit) {
@@ -170,6 +188,7 @@ export function registerSupportApi(app) {
             conversation = await support.createConversation({
                 ...who, contactEmail, category, startWithBot: Boolean(who.studentUsername) && settings.botEnabled
             });
+            createdConversation = true;
         }
         const stored = await support.addMessage(conversation.id, { senderType: who.studentUsername ? 'student' : 'guest', senderName: who.studentUsername, body: text });
         if (!stored) return res.status(429).json({ error: 'This chat is full. Please close it and start a new one.' });
@@ -177,6 +196,7 @@ export function registerSupportApi(app) {
         if (conversation.status === 'bot' && !settings.botEnabled) {
             // The bot was switched off after this chat began ("students go straight to the team"): a person takes it from here.
             await support.setStatus(conversation.id, 'waiting_staff');
+            returnedToStaffQueue = true;
             await support.addMessage(conversation.id, { senderType: 'system', body: 'The assistant is not available right now, so your message went to the support team. A person will reply here.' });
         } else if (conversation.status === 'bot') {
             const kb = await support.listKb({ onlyEnabled: true });
@@ -187,6 +207,7 @@ export function registerSupportApi(app) {
                 // The person asked for a human: no extra button press. The chat and an escalation reach the team at once.
                 await support.createStudentEscalation({ conversation, reason: text });
                 await support.setStatus(conversation.id, 'waiting_staff');
+                returnedToStaffQueue = true;
                 await support.addMessage(conversation.id, { senderType: 'system', body: HUMAN_REPLY });
             } else if (plan.type === 'answer') {
                 const hit = plan.entry;
@@ -201,6 +222,7 @@ export function registerSupportApi(app) {
                 const misses = await support.noteUnmatched(conversation.id);
                 if (misses >= TEAM_HANDOFF_LIMIT) {
                     await support.setStatus(conversation.id, 'waiting_staff');
+                    returnedToStaffQueue = true;
                     await support.addMessage(conversation.id, { senderType: 'system', body: 'I could not answer this, so I passed it to the support team. A person will reply here.' });
                 } else {
                     await say(suggestionReply(plan.suggestions));
@@ -211,6 +233,13 @@ export function registerSupportApi(app) {
             // A student has replied to the team's last public message. Put the chat back in the staff queue;
             // keeping it as "open" hides it from the waiting-for-staff counters and urgency indicators.
             await support.setStatus(conversation.id, 'waiting_staff');
+            returnedToStaffQueue = true;
+        }
+        if (createdConversation || returnedToStaffQueue) {
+            const latest = typeof support.getConversation === 'function' ? await support.getConversation(conversation.id) : conversation;
+            if (latest?.status !== 'bot' && latest?.status !== 'closed') {
+                await notifyTeam('A support conversation needs attention', `${who.studentUsername || (contactEmail || 'Guest')} · ${latest?.subject || conversation.subject || text.slice(0, 100)}`, `support-conversation-${conversation.id}`);
+            }
         }
         res.json({ ok: true, conversationId: Number(conversation.id) });
     });
