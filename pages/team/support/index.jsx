@@ -67,8 +67,7 @@ export default async function (req, res) {
     const assignedLabel = value => value?.startsWith('admin:') ? value.slice(6) : (staffNames.get(value) || value || '');
     const rows = result.rows || [];
     const visibleLabel = result.total === 1 ? 'conversation' : 'conversations';
-    const rowsHtml = rows.length ? `<div class="admin-table-wrap team-inbox-table-wrap"><table class="admin-table team-inbox-table">
-        <caption class="admin-sr-only">Chats in the inbox</caption>
+    const rowsHtml = rows.length ? `<div class="admin-table-wrap team-inbox-table-wrap"><table class="admin-table team-inbox-table"><caption class="admin-sr-only">Chats in the inbox</caption>
         <thead><tr><th scope="col">Student</th><th scope="col">Conversation</th><th scope="col">Status</th><th scope="col">Priority</th><th scope="col">Assigned to</th><th scope="col">Waiting</th></tr></thead>
         <tbody>${rows.map(row => Row(row, assignedLabel(row.assigned_staff))).join('')}</tbody>
     </table></div>` : inboxEmptyState({ filter, search });
