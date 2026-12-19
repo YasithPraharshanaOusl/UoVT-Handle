@@ -23,7 +23,7 @@ export default async function (req, res) {
     const { id, words } = parseRest(req.team.rest);
     const action = words[0] || '';
     const here = `/team/support/c/${id}`;
-    const assignmentKey = staff.id ? 'staff:' + staff.id : 'admin:' + (staff.username || staff.name);
+    const assignmentKey = staff.id ? 'staff:' + staff.id : (staff.role === 'admin' ? 'admin:' + (staff.username || staff.name) : staff.name);
     const staffRows = typeof support.listStaff === 'function' ? await support.listStaff().catch(() => []) : [];
     const assignmentName = owner => {
         if (!owner) return 'nobody';
