@@ -32,7 +32,8 @@ export default async function (req, res) {
             return member?.display_name || member?.username || ('Staff #' + String(owner).slice(6));
         }
         if (String(owner).startsWith('admin:')) return 'Admin (' + String(owner).slice(6) + ')';
-        return String(owner); // legacy display-name assignments remain readable
+        const legacyMember = staffRows.find(row => row.username === owner);
+        return legacyMember?.display_name || String(owner); // legacy display-name and username assignments remain readable
     };
     // The queries a page view needs do not depend on each other, so they run together (the page waits for the slowest one, not the sum).
     // A conversation that does not exist gets an empty message list, and the 404 below is the same as before.
@@ -70,7 +71,7 @@ export default async function (req, res) {
             }
             const message = await support.addMessage(id, { senderType: internal ? 'system' : 'staff', senderName: staff.name, body: req.body?.body, isInternal: internal });
             if (!message) return refuse('Write a message (max 1,000 characters).');
-            if (!internal) await support.setStatus(id, 'waiting_student', { assignTo: !conversation.assigned_staff || conversation.assigned_staff === staff.name ? assignmentKey : conversation.assigned_staff, firstResponse: true });
+            if (!internal) await support.setStatus(id, 'waiting_student', { assignTo: !conversation.assigned_staff || conversation.assigned_staff === staff.name || conversation.assigned_staff === staff.username ? assignmentKey : conversation.assigned_staff, firstResponse: true });
             // Internal notes are private staff annotations; they must not claim an unassigned chat.
             if (viaScript) return res.json({ ok: true });
             return back(res, here, internal ? 'Note saved.' : 'Reply sent.');
@@ -79,7 +80,7 @@ export default async function (req, res) {
             if (!conversation) return back(res, '/team/support', 'Not found.', 'error');
             if (conversation.status === 'closed') return back(res, here, 'This conversation is closed. Reopen it first.', 'error');
             const owner = conversation.assigned_staff;
-            const takeover = Boolean(owner) && owner !== assignmentKey && owner !== staff.name;
+            const takeover = Boolean(owner) && owner !== assignmentKey && owner !== staff.name && owner !== staff.username;
             // A chat that belongs to a colleague is only taken after an explicit confirmation, and the colleague can see who took it.
             if (takeover && req.body?.confirm !== '1') return back(res, here, `This chat belongs to ${assignmentName(owner)}. Use “Take over from ${assignmentName(owner)}” to confirm.`, 'error');
             const note = String(req.body?.note ?? '').trim().slice(0, 300);
@@ -136,7 +137,7 @@ export default async function (req, res) {
             <div><dt>Telephone</dt><dd>${e(studentProfile.telephone || 'Not provided')}</dd></div>
         </dl></details>` : '';
     const lock = recentColleagueReply(messages, staff.name);
-    const mine = conversation.assigned_staff === assignmentKey || conversation.assigned_staff === staff.name;
+    const mine = conversation.assigned_staff === assignmentKey || conversation.assigned_staff === staff.name || conversation.assigned_staff === staff.username;
     const open = conversation.status !== 'closed';
     const body = `<p class="admin-eyebrow"><a href="/team/support">← Inbox</a></p>
         <h1>${e(conversation.subject || 'Conversation')}</h1>${Flash(req)}
