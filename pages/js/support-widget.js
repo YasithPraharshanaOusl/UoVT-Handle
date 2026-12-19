@@ -114,7 +114,7 @@
         else if (support.mode === 'off') text = support.offMessage;
         else if (active) text = supportLabels[status] || 'Chat in progress.';
         else text = support.signedIn ? (support.bot ? 'Ask the assistant, or talk to the team.' : 'The support team will reply here.') : 'Not signed in? Leave your e-mail and the team will reply here.';
-        supportMessage.textContent = support.note || support.offlineMessage || text;
+        supportMessage.textContent = support.note || (!active && support.offlineMessage) || text;
         supportPill.textContent = support.mode === 'off' ? 'Unavailable' : support.mode === 'loading' ? 'Checking…' : (active ? supportPills[status] : (support.bot ? 'Assistant' : 'Team')) || 'Support';
         supportPanel.setAttribute('data-state', support.mode === 'ready' ? (status || 'new') : support.mode);
         fitSoon();
