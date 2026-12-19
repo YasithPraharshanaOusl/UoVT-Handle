@@ -15,9 +15,13 @@ export default async function (req, res) {
         const resolved = await support.resolveHandoff(id, answer, staff.name);
         if (!resolved) return back(res, '/team/support/handoffs', 'Already answered or not found.', 'error');
         if (resolved.conversation_id) {
+            const linkedConversation = typeof support.getConversation === 'function'
+                ? await support.getConversation(resolved.conversation_id) : null;
             await support.addMessage(resolved.conversation_id, { senderType: 'staff', senderName: staff.name, body: answer });
-            // The student's turn now (like any team reply), and this counts as the first answer of the chat.
-            await support.setStatus(resolved.conversation_id, 'waiting_student', { firstResponse: true });
+            // Do not reopen a chat the student or team already closed while the admin was preparing the answer.
+            if (linkedConversation?.status !== 'closed') {
+                await support.setStatus(resolved.conversation_id, 'waiting_student', { firstResponse: true });
+            }
             if (typeof support.resetUnmatched === 'function') await support.resetUnmatched(resolved.conversation_id);
         }
         return back(res, '/team/support/handoffs', 'Answer sent.');

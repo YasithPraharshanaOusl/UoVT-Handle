@@ -10,7 +10,7 @@ import vm from 'node:vm';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { registerSupportApi } from '../api/support.js';
 import { createSupportStore } from '../lib/support-store.js';
-import { matchKnowledgeBase } from '../lib/support-chat-rules.js';
+import { matchKnowledgeBase, computePriority } from '../lib/support-chat-rules.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
@@ -767,4 +767,58 @@ test('staff account guards block self-disable, the last admin, plain enable of r
     assert.equal((await support.eraseStaff(7, 'boss')).reason, 'last_admin');
     assert.equal((await support.eraseStaff(8, 'boss')).ok, true);
     assert.equal(rows.some(r => r.id === 8), false);
+});
+
+
+// ---------- critical regressions from the staff-panel review ----------
+test('a student reply after a staff response returns the conversation to the waiting-staff queue', async () => {
+    const conversation = { id: 71, status: 'waiting_student', first_response_at: new Date().toISOString() };
+    const statuses = [];
+    const support = {
+        async getSettings() { return { chatEnabled: true, botEnabled: false }; },
+        async checkSpam() { return { allowed: true }; },
+        async findOpenConversation() { return conversation; },
+        async addMessage() { return { id: 701 }; },
+        async setStatus(id, status) { statuses.push([id, status]); }
+    };
+    const result = await apiHarness({ support }).request('POST', '/api/support/message', { body: { text: 'It is still not working' } });
+    assert.equal(result.code, 200);
+    assert.deepEqual(statuses, [[71, 'waiting_staff']]);
+});
+
+test('an expired temporary staff block restores an approved, non-removed account', () => {
+    const source = read('lib/support-store.js');
+    const start = source.indexOf('async function releaseExpiredStaffBlocks()');
+    const end = source.indexOf('\n    }', start);
+    const body = source.slice(start, end);
+    assert.match(body, /SET active = TRUE/);
+    assert.match(body, /approval = 'approved'/);
+    assert.match(body, /removed_at IS NULL/);
+    assert.match(body, /blocked_until <= NOW\(\)/);
+});
+
+test('guest account lock-outs receive a queue priority comparable to ordinary student requests', () => {
+    assert.equal(computePriority({ isStudent: false, category: 'account' }), 50);
+    assert.equal(computePriority({ isStudent: false, category: 'other' }), 30);
+    assert.equal(computePriority({ isStudent: true, category: 'other' }), 50);
+});
+
+test('an admin final answer does not reopen a conversation that was already closed', async () => {
+    const handler = await loadPage('pages/team/support/handoffs.jsx');
+    const calls = [];
+    const support = {
+        async resolveHandoff(id, answer) { calls.push(['resolve', id, answer]); return { id: 8, conversation_id: 91 }; },
+        async getConversation(id) { calls.push(['getConversation', id]); return { id, status: 'closed' }; },
+        async addMessage(id, message) { calls.push(['addMessage', id, message]); return true; },
+        async setStatus(...args) { calls.push(['setStatus', ...args]); },
+        async resetUnmatched(id) { calls.push(['resetUnmatched', id]); return true; }
+    };
+    const res = makeResponse();
+    await handler({
+        method: 'POST', query: {}, body: { resolution: 'The issue is resolved.' },
+        team: { staff: { name: 'Admin', role: 'admin' }, support, rest: ['8', 'answer'], allow() { return true; } }
+    }, res);
+    assert.equal(res.code, 303);
+    assert.ok(calls.some(item => item[0] === 'addMessage'));
+    assert.equal(calls.some(item => item[0] === 'setStatus'), false);
 });
