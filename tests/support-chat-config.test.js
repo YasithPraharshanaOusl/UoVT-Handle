@@ -46,8 +46,8 @@ test('both backends offer exactly the same functions', () => {
     const mongo = Object.keys(createMongoChat()).sort();
     const database = Object.keys(createDatabaseChat({ getPool: () => { throw new Error('not used'); } })).sort();
     assert.deepEqual(database, mongo);
-    assert.equal(mongo.length, 45, 'the shared chat API includes pagination, assignment release, handoff closure and staff analytics');
-    for (const method of ['countInbox', 'listInboxPage', 'releaseStaffAssignments', 'answerStudentHandoffForConversation', 'closeHandoff', 'getStaffPerformanceStats']) {
+    assert.equal(mongo.length, 46, 'the shared chat API includes pagination, assignment release, handoff closure and staff analytics');
+    for (const method of ['countInbox', 'listInboxPage', 'releaseStaffAssignments', 'answerStudentHandoffForConversation', 'closeStudentHandoffForConversation', 'closeHandoff', 'getStaffPerformanceStats']) {
         assert.ok(mongo.includes(method), `missing shared chat method: ${method}`);
     }
 });
