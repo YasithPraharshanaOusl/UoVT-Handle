@@ -203,8 +203,11 @@ export function registerSupportApi(app) {
                     await say(suggestionReply(plan.suggestions));
                 }
             }
-        } else if (conversation.status === 'waiting_student') {
-            await support.setStatus(conversation.id, 'open');
+        } else if (conversation.status === 'waiting_student'
+            || (conversation.status === 'open' && conversation.first_response_at)) {
+            // A student has replied to the team's last public message. Put the chat back in the staff queue;
+            // keeping it as "open" hides it from the waiting-for-staff counters and urgency indicators.
+            await support.setStatus(conversation.id, 'waiting_staff');
         }
         res.json({ ok: true, conversationId: Number(conversation.id) });
     });
