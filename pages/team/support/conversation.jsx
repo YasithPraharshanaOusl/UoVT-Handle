@@ -72,6 +72,9 @@ export default async function (req, res) {
             const message = await support.addMessage(id, { senderType: internal ? 'system' : 'staff', senderName: staff.name, body: req.body?.body, isInternal: internal });
             if (!message) return refuse('Write a message (max 1,000 characters).');
             if (!internal) await support.setStatus(id, 'waiting_student', { assignTo: !conversation.assigned_staff || conversation.assigned_staff === staff.name || conversation.assigned_staff === staff.username ? assignmentKey : conversation.assigned_staff, firstResponse: true });
+            if (!internal && typeof support.answerStudentHandoffForConversation === 'function') {
+                await support.answerStudentHandoffForConversation(id, message.body, staff.name);
+            }
             // Internal notes are private staff annotations; they must not claim an unassigned chat.
             if (viaScript) return res.json({ ok: true });
             return back(res, here, internal ? 'Note saved.' : 'Reply sent.');
