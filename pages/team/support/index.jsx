@@ -16,7 +16,7 @@ const person = (name, kind = '') => {
     const initial = Array.from(value)[0] || '?';
     return `<span class="team-inbox-person"><span class="team-inbox-avatar ${kind}" aria-hidden="true">${e(initial.toUpperCase())}</span><span class="team-inbox-person-name">${e(value)}</span></span>`;
 };
-const Row = (row, assignedLabel) => `<tr class="${row.status === 'waiting_staff' ? 'is-urgent' : ''}">
+const Row = (row, assignedLabel) => `<tr data-conversation-id="${e(row.id)}" data-last-message-at="${e(row.last_message_at || '')}" data-status="${e(row.status)}" class="${row.status === 'waiting_staff' ? 'is-urgent' : ''}">
     <td data-label="Who">${row.student_username ? person(row.student_username, 'student') : `<span class="team-inbox-person"><span class="team-inbox-avatar guest" aria-hidden="true">G</span><span class="team-inbox-person-name">Guest<small>${e(row.contact_email || 'Visitor')}</small></span></span>`}</td>
     <td data-label="Topic"><a class="team-topic-link" href="/team/support/c/${e(row.id)}">${e(row.subject || '(no subject)')}</a><small class="team-preview">${e(row.last_message || '')}</small></td>
     <td data-label="Status"><span class="team-chip s-${e(row.status)}">${e(STATUS_LABEL[row.status] || row.status)}</span>${row.status === 'closed' ? stars(row.support_rating) : ''}</td>
