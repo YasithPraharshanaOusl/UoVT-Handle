@@ -263,12 +263,12 @@ test('saving bot settings while paused keeps the pause unless an explicit switch
     let res = makeResponse();
     await handler(makeReq({ chatEnabled: 'paused', botEnabled: 'true', greeting: 'Hello' }), res);
     assert.equal(res.code, 303);
-    assert.deepEqual(saved.at(-1), { botEnabled: true, greeting: 'Hello' });
+    assert.deepEqual(saved.at(-1), { botEnabled: true, greeting: 'Hello', supportHoursEnabled: false, supportHoursStart: '08:00', supportHoursEnd: '17:00', supportHoursTimezone: 'Asia/Colombo', supportHoursDays: '1,2,3,4,5', supportOfflineMessage: '' });
     assert.match(events.at(-1).detail, /Chat paused, bot on/);
 
     res = makeResponse();
     await handler(makeReq({ chatEnabled: 'true', botEnabled: 'true', greeting: 'Hello' }), res);
-    assert.deepEqual(saved.at(-1), { chatEnabled: true, chatPausedUntil: null, botEnabled: true, greeting: 'Hello' });
+    assert.deepEqual(saved.at(-1), { chatEnabled: true, chatPausedUntil: null, botEnabled: true, greeting: 'Hello', supportHoursEnabled: false, supportHoursStart: '08:00', supportHoursEnd: '17:00', supportHoursTimezone: 'Asia/Colombo', supportHoursDays: '1,2,3,4,5', supportOfflineMessage: '' });
     assert.match(events.at(-1).detail, /Chat on, bot on/);
 });
 
@@ -289,7 +289,7 @@ test('support agents can manage bot answers while only admins can change global 
     const page = makeResponse();
     await handler({ method: 'GET', query: {}, team: { ...team, rest: [] } }, page);
     assert.equal(page.code, 200);
-    assert.match(page.body, /Only an admin can change these/);
+    assert.match(page.body, /Only an admin can change these settings/);
     assert.doesNotMatch(page.body, /action="\/team\/support\/bot\/settings"/);
 
     for (const [rest, body] of [
