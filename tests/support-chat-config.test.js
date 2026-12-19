@@ -57,8 +57,8 @@ test('SQL Mine inbox uses positional parameters for stable ID, legacy display na
     const pool = {
         async query(sql, params = []) {
             calls.push({ sql: String(sql), params });
-            if (/COUNT\\(\\*\\)::INT AS total/.test(sql)) return { rows: [{ total: 1 }], rowCount: 1 };
-            if (/SELECT conversation\\.\\*/.test(sql)) return { rows: [], rowCount: 0 };
+            if (String(sql).includes('COUNT(*)::INT AS total')) return { rows: [{ total: 1 }], rowCount: 1 };
+            if (String(sql).includes('SELECT conversation.*')) return { rows: [], rowCount: 0 };
             return { rows: [], rowCount: 0 };
         }
     };
@@ -68,12 +68,12 @@ test('SQL Mine inbox uses positional parameters for stable ID, legacy display na
         page: 1, pageSize: 25
     });
     assert.deepEqual(page, { rows: [], total: 1, page: 1, pageSize: 25, pageCount: 1 });
-    const countQuery = calls.find(call => /COUNT\\(\\*\\)::INT AS total/.test(call.sql));
-    const listQuery = calls.find(call => /SELECT conversation\\.\\*/.test(call.sql));
+    const countQuery = calls.find(call => call.sql.includes('COUNT(*)::INT AS total'));
+    const listQuery = calls.find(call => call.sql.includes('SELECT conversation.*'));
     for (const query of [countQuery, listQuery]) {
-        assert.match(query.sql, /assigned_staff = \\$1/);
-        assert.match(query.sql, /assigned_staff = \\$2/);
-        assert.match(query.sql, /assigned_staff = \\$3/);
+        assert.ok(query.sql.includes('assigned_staff = $1'));
+        assert.ok(query.sql.includes('assigned_staff = $2'));
+        assert.ok(query.sql.includes('assigned_staff = $3'));
         assert.deepEqual(query.params.slice(0, 3), ['staff:7', 'Maya Perera', 'maya']);
     }
 });
