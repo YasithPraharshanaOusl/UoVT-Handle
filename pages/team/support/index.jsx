@@ -52,8 +52,8 @@ export default async function (req, res) {
     let result;
     try {
         result = typeof support.listInboxPage === 'function'
-            ? await support.listInboxPage({ filter, staffKey, staffName: staff.name, search, page: requestedPage, pageSize: PAGE_SIZE })
-            : { rows: await support.listInbox({ filter, staffKey, staffName: staff.name, search, limit: PAGE_SIZE }), total: 0, page: 1, pageSize: PAGE_SIZE, pageCount: 1 };
+            ? await support.listInboxPage({ filter, staffKey, staffName: staff.name, staffUsername: staff.username, search, page: requestedPage, pageSize: PAGE_SIZE })
+            : { rows: await support.listInbox({ filter, staffKey, staffName: staff.name, staffUsername: staff.username, search, limit: PAGE_SIZE }), total: 0, page: 1, pageSize: PAGE_SIZE, pageCount: 1 };
     } catch (error) {
         req.app?.locals?.runtimeMonitor?.recordError(error, { path: req.path, kind: 'support-inbox' });
         const body = `${Eyebrow('Support workspace')}<h1>Inbox temporarily unavailable</h1>
