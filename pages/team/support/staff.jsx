@@ -149,6 +149,27 @@ export default async function (req, res) {
 
     const memberState = r => r.removed_at ? 'removed' : (r.blocked_permanent || (r.blocked_until && Date.parse(r.blocked_until) > Date.now())) ? 'blocked' : r.active ? 'active' : 'disabled';
     const memberStatusLabel = state => ({ active: 'Active', disabled: 'Disabled', blocked: 'Blocked', removed: 'Removed' })[state] || state;
+    // Directory filters are read-only view controls; all account actions still use the existing POST routes.
+    const memberQuery = String(req.query?.q ?? '').trim().slice(0, 80);
+    const requestedStatus = String(req.query?.status ?? '');
+    const memberStatusFilter = ['active', 'disabled', 'blocked', 'removed'].includes(requestedStatus) ? requestedStatus : 'all';
+    const memberSort = ['name', 'recent'].includes(String(req.query?.sort ?? '')) ? String(req.query.sort) : 'default';
+    const statusCounts = members.reduce((counts, row) => {
+        const state = memberState(row);
+        counts[state] = (counts[state] || 0) + 1;
+        return counts;
+    }, { active: 0, disabled: 0, blocked: 0, removed: 0 });
+    const normalizedMemberQuery = memberQuery.toLocaleLowerCase();
+    const filteredMembers = members.filter(row => {
+        const state = memberState(row);
+        const haystack = [row.display_name, row.username, row.role].map(value => String(value || '').toLocaleLowerCase()).join(' ');
+        return (!normalizedMemberQuery || haystack.includes(normalizedMemberQuery))
+            && (memberStatusFilter === 'all' || state === memberStatusFilter);
+    });
+    if (memberSort === 'name') filteredMembers.sort((a, b) => String(a.display_name || a.username || '').localeCompare(String(b.display_name || b.username || '')));
+    if (memberSort === 'recent') filteredMembers.sort((a, b) => (Date.parse(b.last_login_at || '') || 0) - (Date.parse(a.last_login_at || '') || 0));
+    const querySuffix = memberQuery ? `&q=${encodeURIComponent(memberQuery)}` : '';
+    const statusChip = (value, label, count) => `<a class="team-staff-filter-chip${memberStatusFilter === value ? ' is-selected' : ''}" href="${HERE}${value === 'all' ? '' : `?status=${value}`}${value === 'all' ? (memberQuery ? `?q=${encodeURIComponent(memberQuery)}` : '') : querySuffix}"${memberStatusFilter === value ? ' aria-current="page"' : ''}>${e(label)} <span>${count}</span></a>`;
     const memberAction = r => {
         const state = memberState(r);
         if (r.role === 'admin') return '<p class="team-staff-admin-note">Administrator account · Manage in the admin panel.</p>';
@@ -210,10 +231,54 @@ export default async function (req, res) {
             <div class="team-staff-member-controls">${memberAction(r)}</div>
         </article>`;
     };
-    const membersList = members.length
-        ? `<div class="team-staff-member-list">${members.map(memberCard).join('')}</div>`
-        : '<div class="team-staff-empty"><span aria-hidden="true">＋</span><h3>No team members yet</h3><p>Add the first support account using the form above.</p></div>';
+    const membersList = filteredMembers.length
+        ? `<div class="team-staff-member-list">${filteredMembers.map(memberCard).join('')}</div>`
+        : members.length
+            ? '<div class="team-staff-empty is-filter-empty"><span aria-hidden="true">⌕</span><h3>No matching staff members</h3><p>Try a different name, username or account status.</p></div>'
+            : '<div class="team-staff-empty"><span aria-hidden="true">＋</span><h3>No team members yet</h3><p>Add the first support account using the form above.</p></div>';
+    const memberFilters = members.length ? `<div class="team-staff-directory-tools">
+        <form method="GET" action="${HERE}" class="team-staff-filter-form" role="search">
+            <label class="team-staff-search-field"><span class="admin-sr-only">Search staff</span><span aria-hidden="true">⌕</span><input type="search" name="q" value="${e(memberQuery)}" maxlength="80" placeholder="Search by name, username or role"></label>
+            <label class="team-staff-filter-select"><span>Status</span><select name="status">
+                <option value="all"${memberStatusFilter === 'all' ? ' selected' : ''}>All statuses</option>
+                <option value="active"${memberStatusFilter === 'active' ? ' selected' : ''}>Active</option>
+                <option value="disabled"${memberStatusFilter === 'disabled' ? ' selected' : ''}>Disabled</option>
+                <option value="blocked"${memberStatusFilter === 'blocked' ? ' selected' : ''}>Blocked</option>
+                <option value="removed"${memberStatusFilter === 'removed' ? ' selected' : ''}>Removed</option>
+            </select></label>
+            <label class="team-staff-filter-select"><span>Sort by</span><select name="sort">
+                <option value="default"${memberSort === 'default' ? ' selected' : ''}>Default order</option>
+                <option value="name"${memberSort === 'name' ? ' selected' : ''}>Name (A–Z)</option>
+                <option value="recent"${memberSort === 'recent' ? ' selected' : ''}>Latest sign-in</option>
+            </select></label>
+            <button class="admin-button" type="submit">Apply</button>
+            ${memberQuery || memberStatusFilter !== 'all' || memberSort !== 'default' ? `<a class="team-staff-clear-filter" href="${HERE}">Clear</a>` : ''}
+        </form>
+        <div class="team-staff-status-summary" aria-label="Staff account status summary">
+            ${statusChip('all', 'All', members.length)}
+            ${statusChip('active', 'Active', statusCounts.active)}
+            ${statusChip('disabled', 'Disabled', statusCounts.disabled)}
+            ${statusChip('blocked', 'Blocked', statusCounts.blocked)}
+            ${statusChip('removed', 'Removed', statusCounts.removed)}
+        </div>
+        <p class="team-staff-results-count" aria-live="polite">Showing <strong>${filteredMembers.length}</strong> of <strong>${members.length}</strong> team members</p>
+    </div>` : '';
 
-    const body = `<div class="team-staff-page">${Eyebrow('Administration / Support Team')}<header class="team-staff-page-header"><div><h1>Support staff</h1><p>Manage your support team, review access requests and keep account permissions up to date.</p></div><span class="team-staff-page-mark" aria-hidden="true">ST</span></header>${Flash(req)}${limitCard}${waitingCard}<div class="team-staff-add">${addCard}</div><section class="team-card team-staff-directory" aria-labelledby="teamMembersTitle"><div class="team-staff-section-heading"><div><p class="team-staff-card-eyebrow">PEOPLE &amp; ACCESS</p><h2 id="teamMembersTitle">Team members</h2><p>Review account details and manage staff access.</p></div><span class="team-staff-count">${members.length} member${members.length === 1 ? '' : 's'}</span></div>${membersList}</section></div>`;
+    const body = `<div class="team-staff-page">
+        ${Eyebrow('Administration / Support Team')}
+        <header class="team-staff-page-header">
+            <div><h1>Support staff</h1><p>Manage your support team, review access requests and keep account permissions up to date.</p></div>
+            <a class="team-staff-header-action" href="#addStaffTitle"><span aria-hidden="true">＋</span> Add staff member</a>
+        </header>
+        ${Flash(req)}
+        ${limitCard}
+        ${waitingCard}
+        <div class="team-staff-add">${addCard}</div>
+        <section class="team-card team-staff-directory" aria-labelledby="teamMembersTitle">
+            <div class="team-staff-section-heading"><div><p class="team-staff-card-eyebrow">PEOPLE &amp; ACCESS</p><h2 id="teamMembersTitle">Team members</h2><p>Find a colleague and manage their account access.</p></div><span class="team-staff-count">${members.length} member${members.length === 1 ? '' : 's'}</span></div>
+            ${memberFilters}
+            ${membersList}
+        </section>
+    </div>`;
     res.send(Page({ title: 'Staff', staff, active: 'staff', body }));
 }
