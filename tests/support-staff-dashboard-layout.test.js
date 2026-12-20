@@ -71,7 +71,7 @@ test('support staff dashboard renders the redesigned overview and keeps member a
     assert.match(staffCss, /\.team-staff-page \.team-staff-page-header \{/);
     assert.match(staffCss, /grid-template-columns: 54px minmax\(0, 1fr\) auto/);
     assert.match(staffCss, /min-height: 82px/);
-    assert.ok((staffCss.match(/\\.team-staff-page \\.team-staff-page-header \\{/g) || []).length >= 2, "desktop and mobile rules must both beat the legacy header selector");
+    assert.ok((staffCss.match(/\.team-staff-page \.team-staff-page-header \{/g) || []).length >= 2, "desktop and mobile rules must both beat the legacy header selector");
     assert.match(staffCss, /@media \(max-width: 760px\)/);
     assert.match(res.body, /\/css\/support-staff\.css/);
     assert.match(res.body, /Active Staff/);
