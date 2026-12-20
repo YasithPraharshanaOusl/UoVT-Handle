@@ -27,9 +27,18 @@ export default async function (req, res) {
             const bulkAction = String(b.bulkAction || '');
             if (!ids.length) return back(res, HERE + '?view=staffManage', 'Select at least one staff member.', 'error');
             if (!['disable', 'block', 'remove'].includes(bulkAction)) return back(res, HERE + '?view=staffManage', 'Choose a valid bulk action.', 'error');
-            const all = await support.listStaff();
+            const pageContext = typeof support.listStaffPage === 'function'
+                ? await support.listStaffPage({
+                    page: Number(b.page) || 1,
+                    pageSize: [25, 50, 100].includes(Number(b.pageSize)) ? Number(b.pageSize) : 25,
+                    search: String(b.q || '').slice(0, 80),
+                    status: ['active', 'disabled', 'blocked', 'removed'].includes(String(b.status)) ? String(b.status) : 'all',
+                    sort: ['name', 'recent'].includes(String(b.sort)) ? String(b.sort) : 'default'
+                })
+                : { rows: await support.listStaff() };
+            const visibleIds = new Set((pageContext.rows || []).map(row => Number(row.id)));
             const actor = String(staff.username || staff.name || '').toLowerCase();
-            const targets = all.filter(row => ids.includes(Number(row.id))
+            const targets = (pageContext.rows || []).filter(row => ids.includes(Number(row.id)) && visibleIds.has(Number(row.id))
                 && row.role === 'support'
                 && String(row.username || '').toLowerCase() !== actor
                 && Number(row.id) !== Number(staff.id));
@@ -287,7 +296,7 @@ export default async function (req, res) {
             ${memberQuery || memberStatusFilter !== 'all' || memberSort !== 'default' || memberPageSize !== 25 ? `<a class="team-staff-clear-filter" href="${HERE}#staffManage">Clear</a>` : ''}
         </form>
         <nav class="team-staff-status-summary" aria-label="Filter staff by account status">
-            ${statusChip('all', 'All', statusCounts.all ?? totalMembers)}
+            ${statusChip('all', 'All', statusCounts.total_all ?? totalMembers)}
             ${statusChip('active', 'Active', statusCounts.active)}
             ${statusChip('disabled', 'Disabled', statusCounts.disabled)}
             ${statusChip('blocked', 'Blocked', statusCounts.blocked)}
@@ -391,7 +400,7 @@ export default async function (req, res) {
         <a href="${e(statusHref(memberStatusFilter, Math.min(directory.pages, directory.page + 1)))}"${directory.page >= directory.pages ? ' aria-disabled="true" tabindex="-1"' : ''}>Next</a>
     </nav>` : '';
     const membersList = filteredMembers.length
-        ? `<form id="staffBulkForm" method="POST" action="${HERE}/bulk" class="team-staff-bulk-form">
+        ? `<form id="staffBulkForm" method="POST" action="${HERE}/bulk" class="team-staff-bulk-form"><input type="hidden" name="page" value="${directory.page}"><input type="hidden" name="pageSize" value="${directory.pageSize}"><input type="hidden" name="q" value="${e(memberQuery)}"><input type="hidden" name="status" value="${e(memberStatusFilter)}"><input type="hidden" name="sort" value="${e(memberSort)}">
             <div class="team-staff-bulkbar" data-staff-bulkbar hidden><span><strong data-staff-selected-count>0</strong> selected</span><button type="submit" name="bulkAction" value="disable">Disable</button><button type="submit" name="bulkAction" value="block">Block · 7 days</button><button type="submit" name="bulkAction" value="remove" class="is-danger">Remove</button><button type="button" data-staff-clear>Clear</button></div>
             <div class="team-staff-table-wrap"><table class="team-staff-directory-table"><thead><tr><th><input type="checkbox" data-staff-select-page aria-label="Select all eligible members on this page"></th><th>Member</th><th>Role</th><th>Status</th><th>Last sign-in</th><th>Actions</th></tr></thead><tbody>${filteredMembers.map(memberRow).join('')}</tbody></table></div>
         </form>${memberDrawers}${pagination}`
