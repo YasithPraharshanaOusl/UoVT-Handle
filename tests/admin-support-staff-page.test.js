@@ -58,6 +58,7 @@ test('support team page has consistent header, summary cards, members and remove
     assert.match(result.out, /1 place free/);
     assert.match(result.out, /<strong>1<\/strong><span>Waiting for approval/);
     assert.match(result.out, /<strong>1<\/strong><span>Blocked/);
+    assert.match(result.out, /<strong>0<\/strong><span>Disabled/);
     assert.match(result.out, /<strong>1<\/strong><span>Removed/);
     assert.match(result.out, /class="admin-container admin-support-staff-page"/);
     assert.match(result.out, /class="am-tabs admin-support-tabs"/);
@@ -69,8 +70,7 @@ test('support team page has consistent header, summary cards, members and remove
     assert.match(result.out, /href="#support-manage"/);
     assert.match(result.out, /href="#support-settings"/);
     assert.match(result.out, /id="supportStaffPageTop"/);
-    assert.match(result.out, /class="admin-support-bottom-actions"/);
-    assert.match(result.out, /Back to top/);
+    assert.doesNotMatch(result.out, /admin-support-bottom-actions|Back to top/);
     assert.match(result.out, /Download CSV/);
     assert.match(result.out, /Erase all removed/);
     assert.match(result.out, /name="action" value="create"/);
