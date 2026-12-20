@@ -41,6 +41,7 @@ test('server never injects birthday assets on representative or staff team route
     const line = server.split('\n').find(l => l.includes('const wantsBirthday ='));
     assert.ok(line, 'expected wantsBirthday definition in server.js');
     assert.match(line, /!\/\^\\\/team\(\?:\\\/\|\$\)\/\.test\(req\.path\)/);
+    assert.match(line, /!\/\^\\\/(?:translate\|lecturer)/);
 
     // Test the regex directly on various paths
     const teamRegex = /^\/team(?:\/|$)/;
