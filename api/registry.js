@@ -11,6 +11,7 @@ export const API_ROUTES = [
     { group: 'Public lists', method: 'GET', path: '/api/departments', access: 'public', summary: 'Active departments for the sign-up form.', answers: '200 JSON array' },
     { group: 'Public lists', method: 'GET', path: '/api/organization-options', access: 'public', summary: 'Campus, faculty and department choices.', answers: '200 JSON' },
     { group: 'Public lists', method: 'GET', path: '/api/announcements', access: 'public', summary: 'Notices shown on the home page (up to 3).', answers: '200 [{ id, severity, title, message }], 503' },
+    { group: 'Public lists', method: 'GET', path: '/api/special-days', access: 'public', summary: 'Special-day visual effects active on the current Sri Lankan date.', answers: '200 { today, timeZone, events }, 503' },
     { group: 'Public lists', method: 'GET', path: '/api/site-content', access: 'public', summary: 'The main text block of About, Services or Contact (?page=about|services|contact).', answers: '200 { page, html }, 400 bad page, 503' },
     { group: 'Public lists', method: 'GET', path: '/api/site-languages', access: 'public', summary: 'Languages the site can be shown in.', answers: '200 { defaultLanguage, languages }' },
     { group: 'Public lists', method: 'GET', path: '/api/translations', access: 'public', summary: 'Translations for one language (?locale=si).', answers: '200 { locale, translations }' },
