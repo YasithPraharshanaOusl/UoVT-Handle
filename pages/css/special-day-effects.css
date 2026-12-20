@@ -135,7 +135,7 @@
     left:-2%;
     width:104%;
     height:23px;
-    border-bottom:1px solid color-mix(in srgb,var(--t-muted,#64748b) 55%,transparent);
+    border-bottom:1px solid var(--t-border,#d8e0e8);
     border-radius:0 0 50% 50%;
 }
 .christmas-light{
@@ -170,7 +170,7 @@
 .christmas-sleigh-flight{
     position:absolute;
     z-index:3;
-    top:25px;
+    top:82px;
     left:-190px;
     display:flex;
     align-items:center;
@@ -229,7 +229,7 @@
     0%{transform:translate3d(0,-10px,0) rotate(0);opacity:0}
     12%{opacity:.58}
     88%{opacity:.5}
-    100%{transform:translate3d(22px,142px,0) rotate(240deg);opacity:0}
+    100%{transform:translate3d(var(--banner-snow-drift,22px),142px,0) rotate(240deg);opacity:0}
 }
 .christmas-snow-drift{
     position:absolute;
@@ -298,7 +298,7 @@
         padding-top:27px;
         padding-bottom:18px;
     }
-    .christmas-sleigh-flight{top:25px;animation-duration:22s}
+    .christmas-sleigh-flight{top:72px;animation-duration:22s}
     .christmas-reindeer{font-size:16px}
     .christmas-santa{font-size:19px}
     .christmas-sleigh{font-size:20px}
@@ -319,7 +319,8 @@
     .christmas-sparkle,
     .christmas-banner-snowflake{animation:none!important}
     .special-day-atmosphere{display:none}
+    .christmas-sleigh-flight{left:auto;right:5%;top:82px}
+    .christmas-banner-snow{display:none}
     .christmas-light{opacity:.78}
     .christmas-sparkle{opacity:.35}
-    .christmas-banner-snowflake{opacity:.2}
 }
