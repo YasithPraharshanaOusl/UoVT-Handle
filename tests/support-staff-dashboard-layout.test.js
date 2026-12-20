@@ -68,6 +68,12 @@ test('support staff dashboard renders the redesigned overview and keeps member a
     assert.match(res.body, /Manage team members, account access and capacity\./);
     assert.match(res.body, /class="team-staff-page-header"/);
     assert.match(res.body, /aria-label="Support staff page sections"/);
+    assert.match(res.body, /data-section-nav/);
+    assert.match(res.body, /support-staff-section-nav\\.js/);
+    const navScript = fs.readFileSync(path.join(root, 'pages/js/support-staff-section-nav.js'), 'utf8');
+    assert.match(navScript, /aria-current/);
+    assert.match(navScript, /addEventListener\\('scroll'/);
+    assert.match(navScript, /addEventListener\\('hashchange'/);
     assert.match(res.body, /href="#staffSummary"/);
     assert.match(res.body, /href="#addStaffCard"/);
     assert.match(res.body, /href="#staffApproval"/);
