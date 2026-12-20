@@ -74,9 +74,9 @@ test('PostgreSQL and MySQL schemas include protected Lecturer tables and session
         assert.ok(pg.includes(table), 'PostgreSQL missing ' + table);
         assert.ok(mysql.includes(table), 'MySQL missing ' + table);
     }
-    assert.match(pg, /platform-schema-v40/);
-    assert.match(pg, /'lecturer'\)/);
-    assert.match(mysql, /'lecturer'\)\)/);
+    assert.match(pg, /platform-schema-v41/);
+    assert.match(pg, /'lecturer', 'translator')/);
+    assert.match(mysql, /'lecturer', 'translator')\)/);
 });
 
 test('Admin, Manager and Moderator have their own guarded Lecturer controls', () => {
