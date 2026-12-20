@@ -1,7 +1,7 @@
 // Public/student special-day banner and seasonal effects.
 // Calendar dates come from the public API; decorative effects are rendered locally and never alter the saved theme.
 (() => {
-    const KEY = 'ullms-special-days-v5';
+    const KEY = 'ullms-special-days-v6';
     const CACHE_MS = 15 * 60 * 1000;
     const root = document.documentElement;
     const todayParts = new Intl.DateTimeFormat('en-GB', {
@@ -16,7 +16,7 @@
         if (document.querySelector('link[data-special-day-styles]')) return;
         const link = document.createElement('link');
         link.rel = 'stylesheet';
-        link.href = '/css/special-day-effects.css?v=' + encodeURIComponent(root.dataset.appVersion || 'dev') + '&r=4';
+        link.href = '/css/special-day-effects.css?v=' + encodeURIComponent(root.dataset.appVersion || 'dev') + '&r=5';
         link.dataset.specialDayStyles = '1';
         document.head.append(link);
     }
@@ -65,6 +65,7 @@
             const light = document.createElement('span');
             light.className = 'christmas-light ' + lightTypes[index % lightTypes.length];
             light.style.setProperty('--light-delay', (index * -0.19) + 's');
+            light.style.setProperty('--light-left', (2 + (index / 13) * 96) + '%');
             lights.append(light);
         }
 
@@ -99,15 +100,16 @@
 
         const bannerSnow = document.createElement('div');
         bannerSnow.className = 'christmas-banner-snow';
-        const snowSymbols = ['❄', '❅', '·', '✧'];
-        for (let index = 0; index < 14; index += 1) {
+        const snowSymbols = ['❄', '❅', '❆', '✧', '·'];
+        for (let index = 0; index < 26; index += 1) {
             const flake = document.createElement('span');
             flake.className = 'christmas-banner-snowflake';
             flake.textContent = snowSymbols[index % snowSymbols.length];
-            flake.style.setProperty('--banner-snow-left', ((index * 29 + 7) % 100) + '%');
-            flake.style.setProperty('--banner-snow-size', (9 + (index % 3) * 3) + 'px');
-            flake.style.setProperty('--banner-snow-duration', (5.5 + (index % 5) * 1.15) + 's');
-            flake.style.setProperty('--banner-snow-delay', (-((index % 8) * .8)) + 's');
+            flake.style.setProperty('--banner-snow-left', ((index * 37 + 7) % 100) + '%');
+            flake.style.setProperty('--banner-snow-size', (6 + (index % 4) * 2) + 'px');
+            flake.style.setProperty('--banner-snow-duration', (2.8 + (index % 7) * .72) + 's');
+            flake.style.setProperty('--banner-snow-delay', (-((index % 13) * .47)) + 's');
+            flake.style.setProperty('--banner-snow-drift', ((index % 2 ? 1 : -1) * (8 + (index % 5) * 4)) + 'px');
             bannerSnow.append(flake);
         }
 
