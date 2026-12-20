@@ -352,3 +352,48 @@
     .team-staff-performance-grid { grid-template-columns: minmax(0, 1fr); }
     .team-staff-summary-subhead.is-activity { flex-direction: column; align-items: flex-start; }
 }
+
+/* Staff Manage polish: align account actions and keep their semantic colors. */
+.team-staff-member-card .team-staff-actions-heading { display:flex; align-items:baseline; flex-wrap:wrap; gap:6px 12px; padding-bottom:12px; margin-bottom:14px; border-bottom:1px solid var(--t-border); }
+.team-staff-member-card .team-staff-primary-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:stretch; gap:12px; }
+.team-staff-member-card .team-staff-primary-actions > form { display:flex; width:100%; min-width:0; margin:0; }
+.team-staff-member-card .team-staff-primary-actions > form > button,
+.team-staff-member-card .team-staff-primary-actions > form > .admin-button { display:flex; align-items:center; justify-content:center; width:100%; min-width:0; min-height:44px; padding:9px 10px; border-radius:10px; font-size:12px; font-weight:750; line-height:1.25; text-align:center; white-space:normal; }
+.team-staff-member-card .team-staff-primary-actions .team-staff-block-form { display:grid; grid-template-columns:minmax(72px,.85fr) minmax(0,1.15fr); align-items:stretch; gap:0; overflow:hidden; border:1px solid var(--t-warning,#d18a16); border-radius:10px; }
+.team-staff-member-card .team-staff-primary-actions .team-staff-block-form select { min-width:0; min-height:44px; padding:0 7px; border:0; border-right:1px solid var(--t-border); border-radius:0; background:var(--t-surface); color:var(--t-text); font-size:11px; }
+.team-staff-member-card .team-staff-primary-actions .team-staff-block-form button { min-height:44px; padding:8px; border:0; border-radius:0; background:#fff4d6; color:#754500; font-size:11px; font-weight:800; }
+.team-staff-member-card .team-staff-primary-actions > form:last-child > button { border-color:#dca4a4; background:#fff1f1; color:#9d2929; }
+.team-staff-member-card .team-staff-primary-actions button:hover:not(:disabled) { filter:brightness(.97); }
+.team-staff-member-card .team-staff-primary-actions button:focus-visible,
+.team-staff-member-card .team-staff-primary-actions select:focus-visible { outline:3px solid var(--t-accent); outline-offset:2px; }
+.team-staff-member-card .team-staff-primary-actions button:disabled { opacity:.55; cursor:not-allowed; }
+
+/* Search, sort and Apply controls share a consistent control height. */
+.team-staff-filter-form { grid-template-columns:minmax(180px,1fr) minmax(130px,170px) 76px auto; }
+.team-staff-search-submit { width:auto; min-width:76px; height:44px; padding:0 14px; border-radius:10px; font-size:12px; font-weight:800; }
+.team-staff-search-submit:focus-visible { outline:3px solid var(--t-accent); outline-offset:2px; }
+
+/* Sidebar helper note is compact and visually grouped with an info marker. */
+.team-staff-sidebar-caption { display:flex; align-items:flex-start; gap:9px; margin:18px 0; padding:12px; border:1px solid var(--t-border); border-radius:12px; background:var(--t-surface-muted); }
+.team-staff-sidebar-caption p { min-width:0; margin:0; color:var(--t-muted); font-size:13px; line-height:1.5; }
+.team-staff-sidebar-info-icon { display:inline-grid; width:19px; height:19px; flex:0 0 19px; place-items:center; border-radius:50%; background:var(--t-accent-soft); color:var(--t-accent-dark); font-size:12px; font-weight:850; }
+.team-staff-sidebar-capacity { margin-top:auto; }
+
+/* Role and last sign-in form a balanced metadata grid; status stays top-right. */
+.team-staff-member-card .team-staff-member-header { align-items:flex-start; justify-content:space-between; }
+.team-staff-member-card .team-staff-status { flex:0 0 auto; }
+.team-staff-member-card .team-staff-member-meta { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 18px; }
+.team-staff-member-card .team-staff-member-meta > div { display:grid; align-content:start; gap:5px; min-width:0; }
+.team-staff-member-card .team-staff-member-meta dt { margin:0; color:var(--t-muted); font-size:10px; font-weight:750; letter-spacing:.045em; text-transform:uppercase; }
+.team-staff-member-card .team-staff-member-meta dd { min-width:0; margin:0; overflow-wrap:anywhere; line-height:1.4; }
+
+@media (max-width:767px) {
+    .team-staff-member-card .team-staff-primary-actions { grid-template-columns:minmax(0,1fr); gap:9px; }
+    .team-staff-member-card .team-staff-primary-actions .team-staff-block-form { grid-template-columns:minmax(95px,.8fr) minmax(0,1.2fr); }
+}
+@media (max-width:520px) {
+    .team-staff-filter-form { grid-template-columns:minmax(0,1fr) minmax(0,76px); }
+    .team-staff-sort-field { grid-column:1 / -1; grid-row:2; }
+    .team-staff-clear-filter { grid-column:1 / -1; }
+    .team-staff-member-card .team-staff-member-meta { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
