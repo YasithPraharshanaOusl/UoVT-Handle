@@ -1,0 +1,6 @@
+import {managementHead} from '../../../lib/management-layout.js';
+import {escapeHtml as e} from '../../../lib/html.js';
+export default function login(req,res){
+ const message=req.query?.changed?'Your password has been changed. Please sign in again.':'';
+ return res.send('<!doctype html><html lang="en"><head>'+managementHead('Moderator sign in')+'<link rel="stylesheet" href="/css/moderator-workspace.css"></head><body><main class="mod-login"><section><span class="mod-brand-mark">U</span><p class="mod-eyebrow">ULLMS · MODERATOR WORKSPACE</p><h1>Welcome back</h1><p>Sign in with the individual moderator account provided by your Manager.</p>'+(message?'<p class="mod-alert is-success">'+e(message)+'</p>':'')+'<form method="POST"><label>Username<input name="username" required autocomplete="username"></label><label>Password<input name="password" type="password" required autocomplete="current-password"></label><button class="admin-primary-button">Sign in securely</button></form><small>Access is limited to responsibilities assigned to your account. Contact your Manager if you need help.</small></section></main></body></html>');
+}
