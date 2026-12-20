@@ -3,7 +3,7 @@
 //   POST /staff/<id>/approve | reject     requests from /team/support/signup
 //   POST /staff/<id>/disable | enable | block | unblock | remove | restore | password | erase
 import { adminUsername } from '../../../lib/admin-auth.js';
-import { Page, Eyebrow, Flash, Time, ActionForm, back, parseRest, e, agoText, EMAIL_PATTERN } from '../../../component/team-ui.js';
+import { Page, Flash, Time, ActionForm, back, parseRest, e, agoText, EMAIL_PATTERN } from '../../../component/team-ui.js';
 
 const HERE = '/team/support/staff';
 
@@ -97,52 +97,70 @@ export default async function (req, res) {
 
     const availableSlots = Math.max(0, slots.free);
     const capacityPercent = slots.limit > 0 ? Math.min(100, Math.round((slots.used / slots.limit) * 100)) : 0;
+
+    const summaryCards = `<section class="team-staff-summary" aria-label="Support team overview">
+        <article class="team-staff-summary-card is-blue">
+            <span class="team-staff-summary-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-7A3.5 3.5 0 0 0 2 18.5V20"/><circle cx="9" cy="7" r="3.5"/><path d="M16 3.7a3.5 3.5 0 0 1 0 6.7M18 15h.5a3.5 3.5 0 0 1 3.5 3.5V20"/></svg></span>
+            <span class="team-staff-summary-copy"><strong>${slots.used}</strong><span>Active Staff</span></span>
+        </article>
+        <article class="team-staff-summary-card is-purple">
+            <span class="team-staff-summary-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+            <span class="team-staff-summary-copy"><strong>${slots.pending}</strong><span>Pending Requests</span></span>
+        </article>
+        <article class="team-staff-summary-card is-green is-usage">
+            <span class="team-staff-summary-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 17a9 9 0 1 1 17 0"/><path d="m12 13 4-4M5 17h14"/></svg></span>
+            <span class="team-staff-summary-copy"><strong>${slots.used} / ${slots.limit}</strong><span>Account Usage</span></span>
+            <span class="team-staff-summary-progress" role="progressbar" aria-label="Account usage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${capacityPercent}"><span style="width:${capacityPercent}%"></span></span>
+        </article>
+        <article class="team-staff-summary-card is-amber">
+            <span class="team-staff-summary-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg></span>
+            <span class="team-staff-summary-copy"><strong>${availableSlots}</strong><span>Available Slots</span></span>
+        </article>
+    </section>`;
     const limitCard = `<section class="team-card team-staff-limit-card" aria-labelledby="staffCapacityTitle">
-        <div class="team-staff-card-heading">
-            <div><p class="team-staff-card-eyebrow">TEAM CAPACITY</p><h2 id="staffCapacityTitle">Account capacity</h2><p>Manage how many support accounts can be active at the same time.</p></div>
-            ${full ? '<span class="team-staff-full-badge">Team is full</span>' : '<span class="team-staff-available-badge">Accepting members</span>'}
-        </div>
-        <div class="team-staff-stat-grid">
-            <article class="team-staff-stat"><span>Active accounts</span><strong>${slots.used}</strong><small>of ${slots.limit} allowed</small></article>
-            <article class="team-staff-stat"><span>Available slots</span><strong>${availableSlots}</strong><small>remaining capacity</small></article>
-            <article class="team-staff-stat"><span>Pending requests</span><strong>${slots.pending}</strong><small>awaiting review</small></article>
-        </div>
-        <div class="team-staff-capacity">
-            <div class="team-staff-capacity-label"><strong>Team capacity</strong><span>${capacityPercent}% used</span></div>
-            <progress max="${Math.max(1, slots.limit)}" value="${Math.min(slots.used, slots.limit)}" aria-label="Support team capacity"></progress>
+        <div class="team-staff-limit-heading">
+            <span class="team-staff-limit-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V11M10 19V5M16 19v-8M22 19V8"/></svg></span>
+            <div><h2 id="staffCapacityTitle">Account Limit</h2><p>Set the maximum number of support accounts allowed.</p></div>
         </div>
         <form method="POST" action="${HERE}/limit" class="admin-form team-inline-form team-staff-limit-form">
-            <label>Maximum support accounts <span>Choose a number from 1 to 50.</span><input type="number" name="limit" min="1" max="50" value="${slots.limit}" required></label>
-            <button class="admin-button" type="submit">Save account limit</button>
+            <label><span class="admin-sr-only">Maximum support accounts</span><input type="number" name="limit" min="1" max="50" value="${slots.limit}" required></label>
+            <button class="admin-button" type="submit"><span aria-hidden="true">↧</span> Save Limit</button>
         </form>
+        <p class="team-staff-limit-note"><span aria-hidden="true">i</span><span>Current: <strong>${slots.used} accounts.</strong> You can create up to <strong>${slots.limit} accounts.</strong></span></p>
         <p class="team-staff-footnote">Only active support accounts count toward this limit. Admins are not counted. Lowering the limit never removes existing accounts; it only prevents new approvals and sign-ups.</p>
     </section>`;
 
-    const waitingRow = r => `<article class="team-staff-request-card">
-        <div class="team-staff-request-heading"><div><h3>${e(r.display_name)}</h3><p>@${e(r.username)}</p></div><span class="team-staff-request-badge">Pending approval</span></div>
-        <dl class="team-staff-request-meta">
-            <div><dt>E-mail</dt><dd>${e(r.email || 'Not provided')}</dd></div>
-            <div><dt>Requested</dt><dd>${Time(r.created_at)}</dd></div>
-        </dl>
-        <div class="team-staff-request-actions">
-            ${ActionForm({ action: `${HERE}/${r.id}/approve`, label: 'Approve request', variant: 'primary', disabled: full ? ' disabled title="Raise the limit first"' : '' })}
-            ${ActionForm({ action: `${HERE}/${r.id}/reject`, label: 'Reject', confirm: 'Reject and delete this request?' })}
+    const waitingRow = r => {
+        const initial = e(String(r.display_name || r.username || '?').trim().charAt(0).toUpperCase());
+        return `<article class="team-staff-request-row">
+            <div class="team-staff-request-person"><span class="team-staff-request-avatar" aria-hidden="true">${initial}</span><div><h3>${e(r.display_name)}</h3><p>@${e(r.username)}</p></div></div>
+            <p class="team-staff-request-email"><span aria-hidden="true">✉</span><span>${e(r.email || 'No e-mail provided')}</span></p>
+            <p class="team-staff-request-date"><span aria-hidden="true">▦</span><span>${Time(r.created_at)}</span></p>
+            <div class="team-staff-request-actions">
+                ${ActionForm({ action: `${HERE}/${r.id}/approve`, label: 'Approve', variant: 'primary', disabled: full ? ' disabled title="Raise the limit first"' : '' })}
+                ${ActionForm({ action: `${HERE}/${r.id}/reject`, label: 'Reject', confirm: 'Reject and delete this request?' })}
+            </div>
+        </article>`;
+    };
+    const waitingCard = `<section class="team-card team-staff-requests" aria-labelledby="staffRequestsTitle">
+        <div class="team-staff-section-heading">
+            <div class="team-staff-heading-with-icon"><span class="team-staff-section-icon is-blue" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div><h2 id="staffRequestsTitle">Pending Approval Requests</h2><p>Review new requests to join your support team.</p></div></div>
+            <a class="team-staff-view-all" href="#pendingRequestsList">View All <span aria-hidden="true">→</span></a>
         </div>
-    </article>`;
-    const waitingCard = waiting.length ? `<section class="team-card team-staff-requests" aria-labelledby="staffRequestsTitle">
-        <div class="team-staff-section-heading"><div><p class="team-staff-card-eyebrow">REVIEW QUEUE</p><h2 id="staffRequestsTitle">Pending requests</h2><p>Review people who have asked to join the support team.</p></div><span class="team-staff-count">${waiting.length} waiting</span></div>
-        <div class="team-staff-request-grid">${waiting.map(waitingRow).join('')}</div>
-        ${full ? '<p class="team-staff-footnote">The team is currently full. Increase the account limit before approving another member.</p>' : ''}
-    </section>` : '';
+        ${waiting.length ? `<div class="team-staff-request-list" id="pendingRequestsList">${waiting.map(waitingRow).join('')}</div>` : `<div class="team-staff-empty is-inline"><span aria-hidden="true">✓</span><div><strong>No pending approval requests</strong><p>New support team requests will appear here.</p></div></div>`}
+        ${full && waiting.length ? '<p class="team-staff-footnote">The team is currently full. Increase the account limit before approving another member.</p>' : ''}
+    </section>`;
 
-    const addCard = `<section class="team-card team-staff-add-card" aria-labelledby="addStaffTitle">
-        <div class="team-staff-section-heading"><div><p class="team-staff-card-eyebrow">GROW YOUR TEAM</p><h2 id="addStaffTitle">Add a staff member</h2><p>Create a support-only account for a new team member.</p></div></div>
+    const addCard = `<section class="team-card team-staff-add-card" id="addStaffCard" aria-labelledby="addStaffTitle">
+        <div class="team-staff-section-heading">
+            <div class="team-staff-heading-with-icon"><span class="team-staff-section-icon is-indigo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M16 11h6"/></svg></span><div><h2 id="addStaffTitle">Add a Staff Member</h2><p>Create a new support staff account.</p></div></div>
+        </div>
         <form method="POST" action="${HERE}" class="admin-form team-staff-create-form">
-            <label>Username<input name="username" required pattern="[A-Za-z0-9._\-]{3,40}" maxlength="40" autocomplete="off" placeholder="e.g. kasun.perera"></label>
-            <label>Display name<input name="displayName" required maxlength="60" placeholder="Full name"></label>
-            <label>E-mail address <span>Optional</span><input name="email" type="email" maxlength="200" autocomplete="email" placeholder="name@example.com"></label>
-            <label>Temporary password <span>At least 10 characters</span><div class="team-password-control"><input id="newSupportStaffPassword" name="password" type="password" required minlength="10" maxlength="200" autocomplete="new-password" placeholder="Set an initial password"><button class="team-password-toggle" type="button" data-password-toggle="newSupportStaffPassword" aria-label="Show password" aria-pressed="false">Show</button></div></label>
-            <div class="team-staff-create-submit"><button class="admin-button" type="submit">Create support account</button><p>They must choose their own password at first sign-in. New accounts receive the support role only.</p></div>
+            <label>Username<input name="username" required pattern="[A-Za-z0-9._\\x2d]{3,40}" maxlength="40" autocomplete="off" placeholder="Enter username"></label>
+            <label>Display Name<input name="displayName" required maxlength="60" placeholder="Enter display name"></label>
+            <label>E-mail Address <span>Optional</span><input name="email" type="email" maxlength="200" autocomplete="email" placeholder="Enter e-mail address"></label>
+            <label>Temporary Password <span>At least 10 characters</span><div class="team-password-control"><input id="newSupportStaffPassword" name="password" type="password" required minlength="10" maxlength="200" autocomplete="new-password" placeholder="Enter temporary password"><button class="team-password-toggle" type="button" data-password-toggle="newSupportStaffPassword" aria-label="Show password" aria-pressed="false">Show</button></div></label>
+            <div class="team-staff-create-submit"><button class="admin-button" type="submit"><span aria-hidden="true">↗</span> Create Support Account</button><p>They must choose their own password at first sign-in. New accounts receive the support role only.</p></div>
         </form>
         <p class="team-staff-footnote">People can also request a support account themselves at <a href="/team/support/signup">/team/support/signup</a>.</p>
     </section>`;
@@ -168,8 +186,37 @@ export default async function (req, res) {
     });
     if (memberSort === 'name') filteredMembers.sort((a, b) => String(a.display_name || a.username || '').localeCompare(String(b.display_name || b.username || '')));
     if (memberSort === 'recent') filteredMembers.sort((a, b) => (Date.parse(b.last_login_at || '') || 0) - (Date.parse(a.last_login_at || '') || 0));
-    const querySuffix = memberQuery ? `&q=${encodeURIComponent(memberQuery)}` : '';
-    const statusChip = (value, label, count) => `<a class="team-staff-filter-chip is-${value}${memberStatusFilter === value ? ' is-selected' : ''}" href="${HERE}${value === 'all' ? '' : `?status=${value}`}${value === 'all' ? (memberQuery ? `?q=${encodeURIComponent(memberQuery)}` : '') : querySuffix}"${memberStatusFilter === value ? ' aria-current="page"' : ''}>${e(label)} <span>${count}</span></a>`;
+    const statusHref = value => {
+        const params = new URLSearchParams();
+        if (value !== 'all') params.set('status', value);
+        if (memberQuery) params.set('q', memberQuery);
+        if (memberSort !== 'default') params.set('sort', memberSort);
+        const query = params.toString();
+        return `${HERE}${query ? `?${query}` : ''}`;
+    };
+    const statusChip = (value, label, count) => `<a class="team-staff-filter-chip is-${value}${memberStatusFilter === value ? ' is-selected' : ''}" href="${e(statusHref(value))}"${memberStatusFilter === value ? ' aria-current="page"' : ''}><span>${e(label)}</span><strong>${count}</strong></a>`;
+    const memberFilters = members.length ? `<div class="team-staff-directory-controls">
+        <form method="GET" action="${HERE}" class="team-staff-filter-form" role="search">
+            <label class="team-staff-search-field"><span class="admin-sr-only">Search staff</span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input type="search" name="q" value="${e(memberQuery)}" maxlength="80" placeholder="Search staff..."></label>
+            <input type="hidden" name="status" value="${e(memberStatusFilter)}">
+            <label class="team-staff-sort-field"><span class="admin-sr-only">Sort staff members</span><select name="sort">
+                <option value="default"${memberSort === 'default' ? ' selected' : ''}>Default order</option>
+                <option value="name"${memberSort === 'name' ? ' selected' : ''}>Name A–Z</option>
+                <option value="recent"${memberSort === 'recent' ? ' selected' : ''}>Latest sign-in</option>
+            </select></label>
+            <button class="team-staff-search-submit" type="submit" aria-label="Apply staff filters"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></button>
+            ${memberQuery || memberStatusFilter !== 'all' || memberSort !== 'default' ? `<a class="team-staff-clear-filter" href="${HERE}">Clear</a>` : ''}
+        </form>
+        <nav class="team-staff-status-summary" aria-label="Filter staff by account status">
+            ${statusChip('all', 'All', members.length)}
+            ${statusChip('active', 'Active', statusCounts.active)}
+            ${statusChip('disabled', 'Disabled', statusCounts.disabled)}
+            ${statusChip('blocked', 'Blocked', statusCounts.blocked)}
+            ${statusChip('removed', 'Removed', statusCounts.removed)}
+        </nav>
+        <p class="team-staff-results-count" aria-live="polite">Showing <strong>${filteredMembers.length}</strong> of <strong>${members.length}</strong> team members</p>
+    </div>` : '';
+
     const memberAction = r => {
         const state = memberState(r);
         if (r.role === 'admin') return '<p class="team-staff-admin-note">Administrator account · manage in the admin panel.</p>';
@@ -236,49 +283,29 @@ export default async function (req, res) {
         : members.length
             ? '<div class="team-staff-empty is-filter-empty"><span aria-hidden="true">⌕</span><h3>No matching staff members</h3><p>Try a different name, username or account status.</p></div>'
             : '<div class="team-staff-empty"><span aria-hidden="true">＋</span><h3>No team members yet</h3><p>Add the first support account using the form above.</p></div>';
-    const memberFilters = members.length ? `<div class="team-staff-directory-tools">
-        <form method="GET" action="${HERE}" class="team-staff-filter-form" role="search">
-            <label class="team-staff-search-field"><span class="admin-sr-only">Search staff</span><span aria-hidden="true">⌕</span><input type="search" name="q" value="${e(memberQuery)}" maxlength="80" placeholder="Search by name, username or role"></label>
-            <label class="team-staff-filter-select"><span>Status</span><select name="status">
-                <option value="all"${memberStatusFilter === 'all' ? ' selected' : ''}>All statuses</option>
-                <option value="active"${memberStatusFilter === 'active' ? ' selected' : ''}>Active</option>
-                <option value="disabled"${memberStatusFilter === 'disabled' ? ' selected' : ''}>Disabled</option>
-                <option value="blocked"${memberStatusFilter === 'blocked' ? ' selected' : ''}>Blocked</option>
-                <option value="removed"${memberStatusFilter === 'removed' ? ' selected' : ''}>Removed</option>
-            </select></label>
-            <label class="team-staff-filter-select"><span>Sort by</span><select name="sort">
-                <option value="default"${memberSort === 'default' ? ' selected' : ''}>Default order</option>
-                <option value="name"${memberSort === 'name' ? ' selected' : ''}>Name (A–Z)</option>
-                <option value="recent"${memberSort === 'recent' ? ' selected' : ''}>Latest sign-in</option>
-            </select></label>
-            <button class="admin-button" type="submit">Apply</button>
-            ${memberQuery || memberStatusFilter !== 'all' || memberSort !== 'default' ? `<a class="team-staff-clear-filter" href="${HERE}">Clear</a>` : ''}
-        </form>
-        <div class="team-staff-status-summary" aria-label="Staff account status summary">
-            ${statusChip('all', 'All', members.length)}
-            ${statusChip('active', 'Active', statusCounts.active)}
-            ${statusChip('disabled', 'Disabled', statusCounts.disabled)}
-            ${statusChip('blocked', 'Blocked', statusCounts.blocked)}
-            ${statusChip('removed', 'Removed', statusCounts.removed)}
-        </div>
-        <p class="team-staff-results-count" aria-live="polite">Showing <strong>${filteredMembers.length}</strong> of <strong>${members.length}</strong> team members</p>
-    </div>` : '';
-
     const body = `<div class="team-staff-page">
-        ${Eyebrow('Administration / Support Team')}
         <header class="team-staff-page-header">
-            <div><h1>Support staff</h1><p>Manage your support team, review access requests and keep account permissions up to date.</p></div>
-            <a class="team-staff-header-action" href="#addStaffTitle"><span aria-hidden="true">＋</span> Add staff member</a>
+            <span class="team-staff-page-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M31 39v-3a8 8 0 0 0-8-8H11a8 8 0 0 0-8 8v3"/><circle cx="17" cy="14" r="7"/><path d="M34 9a7 7 0 0 1 0 14M37 28a8 8 0 0 1 8 8v3"/></svg></span>
+            <div class="team-staff-page-heading"><h1>Support Staff</h1><p>Manage your support team, account limits and permissions.</p></div>
+            <a class="team-staff-header-action" href="#addStaffCard"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M16 11h6"/></svg> Add Staff Member</a>
         </header>
         ${Flash(req)}
+        ${summaryCards}
         ${limitCard}
-        ${waitingCard}
-        <div class="team-staff-add">${addCard}</div>
+        <div class="team-staff-main-grid">
+            ${waitingCard}
+            ${addCard}
+        </div>
         <section class="team-card team-staff-directory" aria-labelledby="teamMembersTitle">
-            <div class="team-staff-section-heading"><div><p class="team-staff-card-eyebrow">PEOPLE &amp; ACCESS</p><h2 id="teamMembersTitle">Team members</h2><p>Find a colleague and manage their account access.</p></div><span class="team-staff-count">${members.length} member${members.length === 1 ? '' : 's'}</span></div>
-            ${memberFilters}
+            <div class="team-staff-directory-head">
+                <div class="team-staff-directory-title">
+                    <div class="team-staff-heading-with-icon"><span class="team-staff-section-icon is-blue" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M16 11a4 4 0 1 0 0-8M20 21v-2a4 4 0 0 0-3-3.87"/></svg></span><div><h2 id="teamMembersTitle">Team Members</h2><p>Manage existing staff accounts.</p></div></div>
+                    <span class="team-staff-count">${members.length} member${members.length === 1 ? '' : 's'}</span>
+                </div>
+                ${memberFilters}
+            </div>
             ${membersList}
         </section>
     </div>`;
-    res.send(Page({ title: 'Staff', staff, active: 'staff', body }));
+    res.send(Page({ title: 'Staff', staff, active: 'staff', head: '<link href="/css/support-staff.css" rel="stylesheet">', body }));
 }

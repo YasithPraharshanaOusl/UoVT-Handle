@@ -1,0 +1,124 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+async function loadPage() {
+    const file = 'pages/team/support/staff.jsx';
+    const source = fs.readFileSync(path.join(root, file), 'utf8')
+        .replace(/from '((?:\.\.\/)+[^']+)'/g, (_, rel) =>
+            `from '${pathToFileURL(path.resolve(root, path.dirname(file), rel)).href}'`);
+    const tmp = path.join(os.tmpdir(), `support-staff-layout-${process.pid}-${Math.random().toString(36).slice(2)}.mjs`);
+    fs.writeFileSync(tmp, source);
+    try { return (await import(pathToFileURL(tmp).href)).default; }
+    finally { fs.rmSync(tmp, { force: true }); }
+}
+
+function response() {
+    return {
+        statusCode: 200,
+        body: '',
+        status(code) { this.statusCode = code; return this; },
+        send(body) { this.body = body; return this; },
+        redirect(code, url) { this.statusCode = code; this.url = url; return this; }
+    };
+}
+
+test('support staff dashboard renders the redesigned overview and keeps member actions available', async () => {
+    const handler = await loadPage();
+    const support = {
+        async getSettings() { return { staffLimit: 10 }; },
+        async countStaff() { return { active: 4, pending: 1 }; },
+        async listStaff() {
+            return [
+                {
+                    id: 41, username: 'nimal.perera', display_name: 'Nimal Perera',
+                    email: 'nimal@example.com', role: 'support', active: true,
+                    approval: 'approved', last_login_at: new Date().toISOString()
+                },
+                {
+                    id: 42, username: 'kasun.silva', display_name: 'Kasun Silva',
+                    email: 'kasun@example.com', role: 'support', active: false,
+                    approval: 'pending', created_at: '2026-12-19T10:00:00.000Z'
+                }
+            ];
+        }
+    };
+    const req = {
+        method: 'GET',
+        query: {},
+        team: {
+            staff: { id: 1, username: 'admin', name: 'Admin', role: 'admin' },
+            support,
+            store: { async recordSecurityEvent() { return true; } },
+            rest: [],
+            allow() { return true; }
+        }
+    };
+    const res = response();
+
+    await handler(req, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.match(res.body, /<h1>Support Staff<\/h1>/);
+    assert.match(res.body, /\/css\/support-staff\.css/);
+    assert.match(res.body, /Active Staff/);
+    assert.match(res.body, /Pending Requests/);
+    assert.match(res.body, /4 \/ 10/);
+    assert.match(res.body, /Account Usage/);
+    assert.match(res.body, /Available Slots/);
+    assert.match(res.body, /Account Limit/);
+    assert.match(res.body, /Current: <strong>4 accounts\.<\/strong>/);
+    assert.match(res.body, /team-staff-main-grid/);
+    assert.match(res.body, /Pending Approval Requests/);
+    assert.match(res.body, /Kasun Silva/);
+    assert.match(res.body, /\/team\/support\/staff\/42\/approve/);
+    assert.match(res.body, /\/team\/support\/staff\/42\/reject/);
+    assert.match(res.body, /Add a Staff Member/);
+    assert.match(res.body, /name="username"/);
+    assert.match(res.body, /name="displayName"/);
+    assert.match(res.body, /name="email"/);
+    assert.match(res.body, /data-password-toggle="newSupportStaffPassword"/);
+    assert.match(res.body, /Create Support Account/);
+    assert.match(res.body, /Team Members/);
+    assert.match(res.body, /Search staff\.\.\./);
+    assert.match(res.body, /Filter staff by account status/);
+    assert.match(res.body, /Disable account/);
+    assert.match(res.body, /Block account/);
+    assert.match(res.body, /Remove account/);
+});
+
+test('staff directory status links preserve the active search and sort filters', async () => {
+    const handler = await loadPage();
+    const support = {
+        async getSettings() { return { staffLimit: 10 }; },
+        async countStaff() { return { active: 1, pending: 0 }; },
+        async listStaff() {
+            return [{
+                id: 51, username: 'saman', display_name: 'Saman Perera',
+                role: 'support', active: true, approval: 'approved',
+                last_login_at: new Date().toISOString()
+            }];
+        }
+    };
+    const req = {
+        method: 'GET',
+        query: { q: 'saman', sort: 'name' },
+        team: {
+            staff: { id: 1, username: 'admin', name: 'Admin', role: 'admin' },
+            support,
+            store: { async recordSecurityEvent() { return true; } },
+            rest: [],
+            allow() { return true; }
+        }
+    };
+    const res = response();
+    await handler(req, res);
+
+    assert.match(res.body, /href="\/team\/support\/staff\?q=saman&amp;sort=name"/);
+    assert.match(res.body, /href="\/team\/support\/staff\?status=blocked&amp;q=saman&amp;sort=name"/);
+});
