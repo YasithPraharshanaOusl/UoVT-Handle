@@ -178,12 +178,12 @@ test('the pages obey the switches: sign-up, sign-in, the account area (pages and
 test('schema v33 added the request table (now v34) in the code and in supabase/schema.sql, with row level security and one open request per student', () => {
     const code = read('lib/platform-schema.js');
     const sql = read('supabase/schema.sql');
-    assert.match(code, /PLATFORM_SCHEMA_VERSION = 'platform-schema-v39'/);
+    assert.match(code, /PLATFORM_SCHEMA_VERSION = 'platform-schema-v40'/);
     assert.match(code, /'portal_support_chat_blocks'\n\]/);
     assert.match(code, /CREATE TABLE IF NOT EXISTS public\.portal_department_change_requests/);
-    assert.match(sql, /VALUES \('platform-schema-v39'\)/);
+    assert.match(sql, /VALUES \('platform-schema-v40'\)/);
     assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.portal_department_change_requests/);
     assert.match(sql, /CREATE UNIQUE INDEX IF NOT EXISTS portal_department_change_one_pending[^;]*WHERE status = 'pending'/);
     assert.match(sql, /ALTER TABLE public\.portal_department_change_requests ENABLE ROW LEVEL SECURITY/);
-    assert.ok(sql.indexOf('portal_department_change_requests') < sql.indexOf("VALUES ('platform-schema-v39')"), 'created before the migration is recorded');
+    assert.ok(sql.indexOf('portal_department_change_requests') < sql.indexOf("VALUES ('platform-schema-v40')"), 'created before the migration is recorded');
 });
