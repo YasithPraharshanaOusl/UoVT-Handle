@@ -185,7 +185,7 @@ export default async function (req, res) {
         </div>
         <div class="team-staff-performance-table-wrap">
             <div class="team-staff-performance-table-heading"><strong>Staff performance · Last 30 days</strong><span>Assigned · closed · first reply · student rating</span></div>
-            ${Array.isArray(staffPerformance) && staffPerformance.length ? `<div class="team-staff-performance-scroll"><table class="team-staff-performance-table"><thead><tr><th scope="col">Staff member</th><th scope="col">Assigned</th><th scope="col">Closed</th><th scope="col">Avg. first reply</th><th scope="col">Rating</th></tr></thead><tbody>${staffPerformance.map(row => {
+            ${Array.isArray(staffPerformance) && staffPerformance.length ? `<div class="team-staff-performance-scroll"><table class="team-staff-performance-table"><caption class="admin-sr-only">Support staff performance</caption><thead><tr><th scope="col">Staff member</th><th scope="col">Assigned</th><th scope="col">Closed</th><th scope="col">Avg. first reply</th><th scope="col">Rating</th></tr></thead><tbody>${staffPerformance.map(row => {
                 const assignedKey = String(row.assigned_staff || '');
                 const staffId = Number(assignedKey.replace(/^staff:/, ''));
                 const member = members.find(item => Number(item.id) === staffId);
