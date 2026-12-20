@@ -3,7 +3,11 @@
     const KEY = 'ullms-special-days';
     const CACHE_MS = 15 * 60 * 1000;
     const root = document.documentElement;
-    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Colombo' }).format(new Date());
+    const todayParts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Colombo', year: 'numeric', month: '2-digit', day: '2-digit'
+    }).formatToParts(new Date());
+    const todayValues = Object.fromEntries(todayParts.map(part => [part.type, part.value]));
+    const today = todayValues.year + '-' + todayValues.month + '-' + todayValues.day;
     const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } };
     const write = value => { try { localStorage.setItem(KEY, JSON.stringify(value)); } catch { /* visual effects still work without storage */ } };
 
@@ -58,7 +62,9 @@
         right.textContent = safe.slice().reverse().map(event => event.icon).join(' ');
 
         banner.append(left, copy, right);
-        document.body.prepend(banner);
+        const birthdayRibbon = document.querySelector('.birthday-ribbon');
+        if (birthdayRibbon?.parentNode === document.body) document.body.insertBefore(banner, birthdayRibbon.nextSibling);
+        else document.body.prepend(banner);
     }
 
     async function getEvents() {
