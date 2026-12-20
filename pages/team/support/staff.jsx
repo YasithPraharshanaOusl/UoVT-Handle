@@ -321,6 +321,7 @@ export default async function (req, res) {
                     <a href="#staffManage"><span class="team-staff-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M16 11a4 4 0 1 0 0-8M20 21v-2a4 4 0 0 0-3-3.87"/></svg></span><span>Manage</span><span class="team-staff-nav-count">${members.length}</span></a>
                     <a href="#staffSettings"><span class="team-staff-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.6.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.6-.9l-1.7.7-1.4-2.4 1.4-1.1a8 8 0 0 1 0-1.9l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.6-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.6.9l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1 0 1.9Z"/></svg></span><span>Settings</span></a>
                 </nav>
+                <p class="team-staff-sidebar-caption">Password reset and permanent deletion are available inside each member's Account security panel.</p>
                 <div class="team-staff-sidebar-capacity">
                     <div><span>Team capacity</span><strong>${slots.used}/${slots.limit}</strong></div>
                     <span class="team-staff-sidebar-track" role="progressbar" aria-label="Support team capacity" aria-valuemin="0" aria-valuemax="${slots.limit}" aria-valuenow="${slots.used}"><span style="width:${capacityPercent}%"></span></span>
@@ -357,5 +358,5 @@ export default async function (req, res) {
             </div>
         </div>
     </div>`;
-    res.send(Page({ title: 'Staff', staff, active: 'staff', head: '<link href="/css/support-staff.css" rel="stylesheet">', body }));
+    res.send(Page({ title: 'Staff', staff, active: 'staff', head: '<link href="/css/support-staff.css" rel="stylesheet"><link href="/css/support-staff-security.css" rel="stylesheet"><link href="/css/support-staff-header.css" rel="stylesheet"><link href="/css/support-staff-navigation.css" rel="stylesheet">', body }));
 }
