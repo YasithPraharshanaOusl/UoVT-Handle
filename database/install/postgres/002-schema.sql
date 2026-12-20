@@ -1097,7 +1097,7 @@ ALTER TABLE public.portal_degree_courses
     ADD CONSTRAINT portal_degree_courses_semesters_per_year_check CHECK (semesters_per_year BETWEEN 1 AND 6),
     ADD COLUMN IF NOT EXISTS term_label VARCHAR(30);
 
-INSERT INTO public.portal_migrations (migration_id) VALUES ('platform-schema-v38') ON CONFLICT DO NOTHING;
+INSERT INTO public.portal_migrations (migration_id) VALUES ('platform-schema-v39') ON CONFLICT DO NOTHING;
 
 -- ---------------------------------------------------------------------------
 -- Session 2: student display name + editable About / Services / Contact pages.
