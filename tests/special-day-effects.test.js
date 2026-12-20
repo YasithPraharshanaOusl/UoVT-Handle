@@ -157,29 +157,36 @@ test('a database error returns an empty public calendar without private details'
     assert.equal(response.headers['cache-control'], 'no-store');
 });
 
-test('special-day banner is premium and theme-aware while Christmas snowfall remains enabled', () => {
+test('Christmas banner has a premium theme-aware scene and keeps both snowfall layers', () => {
     const script = readFileSync(new URL('../pages/js/special-day-effects.js', import.meta.url), 'utf8');
     const css = readFileSync(new URL('../pages/css/special-day-effects.css', import.meta.url), 'utf8');
-    assert.match(script, /special-day-banner__inner/);
-    assert.match(script, /special-day-mark/);
-    assert.match(script, /special-day-title/);
-    assert.match(script, /special-day-message/);
-    assert.match(script, /showChristmasSnowfall\\(safe\\)/);
-    assert.match(script, /special-day-atmosphere/);
-    assert.match(script, /special-day-snowflake/);
-    assert.ok(script.includes("const KEY = 'ullms-special-days-v4';"));
-    assert.ok(script.includes('Array.isArray(cached.events) && cached.events.length > 0'));
-    assert.ok(script.includes('if (events.length > 0)'));
-    assert.match(css, /var\\(--t-surface/);
-    assert.match(css, /var\\(--t-text/);
-    assert.match(css, /var\\(--t-muted/);
-    assert.match(css, /data-special-day~="christmas-day"/);
-    assert.match(css, /special-day-atmosphere/);
-    assert.match(css, /special-day-snowfall/);
-    assert.match(css, /pointer-events:\\s*none/);
-    assert.match(css, /prefers-reduced-motion:\\s*reduce/);
-});
 
+    assert.ok(script.includes("const KEY = 'ullms-special-days-v6';"));
+    assert.ok(script.includes('showChristmasSnowfall(safe)'));
+    assert.ok(script.includes('document.body.append(atmosphere)'));
+    assert.ok(script.includes('christmas-scene'));
+    assert.ok(script.includes('christmas-sleigh-flight'));
+    assert.ok(script.includes('christmas-lights'));
+    assert.ok(script.includes('--light-left'));
+    assert.ok(script.includes('christmas-banner-snow'));
+    assert.ok(script.includes('index < 26'));
+    assert.ok(script.includes('christmas-sparkles'));
+
+    assert.ok(css.includes('var(--t-surface'));
+    assert.ok(css.includes('var(--t-text'));
+    assert.ok(css.includes('var(--t-muted'));
+    assert.ok(css.includes('.special-day-banner.is-christmas'));
+    assert.ok(css.includes('.christmas-sleigh-flight'));
+    assert.ok(css.includes('@keyframes christmas-sleigh-travel'));
+    assert.ok(css.includes('.christmas-light'));
+    assert.ok(css.includes('@keyframes christmas-light-glow'));
+    assert.ok(css.includes('.christmas-banner-snowflake'));
+    assert.ok(css.includes('@keyframes christmas-banner-flurry'));
+    assert.ok(css.includes('.special-day-atmosphere'));
+    assert.ok(css.includes('@keyframes special-day-snowfall'));
+    assert.ok(css.includes('pointer-events:none'));
+    assert.ok(css.includes('prefers-reduced-motion:reduce'));
+});
 test('special-day script is loaded for public/student pages only and receives content-hash cache versioning', () => {
     const server = readFileSync(new URL('../server.js', import.meta.url), 'utf8');
     const scriptStart = server.indexOf('const scripts = `');
