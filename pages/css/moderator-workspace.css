@@ -141,3 +141,20 @@
  #management-workspace .mod-choice-grid{grid-template-columns:1fr 1fr}
 }
 @media(max-width:420px){#management-workspace .mod-choice-grid{grid-template-columns:1fr}}
+
+#management-workspace .mod-initial-types{
+  grid-column:1/-1;min-width:0;margin:0;padding:13px;border:1px solid var(--t-border,#e2e8f0);
+  border-radius:11px;background:var(--t-surface-muted,#f8fafc)
+}
+#management-workspace .mod-initial-types legend{padding:0 5px;color:var(--t-text,#344054);font-size:12px;font-weight:750}
+#management-workspace .mod-type-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#management-workspace .mod-type-options label{
+  display:flex;align-items:center;gap:9px;min-width:0;min-height:40px;margin:0;padding:8px 10px;
+  border:1px solid var(--t-border,#e2e8f0);border-radius:8px;background:var(--t-surface,#fff);
+  color:var(--t-text,#344054);font-size:12px;font-weight:600;cursor:pointer
+}
+#management-workspace .mod-type-options input{width:16px;height:16px;flex:none;margin:0;accent-color:var(--t-accent,#3267b1)}
+#management-workspace .mod-type-options label:has(input:checked){border-color:var(--t-accent,#3267b1);background:var(--t-soft,#edf4ff)}
+#management-workspace .mod-initial-types>small{display:block;margin-top:9px;color:var(--t-muted,#667085);font-size:11px;line-height:1.5}
+#management-workspace .mod-no-types{grid-column:1/-1;margin:0;color:var(--t-muted,#667085);font-size:12px}
+@media(max-width:700px){#management-workspace .mod-initial-types{grid-column:auto}#management-workspace .mod-type-options{grid-template-columns:1fr}}
