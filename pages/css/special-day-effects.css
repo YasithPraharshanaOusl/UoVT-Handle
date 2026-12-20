@@ -1,0 +1,112 @@
+/* Shared public/student special-day banner. It never changes the user's saved theme palette. */
+.special-day-banner{
+    --sd-accent:#477d83;
+    --sd-accent-soft:rgba(71,125,131,.12);
+    --sd-accent-glow:rgba(71,125,131,.2);
+    position:relative;
+    z-index:38;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:clamp(10px,2vw,24px);
+    width:100%;
+    min-height:64px;
+    box-sizing:border-box;
+    overflow:hidden;
+    padding:10px clamp(14px,3vw,34px);
+    border-bottom:1px solid var(--t-border,rgba(32,60,72,.12));
+    background:
+        radial-gradient(ellipse at 8% 50%,var(--sd-accent-soft),transparent 38%),
+        radial-gradient(ellipse at 92% 50%,var(--sd-accent-soft),transparent 38%),
+        var(--t-surface,#fff);
+    color:var(--t-text,#203b4d);
+    box-shadow:0 4px 16px rgba(20,50,58,.045);
+    isolation:isolate;
+}
+.special-day-banner::before{
+    position:absolute;
+    z-index:-1;
+    inset:0 0 auto;
+    height:3px;
+    content:"";
+    background:linear-gradient(90deg,transparent,var(--sd-accent),#d6b66b,var(--sd-accent),transparent);
+    background-size:200% 100%;
+    animation:special-day-glint 9s linear infinite;
+}
+.special-day-banner::after{
+    position:absolute;
+    z-index:-1;
+    top:50%;
+    left:50%;
+    width:min(560px,70vw);
+    height:90px;
+    border-radius:50%;
+    content:"";
+    background:radial-gradient(ellipse,var(--sd-accent-glow),transparent 70%);
+    opacity:.28;
+    transform:translate(-50%,-50%);
+    pointer-events:none;
+}
+.special-day-symbols{
+    display:flex;
+    flex:0 0 auto;
+    align-items:center;
+    gap:7px;
+    color:var(--sd-accent);
+    font-size:clamp(18px,2.2vw,25px);
+    line-height:1;
+    white-space:nowrap;
+    filter:drop-shadow(0 2px 5px var(--sd-accent-glow));
+}
+.special-day-copy{
+    display:grid;
+    min-width:0;
+    gap:3px;
+    justify-items:center;
+    text-align:center;
+}
+.special-day-copy strong{
+    color:var(--sd-accent);
+    font-size:clamp(12px,1.4vw,15px);
+    font-weight:850;
+    line-height:1.35;
+}
+.special-day-copy small{
+    max-width:min(880px,72vw);
+    color:var(--t-muted,#6f8589);
+    font-size:clamp(10px,1.05vw,12px);
+    line-height:1.5;
+}
+html[data-special-day~="new-year"] .special-day-banner{--sd-accent:#7753a8;--sd-accent-soft:rgba(119,83,168,.13);--sd-accent-glow:rgba(119,83,168,.18)}
+html[data-special-day~="thai-pongal"] .special-day-banner,
+html[data-special-day~="sinhala-tamil-new-year"] .special-day-banner{--sd-accent:#a56c22;--sd-accent-soft:rgba(197,145,52,.16);--sd-accent-glow:rgba(197,145,52,.2)}
+html[data-special-day~="valentines-day"] .special-day-banner{--sd-accent:#c34f83;--sd-accent-soft:rgba(195,79,131,.13);--sd-accent-glow:rgba(195,79,131,.2)}
+html[data-special-day~="womens-day"] .special-day-banner{--sd-accent:#8953a8;--sd-accent-soft:rgba(137,83,168,.13);--sd-accent-glow:rgba(137,83,168,.2)}
+html[data-special-day~="mens-day"] .special-day-banner{--sd-accent:#3975a5;--sd-accent-soft:rgba(57,117,165,.12);--sd-accent-glow:rgba(57,117,165,.2)}
+html[data-special-day~="vesak"] .special-day-banner,
+html[data-special-day~="poson"] .special-day-banner,
+html[data-special-day~="asala"] .special-day-banner{--sd-accent:#9b762e;--sd-accent-soft:rgba(185,151,73,.15);--sd-accent-glow:rgba(185,151,73,.2)}
+html[data-special-day~="ramadan"] .special-day-banner{--sd-accent:#3f877d;--sd-accent-soft:rgba(63,135,125,.13);--sd-accent-glow:rgba(63,135,125,.2)}
+html[data-special-day~="maha-shivaratri"] .special-day-banner{--sd-accent:#66529b;--sd-accent-soft:rgba(102,82,155,.14);--sd-accent-glow:rgba(102,82,155,.2)}
+html[data-special-day~="deepavali"] .special-day-banner{--sd-accent:#b86b29;--sd-accent-soft:rgba(184,107,41,.15);--sd-accent-glow:rgba(184,107,41,.2)}
+html[data-special-day~="teachers-day"] .special-day-banner{--sd-accent:#387f8c;--sd-accent-soft:rgba(56,127,140,.13);--sd-accent-glow:rgba(56,127,140,.2)}
+html[data-special-day~="christmas-day"] .special-day-banner{--sd-accent:#327a59;--sd-accent-soft:rgba(50,122,89,.13);--sd-accent-glow:rgba(50,122,89,.2)}
+html[data-theme="dark"] .special-day-banner{
+    background:
+        radial-gradient(ellipse at 8% 50%,var(--sd-accent-soft),transparent 38%),
+        radial-gradient(ellipse at 92% 50%,var(--sd-accent-soft),transparent 38%),
+        var(--t-surface,#172631);
+    box-shadow:0 5px 18px rgba(0,0,0,.16);
+}
+html[data-theme="dark"] .special-day-copy small{color:var(--t-muted,#b9c7cc)}
+@keyframes special-day-glint{0%{background-position:100% 0}100%{background-position:-100% 0}}
+@media(max-width:650px){
+    .special-day-banner{min-height:58px;gap:9px;padding:9px 10px}
+    .special-day-symbols{font-size:17px;gap:3px}
+    .special-day-symbols.is-secondary{display:none}
+    .special-day-copy{justify-items:start;text-align:left}
+    .special-day-copy small{max-width:100%;font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){
+    .special-day-banner::before{animation:none}
+}
