@@ -621,3 +621,124 @@ body.team-staff-drawer-open { overflow: hidden !important; }
     .team-staff-drawer-head { padding: 13px 14px; }
     .team-staff-drawer-body { padding: 14px 14px 20px; }
 }
+
+
+/* Drawer scroll surface: keep its sticky header flush with the viewport edge. */
+.team-staff-drawer {
+    padding: 0 !important;
+}
+.team-staff-drawer .team-staff-drawer-head {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 5 !important;
+    flex: 0 0 auto;
+    padding: 16px 20px 14px;
+    border-bottom: 1px solid #e5e9f2 !important;
+    background: #fff !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, .04);
+}
+.team-staff-drawer .team-staff-drawer-body {
+    min-width: 0;
+    padding: 20px 24px 32px;
+}
+
+/* The security styles were originally scoped to member cards; target the portal too. */
+.team-staff-drawer .team-staff-security-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    min-width: 0;
+}
+.team-staff-drawer .team-staff-security-grid > .admin-form {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    box-sizing: border-box;
+    padding: 16px;
+}
+.team-staff-drawer .team-staff-security-grid > .admin-form label {
+    display: grid;
+    width: 100%;
+    min-width: 0;
+    gap: 7px;
+    margin: 0;
+    color: var(--t-text);
+    font-size: 13px;
+    font-weight: 600;
+}
+.team-staff-drawer .team-staff-security-grid input:not([type="checkbox"]),
+.team-staff-drawer .team-staff-security-grid select {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    min-height: 44px;
+    padding: 0 12px;
+    font: inherit;
+    font-size: 14px;
+}
+.team-staff-drawer .team-staff-security-grid input:not([type="checkbox"]) {
+    border: 1px solid var(--t-border);
+    border-radius: 10px;
+    background: var(--t-surface-muted);
+    color: var(--t-text);
+}
+.team-staff-drawer .team-staff-security-grid .team-password-control {
+    display: grid;
+    width: 100%;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: stretch;
+    gap: 8px;
+}
+.team-staff-drawer .team-staff-security-grid .team-password-control input {
+    width: 100%;
+    min-width: 0;
+}
+.team-staff-drawer .team-staff-security-grid .team-password-toggle {
+    width: auto;
+    min-width: 58px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0 12px;
+    font: inherit;
+    font-size: 14px;
+}
+.team-staff-drawer .team-staff-security-grid button {
+    font: inherit;
+    font-size: 14px;
+}
+.team-staff-drawer .team-staff-security-grid .team-staff-help {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.4;
+}
+.team-staff-drawer .team-staff-security-grid .team-staff-help svg {
+    width: 16px !important;
+    height: 16px !important;
+    min-width: 16px;
+    max-width: 16px;
+    flex: 0 0 16px !important;
+    margin-top: 1px;
+}
+.team-staff-drawer .team-staff-security-grid .team-staff-security-submit {
+    width: 100%;
+}
+
+/* The page script toggles this existing class when the portal opens. */
+body.team-staff-drawer-open,
+body.drawer-open {
+    overflow: hidden !important;
+}
+
+@media (max-width: 420px) {
+    .team-staff-drawer .team-staff-drawer-head { padding: 14px 14px 12px; }
+    .team-staff-drawer .team-staff-drawer-body { padding: 14px 14px 22px; }
+    .team-staff-drawer .team-staff-security-grid > .admin-form { padding: 13px; }
+}
