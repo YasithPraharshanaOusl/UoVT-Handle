@@ -1,0 +1,166 @@
+@keyframes home-note-float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-7px); }
+}
+
+@media (max-width: 1000px) {
+    .public-home-page .home-hero {
+        padding: 55px 0 65px;
+    }
+
+    .public-home-page .home-shell {
+        width: min(100% - 48px, 900px);
+    }
+
+    .public-home-page .home-hero-grid {
+        grid-template-columns: minmax(0, 1fr) minmax(320px, .86fr);
+        gap: 28px;
+    }
+
+    .public-home-page .home-hero-visual {
+        min-height: 455px;
+    }
+
+    .public-home-page .home-visual-orbit-one { width: 310px; }
+    .public-home-page .home-visual-orbit-two { width: 370px; }
+    .public-home-page .home-preview-card { padding: 20px; }
+    .public-home-page .home-floating-note { padding: 9px 11px; }
+    .public-home-page .home-intro-grid { gap: 38px; }
+    .public-home-page .home-feature-card { padding: 21px 18px; }
+}
+
+@media (max-width: 760px) {
+    .public-home-page .nav-container {
+        height: 68px;
+        padding-inline: 22px;
+    }
+
+    .public-home-page .home-shell {
+        width: calc(100% - 40px);
+    }
+
+    .public-home-page .home-hero {
+        padding: 46px 0 46px;
+    }
+
+    .public-home-page .home-hero-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .public-home-page .home-hero-copy {
+        padding: 4px 0 0;
+    }
+
+    .public-home-page .home-hero-copy h1 {
+        max-width: 640px;
+        font-size: clamp(42px, 10vw, 62px);
+    }
+
+    .public-home-page .home-hero-description {
+        max-width: 630px;
+        font-size: 13px;
+    }
+
+    .public-home-page .home-hero-visual {
+        min-height: 430px;
+        margin-top: 2px;
+    }
+
+    .public-home-page .home-preview-card {
+        width: min(430px, 84%);
+    }
+
+    .public-home-page .home-visual-orbit-one { width: 320px; }
+    .public-home-page .home-visual-orbit-two { width: 385px; }
+    .public-home-page .home-note-top { top: 26px; right: 1%; }
+    .public-home-page .home-note-bottom { bottom: 47px; left: 1%; }
+    .public-home-page .home-visual-caption { right: 10%; bottom: 0; }
+
+    .public-home-page .home-intro-section,
+    .public-home-page .home-features-section {
+        padding: 52px 0;
+    }
+
+    .public-home-page .home-intro-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 18px;
+    }
+
+    .public-home-page .home-section-heading {
+        display: block;
+    }
+
+    .public-home-page .home-section-heading > p {
+        margin-top: 15px;
+    }
+
+    .public-home-page .home-feature-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .public-home-page .home-feature-card {
+        min-height: 0;
+    }
+
+    .public-home-page .home-feature-card > p:not(.home-feature-number) {
+        min-height: 0;
+    }
+
+    .public-home-page .home-start-section {
+        padding: 50px 0 58px;
+    }
+
+    .public-home-page .home-start-card {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 30px 25px;
+    }
+
+    .public-home-page .home-start-actions {
+        width: 100%;
+    }
+
+    .public-home-page .home-start-actions .home-button {
+        width: 100%;
+    }
+
+    .public-home-page .site-footer {
+        padding: 24px 20px;
+    }
+
+    .public-home-page .footer-links {
+        flex-wrap: wrap;
+    }
+}
+
+@media (max-width: 420px) {
+    .public-home-page .nav-container { padding-inline: 16px; }
+    .public-home-page .home-shell { width: calc(100% - 32px); }
+    .public-home-page .home-eyebrow { font-size: 8px; letter-spacing: .13em; }
+    .public-home-page .home-hero-actions { align-items: stretch; flex-direction: column; }
+    .public-home-page .home-hero-actions .home-button { width: 100%; }
+    .public-home-page .home-hero-visual { min-height: 400px; }
+    .public-home-page .home-preview-card { width: calc(100% - 28px); padding: 17px; }
+    .public-home-page .home-preview-heading h2 { font-size: 30px; }
+    .public-home-page .home-floating-note { gap: 7px; padding: 8px; }
+    .public-home-page .home-floating-note strong { font-size: 9px; }
+    .public-home-page .home-floating-note small { font-size: 7px; }
+    .public-home-page .home-note-top { top: 10px; }
+    .public-home-page .home-note-bottom { bottom: 35px; }
+    .public-home-page .home-visual-caption { right: 8%; font-size: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .public-home-page .home-floating-note {
+        animation: none !important;
+    }
+
+    .public-home-page .home-preview-card,
+    .public-home-page .home-feature-card,
+    .public-home-page .home-button,
+    .public-home-page .home-feature-card > a span {
+        transition: none !important;
+        transform: none !important;
+    }
+}
