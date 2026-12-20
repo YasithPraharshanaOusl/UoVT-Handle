@@ -33,6 +33,14 @@ test('fixed annual dates repeat without an annual database override', () => {
     assert.deepEqual(ids(getSpecialDaysForDate({}, '2027-12-25')), ['christmas-day']);
 });
 
+test('Christmas celebration is active throughout Dec 20–26, not only on Christmas Day', () => {
+    assert.deepEqual(ids(getSpecialDaysForDate({}, '2027-12-19')), []);
+    assert.deepEqual(ids(getSpecialDaysForDate({}, '2027-12-20')), ['christmas-day']);
+    assert.deepEqual(ids(getSpecialDaysForDate({}, '2027-12-25')), ['christmas-day']);
+    assert.deepEqual(ids(getSpecialDaysForDate({}, '2027-12-26')), ['christmas-day']);
+    assert.deepEqual(ids(getSpecialDaysForDate({}, '2027-12-27')), []);
+});
+
 test('variable lunar and observed dates stay inactive until an annual date is configured', () => {
     assert.deepEqual(ids(getSpecialDaysForDate({}, '2027-05-20')), []);
     assert.deepEqual(ids(getSpecialDaysForDate({
@@ -100,7 +108,7 @@ test('the public special-day API exposes only the active public calendar metadat
     const app = {
         locals: {
             portalStore: {
-                getSystemSettings: async () => ({ specialDaySchedule: { [year]: { vesak: today } } })
+                getSystemSettings: async () => ({ specialDaySchedule: { disabled: ['christmas-day'], [year]: { vesak: today } } })
             }
         },
         get(path, handler) { routes.push({ path, handler }); }
