@@ -62,7 +62,7 @@ test('homepage stylesheets stay within the file-size limit and CSS colour ratche
     const baseline = JSON.parse(read('tests/css-colour-baseline.json'));
     for (const name of ['home-premium.css', 'home-premium-sections.css', 'home-premium-responsive.css']) {
         const css = read('pages/css/' + name);
-        assert.ok(css.split(/\\r?\\n/).length <= 800, name + ' must stay below 800 lines');
+        assert.ok(css.split('\n').length <= 800, name + ' must stay below 800 lines');
         assert.equal(baseline[name], 0, name + ' must be included in the CSS colour baseline');
     }
 });
