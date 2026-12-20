@@ -138,6 +138,7 @@ export default async function (req, res) {
 
     const availableSlots = Math.max(0, slots.free);
     const capacityPercent = slots.limit > 0 ? Math.min(100, Math.round((slots.used / slots.limit) * 100)) : 0;
+    const capacityState = capacityPercent >= 95 ? 'is-critical' : capacityPercent >= 80 ? 'is-warning' : 'is-healthy';
     const summaryNow = Date.now();
     const isBlockedMember = r => Boolean(r.blocked_permanent || (r.blocked_until && Date.parse(r.blocked_until) > summaryNow));
     const accountHealth = {
@@ -197,7 +198,7 @@ export default async function (req, res) {
             <span class="team-staff-summary-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
             <span class="team-staff-summary-copy"><strong>${slots.pending}</strong><span>Pending Requests</span></span>
         </article>
-        <article class="team-staff-summary-card is-green is-usage">
+        <article class="team-staff-summary-card ${capacityState} is-usage">
             <span class="team-staff-summary-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 17a9 9 0 1 1 17 0"/><path d="m12 13 4-4M5 17h14"/></svg></span>
             <span class="team-staff-summary-copy"><strong>${slots.used} / ${slots.limit}</strong><span>Account Usage</span></span>
             <span class="team-staff-summary-progress" role="progressbar" aria-label="Account usage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${capacityPercent}"><span style="width:${capacityPercent}%"></span></span>
@@ -286,7 +287,7 @@ export default async function (req, res) {
             ${memberQuery || memberStatusFilter !== 'all' || memberSort !== 'default' || memberPageSize !== 25 ? `<a class="team-staff-clear-filter" href="${HERE}#staffManage">Clear</a>` : ''}
         </form>
         <nav class="team-staff-status-summary" aria-label="Filter staff by account status">
-            ${statusChip('all', 'All', totalMembers)}
+            ${statusChip('all', 'All', statusCounts.all ?? totalMembers)}
             ${statusChip('active', 'Active', statusCounts.active)}
             ${statusChip('disabled', 'Disabled', statusCounts.disabled)}
             ${statusChip('blocked', 'Blocked', statusCounts.blocked)}
