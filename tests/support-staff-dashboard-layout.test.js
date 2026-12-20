@@ -147,7 +147,7 @@ test('support staff dashboard renders the redesigned overview and keeps member a
     assert.match(res.body, /name="password"/);
     assert.match(res.body, /data-password-toggle="staffPassword-41"/);
     assert.match(res.body, /HIGH-IMPACT ACTION/);
-    assert.match(res.body, /Delete account permanently/);
+    assert.match(res.body, /Permanently delete/);
     assert.match(res.body, /name="confirmErase"[^>]*pattern="ERASE"/);
     assert.match(res.body, /class="admin-button danger team-staff-security-submit is-danger"/);
 
