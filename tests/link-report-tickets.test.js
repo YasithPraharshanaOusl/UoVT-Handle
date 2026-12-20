@@ -168,7 +168,7 @@ test('the bell: the menu answer carries linkNotices, "Mark all read" settles the
 test('schema v34: the ticket columns and the status check, in the code and in supabase/schema.sql, before the migration is recorded', () => {
     const code = read('lib/platform-schema.js');
     const sql = read('supabase/schema.sql');
-    assert.match(code, /PLATFORM_SCHEMA_VERSION = 'platform-schema-v40'/);
+    assert.match(code, /PLATFORM_SCHEMA_VERSION = 'platform-schema-v41'/);
     for (const text of [code, sql]) {
         assert.match(text, /ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'open'/);
         assert.match(text, /ADD COLUMN IF NOT EXISTS decided_at TIMESTAMPTZ/);
