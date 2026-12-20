@@ -5,7 +5,7 @@ description: Design, implement, secure, document, and test JSON APIs in ULLMS. U
 
 # ULLMS API Development Skill
 
-Use this skill whenever creating, changing, reviewing, or debugging a ULLMS API. This skill covers route design, validation, permissions, data access, errors, caching, documentation, and tests.
+Use this skill whenever creating, changing, reviewing, or debugging a ULLMS API. This skill covers route design, validation, permissions, data access, errors, caching, documentation, and tests. When an API change requires relational tables, columns, indexes, SQL, schema migrations, transactions, data imports, or database performance work, also load `.claude/skills/database-development/SKILL.md` and follow it for the database portion.
 
 ## 1. Understand the architecture before editing
 
