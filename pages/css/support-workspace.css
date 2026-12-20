@@ -377,7 +377,7 @@ html[data-theme="dark"] .team-session-warning {
 .team-staff-tools:hover { border-color: color-mix(in srgb, var(--t-accent) 38%, var(--t-border)); }
 .team-staff-tools[open] { background: var(--t-surface); }
 .team-staff-security-grid > .team-staff-erase-form { border-color: color-mix(in srgb, var(--t-danger) 40%, var(--t-border)); background: color-mix(in srgb, var(--t-danger-soft) 35%, var(--t-surface)); }
-.team-staff-security-grid .admin-button.danger { border-color: var(--t-danger); background: var(--t-danger); color: var(--t-on-danger, #fff); }
+.team-staff-security-grid .admin-button.danger { border-color: var(--t-danger); background: var(--t-danger-soft); color: var(--t-danger-text); box-shadow: none; }
 .team-staff-security-grid .admin-button.danger:hover { filter: brightness(1.06); }
 .team-staff-create-form input:focus-visible,
 .team-staff-limit-form input:focus-visible,
