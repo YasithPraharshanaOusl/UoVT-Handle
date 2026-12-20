@@ -1,6 +1,6 @@
 import { escapeHtml as e } from '../../../lib/html.js';
 import { verifyPassword } from '../../../lib/password-hash.js';
-import { managementHead, managementTopbar, managementEnd } from '../../../lib/management-layout.js';
+import { managementHead, managementTopbar, managementEnd, managementPage } from '../../../lib/management-layout.js';
 import { managementCan } from '../../../lib/management-auth.js';
 
 export default async function (req, res) {
@@ -29,5 +29,5 @@ export default async function (req, res) {
     const body = `<section class="mw-content-card mw-password-card"><p class="mgmt-eyebrow">ACCOUNT SECURITY</p><h1>Change password</h1><p>Use a unique password of at least 12 characters. Changing it signs out your current session.</p>${notice ? `<p class="mw-inline-notice ${isError?'is-error':'is-success'}" role="alert">${e(notice)}</p>` : ''}<form method="POST" action="/team/management/password" class="mw-form">
     ${manager.mustChange ? '<p class="mw-required-note">Your account has a temporary password. Set a new password before continuing.</p>' : '<label>Current password<input type="password" name="currentPassword" required maxlength="200" autocomplete="current-password"></label>'}
     <label>New password<input type="password" name="password" required minlength="12" maxlength="200" autocomplete="new-password"></label><label>Repeat new password<input type="password" name="password2" required minlength="12" maxlength="200" autocomplete="new-password"></label><button class="admin-button" type="submit">Update password</button></form></section>`;
-    res.send(`<!doctype html><html lang="en"><head>${managementHead('Change password')}</head><body>${managementTopbar('account', manager, req.management.csrfToken)}<div class="mgmt-page">${body}</div>${managementEnd()}</body></html>`);
+    res.send(`<!doctype html><html lang="en"><head>${managementHead('Change password')}</head><body>${managementTopbar('account', manager, req.management.csrfToken)}${managementPage(body)}${managementEnd()}</body></html>`);
 }

@@ -124,7 +124,7 @@ export default async function representativeManagementPage(req, res) {
         }).join('');
 
         return res.send(`<!DOCTYPE html><html lang="en"><head>${managementHead('Department representatives')}</head><body>${managementTopbar('representatives', manager, req.management.csrfToken)}
-            <div id="management-page-content" class="admin-container admin-representatives-page">
+            <div id="management-page-content" class="mgmt-page mgmt-page--representatives">
                 <header class="rep-admin-hero">
                     <div class="rep-admin-hero-copy"><span class="rep-admin-eyebrow">STUDENT COMMUNITY</span><h1>Department representatives</h1><p>Approve trusted student leads, review lecture videos, and keep in touch with each department.</p></div>
                     <a class="rep-admin-dashboard-link" href="/team/management/dashboard">Back to dashboard <span aria-hidden="true">→</span></a>
