@@ -116,6 +116,9 @@ test('support staff dashboard renders the redesigned overview and keeps member a
     assert.match(res.body, /Removed accounts/);
     assert.match(res.body, /Never signed in/);
     assert.match(res.body, /Team activity/);
+    assert.match(res.body, /Support performance/);
+    assert.match(res.body, /Open conversations/);
+    assert.match(res.body, /Staff performance · Last 30 days/);
     assert.match(res.body, /Account Limit/);
     assert.match(res.body, /Current: <strong>4 accounts\.<\/strong>/);
     assert.match(res.body, /data-section-views/);
