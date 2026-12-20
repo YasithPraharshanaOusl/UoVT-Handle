@@ -95,6 +95,66 @@ html[data-special-day~="maha-shivaratri"] .special-day-banner{--sd-hue:75deg}
 html[data-special-day~="deepavali"] .special-day-banner{--sd-hue:20deg}
 html[data-special-day~="teachers-day"] .special-day-banner{--sd-hue:165deg}
 html[data-special-day~="christmas-day"] .special-day-banner{--sd-hue:115deg}
+
+/* Christmas has a recognisable evergreen / berry / gold treatment rather than only a hue shift. */
+html[data-special-day~="christmas-day"] .special-day-banner{
+    --sd-hue:0deg;
+    --sd-accent:var(--t-success,var(--t-accent));
+    --sd-accent-soft:var(--t-success-soft,var(--t-soft));
+    --sd-accent-glow:var(--t-warning,var(--t-glow));
+    border-bottom:2px solid var(--t-success,var(--t-accent));
+    background:
+        radial-gradient(ellipse at 8% 50%,var(--t-success-soft,var(--t-soft)),transparent 40%),
+        radial-gradient(ellipse at 92% 50%,var(--t-danger-soft,var(--t-soft)),transparent 40%),
+        linear-gradient(105deg,var(--t-surface),color-mix(in srgb,var(--t-success,var(--t-accent)) 9%,var(--t-surface)),var(--t-surface));
+}
+html[data-special-day~="christmas-day"] .special-day-banner::before{
+    height:4px;
+    background:linear-gradient(90deg,transparent,var(--t-success,var(--t-accent)),var(--t-warning,var(--t-accent)),var(--t-danger,var(--t-accent)),var(--t-success,var(--t-accent)),transparent);
+    filter:none;
+}
+html[data-special-day~="christmas-day"] .special-day-banner::after{
+    opacity:.42;
+    background:radial-gradient(ellipse,var(--t-warning,var(--t-glow)),transparent 70%);
+    filter:none;
+}
+html[data-special-day~="christmas-day"] .special-day-symbols{
+    color:var(--t-success,var(--t-accent-dark));
+    filter:drop-shadow(0 2px 7px var(--t-glow));
+}
+html[data-special-day~="christmas-day"] .special-day-copy strong{
+    color:var(--t-danger,var(--t-accent-dark));
+    filter:none;
+}
+html[data-special-day~="christmas-day"] .special-day-copy small{
+    color:var(--t-muted);
+}
+.special-day-atmosphere{
+    position:fixed;
+    z-index:60;
+    inset:0;
+    overflow:hidden;
+    contain:layout paint;
+    pointer-events:none;
+}
+.special-day-snowflake{
+    position:absolute;
+    top:-9vh;
+    left:var(--snow-left);
+    color:var(--t-accent-dark,var(--t-text));
+    font-size:var(--snow-size);
+    line-height:1;
+    opacity:.42;
+    text-shadow:0 0 8px var(--t-surface),0 0 14px var(--t-glow);
+    animation:special-day-snowfall var(--snow-duration) linear var(--snow-delay) infinite;
+}
+@keyframes special-day-snowfall{
+    0%{transform:translate3d(0,-8vh,0) rotate(0);opacity:0}
+    12%{opacity:.52}
+    88%{opacity:.48}
+    100%{transform:translate3d(var(--snow-drift),112vh,0) rotate(300deg);opacity:0}
+}
+
 @keyframes special-day-glint{0%{background-position:100% 0}100%{background-position:-100% 0}}
 @media(max-width:650px){
     .special-day-banner{min-height:58px;gap:9px;padding:9px 10px}
@@ -105,4 +165,5 @@ html[data-special-day~="christmas-day"] .special-day-banner{--sd-hue:115deg}
 }
 @media(prefers-reduced-motion:reduce){
     .special-day-banner::before{animation:none}
+    .special-day-atmosphere{display:none}
 }
