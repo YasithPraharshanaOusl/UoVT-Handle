@@ -45,5 +45,10 @@
   "support-staff-security.css": 0,
   "management-workspace.css": 0,
   "management.css": 0,
-  "support-staff-polish.css": 14
+  "support-staff-polish.css": 14,
+  "lecturer-workspace.css": 176,
+  "lecturer-admin.css": 29,
+  "lecturer-review.css": 48,
+  "team-hierarchy.css": 25,
+  "moderator-workspace.css": 22
 }
