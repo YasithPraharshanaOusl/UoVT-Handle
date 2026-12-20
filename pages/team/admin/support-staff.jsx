@@ -266,7 +266,7 @@ export default async function (req, res) {
             <div class="admin-management-card admin-support-panel">
                 <div class="admin-support-section-heading">
                     <div><h2 id="supportApprovalsTitle">Approval requests</h2><p>Review people who requested a support account.</p></div>
-                    <span class="am-pill ${waiting.length ? 'is-warn' : 'is-ok'}">${waiting.length} pending</span>
+                    <span class="admin-support-section-meta">Waiting for approval (${waiting.length})</span>
                 </div>
                 ${waiting.length ? `<div class="admin-support-approval-list">
                     ${waiting.map(r => `<article class="admin-support-approval-row">
@@ -288,7 +288,7 @@ export default async function (req, res) {
         <section class="admin-support-section" id="support-manage" aria-labelledby="supportManageTitle">
             <div class="admin-support-section-heading admin-support-manage-heading">
                 <div><h2 id="supportManageTitle">Manage team members</h2><p>Control account access, restore removed members and manage account security.</p></div>
-                <span class="admin-support-section-meta">${activeList.length + removedList.length} accounts</span>
+                <span class="admin-support-section-meta">Support accounts (${activeList.length})</span>
             </div>
             ${listActionBar({
                 download: { href: `${HERE}?export=csv`, label: 'Download CSV' },
@@ -297,7 +297,7 @@ export default async function (req, res) {
             <div class="admin-support-account-list">
                 ${activeList.length ? activeList.map(renderMember).join('') : '<div class="admin-empty-state">No active support accounts yet. Use Add member to create the first account.</div>'}
             </div>
-            ${removedList.length ? `<details class="admin-fold admin-support-removed"><summary>Removed accounts <span class="am-tab-count">${removedList.length}</span></summary><div class="admin-fold-body">${removedList.map(renderMember).join('')}</div></details>` : ''}
+            ${removedList.length ? `<details class="admin-fold admin-support-removed"><summary>Removed support accounts (${removedList.length})</summary><div class="admin-fold-body">${removedList.map(renderMember).join('')}</div></details>` : ''}
         </section>
 
         <section class="admin-support-section" id="support-settings" aria-labelledby="supportSettingsTitle">
