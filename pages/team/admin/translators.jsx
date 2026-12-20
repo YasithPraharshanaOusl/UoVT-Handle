@@ -170,7 +170,7 @@ export default async function translatorAccountsPage(req, res) {
                 ${notice}
                 <section class="mw-content-card trn-admin-create"><div class="mw-card-heading"><div><h2>Create a Translator account</h2><p>Translators have a separate login and can work only on the languages and tasks assigned here.</p></div></div>
                     <form method="POST" action="${HERE}" class="trn-admin-create-grid"><input type="hidden" name="action" value="create">
-                        <label>Username<input name="username" minlength="3" maxlength="40" pattern="[A-Za-z0-9._-]+" autocomplete="off" required></label>
+                        <label>Username<input name="username" minlength="3" maxlength="40" pattern="(?:[A-Za-z0-9._]|-)+" autocomplete="off" required></label>
                         <label>Display name<input name="displayName" minlength="2" maxlength="80" required></label>
                         <label>Email (optional)<input name="email" type="email" maxlength="254"></label>
                         <label>Temporary password<input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required><small>12+ characters, letters and numbers.</small></label>
