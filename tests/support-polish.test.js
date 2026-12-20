@@ -357,8 +357,8 @@ test('a failed staff enable/disable does not record a security event; removed ac
     assert.ok(page.body.includes('>Removed</span>'));
     assert.match(page.body, /team-staff-status is-blocked/);
     assert.ok(page.body.includes('>Blocked</span>'));
-    assert.match(page.body, /class="team-staff-member-list"/);
-    assert.equal((page.body.match(/class="team-staff-member-card"/g) || []).length, 4);
+    assert.match(page.body, /class="team-staff-directory-table"/);
+    assert.equal((page.body.match(/class="team-staff-directory-row"/g) || []).length, 4);
     assert.match(page.body, /Pending Approval Requests/);
     assert.match(page.body, /new-agent/);
     assert.match(page.body, /class="team-staff-security-grid"/);
@@ -374,7 +374,7 @@ test('a failed staff enable/disable does not record a security event; removed ac
     await handler({ method: 'GET', query: { q: 'mAyA', status: 'active', sort: 'name' }, team: { ...baseTeam, rest: [] } }, filteredPage);
     assert.equal(filteredPage.code, 200);
     assert.match(filteredPage.body, /Showing <strong>1<\/strong> of <strong>4<\/strong> team members/);
-    assert.equal((filteredPage.body.match(/class="team-staff-member-card"/g) || []).length, 1, 'search and status filters narrow the directory');
+    assert.equal((filteredPage.body.match(/class="team-staff-directory-row"/g) || []).length, 1, 'search and status filters narrow the directory');
     assert.match(filteredPage.body, /@maya/);
     assert.doesNotMatch(filteredPage.body, /@ruwan|@blocked|@boss/);
     assert.match(filteredPage.body, /name="status" value="active"/);
