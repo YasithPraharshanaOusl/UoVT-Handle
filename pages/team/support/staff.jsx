@@ -97,47 +97,47 @@ export default async function (req, res) {
 
     const availableSlots = Math.max(0, slots.free);
     const capacityPercent = slots.limit > 0 ? Math.min(100, Math.round((slots.used / slots.limit) * 100)) : 0;
-    const limitCard = \`<section class="team-card team-staff-limit-card" aria-labelledby="staffCapacityTitle">
+    const limitCard = `<section class="team-card team-staff-limit-card" aria-labelledby="staffCapacityTitle">
         <div class="team-staff-card-heading">
             <div><p class="team-staff-card-eyebrow">TEAM CAPACITY</p><h2 id="staffCapacityTitle">Account capacity</h2><p>Manage how many support accounts can be active at the same time.</p></div>
-            \${full ? '<span class="team-staff-full-badge">Team is full</span>' : '<span class="team-staff-available-badge">Accepting members</span>'}
+            ${full ? '<span class="team-staff-full-badge">Team is full</span>' : '<span class="team-staff-available-badge">Accepting members</span>'}
         </div>
         <div class="team-staff-stat-grid">
-            <article class="team-staff-stat"><span>Active accounts</span><strong>\${slots.used}</strong><small>of \${slots.limit} allowed</small></article>
-            <article class="team-staff-stat"><span>Available slots</span><strong>\${availableSlots}</strong><small>remaining capacity</small></article>
-            <article class="team-staff-stat"><span>Pending requests</span><strong>\${slots.pending}</strong><small>awaiting review</small></article>
+            <article class="team-staff-stat"><span>Active accounts</span><strong>${slots.used}</strong><small>of ${slots.limit} allowed</small></article>
+            <article class="team-staff-stat"><span>Available slots</span><strong>${availableSlots}</strong><small>remaining capacity</small></article>
+            <article class="team-staff-stat"><span>Pending requests</span><strong>${slots.pending}</strong><small>awaiting review</small></article>
         </div>
         <div class="team-staff-capacity">
-            <div class="team-staff-capacity-label"><strong>Team capacity</strong><span>\${capacityPercent}% used</span></div>
-            <progress max="\${Math.max(1, slots.limit)}" value="\${Math.min(slots.used, slots.limit)}" aria-label="Support team capacity"></progress>
+            <div class="team-staff-capacity-label"><strong>Team capacity</strong><span>${capacityPercent}% used</span></div>
+            <progress max="${Math.max(1, slots.limit)}" value="${Math.min(slots.used, slots.limit)}" aria-label="Support team capacity"></progress>
         </div>
-        <form method="POST" action="\${HERE}/limit" class="admin-form team-inline-form team-staff-limit-form">
-            <label>Maximum support accounts <span>Choose a number from 1 to 50.</span><input type="number" name="limit" min="1" max="50" value="\${slots.limit}" required></label>
+        <form method="POST" action="${HERE}/limit" class="admin-form team-inline-form team-staff-limit-form">
+            <label>Maximum support accounts <span>Choose a number from 1 to 50.</span><input type="number" name="limit" min="1" max="50" value="${slots.limit}" required></label>
             <button class="admin-button" type="submit">Save account limit</button>
         </form>
         <p class="team-staff-footnote">Only active support accounts count toward this limit. Admins are not counted. Lowering the limit never removes existing accounts; it only prevents new approvals and sign-ups.</p>
-    </section>\`;
+    </section>`;
 
-    const waitingRow = r => \`<article class="team-staff-request-card">
-        <div class="team-staff-request-heading"><div><h3>\${e(r.display_name)}</h3><p>@\${e(r.username)}</p></div><span class="team-staff-request-badge">Pending approval</span></div>
+    const waitingRow = r => `<article class="team-staff-request-card">
+        <div class="team-staff-request-heading"><div><h3>${e(r.display_name)}</h3><p>@${e(r.username)}</p></div><span class="team-staff-request-badge">Pending approval</span></div>
         <dl class="team-staff-request-meta">
-            <div><dt>E-mail</dt><dd>\${e(r.email || 'Not provided')}</dd></div>
-            <div><dt>Requested</dt><dd>\${Time(r.created_at)}</dd></div>
+            <div><dt>E-mail</dt><dd>${e(r.email || 'Not provided')}</dd></div>
+            <div><dt>Requested</dt><dd>${Time(r.created_at)}</dd></div>
         </dl>
         <div class="team-staff-request-actions">
-            \${ActionForm({ action: \`\${HERE}/\${r.id}/approve\`, label: 'Approve request', variant: 'primary', disabled: full ? ' disabled title="Raise the limit first"' : '' })}
-            \${ActionForm({ action: \`\${HERE}/\${r.id}/reject\`, label: 'Reject', confirm: 'Reject and delete this request?' })}
+            ${ActionForm({ action: `${HERE}/${r.id}/approve`, label: 'Approve request', variant: 'primary', disabled: full ? ' disabled title="Raise the limit first"' : '' })}
+            ${ActionForm({ action: `${HERE}/${r.id}/reject`, label: 'Reject', confirm: 'Reject and delete this request?' })}
         </div>
-    </article>\`;
-    const waitingCard = waiting.length ? \`<section class="team-card team-staff-requests" aria-labelledby="staffRequestsTitle">
-        <div class="team-staff-section-heading"><div><p class="team-staff-card-eyebrow">REVIEW QUEUE</p><h2 id="staffRequestsTitle">Pending requests</h2><p>Review people who have asked to join the support team.</p></div><span class="team-staff-count">\${waiting.length} waiting</span></div>
-        <div class="team-staff-request-grid">\${waiting.map(waitingRow).join('')}</div>
-        \${full ? '<p class="team-staff-footnote">The team is currently full. Increase the account limit before approving another member.</p>' : ''}
-    </section>\` : '';
+    </article>`;
+    const waitingCard = waiting.length ? `<section class="team-card team-staff-requests" aria-labelledby="staffRequestsTitle">
+        <div class="team-staff-section-heading"><div><p class="team-staff-card-eyebrow">REVIEW QUEUE</p><h2 id="staffRequestsTitle">Pending requests</h2><p>Review people who have asked to join the support team.</p></div><span class="team-staff-count">${waiting.length} waiting</span></div>
+        <div class="team-staff-request-grid">${waiting.map(waitingRow).join('')}</div>
+        ${full ? '<p class="team-staff-footnote">The team is currently full. Increase the account limit before approving another member.</p>' : ''}
+    </section>` : '';
 
-    const addCard = \`<section class="team-card team-staff-add-card" aria-labelledby="addStaffTitle">
+    const addCard = `<section class="team-card team-staff-add-card" aria-labelledby="addStaffTitle">
         <div class="team-staff-section-heading"><div><p class="team-staff-card-eyebrow">GROW YOUR TEAM</p><h2 id="addStaffTitle">Add a staff member</h2><p>Create a support-only account for a new team member.</p></div></div>
-        <form method="POST" action="\${HERE}" class="admin-form team-staff-create-form">
+        <form method="POST" action="${HERE}" class="admin-form team-staff-create-form">
             <label>Username<input name="username" required pattern="[A-Za-z0-9._-]{3,40}" maxlength="40" autocomplete="off" placeholder="e.g. kasun.perera"></label>
             <label>Display name<input name="displayName" required maxlength="60" placeholder="Full name"></label>
             <label>E-mail address <span>Optional</span><input name="email" type="email" maxlength="200" autocomplete="email" placeholder="name@example.com"></label>
@@ -145,7 +145,7 @@ export default async function (req, res) {
             <div class="team-staff-create-submit"><button class="admin-button" type="submit">Create support account</button><p>They must choose their own password at first sign-in. New accounts receive the support role only.</p></div>
         </form>
         <p class="team-staff-footnote">People can also request a support account themselves at <a href="/team/support/signup">/team/support/signup</a>.</p>
-    </section>\`;
+    </section>`;
 
     const memberState = r => r.removed_at ? 'removed' : (r.blocked_permanent || (r.blocked_until && Date.parse(r.blocked_until) > Date.now())) ? 'blocked' : r.active ? 'active' : 'disabled';
     const memberStatusLabel = state => ({ active: 'Active', disabled: 'Disabled', blocked: 'Blocked', removed: 'Removed' })[state] || state;
@@ -154,38 +154,38 @@ export default async function (req, res) {
         if (r.role === 'admin') return '<p class="team-staff-admin-note">Administrator account · Manage in the admin panel.</p>';
         let primary = '';
         if (state === 'removed') {
-            primary = ActionForm({ action: \`\${HERE}/\${r.id}/restore\`, label: 'Restore account', confirm: 'Restore and enable this support account?', variant: 'primary' });
+            primary = ActionForm({ action: `${HERE}/${r.id}/restore`, label: 'Restore account', confirm: 'Restore and enable this support account?', variant: 'primary' });
         } else if (state === 'blocked') {
-            primary = ActionForm({ action: \`\${HERE}/\${r.id}/unblock\`, label: 'Unblock account', confirm: 'Unblock this support account?', variant: 'primary' });
+            primary = ActionForm({ action: `${HERE}/${r.id}/unblock`, label: 'Unblock account', confirm: 'Unblock this support account?', variant: 'primary' });
         } else {
             const toggle = ActionForm({
-                action: \`\${HERE}/\${r.id}/\${state === 'active' ? 'disable' : 'enable'}\`,
+                action: `${HERE}/${r.id}/${state === 'active' ? 'disable' : 'enable'}`,
                 label: state === 'active' ? 'Disable account' : 'Enable account',
                 confirm: state === 'active' ? 'Disable this account? Assigned chats will become unassigned and the user will be signed out.' : '',
                 variant: state === 'disabled' ? 'primary' : 'secondary'
             });
             if (state === 'disabled') primary = toggle;
-            else primary = \`\${toggle}
-                <form method="POST" action="\${HERE}/\${r.id}/block" class="inline team-staff-block-form">
-                    <label class="admin-sr-only" for="blockDuration-\${r.id}">Block duration</label>
-                    <select id="blockDuration-\${r.id}" name="blockFor" aria-label="Block duration"><option value="1">1 day</option><option value="7" selected>7 days</option><option value="30">30 days</option><option value="permanent">Permanent</option></select>
+            else primary = `${toggle}
+                <form method="POST" action="${HERE}/${r.id}/block" class="inline team-staff-block-form">
+                    <label class="admin-sr-only" for="blockDuration-${r.id}">Block duration</label>
+                    <select id="blockDuration-${r.id}" name="blockFor" aria-label="Block duration"><option value="1">1 day</option><option value="7" selected>7 days</option><option value="30">30 days</option><option value="permanent">Permanent</option></select>
                     <button class="admin-button secondary" type="submit">Block account</button>
                 </form>
-                \${ActionForm({ action: \`\${HERE}/\${r.id}/remove\`, label: 'Remove account', confirm: 'Remove this staff account? Assigned chats will become unassigned.' })}\`;
+                ${ActionForm({ action: `${HERE}/${r.id}/remove`, label: 'Remove account', confirm: 'Remove this staff account? Assigned chats will become unassigned.' })}`;
         }
-        return \`<div class="team-staff-actions">
+        return `<div class="team-staff-actions">
             <div class="team-staff-actions-heading"><strong>Account actions</strong><span>Manage access and account security</span></div>
-            <div class="team-staff-primary-actions">\${primary}</div>
+            <div class="team-staff-primary-actions">${primary}</div>
             <details class="team-staff-tools">
                 <summary><span class="team-staff-security-icon" aria-hidden="true">⌑</span><span><strong>Account security</strong><small>Password reset and permanent deletion</small></span><span class="team-staff-disclosure-chevron" aria-hidden="true">⌄</span></summary>
                 <div class="team-staff-security-grid">
-                    <form method="POST" action="\${HERE}/\${r.id}/password" class="admin-form team-staff-password-form">
+                    <form method="POST" action="${HERE}/${r.id}/password" class="admin-form team-staff-password-form">
                         <div class="team-staff-security-form-heading"><span class="team-staff-security-step">01</span><div><h4>Password reset</h4><p>Set a temporary password for this member.</p></div></div>
-                        <label>New temporary password<div class="team-password-control"><input id="staffPassword-\${r.id}" type="password" name="password" minlength="10" maxlength="200" required autocomplete="new-password" placeholder="Enter a new password"><button class="team-password-toggle" type="button" data-password-toggle="staffPassword-\${r.id}" aria-label="Show password" aria-pressed="false">Show</button></div></label>
+                        <label>New temporary password<div class="team-password-control"><input id="staffPassword-${r.id}" type="password" name="password" minlength="10" maxlength="200" required autocomplete="new-password" placeholder="Enter a new password"><button class="team-password-toggle" type="button" data-password-toggle="staffPassword-${r.id}" aria-label="Show password" aria-pressed="false">Show</button></div></label>
                         <p class="team-staff-help">They must change this password at their next sign-in.</p>
                         <button class="admin-button secondary" type="submit">Reset password</button>
                     </form>
-                    <form method="POST" action="\${HERE}/\${r.id}/erase" class="admin-form team-staff-erase-form">
+                    <form method="POST" action="${HERE}/${r.id}/erase" class="admin-form team-staff-erase-form">
                         <div class="team-staff-security-form-heading"><span class="team-staff-security-step is-danger">02</span><div><h4>Permanent deletion</h4><p>Remove this staff account and its access.</p></div></div>
                         <label>Confirmation phrase<input name="confirmErase" placeholder="Type ERASE to confirm" pattern="ERASE" required autocomplete="off"></label>
                         <p class="team-staff-help team-staff-danger-note">This action is permanent and cannot be undone.</p>
@@ -193,27 +193,27 @@ export default async function (req, res) {
                     </form>
                 </div>
             </details>
-        </div>\`;
+        </div>`;
     };
     const memberCard = r => {
         const state = memberState(r);
         const initial = e(String(r.display_name || r.username || '?').trim().charAt(0).toUpperCase());
-        return \`<article class="team-staff-member-card">
+        return `<article class="team-staff-member-card">
             <div class="team-staff-member-header">
-                <div class="team-staff-member-identity"><span class="team-staff-avatar" aria-hidden="true">\${initial}</span><div><h3>\${e(r.display_name)}</h3><p>@\${e(r.username)}</p></div></div>
-                <span class="team-staff-status is-\${e(state)}"><span aria-hidden="true"></span>\${e(memberStatusLabel(state))}</span>
+                <div class="team-staff-member-identity"><span class="team-staff-avatar" aria-hidden="true">${initial}</span><div><h3>${e(r.display_name)}</h3><p>@${e(r.username)}</p></div></div>
+                <span class="team-staff-status is-${e(state)}"><span aria-hidden="true"></span>${e(memberStatusLabel(state))}</span>
             </div>
             <dl class="team-staff-member-meta">
-                <div><dt>Role</dt><dd>\${e(r.role)}</dd></div>
-                <div><dt>Last sign-in</dt><dd>\${e(r.last_login_at ? agoText(r.last_login_at) : 'Never signed in')}</dd></div>
+                <div><dt>Role</dt><dd>${e(r.role)}</dd></div>
+                <div><dt>Last sign-in</dt><dd>${e(r.last_login_at ? agoText(r.last_login_at) : 'Never signed in')}</dd></div>
             </dl>
-            <div class="team-staff-member-controls">\${memberAction(r)}</div>
-        </article>\`;
+            <div class="team-staff-member-controls">${memberAction(r)}</div>
+        </article>`;
     };
     const membersList = members.length
-        ? \`<div class="team-staff-member-list">\${members.map(memberCard).join('')}</div>\`
+        ? `<div class="team-staff-member-list">${members.map(memberCard).join('')}</div>`
         : '<div class="team-staff-empty"><span aria-hidden="true">＋</span><h3>No team members yet</h3><p>Add the first support account using the form above.</p></div>';
 
-    const body = \`<div class="team-staff-page">\${Eyebrow('Administration / Support Team')}<header class="team-staff-page-header"><div><h1>Support staff</h1><p>Manage your support team, review access requests and keep account permissions up to date.</p></div><span class="team-staff-page-mark" aria-hidden="true">ST</span></header>\${Flash(req)}\${limitCard}\${waitingCard}<div class="team-staff-add">\${addCard}</div><section class="team-card team-staff-directory" aria-labelledby="teamMembersTitle"><div class="team-staff-section-heading"><div><p class="team-staff-card-eyebrow">PEOPLE &amp; ACCESS</p><h2 id="teamMembersTitle">Team members</h2><p>Review account details and manage staff access.</p></div><span class="team-staff-count">\${members.length} member\${members.length === 1 ? '' : 's'}</span></div>\${membersList}</section></div>\`;
+    const body = `<div class="team-staff-page">${Eyebrow('Administration / Support Team')}<header class="team-staff-page-header"><div><h1>Support staff</h1><p>Manage your support team, review access requests and keep account permissions up to date.</p></div><span class="team-staff-page-mark" aria-hidden="true">ST</span></header>${Flash(req)}${limitCard}${waitingCard}<div class="team-staff-add">${addCard}</div><section class="team-card team-staff-directory" aria-labelledby="teamMembersTitle"><div class="team-staff-section-heading"><div><p class="team-staff-card-eyebrow">PEOPLE &amp; ACCESS</p><h2 id="teamMembersTitle">Team members</h2><p>Review account details and manage staff access.</p></div><span class="team-staff-count">${members.length} member${members.length === 1 ? '' : 's'}</span></div>${membersList}</section></div>`;
     res.send(Page({ title: 'Staff', staff, active: 'staff', body }));
 }
