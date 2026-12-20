@@ -369,6 +369,17 @@ test('a failed staff enable/disable does not record a security event; removed ac
     assert.doesNotMatch(page.body, /\/team\/support\/staff\/6\/enable/);
     assert.doesNotMatch(page.body, /\/team\/support\/staff\/7\/enable/);
     assert.match(page.body, /manage in the admin panel/);
+
+    const filteredPage = makeResponse();
+    await handler({ method: 'GET', query: { q: 'mAyA', status: 'active', sort: 'name' }, team: { ...baseTeam, rest: [] } }, filteredPage);
+    assert.equal(filteredPage.code, 200);
+    assert.match(filteredPage.body, /Showing <strong>1<\/strong> of <strong>4<\/strong> team members/);
+    assert.equal((filteredPage.body.match(/class="team-staff-member-card"/g) || []).length, 1, 'search and status filters narrow the directory');
+    assert.match(filteredPage.body, /@maya/);
+    assert.doesNotMatch(filteredPage.body, /@ruwan|@blocked|@boss/);
+    assert.match(filteredPage.body, /value="active" selected/);
+    assert.match(filteredPage.body, /value="name" selected/);
+    assert.match(filteredPage.body, /team-staff-filter-chip is-active is-selected/);
 });
 
 function adminStore() {
