@@ -113,7 +113,7 @@ app.use(app.locals.security.sameOriginGuard);
 const THEME_BOOT_SCRIPT = `<script>${fs.readFileSync(path.join(__dirname, 'pages', 'js', 'theme-boot.js'), 'utf8').replace(/<\/script/gi, '<\\/script')}</script>`;
 // Staff pages (admin, developer, support, team hub, team chat) get the theme only. The student chat button,
 // the language list and the display-settings panel (site-preferences.js) are for student and public pages.
-const STAFF_PAGE = /^\/team(?:\/(?:admin|develop|support|management|moderator|collaboration)(?:\/|$)|\/?$)/;
+const STAFF_PAGE = /^\/(?:translate|lecturer)(?:\/|$)|^\/team(?:\/(?:admin|develop|support|management|moderator|collaboration)(?:\/|$)|\/?$)/;
 app.use((req, res, next) => {
     const send = res.send.bind(res);
     res.send = body => {
@@ -132,7 +132,7 @@ app.use((req, res, next) => {
         const staffPage = STAFF_PAGE.test(req.path);
         // styles.css = the Classic / Modern / Professional / Bold / Blossom looks. THEME_BOOT_SCRIPT applies the saved theme, size and style before the first paint (no flash).
         const earlyStyle = THEME_BOOT_SCRIPT;
-        const wantsBirthday = /(?:^|;\s*)sessionToken=/.test(req.headers.cookie || '') && !/^\/team(?:\/|$)/.test(req.path);
+        const wantsBirthday = /(?:^|;\s*)sessionToken=/.test(req.headers.cookie || '') && !/^\/(?:translate|lecturer)(?:\/|$)|^\/team(?:\/|$)/.test(req.path);
         // A page the CDN may keep is the same for everybody, so it cannot know who is signed in. Instead a tiny script loads the
         // birthday files only in a browser that has already shown the birthday check (birthday.js leaves the 'ullms-birthday' key).
         const lazyBirthday = !wantsBirthday && res.locals && res.locals.edgeCached === true;
