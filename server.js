@@ -1,6 +1,7 @@
 import { registerTeam } from './lib/team.js';
 import { registerManagementTeam } from './lib/management-team.js';
 import { registerModeratorTeam } from './lib/moderator-team.js';
+import { registerLecturerTeam } from './lib/lecturer-team.js';
 import { registerApi } from './api/index.js';
 import { PUBLIC_CACHE } from './api/helpers.js';
 import { isEdgeCacheable } from './lib/public-cache.js';
@@ -351,6 +352,7 @@ registerApi(app, { renderPage: handleJsxPage });
 registerTeam(app, { renderPage: handleJsxPage });
 registerManagementTeam(app, { renderPage: handleJsxPage });
 registerModeratorTeam(app, { renderPage: handleJsxPage });
+registerLecturerTeam(app, { renderPage: handleJsxPage });
 
 app.post('/team/admin/announcements', async (req, res) => {
     try {
@@ -511,6 +513,7 @@ app.all('/team/admin/:action?', async (req, res, next) => {
         trash: 'team/admin/trash',
         audit: 'team/admin/audit',
         representatives: 'team/admin/representatives',
+        lecturers: 'team/admin/lecturers',
         'support-staff': 'team/admin/support-staff',
         managers: 'team/admin/managers',
         'moderator-escalations': 'team/admin/moderator-escalations',
