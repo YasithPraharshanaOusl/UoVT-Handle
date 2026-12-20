@@ -673,7 +673,8 @@ CREATE TABLE IF NOT EXISTS `portal_site_languages` (
     `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     PRIMARY KEY (`code`),
-    CONSTRAINT `portal_site_languages_code_check` CHECK ((code REGEXP '^[a-z]{2,3}(-[a-z0-9]{2,8})*
+    CONSTRAINT `portal_site_languages_code_check` CHECK ((code REGEXP '^[a-z]{2,3}(-[a-z0-9]{2,8})*$'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `portal_staff` (
     `id` BIGINT NOT NULL AUTO_INCREMENT,
