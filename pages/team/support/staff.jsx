@@ -21,6 +21,38 @@ export default async function (req, res) {
 
     if (req.method === 'POST') {
         const b = req.body || {};
+        if (action === 'bulk') {
+            const requested = Array.isArray(b.ids) ? b.ids : (b.ids == null ? [] : [b.ids]);
+            const ids = [...new Set(requested.map(Number).filter(value => Number.isSafeInteger(value) && value > 0))].slice(0, 100);
+            const bulkAction = String(b.bulkAction || '');
+            if (!ids.length) return back(res, HERE + '?view=staffManage', 'Select at least one staff member.', 'error');
+            if (!['disable', 'block', 'remove'].includes(bulkAction)) return back(res, HERE + '?view=staffManage', 'Choose a valid bulk action.', 'error');
+            const pageContext = typeof support.listStaffPage === 'function'
+                ? await support.listStaffPage({
+                    page: Number(b.page) || 1,
+                    pageSize: [25, 50, 100].includes(Number(b.pageSize)) ? Number(b.pageSize) : 25,
+                    search: String(b.q || '').slice(0, 80),
+                    status: ['active', 'disabled', 'blocked', 'removed'].includes(String(b.status)) ? String(b.status) : 'all',
+                    sort: ['name', 'recent'].includes(String(b.sort)) ? String(b.sort) : 'default'
+                })
+                : { rows: await support.listStaff() };
+            const visibleIds = new Set((pageContext.rows || []).map(row => Number(row.id)));
+            const actor = String(staff.username || staff.name || '').toLowerCase();
+            const targets = (pageContext.rows || []).filter(row => ids.includes(Number(row.id)) && visibleIds.has(Number(row.id))
+                && row.role === 'support'
+                && String(row.username || '').toLowerCase() !== actor
+                && Number(row.id) !== Number(staff.id));
+            if (!targets.length) return back(res, HERE + '?view=staffManage', 'No eligible staff accounts were selected. Your own account and administrator accounts are excluded.', 'error');
+            let changed = 0;
+            for (const target of targets) {
+                const result = bulkAction === 'disable'
+                    ? await support.setStaffActive(target.id, false, staff.username || staff.name)
+                    : await support.setStaffState(target.id, { action: bulkAction, days: 7, reason: 'Bulk action from staff directory.' }, staff.username || staff.name);
+                if (result?.ok || result === true) changed++;
+            }
+            await store.recordSecurityEvent({ eventType: 'staff_bulk_' + bulkAction, actor: staff.name, detail: 'Bulk ' + bulkAction + ' applied to ' + changed + ' support account(s).' });
+            return back(res, HERE + '?view=staffManage', changed + ' of ' + targets.length + ' selected account(s) updated.');
+        }
         if (action === 'limit') {
             const n = Number(b.limit);
             if (!Number.isInteger(n) || n < 1 || n > 50) return back(res, HERE, 'Enter a whole number from 1 to 50.', 'error');
@@ -90,30 +122,40 @@ export default async function (req, res) {
     }
 
     // ----- the page -----
-    const [rows, slots, supportStats, staffPerformance] = await Promise.all([
-        support.listStaff(),
+    const memberQuery = String(req.query?.q ?? '').trim().slice(0, 80);
+    const requestedStatus = String(req.query?.status ?? '');
+    const memberStatusFilter = ['active', 'disabled', 'blocked', 'removed'].includes(requestedStatus) ? requestedStatus : 'all';
+    const memberSort = ['name', 'recent'].includes(String(req.query?.sort ?? '')) ? String(req.query.sort) : 'default';
+    const requestedPageSize = Number(req.query?.pageSize);
+    const memberPageSize = [25, 50, 100].includes(requestedPageSize) ? requestedPageSize : 25;
+    const requestedPage = Math.max(1, Math.min(100000, Number(req.query?.page) || 1));
+    const [waiting, directory, slots, supportStats, staffPerformance] = await Promise.all([
+        typeof support.listPendingStaff === 'function' ? support.listPendingStaff() : support.listStaff().then(rows => rows.filter(row => row.approval === 'pending')),
+        typeof support.listStaffPage === 'function'
+            ? support.listStaffPage({ page: requestedPage, pageSize: memberPageSize, search: memberQuery, status: memberStatusFilter, sort: memberSort })
+            : support.listStaff().then(rows => {
+                const all = rows.filter(row => row.approval !== 'pending');
+                return { rows: all.slice((requestedPage - 1) * memberPageSize, requestedPage * memberPageSize), total: all.length, page: requestedPage, pageSize: memberPageSize, pages: Math.max(1, Math.ceil(all.length / memberPageSize)), statusCounts: {} };
+            }),
         slotInfo(),
         typeof support.getStats === 'function' ? support.getStats() : null,
         typeof support.getStaffPerformanceStats === 'function' ? support.getStaffPerformanceStats({ days: 30 }) : []
     ]);
-    const waiting = rows.filter(r => r.approval === 'pending');
-    const members = rows.filter(r => r.approval !== 'pending');
+    const members = directory.rows || [];
+    const totalMembers = Number(directory.total) || 0;
     const full = slots.free <= 0;
 
     const availableSlots = Math.max(0, slots.free);
     const capacityPercent = slots.limit > 0 ? Math.min(100, Math.round((slots.used / slots.limit) * 100)) : 0;
+    const capacityState = capacityPercent >= 95 ? 'is-critical' : capacityPercent >= 80 ? 'is-warning' : 'is-healthy';
     const summaryNow = Date.now();
     const isBlockedMember = r => Boolean(r.blocked_permanent || (r.blocked_until && Date.parse(r.blocked_until) > summaryNow));
     const accountHealth = {
-        disabled: members.filter(r => !r.removed_at && !isBlockedMember(r) && !r.active).length,
-        blocked: members.filter(isBlockedMember).length,
-        removed: members.filter(r => Boolean(r.removed_at)).length,
-        neverSignedIn: members.filter(r => !r.last_login_at).length,
-        newThisMonth: members.filter(r => {
-            const created = Date.parse(r.created_at || '');
-            const d = new Date(summaryNow);
-            return Number.isFinite(created) && created >= new Date(d.getFullYear(), d.getMonth(), 1).getTime();
-        }).length,
+        disabled: Number(directory.statusCounts?.disabled) || 0,
+        blocked: Number(directory.statusCounts?.blocked) || 0,
+        removed: Number(directory.statusCounts?.removed) || 0,
+        neverSignedIn: Number(directory.statusCounts?.never_signed_in) || 0,
+        newThisMonth: Number(directory.statusCounts?.new_this_month) || 0,
         staleRequests: waiting.filter(r => {
             const created = Date.parse(r.created_at || '');
             return Number.isFinite(created) && summaryNow - created >= 7 * 86400000;
@@ -165,7 +207,7 @@ export default async function (req, res) {
             <span class="team-staff-summary-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
             <span class="team-staff-summary-copy"><strong>${slots.pending}</strong><span>Pending Requests</span></span>
         </article>
-        <article class="team-staff-summary-card is-green is-usage">
+        <article class="team-staff-summary-card ${capacityState} is-usage">
             <span class="team-staff-summary-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 17a9 9 0 1 1 17 0"/><path d="m12 13 4-4M5 17h14"/></svg></span>
             <span class="team-staff-summary-copy"><strong>${slots.used} / ${slots.limit}</strong><span>Account Usage</span></span>
             <span class="team-staff-summary-progress" role="progressbar" aria-label="Account usage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${capacityPercent}"><span style="width:${capacityPercent}%"></span></span>
@@ -225,55 +267,43 @@ export default async function (req, res) {
 
     const memberState = r => r.removed_at ? 'removed' : (r.blocked_permanent || (r.blocked_until && Date.parse(r.blocked_until) > Date.now())) ? 'blocked' : r.active ? 'active' : 'disabled';
     const memberStatusLabel = state => ({ active: 'Active', disabled: 'Disabled', blocked: 'Blocked', removed: 'Removed' })[state] || state;
-    // Directory filters are read-only view controls; all account actions still use the existing POST routes.
-    const memberQuery = String(req.query?.q ?? '').trim().slice(0, 80);
-    const requestedStatus = String(req.query?.status ?? '');
-    const memberStatusFilter = ['active', 'disabled', 'blocked', 'removed'].includes(requestedStatus) ? requestedStatus : 'all';
-    const memberSort = ['name', 'recent'].includes(String(req.query?.sort ?? '')) ? String(req.query.sort) : 'default';
-    const statusCounts = members.reduce((counts, row) => {
-        const state = memberState(row);
-        counts[state] = (counts[state] || 0) + 1;
-        return counts;
-    }, { active: 0, disabled: 0, blocked: 0, removed: 0 });
-    const normalizedMemberQuery = memberQuery.toLocaleLowerCase();
-    const filteredMembers = members.filter(row => {
-        const state = memberState(row);
-        const haystack = [row.display_name, row.username, row.role].map(value => String(value || '').toLocaleLowerCase()).join(' ');
-        return (!normalizedMemberQuery || haystack.includes(normalizedMemberQuery))
-            && (memberStatusFilter === 'all' || state === memberStatusFilter);
-    });
-    if (memberSort === 'name') filteredMembers.sort((a, b) => String(a.display_name || a.username || '').localeCompare(String(b.display_name || b.username || '')));
-    if (memberSort === 'recent') filteredMembers.sort((a, b) => (Date.parse(b.last_login_at || '') || 0) - (Date.parse(a.last_login_at || '') || 0));
-    const statusHref = value => {
+    const statusCounts = directory.statusCounts || {};
+    const filteredMembers = members;
+    const statusHref = (value, page = 1) => {
         const params = new URLSearchParams();
         if (value !== 'all') params.set('status', value);
         if (memberQuery) params.set('q', memberQuery);
         if (memberSort !== 'default') params.set('sort', memberSort);
+        if (memberPageSize !== 25) params.set('pageSize', String(memberPageSize));
+        if (page > 1) params.set('page', String(page));
         const query = params.toString();
-        return `${HERE}${query ? `?${query}` : ''}`;
+        return `${HERE}${query ? `?${query}` : ''}#staffManage`;
     };
-    const statusChip = (value, label, count) => `<a class="team-staff-filter-chip is-${value}${memberStatusFilter === value ? ' is-selected' : ''}" href="${e(statusHref(value))}"${memberStatusFilter === value ? ' aria-current="page"' : ''}><span>${e(label)}</span><strong>${count}</strong></a>`;
-    const memberFilters = members.length ? `<div class="team-staff-directory-controls">
+    const statusChip = (value, label, count) => `<a class="team-staff-filter-chip is-${value}${memberStatusFilter === value ? ' is-selected' : ''}" href="${e(statusHref(value))}"${memberStatusFilter === value ? ' aria-current="page"' : ''}><span>${e(label)}</span><strong>${Number(count) || 0}</strong></a>`;
+    const pageStart = totalMembers ? (directory.page - 1) * directory.pageSize + 1 : 0;
+    const pageEnd = Math.min(totalMembers, directory.page * directory.pageSize);
+    const memberFilters = `<div class="team-staff-directory-controls">
         <form method="GET" action="${HERE}" class="team-staff-filter-form" role="search">
-            <label class="team-staff-search-field"><span class="admin-sr-only">Search staff</span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input type="search" name="q" value="${e(memberQuery)}" maxlength="80" placeholder="Search staff..."></label>
+            <label class="team-staff-search-field"><span class="admin-sr-only">Search staff</span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input type="search" name="q" value="${e(memberQuery)}" maxlength="80" placeholder="Search name, username or role..."></label>
             <input type="hidden" name="status" value="${e(memberStatusFilter)}">
             <label class="team-staff-sort-field"><span class="admin-sr-only">Sort staff members</span><select name="sort">
                 <option value="default"${memberSort === 'default' ? ' selected' : ''}>Default order</option>
                 <option value="name"${memberSort === 'name' ? ' selected' : ''}>Name A–Z</option>
                 <option value="recent"${memberSort === 'recent' ? ' selected' : ''}>Latest sign-in</option>
             </select></label>
-            <button class="team-staff-search-submit" type="submit" aria-label="Apply staff search and sorting">Apply</button>
-            ${memberQuery || memberStatusFilter !== 'all' || memberSort !== 'default' ? `<a class="team-staff-clear-filter" href="${HERE}">Clear</a>` : ''}
+            <label class="team-staff-page-size"><span class="admin-sr-only">Rows per page</span><select name="pageSize"><option value="25"${memberPageSize === 25 ? ' selected' : ''}>25 / page</option><option value="50"${memberPageSize === 50 ? ' selected' : ''}>50 / page</option><option value="100"${memberPageSize === 100 ? ' selected' : ''}>100 / page</option></select></label>
+            <button class="team-staff-search-submit" type="submit">Apply</button>
+            ${memberQuery || memberStatusFilter !== 'all' || memberSort !== 'default' || memberPageSize !== 25 ? `<a class="team-staff-clear-filter" href="${HERE}#staffManage">Clear</a>` : ''}
         </form>
         <nav class="team-staff-status-summary" aria-label="Filter staff by account status">
-            ${statusChip('all', 'All', members.length)}
+            ${statusChip('all', 'All', statusCounts.total_all ?? totalMembers)}
             ${statusChip('active', 'Active', statusCounts.active)}
             ${statusChip('disabled', 'Disabled', statusCounts.disabled)}
             ${statusChip('blocked', 'Blocked', statusCounts.blocked)}
             ${statusChip('removed', 'Removed', statusCounts.removed)}
         </nav>
-        <p class="team-staff-results-count" aria-live="polite">Showing <strong>${filteredMembers.length}</strong> of <strong>${members.length}</strong> team members</p>
-    </div>` : '';
+        <p class="team-staff-results-count" aria-live="polite">Showing <strong>${pageStart}–${pageEnd}</strong> of <strong>${totalMembers}</strong> team members</p>
+    </div>`;
 
     const memberAction = r => {
         const state = memberState(r);
@@ -342,26 +372,40 @@ export default async function (req, res) {
             </details>
         </div>`;
     };
-    const memberCard = r => {
+    const memberRow = r => {
         const state = memberState(r);
         const initial = e(String(r.display_name || r.username || '?').trim().charAt(0).toUpperCase());
-        return `<article class="team-staff-member-card">
-            <div class="team-staff-member-header">
-                <div class="team-staff-member-identity"><span class="team-staff-avatar" aria-hidden="true">${initial}</span><div><h3>${e(r.display_name)}</h3><p>@${e(r.username)}</p></div></div>
-                <span class="team-staff-status is-${e(state)}"><span aria-hidden="true"></span>${e(memberStatusLabel(state))}</span>
-            </div>
-            <dl class="team-staff-member-meta">
-                <div><dt>Role</dt><dd>${e(r.role)}</dd></div>
-                <div><dt>Last sign-in</dt><dd>${e(r.last_login_at ? agoText(r.last_login_at) : 'Never signed in')}</dd></div>
-            </dl>
-            <div class="team-staff-member-controls">${memberAction(r)}</div>
-        </article>`;
+        const self = String(r.username || '').toLowerCase() === String(staff.username || staff.name || '').toLowerCase() || Number(r.id) === Number(staff.id);
+        const drawerId = 'staffDrawer-' + Number(r.id);
+        return `<tr class="team-staff-directory-row">
+            <td class="team-staff-select-cell"><input form="staffBulkForm" type="checkbox" name="ids" value="${Number(r.id)}" aria-label="Select ${e(r.display_name || r.username)}"${self || r.role === 'admin' ? ' disabled' : ''}></td>
+            <td><div class="team-staff-table-person"><span class="team-staff-avatar" aria-hidden="true">${initial}</span><span><strong>${e(r.display_name)}</strong><small>@${e(r.username)}</small></span></div></td>
+            <td>${e(r.role)}</td>
+            <td><span class="team-staff-status is-${e(state)}"><span aria-hidden="true"></span>${e(memberStatusLabel(state))}</span></td>
+            <td>${e(r.last_login_at ? agoText(r.last_login_at) : 'Never signed in')}</td>
+            <td><button type="button" class="team-staff-row-manage" data-staff-open="${drawerId}" aria-controls="${drawerId}" aria-expanded="false">Manage</button></td>
+        </tr>`;
     };
+    const memberDrawers = filteredMembers.map(r => {
+        const drawerId = 'staffDrawer-' + Number(r.id);
+        return `<div class="team-staff-drawer-backdrop" data-staff-backdrop="${drawerId}" hidden></div>
+            <aside class="team-staff-drawer" id="${drawerId}" role="dialog" aria-modal="true" aria-labelledby="${drawerId}-title" hidden>
+                <div class="team-staff-drawer-head"><div><span>STAFF ACCOUNT</span><h2 id="${drawerId}-title">${e(r.display_name || r.username)}</h2><p>@${e(r.username)}</p></div><button type="button" data-staff-close aria-label="Close account details">×</button></div>
+                <div class="team-staff-drawer-body">${memberAction(r)}</div>
+            </aside>`;
+    }).join('');
+    const pagination = directory.pages > 1 ? `<nav class="team-staff-pagination" aria-label="Staff directory pages">
+        <a href="${e(statusHref(memberStatusFilter, Math.max(1, directory.page - 1)))}"${directory.page <= 1 ? ' aria-disabled="true" tabindex="-1"' : ''}>Previous</a>
+        ${Array.from({ length: directory.pages }, (_, index) => index + 1).filter(page => page === 1 || page === directory.pages || Math.abs(page - directory.page) <= 1).map((page, index, visible) => (index && page - visible[index - 1] > 1 ? '<span aria-hidden="true">…</span>' : '') + `<a href="${e(statusHref(memberStatusFilter, page))}"${page === directory.page ? ' aria-current="page"' : ''}>${page}</a>`).join('')}
+        <a href="${e(statusHref(memberStatusFilter, Math.min(directory.pages, directory.page + 1)))}"${directory.page >= directory.pages ? ' aria-disabled="true" tabindex="-1"' : ''}>Next</a>
+    </nav>` : '';
     const membersList = filteredMembers.length
-        ? `<div class="team-staff-member-list">${filteredMembers.map(memberCard).join('')}</div>`
-        : members.length
-            ? '<div class="team-staff-empty is-filter-empty"><span aria-hidden="true">⌕</span><h3>No matching staff members</h3><p>Try a different name, username or account status.</p></div>'
-            : '<div class="team-staff-empty"><span aria-hidden="true">＋</span><h3>No team members yet</h3><p>Add the first support account using the form above.</p></div>';
+        ? `<form id="staffBulkForm" method="POST" action="${HERE}/bulk" class="team-staff-bulk-form"><input type="hidden" name="page" value="${directory.page}"><input type="hidden" name="pageSize" value="${directory.pageSize}"><input type="hidden" name="q" value="${e(memberQuery)}"><input type="hidden" name="status" value="${e(memberStatusFilter)}"><input type="hidden" name="sort" value="${e(memberSort)}">
+            <div class="team-staff-bulkbar" data-staff-bulkbar hidden><span><strong data-staff-selected-count>0</strong> selected</span><button type="submit" name="bulkAction" value="disable">Disable</button><button type="submit" name="bulkAction" value="block">Block · 7 days</button><button type="submit" name="bulkAction" value="remove" class="is-danger">Remove</button><button type="button" data-staff-clear>Clear</button></div>
+            <div class="team-staff-table-wrap"><table class="team-staff-directory-table"><thead><tr><th><input type="checkbox" data-staff-select-page aria-label="Select all eligible members on this page"></th><th>Member</th><th>Role</th><th>Status</th><th>Last sign-in</th><th>Actions</th></tr></thead><tbody>${filteredMembers.map(memberRow).join('')}</tbody></table></div>
+        </form>${memberDrawers}${pagination}`
+        : totalMembers ? '<div class="team-staff-empty is-filter-empty"><span aria-hidden="true">⌕</span><h3>No matching staff members</h3><p>Try a different name or account status.</p></div>'
+        : '<div class="team-staff-empty"><span aria-hidden="true">＋</span><h3>No team members yet</h3><p>Add the first support account using the form above.</p></div>';
     const body = `<div class="team-staff-page">
         <header class="team-staff-page-header" id="staffPageTop">
             <span class="team-staff-page-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M31 39v-3a8 8 0 0 0-8-8H11a8 8 0 0 0-8 8v3"/><circle cx="17" cy="14" r="7"/><path d="M34 9a7 7 0 0 1 0 14M37 28a8 8 0 0 1 8 8v3"/></svg></span>
@@ -376,7 +420,7 @@ export default async function (req, res) {
                     <a href="#staffSummary" class="is-current"><span class="team-staff-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg></span><span>Summary</span><span class="team-staff-nav-count">${slots.used}</span></a>
                     <a href="#addStaffCard"><span class="team-staff-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a7 7 0 0 1 14 0v1M19 8v8M15 12h8"/></svg></span><span>Add member</span></a>
                     <a href="#staffApproval"><span class="team-staff-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span>Approval</span><span class="team-staff-nav-count${slots.pending ? ' is-pending' : ''}">${slots.pending}</span></a>
-                    <a href="#staffManage"><span class="team-staff-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M16 11a4 4 0 1 0 0-8M20 21v-2a4 4 0 0 0-3-3.87"/></svg></span><span>Manage</span><span class="team-staff-nav-count">${members.length}</span></a>
+                    <a href="#staffManage"><span class="team-staff-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M16 11a4 4 0 1 0 0-8M20 21v-2a4 4 0 0 0-3-3.87"/></svg></span><span>Manage</span><span class="team-staff-nav-count">${totalMembers}</span></a>
                     <a href="#staffSettings"><span class="team-staff-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.6.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.6-.9l-1.7.7-1.4-2.4 1.4-1.1a8 8 0 0 1 0-1.9l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.6-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.6.9l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1 0 1.9Z"/></svg></span><span>Settings</span></a>
                 </nav>
                 <div class="team-staff-sidebar-caption" role="note">
@@ -405,7 +449,7 @@ export default async function (req, res) {
                         <div class="team-staff-directory-head">
                             <div class="team-staff-directory-title">
                                 <div class="team-staff-heading-with-icon"><span class="team-staff-section-icon is-blue" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M16 11a4 4 0 1 0 0-8M20 21v-2a4 4 0 0 0-3-3.87"/></svg></span><div><h2 id="teamMembersTitle">Team Members</h2><p>Manage existing staff accounts.</p></div></div>
-                                <span class="team-staff-count">${members.length} member${members.length === 1 ? "" : "s"}</span>
+                                <span class="team-staff-count">${totalMembers} member${totalMembers === 1 ? "" : "s"}</span>
                             </div>
                             ${memberFilters}
                         </div>
@@ -418,5 +462,5 @@ export default async function (req, res) {
             </div>
         </div>
     </div>`;
-    res.send(Page({ title: 'Staff', staff, active: 'staff', head: '<link href="/css/support-staff.css" rel="stylesheet"><link href="/css/support-staff-polish.css" rel="stylesheet"><link href="/css/support-staff-security.css" rel="stylesheet"><link href="/css/support-staff-header.css" rel="stylesheet"><link href="/css/support-staff-navigation.css" rel="stylesheet"><script src="/js/support-staff-section-nav.js" defer></script>', body }));
+    res.send(Page({ title: 'Staff', staff, active: 'staff', head: '<link href="/css/support-staff.css" rel="stylesheet"><link href="/css/support-staff-polish.css" rel="stylesheet"><link href="/css/support-staff-security.css" rel="stylesheet"><link href="/css/support-staff-header.css" rel="stylesheet"><link href="/css/support-staff-navigation.css" rel="stylesheet"><script src="/js/support-staff-section-nav.js" defer></script><script src="/js/support-staff-manage.js" defer></script>', body }));
 }
