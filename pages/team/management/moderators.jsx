@@ -20,13 +20,13 @@ export default async function moderatorsPage(req,res) {
    if(action==='type_create') {
     const name=String(b.name||'').trim(),description=String(b.description||'').trim();
     if(name.length<2||name.length>80||description.length>300)return go('Enter a type name (2–80 characters) and a description under 300 characters.',true);
-    await store.createType({name,description,actor}); await store.recordSecurityEvent({eventType:'moderator_type_created',actor,subject:name,detail:'Moderator type created.'});
+    await store.createType({name,description,actor}); await store.audit(actor,manager.isAdmin?'admin':'manager','moderator_type.created','moderator_type',name,{description}); await store.recordSecurityEvent({eventType:'moderator_type_created',actor,subject:name,detail:'Moderator type created.'});
     return go('Moderator type created.');
    }
    if(action==='type_update') {
     const typeId=id(b.typeId),name=String(b.name||'').trim(),description=String(b.description||'').trim();
     if(!typeId||name.length<2||name.length>80||description.length>300)return go('Check the moderator type details.',true);
-    await store.updateType(typeId,{name,description,active:b.active==='on'}); await store.recordSecurityEvent({eventType:'moderator_type_updated',actor,subject:String(typeId),detail:'Moderator type updated.'});
+    await store.updateType(typeId,{name,description,active:b.active==='on'}); await store.audit(actor,manager.isAdmin?'admin':'manager','moderator_type.updated','moderator_type',typeId,{name,description,active:b.active==='on'}); await store.recordSecurityEvent({eventType:'moderator_type_updated',actor,subject:String(typeId),detail:'Moderator type updated.'});
     return go('Moderator type updated.');
    }
    if(action==='moderator_create') {
@@ -35,7 +35,7 @@ export default async function moderatorsPage(req,res) {
     if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return go('Enter a valid email address.',true);
     const existing=await store.findModerator(username); if(existing)return go('That moderator username is already in use.',true);
     const {salt,hash}=await hashPassword(password);
-    const row=await store.createModerator({username,displayName,email,passwordSalt:salt,passwordHash:hash,actor,typeIds:(Array.isArray(b.typeIds)?b.typeIds:[b.typeIds].filter(Boolean)).map(Number)});
+    const row=await store.createModerator({username,displayName,email,passwordSalt:salt,passwordHash:hash,actor,typeIds:(Array.isArray(b.typeIds)?b.typeIds:[b.typeIds].filter(Boolean)).map(Number)}); await store.audit(actor,manager.isAdmin?'admin':'manager','moderator.created','moderator',row.id,{username,displayName});
     await store.recordSecurityEvent({eventType:'moderator_created',actor,subject:username,detail:'Moderator account created by Manager.'});
     return go('Moderator account created. They must change the temporary password after signing in.');
    }
