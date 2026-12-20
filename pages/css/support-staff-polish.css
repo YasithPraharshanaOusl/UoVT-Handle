@@ -467,3 +467,11 @@ body.team-staff-drawer-open { overflow:hidden; }
  .team-staff-drawer-body { padding:14px; }
  .team-staff-drawer-body .team-staff-primary-actions { grid-template-columns:minmax(0,1fr); }
 }
+
+.team-staff-summary-card.is-healthy .team-staff-summary-progress > span { background:#21966b; }
+.team-staff-summary-card.is-warning .team-staff-summary-progress > span { background:#d28a17; }
+.team-staff-summary-card.is-critical .team-staff-summary-progress > span { background:#c43b42; }
+.team-staff-summary-card.is-critical .team-staff-summary-copy strong { color:#b52f37; }
+@media (prefers-reduced-motion: reduce) {
+ .team-staff-drawer,.team-staff-row-manage,.team-staff-bulkbar button { transition:none !important; }
+}
