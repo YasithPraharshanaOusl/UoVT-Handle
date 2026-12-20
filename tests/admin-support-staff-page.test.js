@@ -59,7 +59,7 @@ test('support team page has consistent header, summary cards, members and remove
     assert.match(result.out, /<strong>1<\/strong><span>Waiting for approval/);
     assert.match(result.out, /<strong>1<\/strong><span>Blocked/);
     assert.match(result.out, /<strong>1<\/strong><span>Removed/);
-    assert.match(result.out, /class="admin-support-staff-page"/);
+    assert.match(result.out, /class="admin-container admin-support-staff-page"/);
     assert.match(result.out, /class="am-tabs admin-support-tabs"/);
     assert.match(result.out, /href="#support-summary"/);
     assert.match(result.out, /href="#support-add-member"/);
