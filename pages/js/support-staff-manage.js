@@ -3,6 +3,11 @@
     let activeDrawer = null;
     let returnFocus = null;
     const eligible = () => [...root.querySelectorAll('#staffBulkForm input[name="ids"]:not(:disabled)')];
+    const getBackdrop = drawer => [...root.querySelectorAll('[data-staff-backdrop]')]
+        .find(item => item.dataset.staffBackdrop === drawer.id);
+    const focusableItems = drawer => [...drawer.querySelectorAll(
+        'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])'
+    )].filter(item => !item.hidden && item.getClientRects().length > 0);
     const updateBulk = () => {
         const checks = eligible();
         const selected = checks.filter(input => input.checked).length;
@@ -16,36 +21,61 @@
             selectAll.indeterminate = selected > 0 && selected < checks.length;
         }
     };
+    const hideAfterClose = (drawer, backdrop) => {
+        if (drawer.classList.contains('is-open')) return;
+        drawer.hidden = true;
+        if (backdrop) backdrop.hidden = true;
+        if (!activeDrawer) root.body.classList.remove('team-staff-drawer-open');
+    };
     const closeDrawer = () => {
         if (!activeDrawer) return;
-        activeDrawer.hidden = true;
-        const backdrop = root.querySelector('[data-staff-backdrop="' + activeDrawer.id + '"]');
-        if (backdrop) backdrop.hidden = true;
-        root.body.classList.remove('team-staff-drawer-open');
+        const drawer = activeDrawer;
+        const backdrop = getBackdrop(drawer);
+        drawer.classList.remove('is-open');
+        backdrop?.classList.remove('is-open');
         const opener = returnFocus;
         opener?.setAttribute('aria-expanded', 'false');
         activeDrawer = null;
         returnFocus = null;
         if (opener?.isConnected) opener.focus();
+
+        // Keep the portal mounted until the slide-out and backdrop fade finish.
+        const finish = event => {
+            if (event && (event.target !== drawer || event.propertyName !== 'transform')) return;
+            drawer.removeEventListener('transitionend', finish);
+            hideAfterClose(drawer, backdrop);
+        };
+        drawer.addEventListener('transitionend', finish);
+        root.defaultView.setTimeout(() => finish(), 280);
+    };
+    const openDrawer = (drawer, opener) => {
+        if (activeDrawer === drawer) return;
+        if (activeDrawer) closeDrawer();
+        const backdrop = getBackdrop(drawer);
+        if (!backdrop) return;
+        drawer.hidden = false;
+        backdrop.hidden = false;
+        activeDrawer = drawer;
+        returnFocus = opener;
+        root.body.classList.add('team-staff-drawer-open');
+        opener.setAttribute('aria-expanded', 'true');
+
+        // A frame lets the hidden portal establish its off-screen position before sliding in.
+        root.defaultView.requestAnimationFrame(() => {
+            if (activeDrawer !== drawer) return;
+            backdrop.classList.add('is-open');
+            drawer.classList.add('is-open');
+            (drawer.querySelector('[data-staff-close]') || focusableItems(drawer)[0] || drawer).focus();
+        });
     };
     root.addEventListener('click', event => {
         const opener = event.target.closest('[data-staff-open]');
         if (opener) {
             const drawer = root.getElementById(opener.dataset.staffOpen);
-            if (!drawer) return;
-            closeDrawer();
-            returnFocus = opener;
-            activeDrawer = drawer;
-            drawer.hidden = false;
-            const backdrop = root.querySelector('[data-staff-backdrop="' + drawer.id + '"]');
-            if (backdrop) backdrop.hidden = false;
-            root.body.classList.add('team-staff-drawer-open');
-            opener.setAttribute('aria-expanded', 'true');
-            drawer.querySelector('[data-staff-close]')?.focus();
+            if (drawer) openDrawer(drawer, opener);
             return;
         }
-        if (event.target.closest('[data-staff-close]') || event.target.matches('[data-staff-backdrop]')) {
-            if (returnFocus) returnFocus.setAttribute('aria-expanded', 'false');
+        if (event.target.closest('[data-staff-close]') || event.target.closest('[data-staff-backdrop]')) {
             closeDrawer();
             return;
         }
@@ -81,16 +111,28 @@
         if (!activeDrawer) return;
         if (event.key === 'Escape') {
             event.preventDefault();
-            if (returnFocus) returnFocus.setAttribute('aria-expanded', 'false');
             closeDrawer();
             return;
         }
         if (event.key !== 'Tab') return;
-        const items = [...activeDrawer.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')].filter(el => !el.hidden);
-        if (!items.length) return;
+        const items = focusableItems(activeDrawer);
+        if (!items.length) {
+            event.preventDefault();
+            activeDrawer.focus();
+            return;
+        }
         const first = items[0], last = items[items.length - 1];
-        if (event.shiftKey && root.activeElement === first) { event.preventDefault(); last.focus(); }
-        else if (!event.shiftKey && root.activeElement === last) { event.preventDefault(); first.focus(); }
+        if (event.shiftKey && (root.activeElement === first || !activeDrawer.contains(root.activeElement))) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && (root.activeElement === last || !activeDrawer.contains(root.activeElement))) {
+            event.preventDefault();
+            first.focus();
+        }
+    });
+    root.addEventListener('focusin', event => {
+        if (!activeDrawer || activeDrawer.contains(event.target)) return;
+        (focusableItems(activeDrawer)[0] || activeDrawer).focus();
     });
     updateBulk();
 })();

@@ -3,8 +3,8 @@
 /* Page-specific section navigation: common workspace navigation remains untouched. */
 .team-staff-workspace-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 224px;
-    grid-template-areas: "content aside";
+    grid-template-columns: 300px minmax(0, 1fr);
+    grid-template-areas: "aside content";
     align-items: start;
     gap: 18px;
     min-width: 0;
@@ -17,6 +17,7 @@
 }
 .team-staff-sidebar {
     grid-area: aside;
+    order: -1;
     position: sticky;
     top: 86px;
     display: grid;
@@ -198,7 +199,7 @@
 #staffSummary, #addStaffCard, #staffApproval, #staffManage, #staffSettings {
     scroll-margin-top: 92px;
 }
-@media (max-width: 1180px) {
+@media (max-width: 899px) {
     .team-staff-workspace-layout {
         grid-template-columns: minmax(0, 1fr);
         grid-template-areas: "aside" "content";

@@ -389,7 +389,7 @@ export default async function (req, res) {
     const memberDrawers = filteredMembers.map(r => {
         const drawerId = 'staffDrawer-' + Number(r.id);
         return `<div class="team-staff-drawer-backdrop" data-staff-backdrop="${drawerId}" hidden></div>
-            <aside class="team-staff-drawer" id="${drawerId}" role="dialog" aria-modal="true" aria-labelledby="${drawerId}-title" hidden>
+            <aside class="team-staff-drawer" id="${drawerId}" role="dialog" aria-modal="true" aria-labelledby="${drawerId}-title" tabindex="-1" hidden>
                 <div class="team-staff-drawer-head"><div><span>STAFF ACCOUNT</span><h2 id="${drawerId}-title">${e(r.display_name || r.username)}</h2><p>@${e(r.username)}</p></div><button type="button" data-staff-close aria-label="Close account details">×</button></div>
                 <div class="team-staff-drawer-body">${memberAction(r)}</div>
             </aside>`;
@@ -403,7 +403,7 @@ export default async function (req, res) {
         ? `<form id="staffBulkForm" method="POST" action="${HERE}/bulk" class="team-staff-bulk-form"><input type="hidden" name="page" value="${directory.page}"><input type="hidden" name="pageSize" value="${directory.pageSize}"><input type="hidden" name="q" value="${e(memberQuery)}"><input type="hidden" name="status" value="${e(memberStatusFilter)}"><input type="hidden" name="sort" value="${e(memberSort)}">
             <div class="team-staff-bulkbar" data-staff-bulkbar hidden><span><strong data-staff-selected-count>0</strong> selected</span><button type="submit" name="bulkAction" value="disable">Disable</button><button type="submit" name="bulkAction" value="block">Block · 7 days</button><button type="submit" name="bulkAction" value="remove" class="is-danger">Remove</button><button type="button" data-staff-clear>Clear</button></div>
             <div class="team-staff-table-wrap"><table class="team-staff-directory-table"><thead><tr><th><input type="checkbox" data-staff-select-page aria-label="Select all eligible members on this page"></th><th>Member</th><th>Role</th><th>Status</th><th>Last sign-in</th><th>Actions</th></tr></thead><tbody>${filteredMembers.map(memberRow).join('')}</tbody></table></div>
-        </form>${memberDrawers}${pagination}`
+        </form>${pagination}`
         : totalMembers ? '<div class="team-staff-empty is-filter-empty"><span aria-hidden="true">⌕</span><h3>No matching staff members</h3><p>Try a different name or account status.</p></div>'
         : '<div class="team-staff-empty"><span aria-hidden="true">＋</span><h3>No team members yet</h3><p>Add the first support account using the form above.</p></div>';
     const body = `<div class="team-staff-page">
@@ -462,5 +462,5 @@ export default async function (req, res) {
             </div>
         </div>
     </div>`;
-    res.send(Page({ title: 'Staff', staff, active: 'staff', head: '<link href="/css/support-staff.css" rel="stylesheet"><link href="/css/support-staff-polish.css" rel="stylesheet"><link href="/css/support-staff-security.css" rel="stylesheet"><link href="/css/support-staff-header.css" rel="stylesheet"><link href="/css/support-staff-navigation.css" rel="stylesheet"><script src="/js/support-staff-section-nav.js" defer></script><script src="/js/support-staff-manage.js" defer></script>', body }));
+    res.send(Page({ title: 'Staff', staff, active: 'staff', afterMain: memberDrawers, head: '<link href="/css/support-staff.css" rel="stylesheet"><link href="/css/support-staff-polish.css" rel="stylesheet"><link href="/css/support-staff-security.css" rel="stylesheet"><link href="/css/support-staff-header.css" rel="stylesheet"><link href="/css/support-staff-navigation.css" rel="stylesheet"><script src="/js/support-staff-section-nav.js" defer></script><script src="/js/support-staff-manage.js" defer></script>', body }));
 }
