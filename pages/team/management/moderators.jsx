@@ -50,7 +50,7 @@ export default async function moderatorsPage(req,res) {
     const moderatorId=id(b.moderatorId); if(!moderatorId||!await store.findModeratorById(moderatorId))return go('Choose a valid moderator.',true);
     let assignmentScope={}; try { assignmentScope=JSON.parse(String(b.scopeJson||'{}')); } catch { return go('Scope must be valid JSON.',true); } if(!assignmentScope||typeof assignmentScope!=='object'||Array.isArray(assignmentScope)) return go('Scope must be a JSON object.',true); const responsibilities=WORKSTREAMS.filter(w=>(Array.isArray(b.workstreams)?b.workstreams:[b.workstreams]).includes(w)).map(workstream=>({workstream,scope:assignmentScope}));
     const permissions=CAPABILITIES.filter(cap=>(Array.isArray(b.permissions)?b.permissions:[b.permissions]).includes(cap)).map(capability=>({capability,scope:assignmentScope}));
-    await store.setModeratorAssignments(moderatorId,{typeIds:(b.typeIds||[]).map(Number),responsibilities,permissions},actor);
+    await store.setModeratorAssignments(moderatorId,{typeIds:(Array.isArray(b.typeIds)?b.typeIds:[b.typeIds].filter(Boolean)).map(Number),responsibilities,permissions},actor);
     await store.deleteSessionsFor?.((await store.findModeratorById(moderatorId)).username,'moderator');
     return go('Responsibilities and explicit permissions saved.');
    }
