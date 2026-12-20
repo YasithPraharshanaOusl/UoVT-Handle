@@ -1,7 +1,7 @@
 import { escapeHtml as e } from '../../../lib/html.js';
 import { CAPABILITIES, rolesFor } from '../../../lib/permissions.js';
 import { managementCan } from '../../../lib/management-auth.js';
-import { managementHead, managementTopbar, managementEnd } from '../../../lib/management-layout.js';
+import { managementHead, managementTopbar, managementEnd, managementPage } from '../../../lib/management-layout.js';
 
 const ROLE_LABELS = {
     admin: 'System Administrator', manager: 'System Manager', developer: 'Developer',
@@ -31,5 +31,5 @@ export default async function managementPermissionsPage(req,res) {
     const body=`<header class="mgmt-page-head"><div><p class="mgmt-eyebrow">ACCESS GOVERNANCE</p><h1>Roles &amp; permissions</h1><p>Review the server-enforced capability boundaries for every workspace role.</p></div></header>
     <section class="mw-content-card"><div class="mgmt-guidance"><span aria-hidden="true">i</span><p>The Management role is limited to operational tasks in the Support and Representative workstreams. Administrator-only configuration, database and Developer functions are not granted to managers. This matrix is read-only; unknown capabilities are denied.</p></div>
     <div class="mgmt-role-legend">${ROLE_ORDER.map(role=>`<span><strong>${e(ROLE_LABELS[role])}</strong><small>${e(role)}</small></span>`).join('')}</div>${sections}</section>`;
-    return res.send(`<!doctype html><html lang="en"><head>${managementHead('Roles & permissions')}</head><body>${managementTopbar('permissions',manager,req.management.csrfToken)}<div class="mgmt-page">${body}</div>${managementEnd()}</body></html>`);
+    return res.send(`<!doctype html><html lang="en"><head>${managementHead('Roles & permissions')}</head><body>${managementTopbar('permissions',manager,req.management.csrfToken)}${managementPage(body)}${managementEnd()}</body></html>`);
 }
