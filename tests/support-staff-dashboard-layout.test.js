@@ -77,11 +77,14 @@ test('support staff dashboard renders the redesigned overview and keeps member a
     assert.match(res.body, /Back to top/);
     assert.match(res.body, /class="team-staff-action-sections"/);
     const staffCss = fs.readFileSync(path.join(root, 'pages/css/support-staff.css'), 'utf8');
-    assert.match(staffCss, /\.team-staff-page \.team-staff-page-header \{/);
-    assert.match(staffCss, /grid-template-columns: 54px minmax\(0, 1fr\) auto/);
-    assert.match(staffCss, /min-height: 82px/);
-    assert.ok((staffCss.match(/\.team-staff-page \.team-staff-page-header \{/g) || []).length >= 2, "desktop and mobile rules must both beat the legacy header selector");
-    assert.match(staffCss, /@media \(max-width: 760px\)/);
+    const staffHeaderCss = fs.readFileSync(path.join(root, 'pages/css/support-staff-header.css'), 'utf8');
+    const staffSecurityCss = fs.readFileSync(path.join(root, 'pages/css/support-staff-security.css'), 'utf8');
+    const staffNavigationCss = fs.readFileSync(path.join(root, 'pages/css/support-staff-navigation.css'), 'utf8');
+    assert.match(staffHeaderCss, /\.team-staff-page \.team-staff-page-header \{/);
+    assert.match(staffHeaderCss, /grid-template-columns: 54px minmax\(0, 1fr\) auto/);
+    assert.match(staffHeaderCss, /min-height: 82px/);
+    assert.ok((staffHeaderCss.match(/\.team-staff-page \.team-staff-page-header \{/g) || []).length >= 2, "desktop and mobile rules must both beat the legacy header selector");
+    assert.match(staffHeaderCss, /@media \(max-width: 760px\)/);
     assert.match(res.body, /\/css\/support-staff\.css/);
     assert.match(res.body, /Active Staff/);
     assert.match(res.body, /Pending Requests/);
@@ -121,14 +124,14 @@ test('support staff dashboard renders the redesigned overview and keeps member a
     assert.match(res.body, /class="admin-button danger team-staff-security-submit is-danger"/);
 
     const securityCss = fs.readFileSync(path.join(root, 'pages/css/support-staff.css'), 'utf8');
-    assert.match(securityCss, /team-staff-workspace-layout/);
-    assert.match(securityCss, /grid-template-areas: "content aside"/);
-    assert.match(securityCss, /team-staff-sidebar/);
-    assert.match(securityCss, /team-staff-section-nav/);
-    assert.match(securityCss, /@media \(max-width: 1180px\)/);
-    assert.match(securityCss, /team-staff-security-trigger/);
-    assert.match(securityCss, /team-staff-security-grid/);
-    assert.match(securityCss, /@media \(max-width: 720px\)/);
+    assert.match(staffNavigationCss, /team-staff-workspace-layout/);
+    assert.match(staffNavigationCss, /grid-template-areas: "content aside"/);
+    assert.match(staffNavigationCss, /team-staff-sidebar/);
+    assert.match(staffNavigationCss, /team-staff-section-nav/);
+    assert.match(staffNavigationCss, /@media \(max-width: 1180px\)/);
+    assert.match(staffSecurityCss, /team-staff-security-trigger/);
+    assert.match(staffSecurityCss, /team-staff-security-grid/);
+    assert.match(staffSecurityCss, /@media \(max-width: 720px\)/);
 });
 
 test('staff directory status links preserve the active search and sort filters', async () => {
