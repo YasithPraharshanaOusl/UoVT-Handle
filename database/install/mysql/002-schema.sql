@@ -548,7 +548,7 @@ CREATE TABLE IF NOT EXISTS `portal_sessions` (
     PRIMARY KEY (`token_hash`),
     KEY `portal_sessions_expiry` (`expires_at`),
     KEY `portal_sessions_username_type` (`username`, `session_type`),
-    CONSTRAINT `portal_sessions_session_type_check` CHECK ((session_type IN ('student', 'admin', 'developer', 'staff', 'manager')))
+    CONSTRAINT `portal_sessions_session_type_check` CHECK ((session_type IN ('student', 'admin', 'developer', 'staff', 'manager', 'moderator')))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `portal_site_content` (
