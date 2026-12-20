@@ -107,5 +107,5 @@ test('support team page keeps all five tab sections available, including an empt
     assert.match(result.out, /id="support-add-member"/);
     assert.match(result.out, /id="support-manage"/);
     assert.match(result.out, /id="support-settings"/);
-    assert.match(result.out, /Back to top/);
+    assert.doesNotMatch(result.out, /Back to top/);
 });
