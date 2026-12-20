@@ -559,3 +559,10 @@
     .admin-support-staff-page .admin-support-panel { padding: 15px; }
     .admin-support-staff-page .admin-support-account-list > .admin-management-card { padding: 14px; }
 }
+
+.admin-support-staff-page .admin-support-approval-person .admin-support-submitted {
+    margin-top: 2px;
+    color: var(--t-muted);
+    font-size: 11px;
+    line-height: 1.4;
+}
