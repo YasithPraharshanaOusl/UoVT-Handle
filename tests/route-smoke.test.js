@@ -66,6 +66,14 @@ test('private pages without a session send the visitor to sign in, they do not s
     }
 });
 
+test('Management API denies unauthenticated access without exposing workspace data', async () => {
+    const response = await get('/team/management/api/representatives');
+    assert.equal(response.status, 401);
+    const body = await response.json();
+    assert.match(body.error || '', /Management Workspace access is required/);
+    assert.equal(body.requests, undefined);
+});
+
 test('healthz is free; the deep check and the developer health route need a session', async () => {
     assert.deepEqual(await (await get('/healthz')).json(), { ok: true });
     for (const path of ['/healthz?deep=1', '/team/develop/health']) {
