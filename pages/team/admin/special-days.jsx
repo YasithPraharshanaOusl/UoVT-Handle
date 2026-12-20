@@ -64,7 +64,7 @@ export default async function specialDaySettingsPage(req, res) {
             const variable = !event.monthDay;
             const hint = variable
                 ? (savedDate ? 'Configured for this year.' : event.dateNote || 'Enter the locally observed date for this year.')
-                : 'Repeats every year by default: ' + event.monthDay + '. Set a date only to override this year.';
+                : 'Repeats every year by default: ' + event.monthDay + (event.durationDays > 1 ? '. Effect runs for ' + event.durationDays + ' days.' : '.') + ' Set a date only to override this year.';
             return `<article class="sd-admin-event">
                 <label class="sd-admin-toggle"><input type="checkbox" name="enabled" value="${e(event.id)}"${disabled.has(event.id) ? '' : ' checked'}><span class="sd-admin-switch" aria-hidden="true"></span><span class="sd-admin-event-icon" aria-hidden="true">${e(event.icon)}</span><span class="sd-admin-event-name"><strong>${e(event.label)}</strong><small>${variable ? 'Annual observed date' : 'Repeats each year'}</small></span></label>
                 <div class="sd-admin-date"><label for="date-${e(event.id)}">Date for ${year}</label><input id="date-${e(event.id)}" type="date" name="date_${e(event.id)}" value="${e(savedDate)}" min="${year}-01-01" max="${year}-12-31"><small>${e(hint)}${!variable && defaultDate ? ' Current default: ' + e(defaultDate) + '.' : ''}</small></div>
