@@ -157,6 +157,22 @@ test('a database error returns an empty public calendar without private details'
     assert.equal(response.headers['cache-control'], 'no-store');
 });
 
+test('special-day banner uses theme tokens and stays compact without a viewport-wide overlay', () => {
+    const script = readFileSync(new URL('../pages/js/special-day-effects.js', import.meta.url), 'utf8');
+    const css = readFileSync(new URL('../pages/css/special-day-effects.css', import.meta.url), 'utf8');
+    assert.match(script, /special-day-banner__inner/);
+    assert.match(script, /special-day-mark/);
+    assert.match(script, /special-day-title/);
+    assert.match(script, /special-day-message/);
+    assert.doesNotMatch(script, /special-day-atmosphere|special-day-snowflake|showChristmasAtmosphere/);
+    assert.match(css, /var\(--t-surface/);
+    assert.match(css, /var\(--t-text/);
+    assert.match(css, /var\(--t-muted/);
+    assert.match(css, /data-special-day~="christmas-day"/);
+    assert.doesNotMatch(css, /position:\s*fixed/);
+    assert.match(css, /prefers-reduced-motion:\s*reduce/);
+});
+
 test('special-day script is loaded for public/student pages only, never from the staff script bundle', () => {
     const server = readFileSync(new URL('../server.js', import.meta.url), 'utf8');
     const scriptBundle = server.match(/const scripts = `([\s\S]*?)`;/)?.[1] || '';
