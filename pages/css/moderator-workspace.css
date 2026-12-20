@@ -158,3 +158,19 @@
 #management-workspace .mod-initial-types>small{display:block;margin-top:9px;color:var(--t-muted,#667085);font-size:11px;line-height:1.5}
 #management-workspace .mod-no-types{grid-column:1/-1;margin:0;color:var(--t-muted,#667085);font-size:12px}
 @media(max-width:700px){#management-workspace .mod-initial-types{grid-column:auto}#management-workspace .mod-type-options{grid-template-columns:1fr}}
+
+
+/* Lecturer Link Sets in the Moderator's existing resource review queue. */
+.mod-lecturer-resource{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.55fr);gap:16px;padding:15px 0;border-top:1px solid var(--mw-border,#e4eaf2)}
+.mod-lecturer-resource>div{min-width:0}
+.mod-lecturer-resource>div>strong{display:block;color:var(--t-text,#273c59);font-size:13px}
+.mod-lecturer-resource>div>small{display:block;margin-top:5px;color:var(--t-muted,#7b8ba2);font-size:10px;line-height:1.55}
+.mod-lecturer-resource>div>p{margin:8px 0;color:var(--t-muted,#7b8ba2);font-size:11px;line-height:1.6}
+.mod-lecturer-resource ol{display:grid;gap:5px;margin:10px 0 0;padding:0;list-style:none}
+.mod-lecturer-resource li{display:flex;justify-content:space-between;gap:9px;padding:7px 9px;border:1px solid var(--t-border,#e5ebf3);border-radius:8px;background:var(--t-surface,#fff);font-size:10px}
+.mod-lecturer-resource li a{color:var(--t-link,#386aa6);font-weight:750;text-decoration:none;white-space:nowrap}
+.mod-lecturer-resource form{display:grid;align-content:start;gap:8px}
+.mod-lecturer-resource form label{display:grid;gap:5px;color:var(--t-muted,#73849b);font-size:10px;font-weight:700}
+.mod-lecturer-resource form textarea{width:100%;box-sizing:border-box;min-height:62px;padding:9px;border:1px solid var(--t-border,#dce4ed);border-radius:8px;background:var(--t-surface,#fff);color:var(--t-text,#263c59);font:inherit;font-size:11px}
+.mod-lecturer-resource form button{width:100%}
+@media(max-width:760px){.mod-lecturer-resource{grid-template-columns:1fr}.mod-lecturer-resource form{grid-template-columns:1fr 1fr}.mod-lecturer-resource form label{grid-column:1/-1}}
