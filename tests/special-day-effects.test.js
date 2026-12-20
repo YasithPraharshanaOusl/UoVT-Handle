@@ -164,6 +164,9 @@ test('special-day banner uses theme tokens and stays compact without a viewport-
     assert.match(script, /special-day-mark/);
     assert.match(script, /special-day-title/);
     assert.match(script, /special-day-message/);
+    assert.ok(script.includes("const KEY = 'ullms-special-days-v4';"));
+    assert.ok(script.includes('Array.isArray(cached.events) && cached.events.length > 0'));
+    assert.ok(script.includes('if (events.length > 0)'));
     assert.doesNotMatch(script, /special-day-atmosphere|special-day-snowflake|showChristmasAtmosphere/);
     assert.match(css, /var\(--t-surface/);
     assert.match(css, /var\(--t-text/);
