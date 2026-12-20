@@ -328,8 +328,9 @@ test('a failed staff enable/disable does not record a security event; removed ac
     let changedResult = false;
     const support = {
         async getSettings() { return { staffLimit: 5 }; },
-        async countStaff() { return { active: 1, pending: 0 }; },
+        async countStaff() { return { active: 1, pending: 1 }; },
         async listStaff() { return [
+            { id: 9, username: 'new-agent', display_name: 'New Agent', email: 'new@example.com', role: 'support', active: false, approval: 'pending', created_at: new Date().toISOString(), last_login_at: null },
             { id: 5, username: 'maya', display_name: 'Maya', role: 'support', active: true, approval: 'approved', last_login_at: null },
             { id: 6, username: 'ruwan', display_name: 'Ruwan', role: 'support', active: false, approval: 'approved', removed_at: '2026-01-01T00:00:00.000Z', last_login_at: null },
             { id: 7, username: 'blocked', display_name: 'Blocked', role: 'support', active: false, approval: 'approved', blocked_permanent: true, last_login_at: null },
@@ -352,8 +353,17 @@ test('a failed staff enable/disable does not record a security event; removed ac
     await handler({ method: 'GET', query: {}, team: { ...baseTeam, rest: [] } }, page);
     assert.equal(page.code, 200);
     assert.match(page.body, /\/team\/support\/staff\/5\/disable/);
-    assert.match(page.body, />removed</);
-    assert.match(page.body, />blocked</);
+    assert.match(page.body, /team-staff-status is-removed/);
+    assert.match(page.body, />Removed<\\/span>/);
+    assert.match(page.body, /team-staff-status is-blocked/);
+    assert.match(page.body, />Blocked<\\/span>/);
+    assert.match(page.body, /class="team-staff-member-list"/);
+    assert.equal((page.body.match(/class="team-staff-member-card"/g) || []).length, 4);
+    assert.match(page.body, /Pending requests/);
+    assert.match(page.body, /new-agent/);
+    assert.match(page.body, /class="team-staff-security-grid"/);
+    assert.match(page.body, /name="confirmErase"[^>]*pattern="ERASE"/);
+    assert.doesNotMatch(page.body, /<table class="admin-table"><caption class="admin-sr-only">Support staff/);
     assert.match(page.body, /\/team\/support\/staff\/6\/restore/);
     assert.match(page.body, /\/team\/support\/staff\/7\/unblock/);
     assert.doesNotMatch(page.body, /\/team\/support\/staff\/6\/enable/);
