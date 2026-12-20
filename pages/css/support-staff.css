@@ -1018,7 +1018,7 @@
 
 
 /* Refined page header: tighter height, clearer title hierarchy and a calmer surface. */
-.team-staff-page-header {
+.team-staff-page .team-staff-page-header {
     display: grid;
     grid-template-columns: 54px minmax(0, 1fr) auto;
     align-items: center;
@@ -1068,7 +1068,7 @@
     box-shadow: 0 5px 13px color-mix(in srgb, var(--t-accent) 22%, transparent);
 }
 @media (max-width: 760px) {
-    .team-staff-page-header {
+    .team-staff-page .team-staff-page-header {
         grid-template-columns: 48px minmax(0, 1fr);
         gap: 11px;
         min-height: 0;
