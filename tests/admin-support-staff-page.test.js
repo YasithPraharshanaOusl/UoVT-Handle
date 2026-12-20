@@ -59,6 +59,20 @@ test('support team page has consistent header, summary cards, members and remove
     assert.match(result.out, /<strong>1<\/strong><span>Waiting for approval/);
     assert.match(result.out, /<strong>1<\/strong><span>Blocked/);
     assert.match(result.out, /<strong>1<\/strong><span>Removed/);
+    assert.match(result.out, /class="admin-support-staff-page"/);
+    assert.match(result.out, /class="am-tabs admin-support-tabs"/);
+    assert.match(result.out, /href="#support-summary"/);
+    assert.match(result.out, /href="#support-add-member"/);
+    assert.match(result.out, /href="#support-approvals"/);
+    assert.match(result.out, /href="#support-manage"/);
+    assert.match(result.out, /href="#support-settings"/);
+    assert.match(result.out, /id="supportStaffPageTop"/);
+    assert.match(result.out, /class="admin-support-bottom-actions"/);
+    assert.match(result.out, /Back to top/);
+    assert.match(result.out, /Download CSV/);
+    assert.match(result.out, /Erase all removed/);
+    assert.match(result.out, /name="action" value="create"/);
+    assert.match(result.out, /name="action" value="limit"/);
     assert.match(result.out, /Support accounts \(2\)/);
     assert.match(result.out, /Removed support accounts \(1\)/);
     assert.match(result.out, /Waiting for approval \(1\)/);
@@ -76,4 +90,20 @@ test('support team CSV writes every row field instead of empty cells', opts, asy
     assert.equal(lines[0], '"id","username","display_name","email","role","approval","active","blocked_permanent","blocked_until","removed_at"');
     assert.equal(lines[1], '"1","agent1","Agent 1","agent1@example.com","support","approved","true","false","",""');
     assert.equal(lines[2], '"2","agent2","Agent 2","agent2@example.com","support","approved","false","true","",""');
+});
+
+test('support team page keeps all five tab sections available, including an empty approval state', opts, async () => {
+    const page = await loadPage();
+    const result = await call(page, {}, []);
+    assert.match(result.out, /Summary/);
+    assert.match(result.out, /Add member/);
+    assert.match(result.out, /Approval/);
+    assert.match(result.out, /Manage/);
+    assert.match(result.out, /Settings/);
+    assert.match(result.out, /id="support-approvals"/);
+    assert.match(result.out, /No pending approval requests/);
+    assert.match(result.out, /id="support-add-member"/);
+    assert.match(result.out, /id="support-manage"/);
+    assert.match(result.out, /id="support-settings"/);
+    assert.match(result.out, /Back to top/);
 });
