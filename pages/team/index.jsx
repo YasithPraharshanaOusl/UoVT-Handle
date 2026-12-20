@@ -44,7 +44,7 @@ const WORKSPACE_GROUPS = [
                 href: '/translate',
                 title: 'Translator',
                 category: 'Admin reporting role',
-                text: 'Manage site translation work and language content under the Admin workspace.',
+                text: 'Translate assigned phrases, save drafts and submit completed work for Admin review in a separate workspace.',
                 icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 8 6 6m-7-6h8M7 4h1m9 2h3m-7 14 5-12 5 12m-8-4h6"/></svg>',
                 theme: 'translator'
             }
