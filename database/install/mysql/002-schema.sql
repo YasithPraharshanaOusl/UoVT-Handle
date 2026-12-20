@@ -1247,3 +1247,578 @@ CREATE TABLE IF NOT EXISTS `portal_support_chat_blocks` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SET FOREIGN_KEY_CHECKS = 1;
+))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `portal_staff` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT,
+    `username` TEXT NOT NULL,
+    `display_name` TEXT NOT NULL,
+    `email` TEXT NULL,
+    `password_salt` TEXT NOT NULL,
+    `password_hash` TEXT NOT NULL,
+    `role` TEXT NOT NULL,
+    `active` TINYINT(1) NOT NULL DEFAULT 1,
+    `must_change_password` TINYINT(1) NOT NULL DEFAULT 1,
+    `last_login_at` DATETIME(3) NULL,
+    `created_by` TEXT NULL,
+    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `approval` VARCHAR(255) NOT NULL DEFAULT 'approved',
+    `blocked_until` DATETIME(3) NULL,
+    `blocked_permanent` TINYINT(1) NOT NULL DEFAULT 0,
+    `removed_at` DATETIME(3) NULL,
+    `state_reason` TEXT NULL,
+    `state_by` TEXT NULL,
+    `state_at` DATETIME(3) NULL,
+    `uq_username_unique` CHAR(40) GENERATED ALWAYS AS (SHA1(CONCAT_WS(CHAR(31), LOWER(username)))) VIRTUAL INVISIBLE,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `portal_staff_username_unique` (`uq_username_unique`),
+    CONSTRAINT `portal_staff_approval_check` CHECK ((approval IN ('pending', 'approved'))),
+    CONSTRAINT `portal_staff_role_check` CHECK ((role IN ('admin', 'developer', 'support', 'manager')))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `portal_staff_credentials` (
+    `role` VARCHAR(255) NOT NULL,
+    `username` VARCHAR(255) NOT NULL,
+    `salt` TEXT NOT NULL,
+    `hash` TEXT NOT NULL,
+    `must_change` TINYINT(1) NOT NULL DEFAULT 1,
+    `changed_by` TEXT NULL,
+    `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (`role`),
+    UNIQUE KEY `portal_staff_credentials_username_key` (`username`),
+    CONSTRAINT `portal_staff_credentials_role_check` CHECK ((role IN ('admin', 'developer')))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `portal_support_canned` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT,
+    `title` TEXT NOT NULL,
+    `body` LONGTEXT NOT NULL,
+    PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `portal_support_conversations` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT,
+    `student_username` VARCHAR(255) NULL,
+    `guest_key` VARCHAR(255) NULL,
+    `contact_email` TEXT NULL,
+    `category` VARCHAR(255) NOT NULL DEFAULT 'other',
+    `subject` VARCHAR(255) NOT NULL DEFAULT '',
+    `status` VARCHAR(255) NOT NULL DEFAULT 'waiting_staff',
+    `priority` INT NOT NULL DEFAULT 0,
+    `assigned_staff` TEXT NULL,
+    `unmatched_count` INT NOT NULL DEFAULT 0,
+    `last_message_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `last_message_id` BIGINT NOT NULL DEFAULT 0,
+    `first_response_at` DATETIME(3) NULL,
+    `closed_at` DATETIME(3) NULL,
+    `support_rating_score` SMALLINT NULL,
+    `support_rating_at` DATETIME(3) NULL,
+    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (`id`),
+    KEY `portal_support_conversations_created` (`created_at`),
+    KEY `portal_support_conversations_guest` (`guest_key`),
+    KEY `portal_support_conversations_queue` (`status`, `priority`, `last_message_at`),
+    KEY `portal_support_conversations_student` (`student_username`),
+    CONSTRAINT `portal_support_conversations_category_check` CHECK ((category IN ('account', 'problem', 'resources', 'other'))),
+    CONSTRAINT `portal_support_conversations_status_check` CHECK ((status IN ('bot', 'waiting_staff', 'open', 'waiting_student', 'escalated', 'closed'))),
+    CONSTRAINT `portal_support_conversations_support_rating_score_check` CHECK (((support_rating_score >= 1) AND (support_rating_score <= 5)))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `portal_support_handoffs` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT,
+    `kind` TEXT NOT NULL,
+    `status` VARCHAR(255) NOT NULL DEFAULT 'open',
+    `title` TEXT NOT NULL,
+    `body` LONGTEXT NOT NULL,
+    `escalation_reason` TEXT NULL,
+    `conversation_id` BIGINT NULL,
+    `student_username` TEXT NULL,
+    `contact_email` TEXT NULL,
+    `category` TEXT NULL,
+    `created_by` TEXT NOT NULL,
+    `resolution` TEXT NULL,
+    `resolved_by` TEXT NULL,
+    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `resolved_at` DATETIME(3) NULL,
+    `updated_at` DATETIME(3) NULL,
+    `uq_portal_support_one_open_student_escalati` CHAR(40) GENERATED ALWAYS AS (CASE WHEN (kind = 'student_to_support') AND (status = 'open') AND (conversation_id IS NOT NULL) THEN SHA1(CONCAT_WS(CHAR(31), conversation_id)) END) VIRTUAL INVISIBLE,
+    PRIMARY KEY (`id`),
+    KEY `portal_support_handoffs_conversation` (`conversation_id`),
+    KEY `portal_support_handoffs_status` (`status`, `created_at`),
+    UNIQUE KEY `portal_support_one_open_student_escalation` (`uq_portal_support_one_open_student_escalati`),
+    CONSTRAINT `portal_support_handoffs_conversation_id_fkey` FOREIGN KEY (`conversation_id`) REFERENCES `portal_support_conversations` (`id`) ON DELETE SET NULL,
+    CONSTRAINT `portal_support_handoffs_kind_check` CHECK ((kind IN ('support_to_admin', 'student_to_support'))),
+    CONSTRAINT `portal_support_handoffs_status_check` CHECK ((status IN ('open', 'answered', 'closed')))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `portal_support_handoff_messages` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT,
+    `handoff_id` BIGINT NOT NULL,
+    `sender` TEXT NOT NULL,
+    `role` TEXT NOT NULL,
+    `body` LONGTEXT NOT NULL,
+    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (`id`),
+    KEY `portal_support_handoff_messages_thread` (`handoff_id`, `id`),
+    CONSTRAINT `portal_support_handoff_messages_handoff_id_fkey` FOREIGN KEY (`handoff_id`) REFERENCES `portal_support_handoffs` (`id`) ON DELETE CASCADE,
+    CONSTRAINT `portal_support_handoff_messages_role_check` CHECK ((role IN ('admin', 'support')))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `portal_support_kb` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT,
+    `title` TEXT NOT NULL,
+    `keywords` TEXT NOT NULL,
+    `answer` TEXT NOT NULL,
+    `link_url` TEXT NULL,
+    `enabled` TINYINT(1) NOT NULL DEFAULT 1,
+    `hits` INT NOT NULL DEFAULT 0,
+    `helpful` INT NOT NULL DEFAULT 0,
+    `unhelpful` INT NOT NULL DEFAULT 0,
+    `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `portal_support_messages` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT,
+    `conversation_id` BIGINT NOT NULL,
+    `sender_type` TEXT NOT NULL,
+    `sender_name` TEXT NULL,
+    `body` LONGTEXT NOT NULL,
+    `is_internal` TINYINT(1) NOT NULL DEFAULT 0,
+    `kb_id` BIGINT NULL,
+    `helpful` SMALLINT NULL,
+    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (`id`),
+    KEY `portal_support_messages_created` (`created_at`),
+    KEY `portal_support_messages_thread` (`conversation_id`, `id`),
+    CONSTRAINT `portal_support_messages_conversation_id_fkey` FOREIGN KEY (`conversation_id`) REFERENCES `portal_support_conversations` (`id`) ON DELETE CASCADE,
+    CONSTRAINT `portal_support_messages_sender_type_check` CHECK ((sender_type IN ('student', 'guest', 'bot', 'staff', 'system')))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `portal_support_misses` (
+    `question` VARCHAR(255) NOT NULL,
+    `times` INT NOT NULL DEFAULT 1,
+    `last_seen` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (`question`),
+    KEY `portal_support_misses_recent` (`last_seen`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `portal_support_spam` (
+    `owner_key` VARCHAR(255) NOT NULL,
+    `state_json` TEXT NOT NULL,
+    `expires_at` DATETIME(3) NOT NULL,
+    PRIMARY KEY (`owner_key`),
+    KEY `portal_support_spam_expires` (`expires_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `portal_system_settings` (
+    `setting_key` VARCHAR(255) NOT NULL,
+    `setting_value` TEXT NOT NULL,
+    `updated_by` TEXT NULL,
+    `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (`setting_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `portal_translations` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT,
+    `source_text` TEXT NOT NULL,
+    `english_text` VARCHAR(255) NOT NULL DEFAULT '',
+    `sinhala_text` VARCHAR(255) NOT NULL DEFAULT '',
+    `combined_text` VARCHAR(255) NOT NULL DEFAULT '',
+    `translations` JSON NOT NULL DEFAULT (JSON_OBJECT()) COMMENT 'ullms:json',
+    `updated_by` TEXT NULL,
+    `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `uq_source_unique` CHAR(40) GENERATED ALWAYS AS (SHA1(CONCAT_WS(CHAR(31), LOWER(TRIM(source_text))))) VIRTUAL INVISIBLE,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `portal_translations_source_unique` (`uq_source_unique`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `portal_trash` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT,
+    `kind` VARCHAR(255) NOT NULL,
+    `label` TEXT NOT NULL,
+    `snapshot` JSON NOT NULL COMMENT 'ullms:json',
+    `deleted_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (`id`),
+    KEY `portal_trash_kind_deleted` (`kind`, `deleted_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `portal_user_pins` (
+    `username` VARCHAR(255) NOT NULL,
+    `resource_id` BIGINT NOT NULL,
+    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (`username`, `resource_id`),
+    KEY `portal_user_pins_username` (`username`, `created_at`),
+    CONSTRAINT `portal_user_pins_resource_id_fkey` FOREIGN KEY (`resource_id`) REFERENCES `portal_resources` (`id`) ON DELETE CASCADE,
+    CONSTRAINT `portal_user_pins_username_fkey` FOREIGN KEY (`username`) REFERENCES `portal_users` (`username`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `portal_workspace_messages` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT,
+    `sender_role` TEXT NOT NULL,
+    `sender_name` TEXT NOT NULL,
+    `body` LONGTEXT NOT NULL,
+    `admin_read_at` DATETIME(3) NULL,
+    `developer_read_at` DATETIME(3) NULL,
+    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (`id`),
+    KEY `portal_workspace_messages_created` (`created_at`, `id`),
+    CONSTRAINT `portal_workspace_messages_body_check` CHECK (((CHAR_LENGTH(body) >= 1) AND (CHAR_LENGTH(body) <= 2000))),
+    CONSTRAINT `portal_workspace_messages_sender_role_check` CHECK ((sender_role IN ('admin', 'developer')))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `portal_support_chat_blocks` (
+    `username` VARCHAR(255) NOT NULL,
+    `blocked_until` DATETIME(3) NULL,
+    `blocked_permanent` TINYINT(1) NOT NULL DEFAULT 0,
+    `reason` TEXT NULL,
+    `blocked_by` TEXT NULL,
+    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (`username`),
+    KEY `portal_support_chat_blocks_until` (`blocked_until`),
+    CONSTRAINT `portal_support_chat_blocks_username_fkey` FOREIGN KEY (`username`) REFERENCES `portal_users` (`username`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+SET FOREIGN_KEY_CHECKS = 1;
+))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Translator workspace: independent accounts, assigned language batches and draft/review history.
+CREATE TABLE IF NOT EXISTS `portal_translators` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT,
+    `username` VARCHAR(40) NOT NULL,
+    `display_name` VARCHAR(80) NOT NULL,
+    `email` VARCHAR(255) NULL,
+    `password_salt` VARCHAR(64) NOT NULL,
+    `password_hash` VARCHAR(128) NOT NULL,
+    `status` VARCHAR(20) NOT NULL DEFAULT 'active',
+    `must_change_password` TINYINT(1) NOT NULL DEFAULT 1,
+    `created_by` VARCHAR(80) NULL,
+    `last_login_at` DATETIME(3) NULL,
+    `deactivated_at` DATETIME(3) NULL,
+    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `portal_translators_username_unique` (`username`),
+    KEY `portal_translator_status_created` (`status`, `created_at`),
+    CONSTRAINT `portal_translators_status_check` CHECK (`status` IN ('active','suspended','deactivated')),
+    CONSTRAINT `portal_translators_name_check` CHECK (CHAR_LENGTH(TRIM(`display_name`)) BETWEEN 2 AND 80)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `portal_translator_languages` (
+    `translator_id` BIGINT NOT NULL,
+    `language_code` VARCHAR(255) NOT NULL,
+    `assigned_by` VARCHAR(80) NOT NULL,
+    `assigned_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (`translator_id`, `language_code`),
+    KEY `portal_translator_languages_lookup` (`language_code`, `translator_id`),
+    CONSTRAINT `portal_translator_languages_translator_fkey` FOREIGN KEY (`translator_id`) REFERENCES `portal_translators` (`id`) ON DELETE CASCADE,
+    CONSTRAINT `portal_translator_languages_language_fkey` FOREIGN KEY (`language_code`) REFERENCES `portal_site_languages` (`code`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `portal_translation_batches` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT,
+    `translator_id` BIGINT NOT NULL,
+    `language_code` VARCHAR(255) NOT NULL,
+    `title` VARCHAR(160) NOT NULL,
+    `instructions` VARCHAR(2000) NOT NULL DEFAULT '',
+    `due_date` DATE NULL,
+    `status` VARCHAR(20) NOT NULL DEFAULT 'open',
+    `assigned_by` VARCHAR(80) NOT NULL,
+    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (`id`),
+    KEY `portal_translation_batches_owner` (`translator_id`, `status`, `created_at`),
+    KEY `portal_translation_batches_review` (`status`, `language_code`, `created_at`),
+    CONSTRAINT `portal_translation_batches_translator_fkey` FOREIGN KEY (`translator_id`) REFERENCES `portal_translators` (`id`) ON DELETE RESTRICT,
+    CONSTRAINT `portal_translation_batches_language_fkey` FOREIGN KEY (`language_code`) REFERENCES `portal_site_languages` (`code`) ON DELETE RESTRICT,
+    CONSTRAINT `portal_translation_batches_title_check` CHECK (CHAR_LENGTH(TRIM(`title`)) BETWEEN 2 AND 160),
+    CONSTRAINT `portal_translation_batches_instructions_check` CHECK (CHAR_LENGTH(`instructions`) <= 2000),
+    CONSTRAINT `portal_translation_batches_status_check` CHECK (`status` IN ('open','closed'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `portal_translation_work` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT,
+    `batch_id` BIGINT NOT NULL,
+    `phrase_id` BIGINT NOT NULL,
+    `translator_id` BIGINT NOT NULL,
+    `language_code` VARCHAR(255) NOT NULL,
+    `draft_text` VARCHAR(4000) NOT NULL DEFAULT '',
+    `status` VARCHAR(30) NOT NULL DEFAULT 'assigned',
+    `review_note` VARCHAR(1000) NOT NULL DEFAULT '',
+    `revision_no` INT NOT NULL DEFAULT 0,
+    `submitted_at` DATETIME(3) NULL,
+    `reviewed_at` DATETIME(3) NULL,
+    `reviewed_by` VARCHAR(80) NULL,
+    `published_at` DATETIME(3) NULL,
+    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `portal_translation_work_batch_phrase_unique` (`batch_id`, `phrase_id`),
+    KEY `portal_translation_work_owner` (`translator_id`, `status`, `updated_at`),
+    KEY `portal_translation_work_review` (`status`, `submitted_at`),
+    CONSTRAINT `portal_translation_work_batch_fkey` FOREIGN KEY (`batch_id`) REFERENCES `portal_translation_batches` (`id`) ON DELETE CASCADE,
+    CONSTRAINT `portal_translation_work_phrase_fkey` FOREIGN KEY (`phrase_id`) REFERENCES `portal_translations` (`id`) ON DELETE CASCADE,
+    CONSTRAINT `portal_translation_work_translator_fkey` FOREIGN KEY (`translator_id`) REFERENCES `portal_translators` (`id`) ON DELETE RESTRICT,
+    CONSTRAINT `portal_translation_work_language_fkey` FOREIGN KEY (`language_code`) REFERENCES `portal_site_languages` (`code`) ON DELETE RESTRICT,
+    CONSTRAINT `portal_translation_work_status_check` CHECK (`status` IN ('assigned','in_progress','submitted','changes_requested','published')),
+    CONSTRAINT `portal_translation_work_draft_length_check` CHECK (CHAR_LENGTH(`draft_text`) <= 4000),
+    CONSTRAINT `portal_translation_work_review_note_check` CHECK (CHAR_LENGTH(`review_note`) <= 1000),
+    CONSTRAINT `portal_translation_work_revision_check` CHECK (`revision_no` >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `portal_translation_revisions` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT,
+    `work_id` BIGINT NOT NULL,
+    `revision_no` INT NOT NULL,
+    `translation_text` VARCHAR(4000) NOT NULL,
+    `state` VARCHAR(30) NOT NULL,
+    `actor` VARCHAR(80) NOT NULL,
+    `actor_role` VARCHAR(20) NOT NULL,
+    `review_note` VARCHAR(1000) NOT NULL DEFAULT '',
+    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `portal_translation_revisions_work_revision_unique` (`work_id`, `revision_no`),
+    KEY `portal_translation_revisions_history` (`work_id`, `revision_no`),
+    CONSTRAINT `portal_translation_revisions_work_fkey` FOREIGN KEY (`work_id`) REFERENCES `portal_translation_work` (`id`) ON DELETE CASCADE,
+    CONSTRAINT `portal_translation_revisions_number_check` CHECK (`revision_no` >= 1),
+    CONSTRAINT `portal_translation_revisions_text_check` CHECK (CHAR_LENGTH(`translation_text`) <= 4000),
+    CONSTRAINT `portal_translation_revisions_state_check` CHECK (`state` IN ('draft','submitted','changes_requested','published')),
+    CONSTRAINT `portal_translation_revisions_actor_role_check` CHECK (`actor_role` IN ('translator','admin')),
+    CONSTRAINT `portal_translation_revisions_note_check` CHECK (CHAR_LENGTH(`review_note`) <= 1000)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `portal_staff` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT,
+    `username` TEXT NOT NULL,
+    `display_name` TEXT NOT NULL,
+    `email` TEXT NULL,
+    `password_salt` TEXT NOT NULL,
+    `password_hash` TEXT NOT NULL,
+    `role` TEXT NOT NULL,
+    `active` TINYINT(1) NOT NULL DEFAULT 1,
+    `must_change_password` TINYINT(1) NOT NULL DEFAULT 1,
+    `last_login_at` DATETIME(3) NULL,
+    `created_by` TEXT NULL,
+    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `approval` VARCHAR(255) NOT NULL DEFAULT 'approved',
+    `blocked_until` DATETIME(3) NULL,
+    `blocked_permanent` TINYINT(1) NOT NULL DEFAULT 0,
+    `removed_at` DATETIME(3) NULL,
+    `state_reason` TEXT NULL,
+    `state_by` TEXT NULL,
+    `state_at` DATETIME(3) NULL,
+    `uq_username_unique` CHAR(40) GENERATED ALWAYS AS (SHA1(CONCAT_WS(CHAR(31), LOWER(username)))) VIRTUAL INVISIBLE,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `portal_staff_username_unique` (`uq_username_unique`),
+    CONSTRAINT `portal_staff_approval_check` CHECK ((approval IN ('pending', 'approved'))),
+    CONSTRAINT `portal_staff_role_check` CHECK ((role IN ('admin', 'developer', 'support', 'manager')))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `portal_staff_credentials` (
+    `role` VARCHAR(255) NOT NULL,
+    `username` VARCHAR(255) NOT NULL,
+    `salt` TEXT NOT NULL,
+    `hash` TEXT NOT NULL,
+    `must_change` TINYINT(1) NOT NULL DEFAULT 1,
+    `changed_by` TEXT NULL,
+    `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (`role`),
+    UNIQUE KEY `portal_staff_credentials_username_key` (`username`),
+    CONSTRAINT `portal_staff_credentials_role_check` CHECK ((role IN ('admin', 'developer')))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `portal_support_canned` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT,
+    `title` TEXT NOT NULL,
+    `body` LONGTEXT NOT NULL,
+    PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `portal_support_conversations` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT,
+    `student_username` VARCHAR(255) NULL,
+    `guest_key` VARCHAR(255) NULL,
+    `contact_email` TEXT NULL,
+    `category` VARCHAR(255) NOT NULL DEFAULT 'other',
+    `subject` VARCHAR(255) NOT NULL DEFAULT '',
+    `status` VARCHAR(255) NOT NULL DEFAULT 'waiting_staff',
+    `priority` INT NOT NULL DEFAULT 0,
+    `assigned_staff` TEXT NULL,
+    `unmatched_count` INT NOT NULL DEFAULT 0,
+    `last_message_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `last_message_id` BIGINT NOT NULL DEFAULT 0,
+    `first_response_at` DATETIME(3) NULL,
+    `closed_at` DATETIME(3) NULL,
+    `support_rating_score` SMALLINT NULL,
+    `support_rating_at` DATETIME(3) NULL,
+    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (`id`),
+    KEY `portal_support_conversations_created` (`created_at`),
+    KEY `portal_support_conversations_guest` (`guest_key`),
+    KEY `portal_support_conversations_queue` (`status`, `priority`, `last_message_at`),
+    KEY `portal_support_conversations_student` (`student_username`),
+    CONSTRAINT `portal_support_conversations_category_check` CHECK ((category IN ('account', 'problem', 'resources', 'other'))),
+    CONSTRAINT `portal_support_conversations_status_check` CHECK ((status IN ('bot', 'waiting_staff', 'open', 'waiting_student', 'escalated', 'closed'))),
+    CONSTRAINT `portal_support_conversations_support_rating_score_check` CHECK (((support_rating_score >= 1) AND (support_rating_score <= 5)))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `portal_support_handoffs` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT,
+    `kind` TEXT NOT NULL,
+    `status` VARCHAR(255) NOT NULL DEFAULT 'open',
+    `title` TEXT NOT NULL,
+    `body` LONGTEXT NOT NULL,
+    `escalation_reason` TEXT NULL,
+    `conversation_id` BIGINT NULL,
+    `student_username` TEXT NULL,
+    `contact_email` TEXT NULL,
+    `category` TEXT NULL,
+    `created_by` TEXT NOT NULL,
+    `resolution` TEXT NULL,
+    `resolved_by` TEXT NULL,
+    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `resolved_at` DATETIME(3) NULL,
+    `updated_at` DATETIME(3) NULL,
+    `uq_portal_support_one_open_student_escalati` CHAR(40) GENERATED ALWAYS AS (CASE WHEN (kind = 'student_to_support') AND (status = 'open') AND (conversation_id IS NOT NULL) THEN SHA1(CONCAT_WS(CHAR(31), conversation_id)) END) VIRTUAL INVISIBLE,
+    PRIMARY KEY (`id`),
+    KEY `portal_support_handoffs_conversation` (`conversation_id`),
+    KEY `portal_support_handoffs_status` (`status`, `created_at`),
+    UNIQUE KEY `portal_support_one_open_student_escalation` (`uq_portal_support_one_open_student_escalati`),
+    CONSTRAINT `portal_support_handoffs_conversation_id_fkey` FOREIGN KEY (`conversation_id`) REFERENCES `portal_support_conversations` (`id`) ON DELETE SET NULL,
+    CONSTRAINT `portal_support_handoffs_kind_check` CHECK ((kind IN ('support_to_admin', 'student_to_support'))),
+    CONSTRAINT `portal_support_handoffs_status_check` CHECK ((status IN ('open', 'answered', 'closed')))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `portal_support_handoff_messages` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT,
+    `handoff_id` BIGINT NOT NULL,
+    `sender` TEXT NOT NULL,
+    `role` TEXT NOT NULL,
+    `body` LONGTEXT NOT NULL,
+    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (`id`),
+    KEY `portal_support_handoff_messages_thread` (`handoff_id`, `id`),
+    CONSTRAINT `portal_support_handoff_messages_handoff_id_fkey` FOREIGN KEY (`handoff_id`) REFERENCES `portal_support_handoffs` (`id`) ON DELETE CASCADE,
+    CONSTRAINT `portal_support_handoff_messages_role_check` CHECK ((role IN ('admin', 'support')))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `portal_support_kb` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT,
+    `title` TEXT NOT NULL,
+    `keywords` TEXT NOT NULL,
+    `answer` TEXT NOT NULL,
+    `link_url` TEXT NULL,
+    `enabled` TINYINT(1) NOT NULL DEFAULT 1,
+    `hits` INT NOT NULL DEFAULT 0,
+    `helpful` INT NOT NULL DEFAULT 0,
+    `unhelpful` INT NOT NULL DEFAULT 0,
+    `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `portal_support_messages` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT,
+    `conversation_id` BIGINT NOT NULL,
+    `sender_type` TEXT NOT NULL,
+    `sender_name` TEXT NULL,
+    `body` LONGTEXT NOT NULL,
+    `is_internal` TINYINT(1) NOT NULL DEFAULT 0,
+    `kb_id` BIGINT NULL,
+    `helpful` SMALLINT NULL,
+    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (`id`),
+    KEY `portal_support_messages_created` (`created_at`),
+    KEY `portal_support_messages_thread` (`conversation_id`, `id`),
+    CONSTRAINT `portal_support_messages_conversation_id_fkey` FOREIGN KEY (`conversation_id`) REFERENCES `portal_support_conversations` (`id`) ON DELETE CASCADE,
+    CONSTRAINT `portal_support_messages_sender_type_check` CHECK ((sender_type IN ('student', 'guest', 'bot', 'staff', 'system')))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `portal_support_misses` (
+    `question` VARCHAR(255) NOT NULL,
+    `times` INT NOT NULL DEFAULT 1,
+    `last_seen` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (`question`),
+    KEY `portal_support_misses_recent` (`last_seen`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `portal_support_spam` (
+    `owner_key` VARCHAR(255) NOT NULL,
+    `state_json` TEXT NOT NULL,
+    `expires_at` DATETIME(3) NOT NULL,
+    PRIMARY KEY (`owner_key`),
+    KEY `portal_support_spam_expires` (`expires_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `portal_system_settings` (
+    `setting_key` VARCHAR(255) NOT NULL,
+    `setting_value` TEXT NOT NULL,
+    `updated_by` TEXT NULL,
+    `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (`setting_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `portal_translations` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT,
+    `source_text` TEXT NOT NULL,
+    `english_text` VARCHAR(255) NOT NULL DEFAULT '',
+    `sinhala_text` VARCHAR(255) NOT NULL DEFAULT '',
+    `combined_text` VARCHAR(255) NOT NULL DEFAULT '',
+    `translations` JSON NOT NULL DEFAULT (JSON_OBJECT()) COMMENT 'ullms:json',
+    `updated_by` TEXT NULL,
+    `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `uq_source_unique` CHAR(40) GENERATED ALWAYS AS (SHA1(CONCAT_WS(CHAR(31), LOWER(TRIM(source_text))))) VIRTUAL INVISIBLE,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `portal_translations_source_unique` (`uq_source_unique`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `portal_trash` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT,
+    `kind` VARCHAR(255) NOT NULL,
+    `label` TEXT NOT NULL,
+    `snapshot` JSON NOT NULL COMMENT 'ullms:json',
+    `deleted_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (`id`),
+    KEY `portal_trash_kind_deleted` (`kind`, `deleted_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `portal_user_pins` (
+    `username` VARCHAR(255) NOT NULL,
+    `resource_id` BIGINT NOT NULL,
+    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (`username`, `resource_id`),
+    KEY `portal_user_pins_username` (`username`, `created_at`),
+    CONSTRAINT `portal_user_pins_resource_id_fkey` FOREIGN KEY (`resource_id`) REFERENCES `portal_resources` (`id`) ON DELETE CASCADE,
+    CONSTRAINT `portal_user_pins_username_fkey` FOREIGN KEY (`username`) REFERENCES `portal_users` (`username`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `portal_workspace_messages` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT,
+    `sender_role` TEXT NOT NULL,
+    `sender_name` TEXT NOT NULL,
+    `body` LONGTEXT NOT NULL,
+    `admin_read_at` DATETIME(3) NULL,
+    `developer_read_at` DATETIME(3) NULL,
+    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (`id`),
+    KEY `portal_workspace_messages_created` (`created_at`, `id`),
+    CONSTRAINT `portal_workspace_messages_body_check` CHECK (((CHAR_LENGTH(body) >= 1) AND (CHAR_LENGTH(body) <= 2000))),
+    CONSTRAINT `portal_workspace_messages_sender_role_check` CHECK ((sender_role IN ('admin', 'developer')))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `portal_support_chat_blocks` (
+    `username` VARCHAR(255) NOT NULL,
+    `blocked_until` DATETIME(3) NULL,
+    `blocked_permanent` TINYINT(1) NOT NULL DEFAULT 0,
+    `reason` TEXT NULL,
+    `blocked_by` TEXT NULL,
+    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (`username`),
+    KEY `portal_support_chat_blocks_until` (`blocked_until`),
+    CONSTRAINT `portal_support_chat_blocks_username_fkey` FOREIGN KEY (`username`) REFERENCES `portal_users` (`username`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+SET FOREIGN_KEY_CHECKS = 1;
