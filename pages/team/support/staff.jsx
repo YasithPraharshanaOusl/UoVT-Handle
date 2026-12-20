@@ -90,7 +90,12 @@ export default async function (req, res) {
     }
 
     // ----- the page -----
-    const [rows, slots] = await Promise.all([support.listStaff(), slotInfo()]);
+    const [rows, slots, supportStats, staffPerformance] = await Promise.all([
+        support.listStaff(),
+        slotInfo(),
+        typeof support.getStats === 'function' ? support.getStats() : null,
+        typeof support.getStaffPerformanceStats === 'function' ? support.getStaffPerformanceStats({ days: 30 }) : []
+    ]);
     const waiting = rows.filter(r => r.approval === 'pending');
     const members = rows.filter(r => r.approval !== 'pending');
     const full = slots.free <= 0;
@@ -126,6 +131,28 @@ export default async function (req, res) {
         <div class="team-staff-health-grid team-staff-activity-grid">
             <article class="team-staff-health-card is-info"><span>New this month</span><strong>${accountHealth.newThisMonth}</strong><small>Accounts created this month</small></article>
             <article class="team-staff-health-card ${accountHealth.staleRequests ? 'is-warning' : ''}"><span>Requests waiting 7+ days</span><strong>${accountHealth.staleRequests}</strong><small>Follow up may be needed</small></article>
+        </div>
+        <div class="team-staff-summary-subhead is-activity"><div><h2>Support performance</h2><p>Live queue indicators and team results from the support chat records.</p></div><a href="/team/support/dashboard">Open full dashboard →</a></div>
+        <div class="team-staff-health-grid team-staff-performance-grid">
+            <article class="team-staff-health-card is-info"><span>Open conversations</span><strong>${Number(supportStats?.active) || 0}</strong><small>Currently active</small></article>
+            <article class="team-staff-health-card is-warning"><span>Waiting for staff</span><strong>${Number(supportStats?.waiting) || 0}</strong><small>Need a team reply</small></article>
+            <article class="team-staff-health-card"><span>Unassigned</span><strong>${Number(supportStats?.unassigned) || 0}</strong><small>Not owned by a staff member</small></article>
+            <article class="team-staff-health-card"><span>Sent to admin</span><strong>${Number(supportStats?.escalated) || 0}</strong><small>Escalated conversations</small></article>
+            <article class="team-staff-health-card is-neutral"><span>Closed · 7 days</span><strong>${Number(supportStats?.closed_7d) || 0}</strong><small>Recently resolved</small></article>
+            <article class="team-staff-health-card"><span>Average first reply</span><strong>${supportStats?.avg_first_response_s == null ? '—' : (Number(supportStats.avg_first_response_s) < 60 ? Math.round(Number(supportStats.avg_first_response_s)) + ' sec' : Math.round(Number(supportStats.avg_first_response_s) / 60) + ' min')}</strong><small>Last 7 days</small></article>
+        </div>
+        <div class="team-staff-performance-table-wrap">
+            <div class="team-staff-performance-table-heading"><strong>Staff performance · Last 30 days</strong><span>Assigned · closed · first reply · student rating</span></div>
+            ${Array.isArray(staffPerformance) && staffPerformance.length ? `<div class="team-staff-performance-scroll"><table class="team-staff-performance-table"><thead><tr><th scope="col">Staff member</th><th scope="col">Assigned</th><th scope="col">Closed</th><th scope="col">Avg. first reply</th><th scope="col">Rating</th></tr></thead><tbody>${staffPerformance.map(row => {
+                const assignedKey = String(row.assigned_staff || '');
+                const staffId = Number(assignedKey.replace(/^staff:/, ''));
+                const member = members.find(item => Number(item.id) === staffId);
+                const label = assignedKey.startsWith('admin:') ? 'Admin · ' + assignedKey.slice(6) : (member?.display_name || member?.username || assignedKey || 'Unknown');
+                const seconds = row.avg_first_response_s;
+                const reply = seconds == null ? '—' : (Number(seconds) < 60 ? Math.round(Number(seconds)) + ' sec' : Math.round(Number(seconds) / 60) + ' min');
+                const rating = row.average_rating == null ? '—' : Number(row.average_rating).toFixed(1) + ' / 5';
+                return `<tr><td>${e(label)}</td><td>${Number(row.assigned_total) || 0}</td><td>${Number(row.closed_total) || 0}</td><td>${e(reply)}</td><td>${e(rating)}</td></tr>`;
+            }).join('')}</tbody></table></div>` : '<p class="team-staff-performance-empty">No staff performance data is available for this period yet.</p>'}
         </div>
     </section>`;
 
