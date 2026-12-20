@@ -1,0 +1,91 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+    SPECIAL_DAYS,
+    normalizeSpecialDaySchedule,
+    colomboDateString,
+    specialDayDateForYear,
+    getSpecialDaysForDate
+} from '../lib/special-day-effects.js';
+
+const ids = events => events.map(event => event.id);
+
+test('the special-day catalogue contains every requested occasion exactly once', () => {
+    const expected = [
+        'new-year', 'sinhala-tamil-new-year', 'vesak', 'poson', 'asala', 'ramadan',
+        'thai-pongal', 'christmas-day', 'deepavali', 'maha-shivaratri', 'womens-day',
+        'mens-day', 'valentines-day', 'teachers-day'
+    ];
+    assert.deepEqual([...SPECIAL_DAYS.map(event => event.id)].sort(), [...expected].sort());
+    assert.equal(new Set(SPECIAL_DAYS.map(event => event.id)).size, SPECIAL_DAYS.length);
+});
+
+test('fixed annual dates repeat without an annual database override', () => {
+    assert.deepEqual(ids(getSpecialDaysForDate({}, '2027-01-01')), ['new-year']);
+    assert.deepEqual(ids(getSpecialDaysForDate({}, '2028-01-14')), ['thai-pongal']);
+    assert.deepEqual(ids(getSpecialDaysForDate({}, '2027-02-14')), ['valentines-day']);
+    assert.deepEqual(ids(getSpecialDaysForDate({}, '2027-03-08')), ['womens-day']);
+    assert.deepEqual(ids(getSpecialDaysForDate({}, '2027-04-14')), ['sinhala-tamil-new-year']);
+    assert.deepEqual(ids(getSpecialDaysForDate({}, '2027-10-06')), ['teachers-day']);
+    assert.deepEqual(ids(getSpecialDaysForDate({}, '2027-11-19')), ['mens-day']);
+    assert.deepEqual(ids(getSpecialDaysForDate({}, '2027-12-25')), ['christmas-day']);
+});
+
+test('variable lunar and observed dates stay inactive until an annual date is configured', () => {
+    assert.deepEqual(ids(getSpecialDaysForDate({}, '2027-05-20')), []);
+    assert.deepEqual(ids(getSpecialDaysForDate({
+        2027: { vesak: '2027-05-20', poson: '2027-06-18', asala: '2027-07-17', deepavali: '2027-11-01', 'maha-shivaratri': '2027-02-25' }
+    }, '2027-05-20')), ['vesak']);
+    assert.deepEqual(ids(getSpecialDaysForDate({
+        2027: { vesak: '2027-05-20', poson: '2027-06-18', asala: '2027-07-17', deepavali: '2027-11-01', 'maha-shivaratri': '2027-02-25' }
+    }, '2027-06-18')), ['poson']);
+});
+
+test('an Admin may override a fixed date for a particular year only', () => {
+    const schedule = { 2027: { 'thai-pongal': '2027-01-15' } };
+    assert.equal(specialDayDateForYear(SPECIAL_DAYS.find(event => event.id === 'thai-pongal'), 2027, schedule), '2027-01-15');
+    assert.equal(specialDayDateForYear(SPECIAL_DAYS.find(event => event.id === 'thai-pongal'), 2028, schedule), '2028-01-14');
+    assert.deepEqual(ids(getSpecialDaysForDate(schedule, '2027-01-14')), []);
+    assert.deepEqual(ids(getSpecialDaysForDate(schedule, '2027-01-15')), ['thai-pongal']);
+});
+
+test('a multi-day Ramadan effect includes its configured start day and 29 following days', () => {
+    const schedule = { 2027: { ramadan: '2027-03-10' } };
+    assert.deepEqual(ids(getSpecialDaysForDate(schedule, '2027-03-10')), ['ramadan']);
+    assert.deepEqual(ids(getSpecialDaysForDate(schedule, '2027-04-08')), ['ramadan']);
+    assert.deepEqual(ids(getSpecialDaysForDate(schedule, '2027-04-09')), []);
+});
+
+test('individual events can be disabled without removing their saved annual dates', () => {
+    const schedule = { disabled: ['new-year'], 2027: { vesak: '2027-05-20' } };
+    assert.deepEqual(ids(getSpecialDaysForDate(schedule, '2027-01-01')), []);
+    assert.deepEqual(ids(getSpecialDaysForDate(schedule, '2027-05-20')), ['vesak']);
+    assert.deepEqual(normalizeSpecialDaySchedule({ disabled: ['new-year', 'not-real'], 2027: { vesak: '2027-05-20', invalid: '2027-05-20' } }), {
+        disabled: ['new-year'], 2027: { vesak: '2027-05-20' }
+    });
+});
+
+test('malformed dates and unsupported years are ignored safely', () => {
+    const schedule = normalizeSpecialDaySchedule({
+        2027: { vesak: '2027-02-30', poson: '2027-06-18', 'not-real': '2027-06-19' },
+        1800: { vesak: '1800-05-01' },
+        nope: { ramadan: '2027-03-10' }
+    });
+    assert.deepEqual(schedule, { disabled: [], 2027: { poson: '2027-06-18' } });
+    assert.deepEqual(ids(getSpecialDaysForDate(schedule, '2027-02-30')), []);
+    assert.deepEqual(ids(getSpecialDaysForDate(schedule, '2027-06-18')), ['poson']);
+});
+
+test('Colombo calendar date changes at Sri Lankan midnight, not UTC midnight', () => {
+    assert.equal(colomboDateString(new Date('2026-12-20T18:29:59.000Z')), '2026-12-20');
+    assert.equal(colomboDateString(new Date('2026-12-20T18:30:00.000Z')), '2026-12-21');
+});
+
+test('invalid target dates and multiple active events are handled deterministically', () => {
+    assert.deepEqual(getSpecialDaysForDate({}, 'not-a-date'), []);
+    const active = getSpecialDaysForDate({
+        2027: { 'new-year': '2027-01-01', 'thai-pongal': '2027-01-01' }
+    }, '2027-01-01');
+    assert.deepEqual(ids(active), ['new-year', 'thai-pongal']);
+    assert.ok(active.every(event => event.label && event.message && event.icon));
+});
