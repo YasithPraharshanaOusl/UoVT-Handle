@@ -97,6 +97,37 @@ export default async function (req, res) {
 
     const availableSlots = Math.max(0, slots.free);
     const capacityPercent = slots.limit > 0 ? Math.min(100, Math.round((slots.used / slots.limit) * 100)) : 0;
+    const summaryNow = Date.now();
+    const isBlockedMember = r => Boolean(r.blocked_permanent || (r.blocked_until && Date.parse(r.blocked_until) > summaryNow));
+    const accountHealth = {
+        disabled: members.filter(r => !r.removed_at && !isBlockedMember(r) && !r.active).length,
+        blocked: members.filter(isBlockedMember).length,
+        removed: members.filter(r => Boolean(r.removed_at)).length,
+        neverSignedIn: members.filter(r => !r.last_login_at).length,
+        newThisMonth: members.filter(r => {
+            const created = Date.parse(r.created_at || '');
+            const d = new Date(summaryNow);
+            return Number.isFinite(created) && created >= new Date(d.getFullYear(), d.getMonth(), 1).getTime();
+        }).length,
+        staleRequests: waiting.filter(r => {
+            const created = Date.parse(r.created_at || '');
+            return Number.isFinite(created) && summaryNow - created >= 7 * 86400000;
+        }).length
+    };
+    const summaryStats = `<section class="team-staff-summary-details" aria-label="Account health and team activity">
+        <div class="team-staff-summary-subhead"><div><h2>Account health</h2><p>Quick view of account states across the team.</p></div></div>
+        <div class="team-staff-health-grid">
+            <article class="team-staff-health-card is-neutral"><span>Disabled accounts</span><strong>${accountHealth.disabled}</strong><small>Temporarily inactive</small></article>
+            <article class="team-staff-health-card is-warning"><span>Blocked accounts</span><strong>${accountHealth.blocked}</strong><small>Access restricted</small></article>
+            <article class="team-staff-health-card is-danger"><span>Removed accounts</span><strong>${accountHealth.removed}</strong><small>Available to restore</small></article>
+            <article class="team-staff-health-card"><span>Never signed in</span><strong>${accountHealth.neverSignedIn}</strong><small>Onboarding may be needed</small></article>
+        </div>
+        <div class="team-staff-summary-subhead is-activity"><div><h2>Team activity</h2><p>Recent account activity and requests that may need attention.</p></div></div>
+        <div class="team-staff-health-grid team-staff-activity-grid">
+            <article class="team-staff-health-card is-info"><span>New this month</span><strong>${accountHealth.newThisMonth}</strong><small>Accounts created this month</small></article>
+            <article class="team-staff-health-card ${accountHealth.staleRequests ? 'is-warning' : ''}"><span>Requests waiting 7+ days</span><strong>${accountHealth.staleRequests}</strong><small>Follow up may be needed</small></article>
+        </div>
+    </section>`;
 
     const summaryCards = `<section class="team-staff-summary" aria-label="Support team overview">
         <article class="team-staff-summary-card is-blue">
@@ -331,6 +362,7 @@ export default async function (req, res) {
             <div class="team-staff-content" data-section-views aria-live="polite">
                 <section class="team-staff-view is-active" id="staffSummary" data-staff-view aria-label="Summary">
                     ${summaryCards}
+                    ${summaryStats}
                 </section>
                 <section class="team-staff-view" id="addStaffCard" data-staff-view aria-label="Add member" hidden>
                     ${addCard}
@@ -353,10 +385,6 @@ export default async function (req, res) {
                 <section class="team-staff-view" id="staffSettings" data-staff-view aria-label="Settings" hidden>
                     ${limitCard}
                 </section>
-                <div class="team-staff-bottom-actions">
-                    <span>Support team management</span>
-                    <a href="#staffSummary" data-staff-view-link><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg> Back to top</a>
-                </div>
             </div>
         </div>
     </div>`;
