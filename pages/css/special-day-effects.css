@@ -1,8 +1,9 @@
-/* Shared public/student special-day banner. It never changes the user's saved theme palette. */
+/* Shared public/student special-day banner. Event variants tint accents without changing the user's saved theme. */
 .special-day-banner{
-    --sd-accent:#477d83;
-    --sd-accent-soft:rgba(71,125,131,.12);
-    --sd-accent-glow:rgba(71,125,131,.2);
+    --sd-hue:0deg;
+    --sd-accent:var(--t-accent);
+    --sd-accent-soft:var(--t-soft);
+    --sd-accent-glow:var(--t-glow);
     position:relative;
     z-index:38;
     display:flex;
@@ -29,8 +30,9 @@
     inset:0 0 auto;
     height:3px;
     content:"";
-    background:linear-gradient(90deg,transparent,var(--sd-accent),#d6b66b,var(--sd-accent),transparent);
+    background:linear-gradient(90deg,transparent,var(--sd-accent),var(--t-warning,#d6b66b),var(--sd-accent),transparent);
     background-size:200% 100%;
+    filter:hue-rotate(var(--sd-hue));
     animation:special-day-glint 9s linear infinite;
 }
 .special-day-banner::after{
@@ -43,6 +45,7 @@
     border-radius:50%;
     content:"";
     background:radial-gradient(ellipse,var(--sd-accent-glow),transparent 70%);
+    filter:hue-rotate(var(--sd-hue));
     opacity:.28;
     transform:translate(-50%,-50%);
     pointer-events:none;
@@ -52,11 +55,11 @@
     flex:0 0 auto;
     align-items:center;
     gap:7px;
-    color:var(--sd-accent);
+    color:var(--t-accent-dark,#176b70);
     font-size:clamp(18px,2.2vw,25px);
     line-height:1;
     white-space:nowrap;
-    filter:drop-shadow(0 2px 5px var(--sd-accent-glow));
+    filter:hue-rotate(var(--sd-hue)) drop-shadow(0 2px 5px var(--sd-accent-glow));
 }
 .special-day-copy{
     display:grid;
@@ -66,7 +69,8 @@
     text-align:center;
 }
 .special-day-copy strong{
-    color:var(--sd-accent);
+    color:var(--t-accent-dark,#176b70);
+    filter:hue-rotate(var(--sd-hue));
     font-size:clamp(12px,1.4vw,15px);
     font-weight:850;
     line-height:1.35;
@@ -77,28 +81,20 @@
     font-size:clamp(10px,1.05vw,12px);
     line-height:1.5;
 }
-html[data-special-day~="new-year"] .special-day-banner{--sd-accent:#7753a8;--sd-accent-soft:rgba(119,83,168,.13);--sd-accent-glow:rgba(119,83,168,.18)}
+html[data-special-day~="new-year"] .special-day-banner{--sd-hue:55deg}
 html[data-special-day~="thai-pongal"] .special-day-banner,
-html[data-special-day~="sinhala-tamil-new-year"] .special-day-banner{--sd-accent:#a56c22;--sd-accent-soft:rgba(197,145,52,.16);--sd-accent-glow:rgba(197,145,52,.2)}
-html[data-special-day~="valentines-day"] .special-day-banner{--sd-accent:#c34f83;--sd-accent-soft:rgba(195,79,131,.13);--sd-accent-glow:rgba(195,79,131,.2)}
-html[data-special-day~="womens-day"] .special-day-banner{--sd-accent:#8953a8;--sd-accent-soft:rgba(137,83,168,.13);--sd-accent-glow:rgba(137,83,168,.2)}
-html[data-special-day~="mens-day"] .special-day-banner{--sd-accent:#3975a5;--sd-accent-soft:rgba(57,117,165,.12);--sd-accent-glow:rgba(57,117,165,.2)}
+html[data-special-day~="sinhala-tamil-new-year"] .special-day-banner{--sd-hue:25deg}
+html[data-special-day~="valentines-day"] .special-day-banner{--sd-hue:305deg}
+html[data-special-day~="womens-day"] .special-day-banner{--sd-hue:65deg}
+html[data-special-day~="mens-day"] .special-day-banner{--sd-hue:185deg}
 html[data-special-day~="vesak"] .special-day-banner,
 html[data-special-day~="poson"] .special-day-banner,
-html[data-special-day~="asala"] .special-day-banner{--sd-accent:#9b762e;--sd-accent-soft:rgba(185,151,73,.15);--sd-accent-glow:rgba(185,151,73,.2)}
-html[data-special-day~="ramadan"] .special-day-banner{--sd-accent:#3f877d;--sd-accent-soft:rgba(63,135,125,.13);--sd-accent-glow:rgba(63,135,125,.2)}
-html[data-special-day~="maha-shivaratri"] .special-day-banner{--sd-accent:#66529b;--sd-accent-soft:rgba(102,82,155,.14);--sd-accent-glow:rgba(102,82,155,.2)}
-html[data-special-day~="deepavali"] .special-day-banner{--sd-accent:#b86b29;--sd-accent-soft:rgba(184,107,41,.15);--sd-accent-glow:rgba(184,107,41,.2)}
-html[data-special-day~="teachers-day"] .special-day-banner{--sd-accent:#387f8c;--sd-accent-soft:rgba(56,127,140,.13);--sd-accent-glow:rgba(56,127,140,.2)}
-html[data-special-day~="christmas-day"] .special-day-banner{--sd-accent:#327a59;--sd-accent-soft:rgba(50,122,89,.13);--sd-accent-glow:rgba(50,122,89,.2)}
-html[data-theme="dark"] .special-day-banner{
-    background:
-        radial-gradient(ellipse at 8% 50%,var(--sd-accent-soft),transparent 38%),
-        radial-gradient(ellipse at 92% 50%,var(--sd-accent-soft),transparent 38%),
-        var(--t-surface,#172631);
-    box-shadow:0 5px 18px rgba(0,0,0,.16);
-}
-html[data-theme="dark"] .special-day-copy small{color:var(--t-muted,#b9c7cc)}
+html[data-special-day~="asala"] .special-day-banner{--sd-hue:35deg}
+html[data-special-day~="ramadan"] .special-day-banner{--sd-hue:145deg}
+html[data-special-day~="maha-shivaratri"] .special-day-banner{--sd-hue:75deg}
+html[data-special-day~="deepavali"] .special-day-banner{--sd-hue:20deg}
+html[data-special-day~="teachers-day"] .special-day-banner{--sd-hue:165deg}
+html[data-special-day~="christmas-day"] .special-day-banner{--sd-hue:115deg}
 @keyframes special-day-glint{0%{background-position:100% 0}100%{background-position:-100% 0}}
 @media(max-width:650px){
     .special-day-banner{min-height:58px;gap:9px;padding:9px 10px}
