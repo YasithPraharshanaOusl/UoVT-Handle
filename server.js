@@ -545,10 +545,6 @@ app.all('/team/admin/:action?', async (req, res, next) => {
         login: 'team/admin/login',
         logout: 'team/admin/login'
     };
-    if (action === 'support-staff') {
-        const query = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
-        return res.redirect(307, '/team/management/staff' + query);
-    }
     const pageName = action === 'index'
         ? 'team/admin/login'
         : pages[action];
