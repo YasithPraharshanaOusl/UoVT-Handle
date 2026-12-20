@@ -1,6 +1,6 @@
 // Public/student special-day banner and theme selector. Effects are CSS-only and respect reduced-motion preferences.
 (() => {
-    const KEY = 'ullms-special-days';
+    const KEY = 'ullms-special-days-v2';
     const CACHE_MS = 15 * 60 * 1000;
     const root = document.documentElement;
     const todayParts = new Intl.DateTimeFormat('en-GB', {
@@ -23,6 +23,30 @@
     function removeEffects() {
         delete root.dataset.specialDay;
         document.querySelector('.special-day-banner')?.remove();
+        document.querySelector('.special-day-atmosphere')?.remove();
+    }
+
+    function showChristmasAtmosphere(events) {
+        document.querySelector('.special-day-atmosphere')?.remove();
+        if (!events.some(event => event.id === 'christmas-day') ||
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+        const atmosphere = document.createElement('div');
+        atmosphere.className = 'special-day-atmosphere';
+        atmosphere.setAttribute('aria-hidden', 'true');
+        const symbols = ['❄', '❅', '❆', '✧'];
+        for (let index = 0; index < 22; index += 1) {
+            const flake = document.createElement('span');
+            flake.className = 'special-day-snowflake';
+            flake.textContent = symbols[index % symbols.length];
+            flake.style.setProperty('--snow-left', ((index * 37) % 100) + '%');
+            flake.style.setProperty('--snow-size', (10 + (index % 4) * 4) + 'px');
+            flake.style.setProperty('--snow-duration', (9 + (index % 7) * 1.25) + 's');
+            flake.style.setProperty('--snow-delay', (-((index % 11) * 1.1)) + 's');
+            flake.style.setProperty('--snow-drift', ((index % 2 ? 1 : -1) * (14 + (index % 5) * 8)) + 'px');
+            atmosphere.append(flake);
+        }
+        document.body.append(atmosphere);
     }
 
     function showEffects(events) {
@@ -35,6 +59,7 @@
         if (!safe.length) { removeEffects(); return; }
 
         root.dataset.specialDay = safe.map(event => event.id).join(' ');
+        showChristmasAtmosphere(safe);
         loadStyles();
         document.querySelector('.special-day-banner')?.remove();
 
