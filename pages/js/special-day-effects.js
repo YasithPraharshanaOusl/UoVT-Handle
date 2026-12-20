@@ -1,6 +1,7 @@
-// Public/student special-day banner and theme selector. Effects are CSS-only and respect reduced-motion preferences.
+// Public/student special-day banner and seasonal effects.
+// Calendar dates come from the public API; decorative effects are rendered locally and never alter the saved theme.
 (() => {
-    const KEY = 'ullms-special-days-v4';
+    const KEY = 'ullms-special-days-v5';
     const CACHE_MS = 15 * 60 * 1000;
     const root = document.documentElement;
     const todayParts = new Intl.DateTimeFormat('en-GB', {
@@ -9,13 +10,13 @@
     const todayValues = Object.fromEntries(todayParts.map(part => [part.type, part.value]));
     const today = todayValues.year + '-' + todayValues.month + '-' + todayValues.day;
     const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } };
-    const write = value => { try { localStorage.setItem(KEY, JSON.stringify(value)); } catch { /* visual effects still work without storage */ } };
+    const write = value => { try { localStorage.setItem(KEY, JSON.stringify(value)); } catch { /* effects work without storage */ } };
 
     function loadStyles() {
         if (document.querySelector('link[data-special-day-styles]')) return;
         const link = document.createElement('link');
         link.rel = 'stylesheet';
-        link.href = '/css/special-day-effects.css?v=' + encodeURIComponent(root.dataset.appVersion || 'dev') + '&r=3';
+        link.href = '/css/special-day-effects.css?v=' + encodeURIComponent(root.dataset.appVersion || 'dev') + '&r=4';
         link.dataset.specialDayStyles = '1';
         document.head.append(link);
     }
@@ -26,7 +27,6 @@
         document.querySelector('.special-day-atmosphere')?.remove();
     }
 
-    // Keep the gentle snowfall that accompanies Christmas; it is separate from the banner design.
     function showChristmasSnowfall(events) {
         document.querySelector('.special-day-atmosphere')?.remove();
         if (!events.some(event => event.id === 'christmas-day') ||
@@ -50,6 +50,73 @@
         document.body.append(atmosphere);
     }
 
+    function createChristmasScene() {
+        const scene = document.createElement('div');
+        scene.className = 'christmas-scene';
+        scene.setAttribute('aria-hidden', 'true');
+
+        const lights = document.createElement('div');
+        lights.className = 'christmas-lights';
+        const wire = document.createElement('span');
+        wire.className = 'christmas-light-wire';
+        lights.append(wire);
+        const lightTypes = ['is-red', 'is-gold', 'is-green', 'is-blue'];
+        for (let index = 0; index < 14; index += 1) {
+            const light = document.createElement('span');
+            light.className = 'christmas-light ' + lightTypes[index % lightTypes.length];
+            light.style.setProperty('--light-delay', (index * -0.19) + 's');
+            lights.append(light);
+        }
+
+        const flight = document.createElement('div');
+        flight.className = 'christmas-sleigh-flight';
+        const reindeer = document.createElement('span');
+        reindeer.className = 'christmas-reindeer';
+        reindeer.textContent = '🦌🦌';
+        const santa = document.createElement('span');
+        santa.className = 'christmas-santa';
+        santa.textContent = '🎅';
+        const sleigh = document.createElement('span');
+        sleigh.className = 'christmas-sleigh';
+        sleigh.textContent = '🛷';
+        flight.append(reindeer, santa, sleigh);
+
+        const sparkles = document.createElement('div');
+        sparkles.className = 'christmas-sparkles';
+        const sparklePositions = [
+            ['9%', '48%', '0s'], ['22%', '67%', '.8s'], ['43%', '42%', '1.4s'],
+            ['68%', '60%', '.45s'], ['84%', '38%', '1.1s'], ['94%', '70%', '.2s']
+        ];
+        for (const [left, top, delay] of sparklePositions) {
+            const sparkle = document.createElement('span');
+            sparkle.className = 'christmas-sparkle';
+            sparkle.textContent = '✦';
+            sparkle.style.setProperty('--sparkle-left', left);
+            sparkle.style.setProperty('--sparkle-top', top);
+            sparkle.style.setProperty('--sparkle-delay', delay);
+            sparkles.append(sparkle);
+        }
+
+        const bannerSnow = document.createElement('div');
+        bannerSnow.className = 'christmas-banner-snow';
+        const snowSymbols = ['❄', '❅', '·', '✧'];
+        for (let index = 0; index < 14; index += 1) {
+            const flake = document.createElement('span');
+            flake.className = 'christmas-banner-snowflake';
+            flake.textContent = snowSymbols[index % snowSymbols.length];
+            flake.style.setProperty('--banner-snow-left', ((index * 29 + 7) % 100) + '%');
+            flake.style.setProperty('--banner-snow-size', (9 + (index % 3) * 3) + 'px');
+            flake.style.setProperty('--banner-snow-duration', (5.5 + (index % 5) * 1.15) + 's');
+            flake.style.setProperty('--banner-snow-delay', (-((index % 8) * .8)) + 's');
+            bannerSnow.append(flake);
+        }
+
+        const snowDrift = document.createElement('div');
+        snowDrift.className = 'christmas-snow-drift';
+        scene.append(lights, flight, sparkles, bannerSnow, snowDrift);
+        return scene;
+    }
+
     function showEffects(events) {
         if (!Array.isArray(events) || !events.length) { removeEffects(); return; }
         const safe = events.filter(event =>
@@ -59,13 +126,14 @@
         );
         if (!safe.length) { removeEffects(); return; }
 
+        const isChristmas = safe.some(event => event.id === 'christmas-day');
         root.dataset.specialDay = safe.map(event => event.id).join(' ');
         showChristmasSnowfall(safe);
         loadStyles();
         document.querySelector('.special-day-banner')?.remove();
 
         const banner = document.createElement('aside');
-        banner.className = 'special-day-banner';
+        banner.className = 'special-day-banner' + (isChristmas ? ' is-christmas' : '');
         banner.setAttribute('role', 'status');
         banner.setAttribute('aria-label', 'Special-day greeting');
 
@@ -80,9 +148,18 @@
         const copy = document.createElement('span');
         copy.className = 'special-day-copy';
 
+        if (isChristmas) {
+            const kicker = document.createElement('span');
+            kicker.className = 'special-day-kicker';
+            kicker.textContent = 'THE SEASON OF JOY';
+            copy.append(kicker);
+        }
+
         const heading = document.createElement('strong');
         heading.className = 'special-day-title';
-        heading.textContent = safe.map(event => event.label).join(' · ');
+        heading.textContent = safe.map(event =>
+            event.id === 'christmas-day' ? 'Merry Christmas' : event.label
+        ).join(' · ');
 
         const message = document.createElement('span');
         message.className = 'special-day-message';
@@ -90,6 +167,7 @@
 
         copy.append(heading, message);
         inner.append(mark, copy);
+        if (isChristmas) banner.append(createChristmasScene());
         banner.append(inner);
 
         const birthdayRibbon = document.querySelector('.birthday-ribbon');
@@ -114,7 +192,7 @@
         if (events.length > 0) {
             write({ day: today, at: Date.now(), events });
         } else {
-            try { localStorage.removeItem(KEY); } catch { /* ignore unavailable storage */ }
+            try { localStorage.removeItem(KEY); } catch { /* unavailable storage */ }
         }
         return events;
     }
