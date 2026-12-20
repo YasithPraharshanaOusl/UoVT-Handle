@@ -2,6 +2,7 @@ import { registerTeam } from './lib/team.js';
 import { registerManagementTeam } from './lib/management-team.js';
 import { registerModeratorTeam } from './lib/moderator-team.js';
 import { registerLecturerTeam } from './lib/lecturer-team.js';
+import { registerTranslatorTeam } from './lib/translator-team.js';
 import { registerApi } from './api/index.js';
 import { PUBLIC_CACHE } from './api/helpers.js';
 import { isEdgeCacheable } from './lib/public-cache.js';
@@ -114,7 +115,7 @@ app.use(app.locals.security.sameOriginGuard);
 const THEME_BOOT_SCRIPT = `<script>${fs.readFileSync(path.join(__dirname, 'pages', 'js', 'theme-boot.js'), 'utf8').replace(/<\/script/gi, '<\\/script')}</script>`;
 // Staff pages (admin, developer, support, team hub, team chat) get the theme only. The student chat button,
 // the language list and the display-settings panel (site-preferences.js) are for student and public pages.
-const STAFF_PAGE = /^\/(?:translate|lecturer)(?:\/|$)|^\/team(?:\/(?:admin|develop|support|management|moderator|collaboration)(?:\/|$)|\/?$)/;
+const STAFF_PAGE = /^\/(?:translate|lecturer|translator)(?:\/|$)|^\/team(?:\/(?:admin|develop|support|management|moderator|collaboration)(?:\/|$)|\/?$)/;
 app.use((req, res, next) => {
     const send = res.send.bind(res);
     res.send = body => {
@@ -307,6 +308,7 @@ const AUTH_RATE_LIMITS = {
     '/team/admin/login': ['admin-login', 30, 600],
     '/team/support/login': ['staff-login', 30, 600],
     '/team/moderator/login': ['moderator-login', 25, 600],
+    '/translator/login': ['translator-login', 20, 600],
     '/team/develop/login': ['developer-login', 30, 600]
 };
 app.use(async (req, res, next) => {
@@ -353,6 +355,7 @@ registerTeam(app, { renderPage: handleJsxPage });
 registerManagementTeam(app, { renderPage: handleJsxPage });
 registerModeratorTeam(app, { renderPage: handleJsxPage });
 registerLecturerTeam(app, { renderPage: handleJsxPage });
+registerTranslatorTeam(app, { renderPage: handleJsxPage });
 
 app.post('/team/admin/announcements', async (req, res) => {
     try {
@@ -514,6 +517,8 @@ app.all('/team/admin/:action?', async (req, res, next) => {
         audit: 'team/admin/audit',
         representatives: 'team/admin/representatives',
         lecturers: 'team/admin/lecturers',
+        translators: 'team/admin/translators',
+        'translation-review': 'team/admin/translation-review',
         'support-staff': 'team/admin/support-staff',
         managers: 'team/admin/managers',
         'moderator-escalations': 'team/admin/moderator-escalations',
