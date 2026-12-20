@@ -1,6 +1,6 @@
 // Public/student special-day banner and theme selector. Effects are CSS-only and respect reduced-motion preferences.
 (() => {
-    const KEY = 'ullms-special-days-v3';
+    const KEY = 'ullms-special-days-v4';
     const CACHE_MS = 15 * 60 * 1000;
     const root = document.documentElement;
     const todayParts = new Intl.DateTimeFormat('en-GB', {
@@ -73,7 +73,8 @@
 
     async function getEvents() {
         const cached = read();
-        if (cached && cached.day === today && Date.now() - Number(cached.at || 0) < CACHE_MS && Array.isArray(cached.events)) {
+        if (cached && cached.day === today && Date.now() - Number(cached.at || 0) < CACHE_MS &&
+            Array.isArray(cached.events) && cached.events.length > 0) {
             return cached.events;
         }
         const response = await fetch('/api/special-days', {
@@ -84,12 +85,16 @@
         if (!response.ok) throw new Error('Special-day calendar is unavailable.');
         const data = await response.json();
         const events = Array.isArray(data.events) ? data.events : [];
-        write({ day: today, at: Date.now(), events });
+        if (events.length > 0) {
+            write({ day: today, at: Date.now(), events });
+        } else {
+            try { localStorage.removeItem(KEY); } catch { /* ignore unavailable storage */ }
+        }
         return events;
     }
 
     getEvents().then(showEffects).catch(() => {
         const cached = read();
-        if (cached?.day === today && Array.isArray(cached.events)) showEffects(cached.events);
+        if (cached?.day === today && Array.isArray(cached.events) && cached.events.length > 0) showEffects(cached.events);
     });
 })();
