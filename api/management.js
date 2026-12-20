@@ -43,7 +43,7 @@ export function registerManagementApi(app) {
         catch(error){return fail(res,error,'The conversation could not be cleared.');}
     });
     app.post('/team/management/api/representatives/:username/messages',async(req,res)=>{
-        try{const user=await guard(req,res,true);if(!user)return;const message=await store.addRepresentativeMessage(req.params.username,'manager',user.name||user.username,req.body?.message);if(!message)return res.status(400).json({error:'Messages must be 1–1,000 characters and the representative must be approved.'});return res.status(201).json({message});}
+        try{const user=await guard(req,res,true);if(!user)return;const message=await store.addRepresentativeMessage(req.params.username,'admin',user.name||user.username,req.body?.message);if(!message)return res.status(400).json({error:'Messages must be 1–1,000 characters and the representative must be approved.'});return res.status(201).json({message});}
         catch(error){return fail(res,error,'The message could not be sent.');}
     });
 }
