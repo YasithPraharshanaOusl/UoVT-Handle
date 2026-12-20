@@ -1,11 +1,89 @@
-/* Keeps the section navigator in sync with the visible support-staff section.
-   Shared top navigation is not touched; this only controls in-page links. */
+/* Support-staff page navigation.
+   On /team/support/staff each section is a separate in-shell view: switching views
+   updates the URL and browser history without requesting the page again.
+   Admin support tabs keep their existing in-page anchor behaviour. */
 (() => {
     const navs = document.querySelectorAll('[data-section-nav]');
     if (!navs.length) return;
 
     navs.forEach(nav => {
         const links = Array.from(nav.querySelectorAll('a[href^="#"]'));
+        const viewRoot = document.querySelector('[data-section-views]');
+
+        if (viewRoot) {
+            const views = Array.from(viewRoot.querySelectorAll('[data-staff-view][id]'));
+            const viewsById = new Map(views.map(view => [view.id, view]));
+            const linksById = new Map(
+                links.map(link => [link.getAttribute('href').slice(1), link])
+            );
+            const defaultView = views.find(view => view.classList.contains('is-active')) || views[0];
+            if (!defaultView) return;
+
+            let activeId = '';
+
+            const setActiveView = (id, options = {}) => {
+                const target = viewsById.get(id) || defaultView;
+                const nextId = target.id;
+                const changed = activeId !== nextId;
+
+                views.forEach(view => {
+                    const active = view === target;
+                    view.hidden = !active;
+                    view.classList.toggle('is-active', active);
+                });
+
+                linksById.forEach((link, linkId) => {
+                    const active = linkId === nextId;
+                    link.classList.toggle('is-current', active);
+                    if (active) link.setAttribute('aria-current', 'page');
+                    else link.removeAttribute('aria-current');
+                });
+
+                activeId = nextId;
+
+                if (options.updateUrl && window.location.hash !== '#' + nextId) {
+                    const nextUrl = window.location.pathname + window.location.search + '#' + nextId;
+                    window.history.pushState({ supportStaffView: nextId }, '', nextUrl);
+                }
+
+                if (changed && options.scrollToTop !== false) {
+                    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+                }
+            };
+
+            const readHash = () => {
+                const id = decodeURIComponent(window.location.hash.slice(1));
+                if (viewsById.has(id)) {
+                    setActiveView(id, { scrollToTop: true });
+                    return;
+                }
+
+                setActiveView(defaultView.id, { scrollToTop: false });
+                if (window.location.hash) {
+                    const cleanUrl = window.location.pathname + window.location.search + '#' + defaultView.id;
+                    window.history.replaceState({ supportStaffView: defaultView.id }, '', cleanUrl);
+                }
+            };
+
+            // Intercept only links that point to one of the five page views.
+            // Other anchors (for example, "View All" inside Approval) keep normal behaviour.
+            document.addEventListener('click', event => {
+                const link = event.target.closest('a[href^="#"]');
+                if (!link) return;
+                const id = link.getAttribute('href').slice(1);
+                if (!viewsById.has(id)) return;
+
+                event.preventDefault();
+                setActiveView(id, { updateUrl: true, scrollToTop: true });
+            });
+
+            window.addEventListener('popstate', readHash);
+            window.addEventListener('hashchange', readHash);
+            readHash();
+            return;
+        }
+
+        // Other pages that reuse this script retain their original anchor-scroll tabs.
         const sections = links.map(link => {
             const id = link.getAttribute('href').slice(1);
             return { link, section: id ? document.getElementById(id) : null };
