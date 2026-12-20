@@ -152,3 +152,72 @@ html[data-theme="dark"] .team-session-warning {
     background: var(--t-warning-soft);
     color: var(--t-warning-text);
 }
+
+
+/* Complete support staff page layout */
+.team-staff-page { display: grid; gap: clamp(16px, 2vw, 24px); max-width: 1240px; margin-inline: auto; }
+.team-staff-page > h1 { margin: 0; }
+.team-staff-intro { margin: -12px 0 0; max-width: 68ch; color: var(--t-muted); }
+.team-staff-page .team-card { min-width: 0; padding: clamp(16px, 2vw, 24px); }
+.team-staff-page .team-card h2 { margin: 0 0 14px; }
+.team-staff-page .team-card > p { line-height: 1.55; }
+.team-staff-overview .team-card { border-color: color-mix(in srgb, var(--t-accent) 35%, var(--t-border)); }
+.team-staff-overview .team-inline-form { display: grid; grid-template-columns: minmax(180px, 1fr) auto; align-items: end; gap: 12px; max-width: 760px; }
+.team-staff-page .admin-form label { display: grid; gap: 7px; min-width: 0; font-weight: 700; }
+.team-staff-page .admin-form input,
+.team-staff-page .admin-form select { box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; }
+.team-staff-page .admin-button { min-height: 42px; }
+.team-staff-add .admin-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; max-width: 900px; }
+.team-staff-add .admin-form > label:nth-of-type(4) { grid-column: 1 / -1; max-width: 680px; }
+.team-staff-add .admin-form > button[type="submit"] { justify-self: start; }
+.team-staff-add .team-password-control { max-width: 680px; }
+.team-staff-add .team-password-control input { width: 100%; }
+.team-staff-add .team-password-control button { min-height: 44px; }
+.team-staff-add .team-card > p { max-width: 90ch; }
+.team-staff-directory { overflow: hidden; }
+.team-staff-section-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 16px; }
+.team-staff-section-heading h2 { margin: 0 0 4px !important; }
+.team-staff-section-heading p { margin: 0; color: var(--t-muted); font-size: 13px; }
+.team-staff-count { flex: 0 0 auto; padding: 6px 11px; border: 1px solid var(--t-border); border-radius: 999px; color: var(--t-muted); font-size: 12px; font-weight: 800; }
+.team-staff-actions { display: grid; gap: 10px; min-width: 250px; max-width: 560px; }
+.team-staff-primary-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.team-staff-primary-actions > form,
+.team-staff-primary-actions > .inline { display: inline-flex; align-items: center; gap: 8px; margin: 0; }
+.team-staff-primary-actions select { min-width: 112px; min-height: 40px; }
+.team-staff-primary-actions .admin-button { min-height: 40px; }
+.team-staff-tools { margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--t-border); border-radius: var(--r-md); background: var(--t-surface-muted); }
+.team-staff-tools summary { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 11px 13px; color: var(--t-text); font-size: 12px; font-weight: 800; cursor: pointer; }
+.team-staff-tools summary span { color: var(--t-muted); font-weight: 500; }
+.team-staff-tools[open] summary { border-bottom: 1px solid var(--t-border); }
+.team-staff-security-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; padding: 14px; }
+.team-staff-security-grid .admin-form { display: grid; align-content: start; gap: 10px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.team-staff-security-grid .admin-form label { font-size: 12px; }
+.team-staff-security-grid .team-password-control input { min-width: 0; }
+.team-staff-help { margin: 0; color: var(--t-muted); font-size: 12px; line-height: 1.5; }
+.team-staff-erase-form { padding-left: 14px !important; border-left: 1px solid var(--t-border) !important; }
+.team-staff-page .admin-table-wrap { max-width: 100%; overflow-x: auto; }
+.team-staff-page .admin-table { width: 100%; }
+.team-staff-page .admin-table td { vertical-align: middle; }
+.team-staff-page .admin-table th { white-space: nowrap; }
+.team-staff-page .team-empty { padding: 20px; border: 1px dashed var(--t-border); border-radius: var(--r-md); color: var(--t-muted); text-align: center; }
+.team-staff-page button:focus-visible,
+.team-staff-page input:focus-visible,
+.team-staff-page select:focus-visible,
+.team-staff-page summary:focus-visible { outline: 2px solid var(--t-focus); outline-offset: 3px; }
+
+@media (max-width: 760px) {
+    .team-staff-add .admin-form { grid-template-columns: 1fr; }
+    .team-staff-add .admin-form > label:nth-of-type(4) { grid-column: auto; max-width: none; }
+    .team-staff-overview .team-inline-form { grid-template-columns: 1fr; }
+    .team-staff-security-grid { grid-template-columns: 1fr; }
+    .team-staff-erase-form { padding: 14px 0 0 !important; border-left: 0 !important; border-top: 1px solid var(--t-border) !important; }
+}
+@media (max-width: 520px) {
+    .team-staff-page .team-card { padding: 14px; }
+    .team-staff-section-heading { align-items: flex-start; }
+    .team-staff-count { font-size: 11px; }
+    .team-staff-actions { min-width: 0; }
+    .team-staff-primary-actions { align-items: stretch; }
+    .team-staff-primary-actions > form { flex-wrap: wrap; }
+    .team-staff-primary-actions select { flex: 1 1 100%; }
+}
