@@ -118,10 +118,11 @@ test('the markers are the ones written in supabase/schema.sql', () => {
     const source = read('lib/support-schema.js');
     const sqlFile = read('supabase/schema.sql');
     const markers = [...new Set(source.match(/'support-schema-v\d+'/g))];
-    assert.deepEqual(markers, ["'support-schema-v1'", "'support-schema-v2'", "'support-schema-v3'"]);
+    assert.deepEqual(markers, ["'support-schema-v1'", "'support-schema-v2'", "'support-schema-v3'", "'support-schema-v4'"]);
     for (const marker of markers) assert.ok(sqlFile.includes(marker.slice(1, -1)), marker);
     assert.ok(sqlFile.includes("VALUES ('support-schema-v2')"));
     assert.ok(sqlFile.includes("VALUES ('support-schema-v3')"));
+    assert.ok(sqlFile.includes("support-schema-v4"));
 });
 
 test('the real support store looks the platform check up when it runs (a later replacement is used)', async () => {
