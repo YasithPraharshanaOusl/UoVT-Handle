@@ -108,7 +108,7 @@ test('the public special-day API exposes only the active public calendar metadat
     const app = {
         locals: {
             portalStore: {
-                getSystemSettings: async () => ({ specialDaySchedule: { disabled: ['christmas-day'], [year]: { vesak: today } } })
+                getSystemSettings: async () => ({ specialDaySchedule: { disabled: SPECIAL_DAYS.filter(event => event.id !== 'vesak').map(event => event.id), [year]: { vesak: today } } })
             }
         },
         get(path, handler) { routes.push({ path, handler }); }
