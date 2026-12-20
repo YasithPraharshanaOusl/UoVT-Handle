@@ -213,7 +213,7 @@
         if (!activeUsername) return showNotice('Select a representative first.', true);
         if (!window.confirm('Delete every message in this conversation? This cannot be undone.')) return;
         try {
-            const data = await request(apiBase/' + encodeURIComponent(activeUsername) + '/messages', { method: 'DELETE' });
+            const data = await request(apiBase + '/' + encodeURIComponent(activeUsername) + '/messages', { method: 'DELETE' });
             await loadConversation(activeUsername);
             showNotice('Chat cleared (' + data.removed + ' messages removed).');
         } catch (error) {
