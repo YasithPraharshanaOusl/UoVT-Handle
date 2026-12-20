@@ -1,4 +1,5 @@
 import { registerTeam } from './lib/team.js';
+import { registerManagementTeam } from './lib/management-team.js';
 import { registerApi } from './api/index.js';
 import { PUBLIC_CACHE } from './api/helpers.js';
 import { isEdgeCacheable } from './lib/public-cache.js';
@@ -346,6 +347,7 @@ app.all('/account/:action?', async (req, res, next) => {
 registerApi(app, { renderPage: handleJsxPage });
 // Support team workspace pages: /team (lib/team.js)
 registerTeam(app, { renderPage: handleJsxPage });
+registerManagementTeam(app, { renderPage: handleJsxPage });
 
 app.post('/team/admin/announcements', async (req, res) => {
     try {
@@ -494,20 +496,6 @@ app.get('/team/admin/link-check-status', async (req, res) => {
     }
 });
 
-// System management workspace: one admin-only home for staff and representative teams.
-app.all('/team/management/:action?', async (req, res, next) => {
-    const action = req.params.action || 'index';
-    const pages = {
-        index: 'team/management/index',
-        staff: 'team/management/staff',
-        representatives: 'team/management/representatives',
-        permissions: 'team/management/permissions'
-    };
-    const pageName = pages[action];
-    if (!pageName) return res.status(404).send('Management page not found.');
-    await handleJsxPage(pageName, req, res, next);
-});
-
 app.all('/team/admin/:action?', async (req, res, next) => {
     const action = req.params.action || 'index';
     const pages = {
@@ -521,6 +509,7 @@ app.all('/team/admin/:action?', async (req, res, next) => {
         audit: 'team/admin/audit',
         representatives: 'team/admin/representatives',
         'support-staff': 'team/admin/support-staff',
+        managers: 'team/admin/managers',
         storage: 'team/admin/storage',
         system: 'team/admin/system',
         sessions: 'team/admin/sessions',

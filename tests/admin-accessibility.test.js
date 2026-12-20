@@ -19,7 +19,7 @@ const shellPages = ['pages/team/collaboration.jsx', ...fs.readdirSync(path.join(
     .filter((file) => file.endsWith('.jsx') && file !== 'pages/team/admin/login.jsx' && read(file).includes('adminTopbar('));
 
 test('the admin shell is used by twenty pages (the list this test checks is not empty by accident)', () => {
-    assert.equal(shellPages.length, 20, shellPages.join(', '));
+    assert.equal(shellPages.length, 21, shellPages.join(', '));
 });
 
 test('the skip link is the first thing in the shell and points at the main area', () => {

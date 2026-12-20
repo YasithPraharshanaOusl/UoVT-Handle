@@ -55,6 +55,13 @@ export const API_ROUTES = [
     { group: 'Admin', method: 'GET', path: '/team/admin/api/representatives/:username/messages', access: 'admin', summary: 'One representative\'s chat.', answers: '200 { messages }' },
     { group: 'Admin', method: 'POST', path: '/team/admin/api/representatives/:username/messages', access: 'admin', summary: 'Message a representative.', body: '{ message }', answers: '201' },
     { group: 'Admin', method: 'DELETE', path: '/team/admin/api/representatives/:username/messages', access: 'admin', summary: 'Remove one representative\'s whole chat.', answers: '200 { removed }' },
+    // Management workspace
+    { group: 'Management', method: 'GET', path: '/team/management/api/representatives', access: 'manager', summary: 'Representative requests, submissions and conversations.', answers: '200 JSON' },
+    { group: 'Management', method: 'POST', path: '/team/management/api/representatives/:username/request', access: 'manager', summary: 'Approve or reject a representative request.', body: '{ decision }', answers: '200, 409' },
+    { group: 'Management', method: 'POST', path: '/team/management/api/representatives/submissions/:id', access: 'manager', summary: 'Approve or reject a representative submission.', body: '{ decision, note?, audience? }', answers: '200, 409' },
+    { group: 'Management', method: 'GET', path: '/team/management/api/representatives/:username/messages', access: 'manager', summary: 'Read one representative conversation.', answers: '200 { messages }' },
+    { group: 'Management', method: 'POST', path: '/team/management/api/representatives/:username/messages', access: 'manager', summary: 'Reply to a representative.', body: '{ message }', answers: '201' },
+    { group: 'Management', method: 'DELETE', path: '/team/management/api/representatives/:username/messages', access: 'manager', summary: 'Clear one representative conversation.', answers: '200 { removed }' },
     // Developer
     { group: 'Developer', method: 'GET', path: '/team/develop/api/navigation-counts', access: 'developer', summary: 'Unread count for the developer menu.', answers: '200 { messages }' },
     { group: 'Developer', method: 'GET', path: '/team/develop/api/stats', access: 'developer', summary: 'Dashboard, health and settings.', answers: '200 JSON' },
@@ -71,7 +78,7 @@ export const API_ROUTES = [
 
 export const ACCESS_LABEL = {
     public: 'Anyone', student: 'Signed-in student', 'student-or-guest': 'Student or guest', representative: 'Approved representative',
-    admin: 'Admin', developer: 'Developer', cron: 'Scheduled job (secret)'
+    admin: 'Admin', manager: 'System Manager', developer: 'Developer', cron: 'Scheduled job (secret)'
 };
 
 /** Turns '/api/announcements/:id/dismiss' into a regular expression that matches one real address. */

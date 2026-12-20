@@ -19,6 +19,14 @@ const WORKSPACES = [
         theme: 'developer'
     },
     {
+        href: '/team/management/login',
+        title: 'Management',
+        category: 'Team operations',
+        text: 'Coordinate support staff, review representative activity, and manage day-to-day team operations.',
+        icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 9h8M8 13h5M8 17h3M7 4V2m10 2V2"/></svg>',
+        theme: 'management'
+    },
+    {
         href: '/team/support/login',
         title: 'Support',
         category: 'People & support',
@@ -57,7 +65,7 @@ export default async function (req, res) {
         </div>
     </section>
     <section class="team-hub-directory" aria-labelledby="team-hub-directory-title">
-        <div class="team-hub-section-heading"><div><p>YOUR TEAM SPACES</p><h2 id="team-hub-directory-title">Where would you like to go?</h2></div><span>04 workspaces</span></div>
+        <div class="team-hub-section-heading"><div><p>YOUR TEAM SPACES</p><h2 id="team-hub-directory-title">Where would you like to go?</h2></div><span>05 workspaces</span></div>
         <div class="team-hub-grid">${WORKSPACES.map(({ href, title, category, text, icon, theme }, index) => `<a class="team-hub-card is-${theme}" href="${href}">
             <span class="team-hub-card-top"><span class="team-hub-icon">${icon}</span><span class="team-hub-number">0${index + 1}</span></span>
             <span class="team-hub-category">${category}</span><span class="team-hub-card-title">${title}</span>

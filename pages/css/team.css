@@ -237,6 +237,7 @@ html[data-theme="dark"] .team-ticket-details { background: #172338; border-color
 }
 
 .team-hub-card.is-developer { --hub-accent: #57468f; --hub-soft: #f2efff; }
+.team-hub-card.is-management { --hub-accent: rgb(36 88 166); --hub-soft: rgb(237 243 255); }
 .team-hub-card.is-support { --hub-accent: #176451; --hub-soft: #eaf8f3; }
 .team-hub-card.is-representative { --hub-accent: #89512f; --hub-soft: #fff3e9; }
 .team-hub-card:hover, .team-hub-card:focus-visible { transform: translateY(-3px); border-color: var(--hub-accent); box-shadow: 0 14px 28px rgba(35, 54, 86, .1); }
