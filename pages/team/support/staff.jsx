@@ -135,24 +135,24 @@ export default async function (req, res) {
                 </form>
                 ${ActionForm({ action: `${HERE}/${r.id}/remove`, label: 'Remove', confirm: 'Remove this staff account? Assigned chats will become unassigned.' })}`;
         }
-        return \`<div class="team-staff-actions">
-            <div class="team-staff-primary-actions">\${primary}</div>
+        return `<div class="team-staff-actions">
+            <div class="team-staff-primary-actions">${primary}</div>
             <details class="team-staff-tools">
-                <summary>Account security</summary>
+                <summary>Account security <span> · Password reset and permanent deletion</span></summary>
                 <div class="team-staff-security-grid">
-                    <form method="POST" action="\${HERE}/\${r.id}/password" class="admin-form team-staff-password-form">
-                        <label>Set a temporary password <div class="team-password-control"><input id="staffPassword-\${r.id}" type="password" name="password" minlength="10" maxlength="200" required autocomplete="new-password"><button class="team-password-toggle" type="button" data-password-toggle="staffPassword-\${r.id}" aria-label="Show password" aria-pressed="false">Show</button></div></label>
-                        <p class="team-staff-help">The staff member will be asked to change it at their next sign-in.</p>
+                    <form method="POST" action="${HERE}/${r.id}/password" class="admin-form">
+                        <label>Set a temporary password <div class="team-password-control"><input id="staffPassword-${r.id}" type="password" name="password" minlength="10" maxlength="200" required autocomplete="new-password"><button class="team-password-toggle" type="button" data-password-toggle="staffPassword-${r.id}" aria-label="Show password" aria-pressed="false">Show</button></div></label>
+                        <p class="team-staff-help">They must change this password at their next sign-in.</p>
                         <button class="admin-button secondary" type="submit">Reset password</button>
                     </form>
-                    <form method="POST" action="\${HERE}/\${r.id}/erase" class="admin-form team-staff-erase-form">
+                    <form method="POST" action="${HERE}/${r.id}/erase" class="admin-form team-staff-erase-form">
                         <label>Permanent account deletion <input name="confirmErase" placeholder="Type ERASE to confirm" pattern="ERASE" required autocomplete="off"></label>
-                        <p class="team-staff-help">This cannot be undone. Use only when the account must be permanently deleted.</p>
+                        <p class="team-staff-help">This action cannot be undone.</p>
                         <button class="admin-button danger" type="submit">Erase account permanently</button>
                     </form>
                 </div>
             </details>
-        </div>\`;
+        </div>`;
     };
     const memberRow = r => `<tr><td>${e(r.display_name)}</td><td>${e(r.username)}</td><td>${e(r.role)}</td><td>${r.last_login_at ? agoText(r.last_login_at) : 'never'}</td><td>${memberState(r)}</td>
             <td>${memberAction(r)}</td></tr>`;
@@ -160,6 +160,6 @@ export default async function (req, res) {
         <div class="admin-table-wrap"${members.length ? '' : ' hidden'}><table class="admin-table"><caption class="admin-sr-only">Support staff</caption><thead><tr><th scope="col">Name</th><th scope="col">Username</th><th scope="col">Role</th><th scope="col">Last sign-in</th><th scope="col">State</th><th scope="col"><span class="admin-sr-only">Action</span></th></tr></thead><tbody>
         ${members.map(memberRow).join('')}</tbody></table></div>`;
 
-    const body = `${Eyebrow('Admin')}<h1>Support staff</h1>${Flash(req)}${limitCard}${waitingCard}${addCard}${membersTable}`;
+    const body = `<div class="team-staff-page">${Eyebrow('Admin')}<h1>Support staff</h1><p class="team-staff-intro">Manage team capacity, add members and control account access.</p>${Flash(req)}<div class="team-staff-overview">${limitCard}</div>${waitingCard}<div class="team-staff-add">${addCard}</div><section class="team-card team-staff-directory"><div class="team-staff-section-heading"><div><h2>Team members</h2><p>Review account status and manage staff access.</p></div><span class="team-staff-count">${members.length} member${members.length === 1 ? '' : 's'}</span></div>${membersTable}</section></div>`;
     res.send(Page({ title: 'Staff', staff, active: 'staff', body }));
 }
