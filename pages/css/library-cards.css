@@ -31,6 +31,9 @@ a.resource-open.btn {
 a.resource-open.btn:hover { transform: translateY(-2px); filter: brightness(1.07); opacity: 1; }
 a.resource-open.btn:active { transform: translateY(0); }
 a.resource-open.btn:focus-visible { outline: 3px solid var(--t-accent); outline-offset: 3px; }
+/* Provider buttons keep a readable foreground when a tone theme styles generic .btn links.
+   Their background and foreground are a paired component colour, not the page's text accent. */
+html[data-tone] a.resource-open.btn { color: var(--t-on-accent, #fff); }
 .resource-open-icon {
     display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 50%;
     background: color-mix(in srgb, currentColor 22%, transparent); font-size: 16px;
