@@ -262,7 +262,7 @@ export default async function (req, res) {
                 <option value="name"${memberSort === 'name' ? ' selected' : ''}>Name A–Z</option>
                 <option value="recent"${memberSort === 'recent' ? ' selected' : ''}>Latest sign-in</option>
             </select></label>
-            <button class="team-staff-search-submit" type="submit" aria-label="Apply staff filters"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></button>
+            <button class="team-staff-search-submit" type="submit" aria-label="Apply staff search and sorting">Apply</button>
             ${memberQuery || memberStatusFilter !== 'all' || memberSort !== 'default' ? `<a class="team-staff-clear-filter" href="${HERE}">Clear</a>` : ''}
         </form>
         <nav class="team-staff-status-summary" aria-label="Filter staff by account status">
@@ -292,7 +292,7 @@ export default async function (req, res) {
             });
             if (state === 'disabled') primary = toggle;
             else primary = `${toggle}
-                <form method="POST" action="${HERE}/${r.id}/block" class="inline team-staff-block-form">
+                <form method="POST" action="${HERE}/${r.id}/block" class="inline team-staff-block-form" onsubmit="return confirm('Block this support account? Assigned chats will become unassigned.');">
                     <label class="admin-sr-only" for="blockDuration-${r.id}">Block duration</label>
                     <select id="blockDuration-${r.id}" name="blockFor" aria-label="Block duration"><option value="1">1 day</option><option value="7" selected>7 days</option><option value="30">30 days</option><option value="permanent">Permanent</option></select>
                     <button class="admin-button secondary" type="submit">Block account</button>
@@ -308,7 +308,7 @@ export default async function (req, res) {
                     <span class="team-staff-security-trigger-copy">
                         <span class="team-staff-security-overline">SECURITY &amp; ACCESS</span>
                         <strong>Account security</strong>
-                        <small>Manage password access and permanent account removal.</small>
+                        <small>Reset passwords or permanently delete this account.</small>
                     </span>
                     <span class="team-staff-security-trigger-meta">
                         <span class="team-staff-security-count">2 actions</span>
@@ -327,16 +327,16 @@ export default async function (req, res) {
                         <p class="team-staff-help"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>They must choose a new password at their next sign-in.</span></p>
                         <button class="admin-button secondary team-staff-security-submit is-reset" type="submit">Reset password <span aria-hidden="true">→</span></button>
                     </form>
-                    <form method="POST" action="${HERE}/${r.id}/erase" class="admin-form team-staff-erase-form">
+                    <form method="POST" action="${HERE}/${r.id}/erase" class="admin-form team-staff-erase-form" onsubmit="return confirm('Permanently delete this account? This action cannot be undone.');">
                         <div class="team-staff-security-form-heading">
                             <span class="team-staff-security-step is-danger" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 10v6M14 10v6"/></svg></span>
-                            <div><span class="team-staff-security-label is-danger">HIGH-IMPACT ACTION</span><h4>Delete account permanently</h4><p>Remove this member and their support account access.</p></div>
+                            <div><span class="team-staff-security-label is-danger">HIGH-IMPACT ACTION</span><h4>Permanently delete</h4><p>Irreversibly erase this support account.</p></div>
                         </div>
                         <label>Type <strong>ERASE</strong> to confirm
                             <input name="confirmErase" placeholder="Enter ERASE to continue" pattern="ERASE" required autocomplete="off">
                         </label>
                         <p class="team-staff-help is-danger"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2.2 18a2 2 0 0 0 1.7 3h16.2a2 2 0 0 0 1.7-3l-8.1-14.1a2 2 0 0 0-3.4 0Z"/></svg><span>This cannot be undone. The account will be permanently erased.</span></p>
-                        <button class="admin-button danger team-staff-security-submit is-danger" type="submit">Erase account permanently <span aria-hidden="true">→</span></button>
+                        <button class="admin-button danger team-staff-security-submit is-danger" type="submit">Permanently delete <span aria-hidden="true">→</span></button>
                     </form>
                 </div>
             </details>
@@ -379,7 +379,10 @@ export default async function (req, res) {
                     <a href="#staffManage"><span class="team-staff-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M16 11a4 4 0 1 0 0-8M20 21v-2a4 4 0 0 0-3-3.87"/></svg></span><span>Manage</span><span class="team-staff-nav-count">${members.length}</span></a>
                     <a href="#staffSettings"><span class="team-staff-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.6.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.6-.9l-1.7.7-1.4-2.4 1.4-1.1a8 8 0 0 1 0-1.9l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.6-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.6.9l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1 0 1.9Z"/></svg></span><span>Settings</span></a>
                 </nav>
-                <p class="team-staff-sidebar-caption">Password reset and permanent deletion are available inside each member's Account security panel.</p>
+                <div class="team-staff-sidebar-caption" role="note">
+                    <span class="team-staff-sidebar-info-icon" aria-hidden="true">i</span>
+                    <p>Password reset and permanent deletion are available inside each member's Account security panel.</p>
+                </div>
                 <div class="team-staff-sidebar-capacity">
                     <div><span>Team capacity</span><strong>${slots.used}/${slots.limit}</strong></div>
                     <span class="team-staff-sidebar-track" role="progressbar" aria-label="Support team capacity" aria-valuemin="0" aria-valuemax="${slots.limit}" aria-valuenow="${slots.used}"><span style="width:${capacityPercent}%"></span></span>
