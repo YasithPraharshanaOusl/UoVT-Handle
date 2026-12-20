@@ -188,8 +188,8 @@ test('staff directory status links preserve the active search and sort filters',
     const res = response();
     await handler(req, res);
 
-    assert.match(res.body, /href="\/team\/support\/staff\?q=saman&amp;sort=name"/);
-    assert.match(res.body, /href="\/team\/support\/staff\?status=blocked&amp;q=saman&amp;sort=name"/);
+    assert.match(res.body, /href="\/team\/support\/staff\?q=saman&amp;sort=name#staffManage"/);
+    assert.match(res.body, /href="\/team\/support\/staff\?status=blocked&amp;q=saman&amp;sort=name#staffManage"/);
 });
 
 test('support staff navigation renders one active view and direct hashes open the requested view', async () => {
