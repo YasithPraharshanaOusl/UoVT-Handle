@@ -1,4 +1,4 @@
-# UoVT-Handle — UI/UX Design Standards
+# ULLMS — UI/UX Design Standards
 
 **Status:** Project-wide frontend design guidance  
 **Applies to:** Student-facing pages, support tools, staff and representative workflows, Admin Workspace, Management Workspace, and shared interface components.
