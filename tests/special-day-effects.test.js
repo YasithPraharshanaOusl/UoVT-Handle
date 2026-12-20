@@ -173,14 +173,17 @@ test('special-day banner uses theme tokens and stays compact without a viewport-
     assert.match(css, /prefers-reduced-motion:\s*reduce/);
 });
 
-test('special-day script is loaded for public/student pages only, never from the staff script bundle', () => {
+test('special-day script is loaded for public/student pages only and receives content-hash cache versioning', () => {
     const server = readFileSync(new URL('../server.js', import.meta.url), 'utf8');
-    const scriptBundle = server.match(/const scripts = `([\\s\\S]*?)`;/)?.[1] || '';
-    const staffBundle = server.match(/const staffScripts = `([\\s\\S]*?)`;/)?.[1] || '';
+    const scriptStart = server.indexOf('const scripts = `');
+    const staffStart = server.indexOf('const staffScripts = `');
+    const htmlStart = server.indexOf('const html = withFavicon');
+    const scriptBundle = scriptStart >= 0 && staffStart > scriptStart ? server.slice(scriptStart, staffStart) : '';
+    const staffBundle = staffStart >= 0 && htmlStart > staffStart ? server.slice(staffStart, htmlStart) : '';
     assert.ok(scriptBundle.includes('<script src="/js/special-day-effects.js" defer></script>'));
-    assert.doesNotMatch(scriptBundle, /special-day-effects\\.js\\?/);
-    assert.doesNotMatch(staffBundle, /special-day-effects\\.js/);
-    const versioning = server.match(/function versionAssets\\(html\\) \\{([\\s\\S]*?)\\n\\}/)?.[1] || '';
-    assert.match(versioning, /assetVersion\\(url\\)/);
-    assert.match(versioning, /\\?v=/);
+    assert.equal(scriptBundle.includes('special-day-effects.js?'), false);
+    assert.equal(staffBundle.includes('special-day-effects.js'), false);
+    assert.ok(server.includes('function versionAssets(html) {'));
+    assert.ok(server.includes('const version = assetVersion(url);'));
+    assert.ok(server.includes('?v='));
 });
