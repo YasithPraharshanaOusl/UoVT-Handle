@@ -354,9 +354,9 @@ test('a failed staff enable/disable does not record a security event; removed ac
     assert.equal(page.code, 200);
     assert.match(page.body, /\/team\/support\/staff\/5\/disable/);
     assert.match(page.body, /team-staff-status is-removed/);
-    assert.match(page.body, />Removed<\\/span>/);
+    assert.ok(page.body.includes('>Removed</span>'));
     assert.match(page.body, /team-staff-status is-blocked/);
-    assert.match(page.body, />Blocked<\\/span>/);
+    assert.ok(page.body.includes('>Blocked</span>'));
     assert.match(page.body, /class="team-staff-member-list"/);
     assert.equal((page.body.match(/class="team-staff-member-card"/g) || []).length, 4);
     assert.match(page.body, /Pending requests/);
