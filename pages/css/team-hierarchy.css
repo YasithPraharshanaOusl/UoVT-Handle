@@ -1,0 +1,73 @@
+/* Hierarchical workspace directory — /team only */
+.team-hub-directory { display: grid; gap: 25px; }
+.team-hub-group { min-width: 0; }
+.team-hub-group-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 0 2px 11px;
+    padding-bottom: 9px;
+    border-bottom: 1px solid #dce4ef;
+}
+.team-hub-group-heading h3 {
+    margin: 0;
+    color: #263b59;
+    font-size: 14px;
+    font-weight: 850;
+    letter-spacing: -.01em;
+}
+.team-hub-group-heading p {
+    margin: 3px 0 0;
+    color: #8290a4;
+    font-size: 11px;
+    line-height: 1.5;
+}
+.team-hub-group-count {
+    display: grid;
+    width: 28px;
+    height: 28px;
+    flex: 0 0 28px;
+    place-items: center;
+    border: 1px solid #e0e7f1;
+    border-radius: 9px;
+    background: rgba(255,255,255,.72);
+    color: #71819a;
+    font-size: 10px;
+    font-weight: 850;
+}
+.team-hub-group .team-hub-grid { gap: 14px; }
+.team-hub-row-leadership .team-hub-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.team-hub-row-moderators .team-hub-grid { grid-template-columns: minmax(0, 1fr); max-width: 520px; margin-inline: auto; }
+.team-hub-row-frontline .team-hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.team-hub-row-moderators .team-hub-card { min-height: 190px; }
+.team-hub-card.is-admin { --hub-accent: #254f91; --hub-soft: #edf3ff; }
+.team-hub-card.is-moderator { --hub-accent: #8a5b20; --hub-soft: #fff6e8; }
+.team-hub-group + .team-hub-group { position: relative; }
+.team-hub-group + .team-hub-group::before {
+    position: absolute;
+    top: -14px;
+    left: 2px;
+    right: 2px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #e1e7f0 12%, #e1e7f0 88%, transparent);
+    content: "";
+}
+html[data-theme="dark"] .team-hub-group-heading { border-color: #2a3952; }
+html[data-theme="dark"] .team-hub-group-heading h3 { color: #e5edf9; }
+html[data-theme="dark"] .team-hub-group-heading p { color: #91a2bc; }
+html[data-theme="dark"] .team-hub-group-count { border-color: #2a3952; background: #172338; color: #aab9cf; }
+html[data-theme="dark"] .team-hub-group + .team-hub-group::before { background: linear-gradient(90deg, transparent, #2a3952 12%, #2a3952 88%, transparent); }
+
+@media (max-width: 820px) {
+    .team-hub-row-leadership .team-hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .team-hub-row-leadership .team-hub-card:last-child { grid-column: 1 / -1; }
+}
+@media (max-width: 520px) {
+    .team-hub-directory { gap: 21px; }
+    .team-hub-row-leadership .team-hub-grid,
+    .team-hub-row-frontline .team-hub-grid { grid-template-columns: 1fr; }
+    .team-hub-row-leadership .team-hub-card:last-child { grid-column: auto; }
+    .team-hub-row-moderators .team-hub-grid { max-width: none; }
+    .team-hub-group-heading h3 { font-size: 13px; }
+}
