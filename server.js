@@ -513,6 +513,7 @@ app.all('/team/admin/:action?', async (req, res, next) => {
         representatives: 'team/admin/representatives',
         'support-staff': 'team/admin/support-staff',
         managers: 'team/admin/managers',
+        'moderator-escalations': 'team/admin/moderator-escalations',
         storage: 'team/admin/storage',
         system: 'team/admin/system',
         sessions: 'team/admin/sessions',
