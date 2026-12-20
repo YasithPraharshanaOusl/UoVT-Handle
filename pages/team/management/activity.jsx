@@ -1,9 +1,11 @@
 import { escapeHtml as e } from '../../../lib/html.js';
 import { managementHead, managementTopbar, managementEnd } from '../../../lib/management-layout.js';
+import { managementCan } from '../../../lib/management-auth.js';
 
 const stamp = value => new Date(value).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Colombo' });
 export default async function (req, res) {
     const { manager, store } = req.management;
+    if (!managementCan(manager, 'management.activity.view')) return res.redirect(302, '/team/management/login');
     const events = await store.getSecurityEvents(250).catch(() => []);
     const relevant = events.filter(item => {
         const type = String(item.event_type || '');
