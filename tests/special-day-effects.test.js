@@ -177,6 +177,7 @@ test('special-day script is loaded for public/student pages only, never from the
     const server = readFileSync(new URL('../server.js', import.meta.url), 'utf8');
     const scriptBundle = server.match(/const scripts = `([\s\S]*?)`;/)?.[1] || '';
     const staffBundle = server.match(/const staffScripts = `([\s\S]*?)`;/)?.[1] || '';
-    assert.match(scriptBundle, /special-day-effects\.js/);
+    assert.match(scriptBundle, /special-day-effects\.js\?v=/);
+    assert.match(scriptBundle, /&r=3/);
     assert.doesNotMatch(staffBundle, /special-day-effects\.js/);
 });
