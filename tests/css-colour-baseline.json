@@ -53,5 +53,7 @@
   "moderator-workspace.css": 22,
   "management-shell.css": 0,
   "special-day-effects.css": 0,
-  "special-day-admin.css": 0
+  "special-day-admin.css": 0,
+  "translator-admin.css": 67,
+  "translator-workspace.css": 150
 }
