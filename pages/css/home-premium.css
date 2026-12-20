@@ -71,7 +71,7 @@
     overflow: clip;
 }
 
-.public-home-page .home-hero {
+.public-home-page .home-landing {
     position: relative;
     isolation: isolate;
     overflow: hidden;
@@ -84,8 +84,8 @@
     border-bottom: 1px solid var(--t-border, #cbd5e1);
 }
 
-.public-home-page .home-hero::before,
-.public-home-page .home-hero::after {
+.public-home-page .home-landing::before,
+.public-home-page .home-landing::after {
     position: absolute;
     z-index: -1;
     content: "";
@@ -95,14 +95,14 @@
     opacity: .42;
 }
 
-.public-home-page .home-hero::before {
+.public-home-page .home-landing::before {
     width: 520px;
     height: 520px;
     top: -350px;
     right: 8%;
 }
 
-.public-home-page .home-hero::after {
+.public-home-page .home-landing::after {
     width: 680px;
     height: 680px;
     bottom: -510px;
@@ -143,6 +143,11 @@
     border-radius: 999px;
     background: var(--t-surface, #fff);
     box-shadow: 0 4px 14px rgba(15, 23, 42, .045);
+}
+
+/* content.css still has older sepia-theme colours for .home-eyebrow; this keeps the pill readable in every theme. */
+html .public-home-page .home-hero-copy .home-eyebrow {
+    color: var(--t-accent-dark, #1d4ed8);
 }
 
 .public-home-page .home-eyebrow-mark,

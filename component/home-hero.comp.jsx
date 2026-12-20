@@ -1,6 +1,6 @@
 export default function HomeHero() {
     return `
-        <section class="home-hero" id="home" aria-labelledby="homeTitle">
+        <section class="home-landing" id="home" aria-labelledby="homeTitle">
             <div class="home-shell home-hero-grid">
                 <div class="home-hero-copy">
                     <p class="home-eyebrow"><span class="home-eyebrow-mark" aria-hidden="true"></span> YOUR UNIVERSITY LEARNING SPACE</p>

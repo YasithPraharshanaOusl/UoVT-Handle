@@ -4,7 +4,7 @@
 }
 
 @media (max-width: 1000px) {
-    .public-home-page .home-hero {
+    .public-home-page .home-landing {
         padding: 55px 0 65px;
     }
 
@@ -39,7 +39,7 @@
         width: calc(100% - 40px);
     }
 
-    .public-home-page .home-hero {
+    .public-home-page .home-landing {
         padding: 46px 0 46px;
     }
 
