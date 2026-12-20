@@ -111,7 +111,7 @@ app.use(app.locals.security.sameOriginGuard);
 const THEME_BOOT_SCRIPT = `<script>${fs.readFileSync(path.join(__dirname, 'pages', 'js', 'theme-boot.js'), 'utf8').replace(/<\/script/gi, '<\\/script')}</script>`;
 // Staff pages (admin, developer, support, team hub, team chat) get the theme only. The student chat button,
 // the language list and the display-settings panel (site-preferences.js) are for student and public pages.
-const STAFF_PAGE = /^\/team(?:\/(?:admin|develop|support|collaboration)(?:\/|$)|\/?$)/;
+const STAFF_PAGE = /^\/team(?:\/(?:admin|develop|support|management|collaboration)(?:\/|$)|\/?$)/;
 app.use((req, res, next) => {
     const send = res.send.bind(res);
     res.send = body => {
@@ -494,6 +494,20 @@ app.get('/team/admin/link-check-status', async (req, res) => {
     }
 });
 
+// System management workspace: one admin-only home for staff and representative teams.
+app.all('/team/management/:action?', async (req, res, next) => {
+    const action = req.params.action || 'index';
+    const pages = {
+        index: 'team/management/index',
+        staff: 'team/management/staff',
+        representatives: 'team/management/representatives',
+        permissions: 'team/management/permissions'
+    };
+    const pageName = pages[action];
+    if (!pageName) return res.status(404).send('Management page not found.');
+    await handleJsxPage(pageName, req, res, next);
+});
+
 app.all('/team/admin/:action?', async (req, res, next) => {
     const action = req.params.action || 'index';
     const pages = {
@@ -531,6 +545,10 @@ app.all('/team/admin/:action?', async (req, res, next) => {
         login: 'team/admin/login',
         logout: 'team/admin/login'
     };
+    if (action === 'support-staff') {
+        const query = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
+        return res.redirect(307, '/team/management/staff' + query);
+    }
     const pageName = action === 'index'
         ? 'team/admin/login'
         : pages[action];
