@@ -196,3 +196,22 @@
         flex-wrap: wrap;
     }
 }
+
+
+/* Representatives page should use the full Management workspace content width,
+   rather than the generic 600px .admin-container form width. */
+#management-main > #management-page-content.admin-container.admin-representatives-page {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 1480px;
+    min-width: 0;
+    margin: 0 auto;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+#management-main > #management-page-content.admin-container.admin-representatives-page > * {
+    min-width: 0;
+}
