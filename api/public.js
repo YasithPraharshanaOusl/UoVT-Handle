@@ -7,8 +7,10 @@ import { renderMain } from '../lib/site-pages.js';
 import { SITE_KEYS } from '../lib/site-content.js';
 import { getSessionUsername } from '../lib/student-signin.js';
 import { builtInTranslations } from '../lib/site-phrases-si.js';
+import { registerSpecialDaysApi } from './special-days.js';
 
 export function registerPublicApi(app) {
+    registerSpecialDaysApi(app);
     // The 503 of a public list must never be kept by a browser or CDN like the list itself.
     const unavailable = (res, message) => {
         res.setHeader('Cache-Control', 'no-store');
