@@ -169,7 +169,7 @@ export default async function (req, res) {
     if (memberSort === 'name') filteredMembers.sort((a, b) => String(a.display_name || a.username || '').localeCompare(String(b.display_name || b.username || '')));
     if (memberSort === 'recent') filteredMembers.sort((a, b) => (Date.parse(b.last_login_at || '') || 0) - (Date.parse(a.last_login_at || '') || 0));
     const querySuffix = memberQuery ? `&q=${encodeURIComponent(memberQuery)}` : '';
-    const statusChip = (value, label, count) => `<a class="team-staff-filter-chip${memberStatusFilter === value ? ' is-selected' : ''}" href="${HERE}${value === 'all' ? '' : `?status=${value}`}${value === 'all' ? (memberQuery ? `?q=${encodeURIComponent(memberQuery)}` : '') : querySuffix}"${memberStatusFilter === value ? ' aria-current="page"' : ''}>${e(label)} <span>${count}</span></a>`;
+    const statusChip = (value, label, count) => `<a class="team-staff-filter-chip is-${value}${memberStatusFilter === value ? ' is-selected' : ''}" href="${HERE}${value === 'all' ? '' : `?status=${value}`}${value === 'all' ? (memberQuery ? `?q=${encodeURIComponent(memberQuery)}` : '') : querySuffix}"${memberStatusFilter === value ? ' aria-current="page"' : ''}>${e(label)} <span>${count}</span></a>`;
     const memberAction = r => {
         const state = memberState(r);
         if (r.role === 'admin') return '<p class="team-staff-admin-note">Administrator account · Manage in the admin panel.</p>';
