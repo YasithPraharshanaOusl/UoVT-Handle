@@ -1,5 +1,4 @@
-/* Premium special-day greeting banner.
-   Surfaces and text follow ULLMS theme tokens; existing site templates remain in control of typography. */
+/* Shared special-day banner. Theme colours use ULLMS semantic tokens. */
 .special-day-banner{
     --sd-mark-bg:var(--t-soft,#edf2f7);
     --sd-mark-ink:var(--t-accent-dark,#334155);
@@ -8,6 +7,7 @@
     width:100%;
     box-sizing:border-box;
     overflow:hidden;
+    isolation:isolate;
     border-bottom:1px solid var(--t-border,#d8e0e8);
     background:var(--t-surface,#fff);
     color:var(--t-text,#18324d);
@@ -15,6 +15,7 @@
 }
 .special-day-banner::before{
     position:absolute;
+    z-index:4;
     inset:0 0 auto;
     height:2px;
     content:"";
@@ -22,6 +23,8 @@
     opacity:.9;
 }
 .special-day-banner__inner{
+    position:relative;
+    z-index:2;
     display:flex;
     align-items:center;
     justify-content:center;
@@ -67,54 +70,185 @@
     font-weight:500;
     line-height:1.5;
 }
-html[data-special-day~="christmas-day"] .special-day-banner{
+
+/* Christmas scene: the same greeting, surrounded by bounded festive motion. */
+.special-day-banner.is-christmas{
+    min-height:126px;
+    border-bottom-color:var(--t-border,#d8e0e8);
     background:
-        linear-gradient(105deg,
-            var(--t-success-soft,var(--t-soft)) 0%,
-            var(--t-surface,#fff) 31%,
-            var(--t-surface,#fff) 69%,
-            var(--t-danger-soft,var(--t-soft)) 100%);
+        radial-gradient(ellipse at 7% 12%,var(--t-success-soft,#dcfce7),transparent 36%),
+        radial-gradient(ellipse at 93% 86%,var(--t-danger-soft,#fee2e2),transparent 34%),
+        linear-gradient(105deg,var(--t-surface,#fff),var(--t-surface-muted,#f8fafc),var(--t-surface,#fff));
 }
-html[data-special-day~="christmas-day"] .special-day-banner::before{
+.special-day-banner.is-christmas::before{
     height:3px;
-    background:linear-gradient(90deg,transparent,var(--t-success,#15803d) 28%,var(--t-warning,#b45309) 50%,var(--t-danger,#b91c1c) 72%,transparent);
+    background:linear-gradient(90deg,transparent,var(--t-success,#15803d) 27%,var(--t-warning,#b45309) 50%,var(--t-danger,#b91c1c) 73%,transparent);
 }
-html[data-special-day~="christmas-day"] .special-day-mark{
+.special-day-banner.is-christmas .special-day-banner__inner{
+    justify-content:flex-start;
+    min-height:126px;
+    padding-top:24px;
+    padding-bottom:18px;
+}
+.special-day-banner.is-christmas .special-day-mark{
     --sd-mark-bg:var(--t-success-soft,#dcfce7);
     --sd-mark-ink:var(--t-success-text,#14532d);
     border-color:var(--t-success,#15803d);
     box-shadow:0 3px 9px var(--t-glow,rgba(15,23,42,.08)),inset 0 1px rgba(255,255,255,.35);
 }
-html[data-special-day~="christmas-day"] .special-day-title{
+.special-day-banner.is-christmas .special-day-copy{gap:2px}
+.special-day-kicker{
+    color:var(--t-success-text,#14532d);
+    font-size:9px;
+    font-weight:800;
+    letter-spacing:.2em;
+    line-height:1.2;
+}
+.special-day-banner.is-christmas .special-day-title{
     color:var(--t-success-text,var(--t-accent-dark,#14532d));
+    font-size:clamp(17px,1.7vw,22px);
+    letter-spacing:-.035em;
 }
-@media(max-width:680px){
-    .special-day-banner__inner{
-        justify-content:flex-start;
-        width:calc(100% - 28px);
-        min-height:66px;
-        gap:12px;
-        padding:9px 0;
-    }
-    .special-day-mark{
-        width:40px;
-        height:40px;
-        flex-basis:40px;
-        border-radius:12px;
-        font-size:18px;
-    }
-    .special-day-copy{gap:2px}
-    .special-day-title{font-size:14px}
-    .special-day-message{font-size:11px;line-height:1.45}
+.special-day-banner.is-christmas .special-day-message{
+    max-width:58ch;
+    font-size:clamp(11px,.95vw,13px);
 }
-@media(max-width:360px){
-    .special-day-banner__inner{width:calc(100% - 22px);gap:9px}
-    .special-day-mark{width:36px;height:36px;flex-basis:36px;font-size:16px}
-    .special-day-title{font-size:13px}
-    .special-day-message{font-size:10px}
+.christmas-scene{
+    position:absolute;
+    z-index:1;
+    inset:0;
+    overflow:hidden;
+    pointer-events:none;
+    contain:layout paint;
+}
+.christmas-lights{
+    position:absolute;
+    z-index:4;
+    top:0;
+    right:0;
+    left:0;
+    height:18px;
+}
+.christmas-light-wire{
+    position:absolute;
+    top:-10px;
+    left:-2%;
+    width:104%;
+    height:23px;
+    border-bottom:1px solid color-mix(in srgb,var(--t-muted,#64748b) 55%,transparent);
+    border-radius:0 0 50% 50%;
+}
+.christmas-light{
+    position:absolute;
+    top:7px;
+    left:var(--light-left);
+    width:8px;
+    height:11px;
+    border-radius:50% 50% 45% 45%;
+    opacity:.82;
+    transform-origin:50% -5px;
+    animation:christmas-light-glow 1.9s ease-in-out var(--light-delay) infinite alternate;
+}
+.christmas-light::after{
+    position:absolute;
+    top:7px;
+    left:3px;
+    width:2px;
+    height:5px;
+    border-radius:0 0 2px 2px;
+    background:currentColor;
+    content:"";
+}
+.christmas-light.is-red{background:var(--t-danger,#dc2626);color:var(--t-danger,#dc2626);box-shadow:0 0 9px var(--t-danger,#dc2626)}
+.christmas-light.is-gold{background:var(--t-warning,#d97706);color:var(--t-warning,#d97706);box-shadow:0 0 10px var(--t-warning,#d97706)}
+.christmas-light.is-green{background:var(--t-success,#16a34a);color:var(--t-success,#16a34a);box-shadow:0 0 9px var(--t-success,#16a34a)}
+.christmas-light.is-blue{background:var(--t-accent,#2563eb);color:var(--t-accent,#2563eb);box-shadow:0 0 9px var(--t-accent,#2563eb)}
+@keyframes christmas-light-glow{
+    from{filter:brightness(.72);opacity:.55;transform:scale(.9)}
+    to{filter:brightness(1.25);opacity:1;transform:scale(1.08)}
+}
+.christmas-sleigh-flight{
+    position:absolute;
+    z-index:3;
+    top:25px;
+    left:-190px;
+    display:flex;
+    align-items:center;
+    gap:3px;
+    white-space:nowrap;
+    filter:drop-shadow(0 2px 4px rgba(15,23,42,.16));
+    animation:christmas-sleigh-travel 19s linear 1.1s infinite;
+}
+.christmas-reindeer{font-size:19px;letter-spacing:-8px}
+.christmas-santa{z-index:1;margin-left:7px;font-size:21px}
+.christmas-sleigh{margin-left:-2px;font-size:23px}
+@keyframes christmas-sleigh-travel{
+    0%{transform:translate3d(0,0,0) rotate(-2deg)}
+    7%{transform:translate3d(8vw,-5px,0) rotate(1deg)}
+    45%{transform:translate3d(53vw,2px,0) rotate(-1deg)}
+    91%{transform:translate3d(108vw,-6px,0) rotate(2deg)}
+    100%{transform:translate3d(125vw,0,0) rotate(0)}
+}
+.christmas-sparkles{
+    position:absolute;
+    z-index:2;
+    inset:0;
+}
+.christmas-sparkle{
+    position:absolute;
+    top:var(--sparkle-top);
+    left:var(--sparkle-left);
+    color:var(--t-warning,#d97706);
+    font-size:12px;
+    opacity:0;
+    text-shadow:0 0 9px var(--t-warning-soft,#fef3c7);
+    animation:christmas-sparkle-twinkle 2.7s ease-in-out var(--sparkle-delay) infinite;
+}
+@keyframes christmas-sparkle-twinkle{
+    0%,100%{opacity:0;transform:scale(.55) rotate(0)}
+    35%,65%{opacity:.8;transform:scale(1) rotate(35deg)}
+}
+.christmas-banner-snow{
+    position:absolute;
+    z-index:2;
+    inset:0;
+    overflow:hidden;
+}
+.christmas-banner-snowflake{
+    position:absolute;
+    top:-12px;
+    left:var(--banner-snow-left);
+    color:var(--t-muted,#64748b);
+    font-size:var(--banner-snow-size);
+    line-height:1;
+    opacity:.5;
+    text-shadow:0 0 5px var(--t-surface,#fff);
+    animation:christmas-banner-flurry var(--banner-snow-duration) linear var(--banner-snow-delay) infinite;
+}
+@keyframes christmas-banner-flurry{
+    0%{transform:translate3d(0,-10px,0) rotate(0);opacity:0}
+    12%{opacity:.58}
+    88%{opacity:.5}
+    100%{transform:translate3d(22px,142px,0) rotate(240deg);opacity:0}
+}
+.christmas-snow-drift{
+    position:absolute;
+    z-index:3;
+    right:0;
+    bottom:-9px;
+    left:0;
+    height:18px;
+    border-radius:50% 50% 0 0;
+    background:
+        radial-gradient(ellipse at 12% 100%,var(--t-surface,#fff) 0 34%,transparent 36%),
+        radial-gradient(ellipse at 39% 100%,var(--t-surface,#fff) 0 42%,transparent 44%),
+        radial-gradient(ellipse at 68% 100%,var(--t-surface,#fff) 0 39%,transparent 41%),
+        radial-gradient(ellipse at 91% 100%,var(--t-surface,#fff) 0 37%,transparent 39%);
+    opacity:.82;
+    filter:drop-shadow(0 -2px 2px var(--t-glow,rgba(15,23,42,.08)));
 }
 
-/* Light, slow snowfall stays independent of the greeting banner's layout. */
+/* Whole-page snowfall remains as its own layer, in addition to the banner flurry. */
 .special-day-atmosphere{
     position:fixed;
     z-index:60;
@@ -140,6 +274,52 @@ html[data-special-day~="christmas-day"] .special-day-title{
     88%{opacity:.4}
     100%{transform:translate3d(var(--snow-drift),112vh,0) rotate(300deg);opacity:0}
 }
+@media(max-width:680px){
+    .special-day-banner__inner{
+        justify-content:flex-start;
+        width:calc(100% - 28px);
+        min-height:66px;
+        gap:12px;
+        padding:9px 0;
+    }
+    .special-day-mark{
+        width:40px;
+        height:40px;
+        flex-basis:40px;
+        border-radius:12px;
+        font-size:18px;
+    }
+    .special-day-copy{gap:2px}
+    .special-day-title{font-size:14px}
+    .special-day-message{font-size:11px;line-height:1.45}
+    .special-day-banner.is-christmas,.special-day-banner.is-christmas .special-day-banner__inner{min-height:112px}
+    .special-day-banner.is-christmas .special-day-banner__inner{
+        width:calc(100% - 28px);
+        padding-top:27px;
+        padding-bottom:18px;
+    }
+    .christmas-sleigh-flight{top:25px;animation-duration:22s}
+    .christmas-reindeer{font-size:16px}
+    .christmas-santa{font-size:19px}
+    .christmas-sleigh{font-size:20px}
+    .christmas-banner-snowflake{font-size:var(--banner-snow-size)}
+}
+@media(max-width:360px){
+    .special-day-banner__inner{width:calc(100% - 22px);gap:9px}
+    .special-day-mark{width:36px;height:36px;flex-basis:36px;font-size:16px}
+    .special-day-title{font-size:13px}
+    .special-day-message{font-size:10px}
+    .special-day-banner.is-christmas,.special-day-banner.is-christmas .special-day-banner__inner{min-height:108px}
+    .special-day-banner.is-christmas .special-day-banner__inner{width:calc(100% - 22px)}
+}
 @media(prefers-reduced-motion:reduce){
+    .special-day-atmosphere,
+    .christmas-light,
+    .christmas-sleigh-flight,
+    .christmas-sparkle,
+    .christmas-banner-snowflake{animation:none!important}
     .special-day-atmosphere{display:none}
+    .christmas-light{opacity:.78}
+    .christmas-sparkle{opacity:.35}
+    .christmas-banner-snowflake{opacity:.2}
 }
