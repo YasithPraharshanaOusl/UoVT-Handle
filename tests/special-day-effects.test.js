@@ -157,23 +157,27 @@ test('a database error returns an empty public calendar without private details'
     assert.equal(response.headers['cache-control'], 'no-store');
 });
 
-test('special-day banner uses theme tokens and stays compact without a viewport-wide overlay', () => {
+test('special-day banner is premium and theme-aware while Christmas snowfall remains enabled', () => {
     const script = readFileSync(new URL('../pages/js/special-day-effects.js', import.meta.url), 'utf8');
     const css = readFileSync(new URL('../pages/css/special-day-effects.css', import.meta.url), 'utf8');
     assert.match(script, /special-day-banner__inner/);
     assert.match(script, /special-day-mark/);
     assert.match(script, /special-day-title/);
     assert.match(script, /special-day-message/);
+    assert.match(script, /showChristmasSnowfall\\(safe\\)/);
+    assert.match(script, /special-day-atmosphere/);
+    assert.match(script, /special-day-snowflake/);
     assert.ok(script.includes("const KEY = 'ullms-special-days-v4';"));
     assert.ok(script.includes('Array.isArray(cached.events) && cached.events.length > 0'));
     assert.ok(script.includes('if (events.length > 0)'));
-    assert.doesNotMatch(script, /special-day-atmosphere|special-day-snowflake|showChristmasAtmosphere/);
-    assert.match(css, /var\(--t-surface/);
-    assert.match(css, /var\(--t-text/);
-    assert.match(css, /var\(--t-muted/);
+    assert.match(css, /var\\(--t-surface/);
+    assert.match(css, /var\\(--t-text/);
+    assert.match(css, /var\\(--t-muted/);
     assert.match(css, /data-special-day~="christmas-day"/);
-    assert.doesNotMatch(css, /position:\s*fixed/);
-    assert.match(css, /prefers-reduced-motion:\s*reduce/);
+    assert.match(css, /special-day-atmosphere/);
+    assert.match(css, /special-day-snowfall/);
+    assert.match(css, /pointer-events:\\s*none/);
+    assert.match(css, /prefers-reduced-motion:\\s*reduce/);
 });
 
 test('special-day script is loaded for public/student pages only and receives content-hash cache versioning', () => {
