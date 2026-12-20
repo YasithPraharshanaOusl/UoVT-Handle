@@ -138,7 +138,7 @@ export default async function (req, res) {
     const addCard = `<section class="team-card team-staff-add-card" aria-labelledby="addStaffTitle">
         <div class="team-staff-section-heading"><div><p class="team-staff-card-eyebrow">GROW YOUR TEAM</p><h2 id="addStaffTitle">Add a staff member</h2><p>Create a support-only account for a new team member.</p></div></div>
         <form method="POST" action="${HERE}" class="admin-form team-staff-create-form">
-            <label>Username<input name="username" required pattern="[A-Za-z0-9._-]{3,40}" maxlength="40" autocomplete="off" placeholder="e.g. kasun.perera"></label>
+            <label>Username<input name="username" required pattern="[A-Za-z0-9._\-]{3,40}" maxlength="40" autocomplete="off" placeholder="e.g. kasun.perera"></label>
             <label>Display name<input name="displayName" required maxlength="60" placeholder="Full name"></label>
             <label>E-mail address <span>Optional</span><input name="email" type="email" maxlength="200" autocomplete="email" placeholder="name@example.com"></label>
             <label>Temporary password <span>At least 10 characters</span><div class="team-password-control"><input id="newSupportStaffPassword" name="password" type="password" required minlength="10" maxlength="200" autocomplete="new-password" placeholder="Set an initial password"><button class="team-password-toggle" type="button" data-password-toggle="newSupportStaffPassword" aria-label="Show password" aria-pressed="false">Show</button></div></label>
@@ -172,7 +172,7 @@ export default async function (req, res) {
     const statusChip = (value, label, count) => `<a class="team-staff-filter-chip is-${value}${memberStatusFilter === value ? ' is-selected' : ''}" href="${HERE}${value === 'all' ? '' : `?status=${value}`}${value === 'all' ? (memberQuery ? `?q=${encodeURIComponent(memberQuery)}` : '') : querySuffix}"${memberStatusFilter === value ? ' aria-current="page"' : ''}>${e(label)} <span>${count}</span></a>`;
     const memberAction = r => {
         const state = memberState(r);
-        if (r.role === 'admin') return '<p class="team-staff-admin-note">Administrator account · Manage in the admin panel.</p>';
+        if (r.role === 'admin') return '<p class="team-staff-admin-note">Administrator account · manage in the admin panel.</p>';
         let primary = '';
         if (state === 'removed') {
             primary = ActionForm({ action: `${HERE}/${r.id}/restore`, label: 'Restore account', confirm: 'Restore and enable this support account?', variant: 'primary' });
