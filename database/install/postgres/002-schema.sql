@@ -1154,6 +1154,14 @@ ALTER TABLE public.portal_staff
     ADD COLUMN IF NOT EXISTS state_by TEXT,
     ADD COLUMN IF NOT EXISTS state_at TIMESTAMPTZ;
 INSERT INTO public.portal_migrations (migration_id) VALUES ('support-schema-v3') ON CONFLICT DO NOTHING;
+-- support-schema-v4: managers use a distinct operational role and isolated login sessions.
+ALTER TABLE public.portal_staff DROP CONSTRAINT IF EXISTS portal_staff_role_check;
+ALTER TABLE public.portal_staff ADD CONSTRAINT portal_staff_role_check
+    CHECK (role IN ('admin', 'developer', 'support', 'manager'));
+ALTER TABLE public.portal_sessions DROP CONSTRAINT IF EXISTS portal_sessions_session_type_check;
+ALTER TABLE public.portal_sessions ADD CONSTRAINT portal_sessions_session_type_check
+    CHECK (session_type IN ('student', 'admin', 'developer', 'staff', 'manager'));
+INSERT INTO public.portal_migrations (migration_id) VALUES ('support-schema-v4') ON CONFLICT DO NOTHING;
 -- NOTE: the support CHAT can live in MongoDB (layout: mongodb/support-chat-schema.js) or in this database (the "Support chat" section at the end of this file).
 -- SUPPORT_CHAT_DB chooses; with no MongoDB connection string the chat uses these tables. portal_staff above holds the support-team ACCOUNTS either way.
 ALTER TABLE public.portal_staff ENABLE ROW LEVEL SECURITY;
