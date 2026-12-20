@@ -3,7 +3,7 @@
 **Status:** Project-wide frontend design guidance  
 **Applies to:** Student-facing pages, support tools, staff and representative workflows, Admin Workspace, Management Workspace, and shared interface components.
 
-This document complements `.claude/skills/frontend-design/SKILL.md`. Follow both when designing or changing frontend interfaces.
+This document complements `.claude/skills/frontend-design/SKILL.md`. Follow both when designing or changing frontend interfaces. For authentication screens, also follow `.claude/skills/authentication-ui/SKILL.md`; for birthday and calendar-driven celebration effects, follow `.claude/skills/special-day-effects/SKILL.md`; and when a UI change adds or modifies a JSON API, follow `.claude/skills/api-development/SKILL.md`.
 
 ## 1. Product experience goals
 
