@@ -5,7 +5,7 @@ import { managementHead, managementTopbar, managementEnd, managementPage } from 
 
 const HERE='/team/management/moderators';
 const WORKSTREAMS=['students','resources','support'];
-const CAPABILITIES=['students.view','students.approve','students.reject','resources.view','resources.approve','resources.reject','support.view','support.reply','support.resolve'];
+const CAPABILITIES=['students.view','students.approve','resources.view','resources.approve','resources.reject','support.view','support.reply','support.resolve'];
 const id=value=>/^\d{1,12}$/.test(String(value||''))?Number(value):0;
 const checked=(value,expected)=>Array.isArray(value)&&value.includes(expected)?' checked':'';
 const notice=req=>req.query?.ok?'<p class="mw-inline-notice is-success" role="status">'+e(req.query.ok)+'</p>':req.query?.err?'<p class="mw-inline-notice is-error" role="alert">'+e(req.query.err)+'</p>':'';
@@ -30,7 +30,7 @@ export default async function moderatorsPage(req,res) {
     return go('Moderator type updated.');
    }
    if(action==='moderator_create') {
-    const username=String(b.username||'').trim(),displayName=String(b.displayName||'').trim(),email=String(b.email||'').trim(),password=String(b.password||'');
+    const username=String(b.username||'').trim().toLowerCase(),displayName=String(b.displayName||'').trim(),email=String(b.email||'').trim(),password=String(b.password||'');
     if(!/^[A-Za-z0-9._@-]{4,40}$/.test(username)||displayName.length<2||displayName.length>100||password.length<12||password.length>128)return go('Use a valid username, display name and temporary password (12+ characters).',true);
     if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return go('Enter a valid email address.',true);
     const existing=await store.findModerator(username); if(existing)return go('That moderator username is already in use.',true);
