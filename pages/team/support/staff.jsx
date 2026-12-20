@@ -156,7 +156,7 @@ export default async function (req, res) {
             <div class="team-staff-heading-with-icon"><span class="team-staff-section-icon is-indigo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M16 11h6"/></svg></span><div><h2 id="addStaffTitle">Add a Staff Member</h2><p>Create a new support staff account.</p></div></div>
         </div>
         <form method="POST" action="${HERE}" class="admin-form team-staff-create-form">
-            <label>Username<input name="username" required pattern="[A-Za-z0-9._\x2d]{3,40}" maxlength="40" autocomplete="off" placeholder="Enter username"></label>
+            <label>Username<input name="username" required pattern="[A-Za-z0-9._\\x2d]{3,40}" maxlength="40" autocomplete="off" placeholder="Enter username"></label>
             <label>Display Name<input name="displayName" required maxlength="60" placeholder="Enter display name"></label>
             <label>E-mail Address <span>Optional</span><input name="email" type="email" maxlength="200" autocomplete="email" placeholder="Enter e-mail address"></label>
             <label>Temporary Password <span>At least 10 characters</span><div class="team-password-control"><input id="newSupportStaffPassword" name="password" type="password" required minlength="10" maxlength="200" autocomplete="new-password" placeholder="Enter temporary password"><button class="team-password-toggle" type="button" data-password-toggle="newSupportStaffPassword" aria-label="Show password" aria-pressed="false">Show</button></div></label>
