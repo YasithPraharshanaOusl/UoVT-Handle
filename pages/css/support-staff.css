@@ -961,3 +961,83 @@
     .team-staff-request-actions { grid-column: 1; grid-row: auto; }
     .team-staff-request-actions { justify-content: flex-start; }
 }
+
+
+/* Support performance: compact metrics plus a readable, horizontally scrollable
+   data table for larger teams. */
+.team-staff-summary-subhead.is-activity > div { min-width: 0; }
+.team-staff-summary-subhead.is-activity > a {
+    flex: 0 0 auto;
+    color: var(--t-accent-dark);
+    font-size: 12px;
+    font-weight: 750;
+    text-decoration: none;
+}
+.team-staff-summary-subhead.is-activity > a:hover { text-decoration: underline; }
+.team-staff-performance-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.team-staff-performance-table-wrap {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--t-border);
+    border-radius: 12px;
+    background: var(--t-surface);
+}
+.team-staff-performance-table-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 12px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--t-border);
+}
+.team-staff-performance-table-heading strong {
+    color: var(--t-text);
+    font-size: 12px;
+    font-weight: 800;
+}
+.team-staff-performance-table-heading span {
+    color: var(--t-muted);
+    font-size: 10px;
+}
+.team-staff-performance-scroll { overflow-x: auto; }
+.team-staff-performance-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    text-align: left;
+}
+.team-staff-performance-table th {
+    padding: 10px 13px;
+    background: var(--t-surface-muted);
+    color: var(--t-muted);
+    font-size: 10px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+.team-staff-performance-table td {
+    padding: 11px 13px;
+    border-top: 1px solid var(--t-border);
+    color: var(--t-text);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.team-staff-performance-table td:first-child {
+    min-width: 150px;
+    font-weight: 750;
+    white-space: normal;
+}
+.team-staff-performance-empty {
+    margin: 0 !important;
+    padding: 17px 14px;
+    color: var(--t-muted);
+    font-size: 12px;
+}
+@media (max-width: 760px) {
+    .team-staff-performance-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .team-staff-summary-subhead.is-activity { align-items: flex-start; }
+}
+@media (max-width: 520px) {
+    .team-staff-performance-grid { grid-template-columns: minmax(0, 1fr); }
+    .team-staff-summary-subhead.is-activity { flex-direction: column; align-items: flex-start; }
+}
