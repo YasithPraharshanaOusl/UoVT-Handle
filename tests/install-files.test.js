@@ -100,6 +100,8 @@ test('the MySQL files are made for phpMyAdmin: database creation first, then tab
     assert.match(read('database/install/mysql/003-seed-data.sql'), /INSERT IGNORE INTO/, 'the starter rows can be imported again without duplicates');
     const upgrade = read('database/install/mysql/004-flexible-degree-checks.sql');
     const managementUpgrade = read('database/install/mysql/005-management-workspace.sql');
+    assert.match(managementUpgrade, /portal_staff_role_check[\s\S]*role IN \('admin', 'developer', 'support', 'manager'\)/i);
+    assert.match(managementUpgrade, /portal_sessions_session_type_check[\s\S]*session_type IN \('student', 'admin', 'developer', 'staff', 'manager'\)/i);
     assert.match(upgrade, /portal_degree_courses_duration_years_check CHECK \(duration_years IS NULL OR duration_years BETWEEN 1 AND 6\)/);
     assert.match(upgrade, /portal_degree_courses_study_plan_check CHECK \(duration_years IS NULL OR duration_years \* semesters_per_year <= 24\)/);
     assert.match(upgrade, /portal_users_current_semester_check CHECK \(current_semester BETWEEN 1 AND 25\)/);
