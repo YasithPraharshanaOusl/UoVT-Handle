@@ -213,7 +213,7 @@ test('support staff navigation renders one active view and direct hashes open th
     assert.match(res.body, /id="staffSettings" data-staff-view[^>]*hidden/);
     assert.equal((res.body.match(/<section class="team-staff-view/g) || []).length, 5);
     assert.match(res.body, /href="#addStaffCard"/);
-    assert.match(res.body, /support-staff-section-nav\\.js/);
+    assert.ok(res.body.includes('support-staff-section-nav.js'));
 
     const navigationScript = fs.readFileSync(path.join(root, 'pages/js/support-staff-section-nav.js'), 'utf8');
     assert.match(navigationScript, /history\.pushState/);
