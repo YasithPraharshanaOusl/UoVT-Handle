@@ -2,7 +2,7 @@ import { escapeHtml as e } from '../../../lib/html.js';
 import { resolvePersonState, validateEraseConfirmation } from '../../../lib/people-state.js';
 import { toCsv } from '../../../api/helpers.js';
 import { managementCan } from '../../../lib/management-auth.js';
-import { managementHead, managementTopbar, managementEnd } from '../../../lib/management-layout.js';
+import { managementHead, managementTopbar, managementEnd, managementPage } from '../../../lib/management-layout.js';
 
 const HERE='/team/management/staff';
 const idOf=value=>/^\d{1,12}$/.test(String(value||''))?Number(value):0;
@@ -101,7 +101,7 @@ export default async function managementStaffPage(req,res){
         <section class="mw-content-card mw-operation-card"><div class="mw-card-heading"><div><h2>Add support staff</h2><p>New accounts receive a temporary password and must replace it on first sign-in.</p></div></div><form method="POST" action="${HERE}" class="mw-create-grid"><input type="hidden" name="action" value="create"><label>Username<input name="username" minlength="3" maxlength="40" pattern="[A-Za-z0-9._\\x2d]+" required></label><label>Display name<input name="displayName" maxlength="60" required></label><label>Email (optional)<input name="email" type="email" maxlength="200"></label><label>Temporary password<input name="password" type="password" minlength="10" maxlength="200" required></label><button class="admin-button" type="submit">Create staff account</button></form></section>
         <section class="mw-content-card mw-operation-card"><div class="mw-card-heading"><div><h2>Team capacity</h2><p>Only active, approved support accounts count towards this limit.</p></div><strong>${counts.active||0} / ${settings.staffLimit}</strong></div><form method="POST" action="${HERE}" class="mw-capacity-form"><label>Maximum active accounts<input type="number" name="limit" min="1" max="50" value="${settings.staffLimit}" required></label><input type="hidden" name="action" value="limit"><button class="admin-secondary-button" type="submit">Save capacity</button></form></section>
         <section class="mw-content-card mw-people-card"><div class="mw-card-heading"><div><h2>Staff accounts</h2><p>${visible.length} approved · ${pending.length} pending</p></div><span class="mw-section-count">${rows.length} total</span></div>${pending.length?'<h3 class="mw-subheading">Awaiting approval</h3>'+pending.map(renderRow).join(''):'<p class="mw-empty">No support requests are waiting for approval.</p>'}<h3 class="mw-subheading">Approved accounts</h3>${visible.length?visible.map(renderRow).join(''):'<p class="mw-empty">No approved support accounts yet.</p>'}${removed.length?'<details class="mw-removed-list"><summary>Removed accounts ('+removed.length+')</summary>'+removed.map(renderRow).join('')+'<p class="mw-admin-only-note">Permanent deletion and history erasure are restricted to the Admin Workspace.</p></details>':''}</section>`;
-        return res.send(`<!doctype html><html lang="en"><head>${managementHead('Support team')}</head><body>${managementTopbar('staff',manager,req.management.csrfToken)}<div class="mgmt-page">${body}</div>${managementEnd()}</body></html>`);
+        return res.send(`<!doctype html><html lang="en"><head>${managementHead('Support team')}</head><body>${managementTopbar('staff',manager,req.management.csrfToken)}${managementPage(body)}${managementEnd()}</body></html>`);
     }catch(error){
         console.error('Management staff page failed:',error);
         return res.status(503).send('Support staff management is temporarily unavailable.');
