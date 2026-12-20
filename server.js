@@ -494,6 +494,20 @@ app.get('/team/admin/link-check-status', async (req, res) => {
     }
 });
 
+// System management workspace: one admin-only home for staff and representative teams.
+app.all('/team/management/:action?', async (req, res, next) => {
+    const action = req.params.action || 'index';
+    const pages = {
+        index: 'team/management/index',
+        staff: 'team/management/staff',
+        representatives: 'team/management/representatives',
+        permissions: 'team/management/permissions'
+    };
+    const pageName = pages[action];
+    if (!pageName) return res.status(404).send('Management page not found.');
+    await handleJsxPage(pageName, req, res, next);
+});
+
 app.all('/team/admin/:action?', async (req, res, next) => {
     const action = req.params.action || 'index';
     const pages = {
@@ -531,6 +545,10 @@ app.all('/team/admin/:action?', async (req, res, next) => {
         login: 'team/admin/login',
         logout: 'team/admin/login'
     };
+    if (action === 'support-staff') {
+        const query = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
+        return res.redirect(307, '/team/management/staff' + query);
+    }
     const pageName = action === 'index'
         ? 'team/admin/login'
         : pages[action];
