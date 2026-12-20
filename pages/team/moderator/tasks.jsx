@@ -1,0 +1,14 @@
+import {managementHead} from '../../../lib/management-layout.js';
+import {escapeHtml as e} from '../../../lib/html.js';
+export default async function tasks(req,res){
+ const u=req.moderator.user,s=req.moderator.store,can=req.moderator.can;
+ const requested=String(req.query?.workstream||'');
+ const allowed=u.responsibilities.filter(x=>x.active&&(!requested||x.workstream===requested)).map(x=>x.workstream);
+ let students=[],resources=[],support=[];
+ if(allowed.includes('students')&&can('students.view','students')) students=await s.getAdminUsers({scope:'approval-pending',paged:true,page:1,pageSize:30}).then(x=>x.users||[]);
+ if(allowed.includes('resources')&&can('resources.view','resources')) resources=await s.listAdminRepresentativeSubmissions();
+ if(allowed.includes('support')&&can('support.view','support')) { const q=await s.getPool().query("SELECT id,category,subject,status,priority,last_message_at FROM portal_support_conversations WHERE status IN ('waiting_staff','open','waiting_student') ORDER BY priority DESC,last_message_at DESC LIMIT 50"); support=q.rows; }
+ const section=(title,rows,render)=>'<section class="mod-panel"><h2>'+title+'</h2>'+(rows.length?rows.map(render).join(''):'<p class="mod-empty">No assigned items are waiting here.</p>')+'</section>';
+ const body=section('Student account applications',students,x=>'<article><strong>'+e(x.username)+'</strong><small>'+e([x.university,x.department].filter(Boolean).join(' · '))+'</small></article>')+section('Academic resource submissions',resources,x=>'<article><strong>'+e(x.title)+'</strong><small>'+e(x.representative_name)+' · '+e(x.department)+'</small><a href="'+e(x.link_url)+'" target="_blank" rel="noopener">Preview resource</a></article>')+section('Support queue',support,x=>'<article><strong>#'+Number(x.id)+' · '+e(x.subject||'Support request')+'</strong><small>'+e(x.category)+' · '+e(x.status)+'</small></article>');
+ return res.send('<!doctype html><html lang="en"><head>'+managementHead('My tasks')+'<link rel="stylesheet" href="/css/moderator-workspace.css"></head><body><div class="mod-shell"><header class="mod-top"><a href="/team/moderator/dashboard"><b>U</b> ULLMS <small>Moderator workspace</small></a><span>'+e(u.name)+'</span><form method="POST" action="/team/moderator/logout"><button>Sign out</button></form></header><aside class="mod-side"><a href="/team/moderator/dashboard">Overview</a><a class="is-active" href="/team/moderator/tasks">My tasks</a><a href="/team/moderator/escalations">Escalations</a><a href="/team/moderator/activity">My activity</a><a href="/team/moderator/account">Account</a></aside><main class="mod-main"><p class="mod-eyebrow">ASSIGNED QUEUES</p><h1>My tasks</h1><p>Only queues granted to your account are shown. Access is checked again on the server for every action.</p>'+body+'</main></div></body></html>');
+}
