@@ -32,6 +32,8 @@ export default async function managementStaffPage(req,res){
                 const username=String(body.username||'').trim(),name=String(body.displayName||'').trim(),email=String(body.email||'').trim(),password=String(body.password||'');
                 if(!/^[A-Za-z0-9._-]{3,40}$/.test(username)||!name||password.length<10||password.length>200)return go('Enter a valid username, display name and temporary password (10+ characters).',true);
                 if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return go('Enter a valid email address.',true);
+                const [capacity,staffCount]=await Promise.all([support.getSettings(),support.countStaff()]);
+                if(Number(staffCount.active||0)>=Number(capacity.staffLimit||0))return go('The support team is at capacity. Increase the team limit before creating another active account.',true);
                 if(!await support.createStaff({username,displayName:name.slice(0,60),email:email||null,role:'support',password},actor))return go('That username is already in use.',true);
                 await store.recordSecurityEvent({eventType:'staff_created',actor,subject:username,detail:'Support staff account created from Management Workspace.'});
                 return go('Support account created. The staff member must set a new password on first sign-in.');
