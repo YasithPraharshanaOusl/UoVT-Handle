@@ -1,0 +1,85 @@
+// Public/student special-day banner and theme selector. Effects are CSS-only and respect reduced-motion preferences.
+(() => {
+    const KEY = 'ullms-special-days';
+    const CACHE_MS = 15 * 60 * 1000;
+    const root = document.documentElement;
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Colombo' }).format(new Date());
+    const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } };
+    const write = value => { try { localStorage.setItem(KEY, JSON.stringify(value)); } catch { /* visual effects still work without storage */ } };
+
+    function loadStyles() {
+        if (document.querySelector('link[data-special-day-styles]')) return;
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = '/css/special-day-effects.css?v=' + encodeURIComponent(root.dataset.appVersion || 'dev');
+        link.dataset.specialDayStyles = '1';
+        document.head.append(link);
+    }
+
+    function removeEffects() {
+        delete root.dataset.specialDay;
+        document.querySelector('.special-day-banner')?.remove();
+    }
+
+    function showEffects(events) {
+        if (!Array.isArray(events) || !events.length) { removeEffects(); return; }
+        const safe = events.filter(event =>
+            event && /^[a-z0-9-]{2,50}$/.test(event.id) &&
+            typeof event.label === 'string' && typeof event.icon === 'string' &&
+            typeof event.message === 'string'
+        );
+        if (!safe.length) { removeEffects(); return; }
+
+        root.dataset.specialDay = safe.map(event => event.id).join(' ');
+        loadStyles();
+        document.querySelector('.special-day-banner')?.remove();
+
+        const banner = document.createElement('aside');
+        banner.className = 'special-day-banner';
+        banner.setAttribute('role', 'status');
+        banner.setAttribute('aria-label', 'Special day celebration');
+
+        const left = document.createElement('span');
+        left.className = 'special-day-symbols';
+        left.setAttribute('aria-hidden', 'true');
+        left.textContent = safe.map(event => event.icon).join(' ');
+
+        const copy = document.createElement('span');
+        copy.className = 'special-day-copy';
+        const heading = document.createElement('strong');
+        heading.textContent = safe.map(event => event.label).join(' · ');
+        const message = document.createElement('small');
+        message.textContent = safe.map(event => event.message).join('  ');
+        copy.append(heading, message);
+
+        const right = document.createElement('span');
+        right.className = 'special-day-symbols is-secondary';
+        right.setAttribute('aria-hidden', 'true');
+        right.textContent = safe.slice().reverse().map(event => event.icon).join(' ');
+
+        banner.append(left, copy, right);
+        document.body.prepend(banner);
+    }
+
+    async function getEvents() {
+        const cached = read();
+        if (cached && cached.day === today && Date.now() - Number(cached.at || 0) < CACHE_MS && Array.isArray(cached.events)) {
+            return cached.events;
+        }
+        const response = await fetch('/api/special-days', {
+            credentials: 'same-origin',
+            headers: { Accept: 'application/json' },
+            cache: 'no-store'
+        });
+        if (!response.ok) throw new Error('Special-day calendar is unavailable.');
+        const data = await response.json();
+        const events = Array.isArray(data.events) ? data.events : [];
+        write({ day: today, at: Date.now(), events });
+        return events;
+    }
+
+    getEvents().then(showEffects).catch(() => {
+        const cached = read();
+        if (cached?.day === today && Array.isArray(cached.events)) showEffects(cached.events);
+    });
+})();
