@@ -58,7 +58,7 @@ export function Page({ title, staff = null, active = '', body, head = '', afterM
     else links.push(['/team/support/handoffs', 'handoffs', 'Escalations']);
     if (staff?.id) links.push(['/team/support/password', 'password', 'Password']);
     const tokenField = csrfToken ? `<input type="hidden" name="_csrf" value="${e(csrfToken)}">` : '';
-    const protectPostForms = markup => tokenField ? String(markup || '').replace(/<form\\b[^>]*\\bmethod=(?:\"POST\"|'POST'|POST)[^>]*>/gi, form => form + tokenField) : (markup || '');
+    const protectPostForms = markup => tokenField ? String(markup || '').replace(/<form\b[^>]*\bmethod=(?:"POST"|'POST'|POST)[^>]*>/gi, form => form + tokenField) : (markup || '');
     const protectedBody = protectPostForms(body);
     const protectedAfterMain = protectPostForms(afterMain);
     const sessionExpiry = Number(staff?.sessionExpiresAt) || 0;
