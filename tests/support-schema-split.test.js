@@ -44,11 +44,11 @@ test('the factory returns exactly `ensure`, and the table list is still the same
 });
 
 test('a prepared database: the platform check first, then cheap reads, no transaction, remembered', async () => {
-    const made = setup({ done: ['support-schema-v1', 'support-schema-v2', 'support-schema-v3'] });
+    const made = setup({ done: ['support-schema-v1', 'support-schema-v2', 'support-schema-v3', 'support-schema-v4'] });
     await made.schema.ensure();
     await made.schema.ensure();
     assert.equal(made.platformCalls(), 1);
-    assert.deepEqual(made.poolQueries.map(q => q.params[0]), ['support-schema-v1', 'support-schema-v2', 'support-schema-v3']);
+    assert.deepEqual(made.poolQueries.map(q => q.params[0]), ['support-schema-v1', 'support-schema-v2', 'support-schema-v3', 'support-schema-v4']);
     assert.equal(made.connects(), 0);
 });
 
@@ -59,10 +59,10 @@ test('a new database: one transaction with lock, table, unique index, session ty
     assert.equal(sql[0], 'BEGIN');
     assert.match(sql[1], /pg_advisory_xact_lock\(hashtext\('ullms-support-schema-v1'\)\)/);
     assert.match(sql[2], /^CREATE TABLE IF NOT EXISTS public\.portal_staff/);
-    assert.match(sql[2], /role IN \('admin', 'developer', 'support'\)/);
+    assert.match(sql[2], /role IN \('admin', 'developer', 'support', 'manager'\)/);
     assert.match(sql[3], /^CREATE UNIQUE INDEX IF NOT EXISTS portal_staff_username_unique ON public\.portal_staff \(LOWER\(username\)\)/);
     assert.match(sql[4], /DROP CONSTRAINT/);
-    assert.match(sql[4], /session_type IN \('student', 'admin', 'developer', 'staff'\)/);
+    assert.match(sql[4], /session_type IN \('student', 'admin', 'developer', 'staff', 'manager'\)/);
     assert.equal(sql[5], 'ALTER TABLE IF EXISTS public.portal_staff ENABLE ROW LEVEL SECURITY');
     assert.match(sql[6], /INSERT INTO public\.portal_migrations/);
     assert.deepEqual(made.clientQueries[6].params, ['support-schema-v1']);
@@ -77,17 +77,21 @@ test('a new database: one transaction with lock, table, unique index, session ty
     assert.ok(made.markers.has('support-schema-v1') === false, 'the first marker is written inside the transaction, not through the pool');
     assert.ok(made.markers.has('support-schema-v2'));
     assert.ok(made.markers.has('support-schema-v3'));
+    assert.ok(made.markers.has('support-schema-v4'));
 });
 
 test('only the second and third steps are missing: no transaction, just the columns and their markers', async () => {
     const made = setup({ done: ['support-schema-v1'] });
     await made.schema.ensure();
     assert.equal(made.connects(), 0);
-    assert.equal(made.poolQueries.length, 7);
+    assert.equal(made.poolQueries.length, 13);
     assert.match(made.poolQueries[2].sql, /ADD COLUMN IF NOT EXISTS approval/);
     assert.deepEqual(made.poolQueries[3].params, ['support-schema-v2']);
     assert.match(made.poolQueries[5].sql, /ADD COLUMN IF NOT EXISTS blocked_until/);
     assert.deepEqual(made.poolQueries[6].params, ['support-schema-v3']);
+    assert.match(made.poolQueries[8].sql, /portal_staff_role_check/);
+    assert.match(made.poolQueries[10].sql, /portal_sessions_session_type_check/);
+    assert.deepEqual(made.poolQueries[12].params, ['support-schema-v4']);
 });
 
 test('a failed step rolls back, returns the connection, and the next call tries again', async () => {
@@ -105,7 +109,7 @@ test('a failing platform check is not remembered either, and calls made together
     await assert.rejects(down.schema.ensure(), /platform down/);
     await assert.rejects(down.schema.ensure(), /platform down/);
     assert.equal(down.platformCalls(), 2);
-    const together = setup({ done: ['support-schema-v1', 'support-schema-v2', 'support-schema-v3'] });
+    const together = setup({ done: ['support-schema-v1', 'support-schema-v2', 'support-schema-v3', 'support-schema-v4'] });
     await Promise.all([together.schema.ensure(), together.schema.ensure(), together.schema.ensure()]);
     assert.equal(together.platformCalls(), 1);
 });
