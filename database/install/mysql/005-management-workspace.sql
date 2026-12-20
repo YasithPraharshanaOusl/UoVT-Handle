@@ -8,4 +8,4 @@ ALTER TABLE portal_staff
 ALTER TABLE portal_sessions
     DROP CONSTRAINT portal_sessions_session_type_check,
     ADD CONSTRAINT portal_sessions_session_type_check
-        CHECK (session_type IN ('student', 'admin', 'developer', 'staff', 'manager'));
+        CHECK (session_type IN ('student', 'admin', 'developer', 'staff', 'manager', 'moderator', 'lecturer'));
