@@ -11,6 +11,8 @@
     const tabs = [...document.querySelectorAll('[data-rep-admin-tab]')];
     let activeUsername = '';
     let conversationLoad = 0;
+    const clearChatButton = document.querySelector('[data-clear-chat]');
+    if (clearChatButton) clearChatButton.disabled = true;
 
     function selectSection(id, { focusTab = false, updateHistory = false, scroll = false } = {}) {
         const section = sections.find(item => item.id === id);
@@ -120,6 +122,7 @@
             if (title) title.textContent = conversation.querySelector('strong')?.textContent || 'Representative conversation';
             if (subtitle) subtitle.textContent = conversation.querySelector('small')?.textContent || '';
             if (avatar) avatar.textContent = conversation.querySelector('.rep-admin-avatar')?.textContent || '?';
+            if (clearChatButton) clearChatButton.disabled = false;
             loadConversation(conversation.dataset.conversation);
         }
     });
