@@ -314,7 +314,7 @@ export default async function (req, res) {
         <div class="team-staff-workspace-layout">
             <aside class="team-staff-sidebar" aria-label="Support staff page sections">
                 <div class="team-staff-sidebar-heading"><span>WORKSPACE</span><strong>Staff management</strong></div>
-                <nav class="team-staff-section-nav" aria-label="Jump to section">
+                <nav class="team-staff-section-nav" aria-label="Jump to section" data-section-nav>
                     <a href="#staffSummary" class="is-current"><span class="team-staff-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg></span><span>Summary</span><span class="team-staff-nav-count">${slots.used}</span></a>
                     <a href="#addStaffCard"><span class="team-staff-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a7 7 0 0 1 14 0v1M19 8v8M15 12h8"/></svg></span><span>Add member</span></a>
                     <a href="#staffApproval"><span class="team-staff-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span>Approval</span><span class="team-staff-nav-count${slots.pending ? ' is-pending' : ''}">${slots.pending}</span></a>
@@ -358,5 +358,5 @@ export default async function (req, res) {
             </div>
         </div>
     </div>`;
-    res.send(Page({ title: 'Staff', staff, active: 'staff', head: '<link href="/css/support-staff.css" rel="stylesheet"><link href="/css/support-staff-security.css" rel="stylesheet"><link href="/css/support-staff-header.css" rel="stylesheet"><link href="/css/support-staff-navigation.css" rel="stylesheet">', body }));
+    res.send(Page({ title: 'Staff', staff, active: 'staff', head: '<link href="/css/support-staff.css" rel="stylesheet"><link href="/css/support-staff-security.css" rel="stylesheet"><link href="/css/support-staff-header.css" rel="stylesheet"><link href="/css/support-staff-navigation.css" rel="stylesheet"><script src="/js/support-staff-section-nav.js" defer></script>', body }));
 }
