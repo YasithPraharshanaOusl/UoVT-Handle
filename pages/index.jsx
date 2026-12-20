@@ -15,6 +15,8 @@ export default async function(req, res) {
             <link href="/css/content.css" rel="stylesheet">
             <link href="/css/banners.css" rel="stylesheet">
             <link href="/css/home-premium.css" rel="stylesheet">
+            <link href="/css/home-premium-sections.css" rel="stylesheet">
+            <link href="/css/home-premium-responsive.css" rel="stylesheet">
         </head>
         <body class="public-home-page">
             <a class="home-skip-link" href="#main-content">Skip to content</a>

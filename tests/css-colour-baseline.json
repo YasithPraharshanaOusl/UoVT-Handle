@@ -56,5 +56,7 @@
   "special-day-admin.css": 0,
   "translator-admin.css": 67,
   "translator-workspace.css": 150,
-  "home-premium.css": 0
+  "home-premium.css": 0,
+  "home-premium-sections.css": 0,
+  "home-premium-responsive.css": 0
 }

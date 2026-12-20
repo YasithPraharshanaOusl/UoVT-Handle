@@ -58,7 +58,11 @@ test('the site-wide special-day banner and snowfall remain the single seasonal e
     assert.doesNotMatch(read('pages/index.jsx'), /snowCanvas|seasonal\.js/);
 });
 
-test('homepage stylesheet is recorded in the CSS colour ratchet baseline', () => {
+test('homepage stylesheets stay within the file-size limit and CSS colour ratchet baseline', () => {
     const baseline = JSON.parse(read('tests/css-colour-baseline.json'));
-    assert.equal(baseline['home-premium.css'], 0);
+    for (const name of ['home-premium.css', 'home-premium-sections.css', 'home-premium-responsive.css']) {
+        const css = read('pages/css/' + name);
+        assert.ok(css.split(/\\r?\\n/).length <= 800, name + ' must stay below 800 lines');
+        assert.equal(baseline[name], 0, name + ' must be included in the CSS colour baseline');
+    }
 });
