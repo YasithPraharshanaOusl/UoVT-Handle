@@ -245,19 +245,40 @@ export default async function (req, res) {
             <div class="team-staff-actions-heading"><strong>Account actions</strong><span>Manage access and account security</span></div>
             <div class="team-staff-primary-actions">${primary}</div>
             <details class="team-staff-tools">
-                <summary><span class="team-staff-security-icon" aria-hidden="true">⌑</span><span><strong>Account security</strong><small>Password reset and permanent deletion</small></span><span class="team-staff-disclosure-chevron" aria-hidden="true">⌄</span></summary>
+                <summary class="team-staff-security-trigger">
+                    <span class="team-staff-security-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg></span>
+                    <span class="team-staff-security-trigger-copy">
+                        <span class="team-staff-security-overline">SECURITY &amp; ACCESS</span>
+                        <strong>Account security</strong>
+                        <small>Manage password access and permanent account removal.</small>
+                    </span>
+                    <span class="team-staff-security-trigger-meta">
+                        <span class="team-staff-security-count">2 actions</span>
+                        <span class="team-staff-disclosure-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+                    </span>
+                </summary>
                 <div class="team-staff-security-grid">
                     <form method="POST" action="${HERE}/${r.id}/password" class="admin-form team-staff-password-form">
-                        <div class="team-staff-security-form-heading"><span class="team-staff-security-step">01</span><div><h4>Password reset</h4><p>Set a temporary password for this member.</p></div></div>
-                        <label>New temporary password<div class="team-password-control"><input id="staffPassword-${r.id}" type="password" name="password" minlength="10" maxlength="200" required autocomplete="new-password" placeholder="Enter a new password"><button class="team-password-toggle" type="button" data-password-toggle="staffPassword-${r.id}" aria-label="Show password" aria-pressed="false">Show</button></div></label>
-                        <p class="team-staff-help">They must change this password at their next sign-in.</p>
-                        <button class="admin-button secondary" type="submit">Reset password</button>
+                        <div class="team-staff-security-form-heading">
+                            <span class="team-staff-security-step is-reset" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8 3 3-2 2-2-2-2 2 2 2-3 3"/></svg></span>
+                            <div><span class="team-staff-security-label">ACCESS RECOVERY</span><h4>Reset password</h4><p>Set a temporary password for this team member.</p></div>
+                        </div>
+                        <label>New temporary password
+                            <div class="team-password-control"><input id="staffPassword-${r.id}" type="password" name="password" minlength="10" maxlength="200" required autocomplete="new-password" placeholder="Enter a new password"><button class="team-password-toggle" type="button" data-password-toggle="staffPassword-${r.id}" aria-label="Show password" aria-pressed="false">Show</button></div>
+                        </label>
+                        <p class="team-staff-help"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>They must choose a new password at their next sign-in.</span></p>
+                        <button class="admin-button secondary team-staff-security-submit is-reset" type="submit">Reset password <span aria-hidden="true">→</span></button>
                     </form>
                     <form method="POST" action="${HERE}/${r.id}/erase" class="admin-form team-staff-erase-form">
-                        <div class="team-staff-security-form-heading"><span class="team-staff-security-step is-danger">02</span><div><h4>Permanent deletion</h4><p>Remove this staff account and its access.</p></div></div>
-                        <label>Confirmation phrase<input name="confirmErase" placeholder="Type ERASE to confirm" pattern="ERASE" required autocomplete="off"></label>
-                        <p class="team-staff-help team-staff-danger-note">This action is permanent and cannot be undone.</p>
-                        <button class="admin-button danger" type="submit">Erase account permanently</button>
+                        <div class="team-staff-security-form-heading">
+                            <span class="team-staff-security-step is-danger" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 10v6M14 10v6"/></svg></span>
+                            <div><span class="team-staff-security-label is-danger">HIGH-IMPACT ACTION</span><h4>Delete account permanently</h4><p>Remove this member and their support account access.</p></div>
+                        </div>
+                        <label>Type <strong>ERASE</strong> to confirm
+                            <input name="confirmErase" placeholder="Enter ERASE to continue" pattern="ERASE" required autocomplete="off">
+                        </label>
+                        <p class="team-staff-help is-danger"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2.2 18a2 2 0 0 0 1.7 3h16.2a2 2 0 0 0 1.7-3l-8.1-14.1a2 2 0 0 0-3.4 0Z"/></svg><span>This cannot be undone. The account will be permanently erased.</span></p>
+                        <button class="admin-button danger team-staff-security-submit is-danger" type="submit">Erase account permanently <span aria-hidden="true">→</span></button>
                     </form>
                 </div>
             </details>
