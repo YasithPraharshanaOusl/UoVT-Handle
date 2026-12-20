@@ -321,7 +321,7 @@ WHERE code = 'en';
 CREATE TABLE IF NOT EXISTS public.portal_sessions (
     token_hash TEXT PRIMARY KEY,
     username TEXT NOT NULL,
-    session_type TEXT NOT NULL CHECK (session_type IN ('student', 'admin', 'developer', 'staff', 'manager')),
+    session_type TEXT NOT NULL CHECK (session_type IN ('student', 'admin', 'developer', 'staff', 'manager', 'moderator')),
     expires_at TIMESTAMPTZ NOT NULL,
     user_agent TEXT,
     ip_hash TEXT,
