@@ -133,7 +133,7 @@ test('support staff dashboard renders the redesigned overview and keeps member a
     assert.match(res.body, /data-password-toggle="newSupportStaffPassword"/);
     assert.match(res.body, /Create Support Account/);
     assert.match(res.body, /Team Members/);
-    assert.match(res.body, /Search staff\.\.\./);
+    assert.match(res.body, /Search name, username or role\.\.\./);
     assert.match(res.body, /Filter staff by account status/);
     assert.match(res.body, /Disable account/);
     assert.match(res.body, /Block account/);
