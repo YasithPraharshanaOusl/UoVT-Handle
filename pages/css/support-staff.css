@@ -1015,3 +1015,72 @@
     .team-staff-member-card .team-staff-security-grid { padding: 10px; }
     .team-staff-member-card .team-staff-security-grid > .admin-form { padding: 13px; }
 }
+
+
+/* Refined page header: tighter height, clearer title hierarchy and a calmer surface. */
+.team-staff-page-header {
+    display: grid;
+    grid-template-columns: 54px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 15px;
+    min-height: 82px;
+    padding: 13px 18px;
+    border: 1px solid color-mix(in srgb, var(--t-accent) 22%, var(--t-border));
+    border-radius: 15px;
+    background: linear-gradient(105deg,
+        color-mix(in srgb, var(--t-accent) 5%, var(--t-surface)),
+        var(--t-surface) 52%);
+    box-shadow: 0 4px 16px color-mix(in srgb, var(--t-text) 3%, transparent);
+}
+.team-staff-page-mark {
+    width: 52px;
+    height: 52px;
+    border: 1px solid color-mix(in srgb, var(--t-accent) 22%, var(--t-border));
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--t-accent) 11%, var(--t-surface));
+    color: var(--t-accent);
+    box-shadow: none;
+}
+.team-staff-page-mark svg { width: 32px; height: 32px; }
+.team-staff-page h1 {
+    font-size: clamp(22px, 1.9vw, 27px);
+    font-weight: 800;
+    letter-spacing: -.035em;
+    line-height: 1.18;
+}
+.team-staff-page-heading p {
+    margin: 4px 0 0;
+    max-width: 58ch;
+    font-size: 12.5px;
+    line-height: 1.45;
+}
+.team-staff-header-action {
+    min-height: 42px;
+    gap: 8px;
+    padding: 0 15px;
+    border-radius: 10px;
+    box-shadow: 0 3px 10px color-mix(in srgb, var(--t-accent) 18%, transparent);
+    font-size: 12px;
+}
+.team-staff-header-action svg { width: 17px; height: 17px; flex-basis: 17px; }
+.team-staff-header-action:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 5px 13px color-mix(in srgb, var(--t-accent) 22%, transparent);
+}
+@media (max-width: 760px) {
+    .team-staff-page-header {
+        grid-template-columns: 48px minmax(0, 1fr);
+        gap: 11px;
+        min-height: 0;
+        padding: 13px 14px;
+    }
+    .team-staff-page-mark { width: 46px; height: 46px; border-radius: 12px; }
+    .team-staff-page-mark svg { width: 29px; height: 29px; }
+    .team-staff-page h1 { font-size: 23px; }
+    .team-staff-page-heading p { font-size: 12px; }
+    .team-staff-header-action {
+        grid-column: 1 / -1;
+        width: 100%;
+        min-height: 40px;
+    }
+}

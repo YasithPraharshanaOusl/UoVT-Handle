@@ -307,7 +307,7 @@ export default async function (req, res) {
     const body = `<div class="team-staff-page">
         <header class="team-staff-page-header">
             <span class="team-staff-page-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M31 39v-3a8 8 0 0 0-8-8H11a8 8 0 0 0-8 8v3"/><circle cx="17" cy="14" r="7"/><path d="M34 9a7 7 0 0 1 0 14M37 28a8 8 0 0 1 8 8v3"/></svg></span>
-            <div class="team-staff-page-heading"><h1>Support Staff</h1><p>Manage your support team, account limits and permissions.</p></div>
+            <div class="team-staff-page-heading"><h1>Support Staff</h1><p>Manage team members, account access and capacity.</p></div>
             <a class="team-staff-header-action" href="#addStaffCard"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M16 11h6"/></svg> Add Staff Member</a>
         </header>
         ${Flash(req)}
