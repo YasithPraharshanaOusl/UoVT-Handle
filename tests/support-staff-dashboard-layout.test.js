@@ -90,6 +90,23 @@ test('support staff dashboard renders the redesigned overview and keeps member a
     assert.match(res.body, /Disable account/);
     assert.match(res.body, /Block account/);
     assert.match(res.body, /Remove account/);
+    assert.match(res.body, /class="team-staff-security-trigger"/);
+    assert.match(res.body, /SECURITY &amp; ACCESS/);
+    assert.match(res.body, /Account security/);
+    assert.match(res.body, /2 actions/);
+    assert.match(res.body, /ACCESS RECOVERY/);
+    assert.match(res.body, /Reset password/);
+    assert.match(res.body, /name="password"/);
+    assert.match(res.body, /data-password-toggle="staffPassword-41"/);
+    assert.match(res.body, /HIGH-IMPACT ACTION/);
+    assert.match(res.body, /Delete account permanently/);
+    assert.match(res.body, /name="confirmErase"[^>]*pattern="ERASE"/);
+    assert.match(res.body, /class="admin-button danger team-staff-security-submit is-danger"/);
+
+    const securityCss = fs.readFileSync(path.join(root, 'pages/css/support-staff.css'), 'utf8');
+    assert.match(securityCss, /team-staff-security-trigger/);
+    assert.match(securityCss, /team-staff-security-grid/);
+    assert.match(securityCss, /@media \(max-width: 720px\)/);
 });
 
 test('staff directory status links preserve the active search and sort filters', async () => {
