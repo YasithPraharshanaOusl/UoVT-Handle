@@ -138,7 +138,7 @@ export default async function (req, res) {
     const addCard = \`<section class="team-card team-staff-add-card" aria-labelledby="addStaffTitle">
         <div class="team-staff-section-heading"><div><p class="team-staff-card-eyebrow">GROW YOUR TEAM</p><h2 id="addStaffTitle">Add a staff member</h2><p>Create a support-only account for a new team member.</p></div></div>
         <form method="POST" action="\${HERE}" class="admin-form team-staff-create-form">
-            <label>Username<input name="username" required pattern="[A-Za-z0-9._\\\-]{3,40}" maxlength="40" autocomplete="off" placeholder="e.g. kasun.perera"></label>
+            <label>Username<input name="username" required pattern="[A-Za-z0-9._-]{3,40}" maxlength="40" autocomplete="off" placeholder="e.g. kasun.perera"></label>
             <label>Display name<input name="displayName" required maxlength="60" placeholder="Full name"></label>
             <label>E-mail address <span>Optional</span><input name="email" type="email" maxlength="200" autocomplete="email" placeholder="name@example.com"></label>
             <label>Temporary password <span>At least 10 characters</span><div class="team-password-control"><input id="newSupportStaffPassword" name="password" type="password" required minlength="10" maxlength="200" autocomplete="new-password" placeholder="Set an initial password"><button class="team-password-toggle" type="button" data-password-toggle="newSupportStaffPassword" aria-label="Show password" aria-pressed="false">Show</button></div></label>
@@ -151,7 +151,7 @@ export default async function (req, res) {
     const memberStatusLabel = state => ({ active: 'Active', disabled: 'Disabled', blocked: 'Blocked', removed: 'Removed' })[state] || state;
     const memberAction = r => {
         const state = memberState(r);
-        if (r.role === 'admin') return '<p class="team-staff-admin-note">Administrator account · Manage this account in the main Admin panel.</p>';
+        if (r.role === 'admin') return '<p class="team-staff-admin-note">Administrator account · Manage in the admin panel.</p>';
         let primary = '';
         if (state === 'removed') {
             primary = ActionForm({ action: \`\${HERE}/\${r.id}/restore\`, label: 'Restore account', confirm: 'Restore and enable this support account?', variant: 'primary' });
@@ -212,7 +212,7 @@ export default async function (req, res) {
     };
     const membersList = members.length
         ? \`<div class="team-staff-member-list">\${members.map(memberCard).join('')}</div>\`
-        : '<div class="team-staff-empty"><span aria-hidden="true">＋</span><h3>No team members yet</h3><p>Add the first support account using the form above.</p></div>'\`;
+        : '<div class="team-staff-empty"><span aria-hidden="true">＋</span><h3>No team members yet</h3><p>Add the first support account using the form above.</p></div>';
 
     const body = \`<div class="team-staff-page">\${Eyebrow('Administration / Support Team')}<header class="team-staff-page-header"><div><h1>Support staff</h1><p>Manage your support team, review access requests and keep account permissions up to date.</p></div><span class="team-staff-page-mark" aria-hidden="true">ST</span></header>\${Flash(req)}\${limitCard}\${waitingCard}<div class="team-staff-add">\${addCard}</div><section class="team-card team-staff-directory" aria-labelledby="teamMembersTitle"><div class="team-staff-section-heading"><div><p class="team-staff-card-eyebrow">PEOPLE &amp; ACCESS</p><h2 id="teamMembersTitle">Team members</h2><p>Review account details and manage staff access.</p></div><span class="team-staff-count">\${members.length} member\${members.length === 1 ? '' : 's'}</span></div>\${membersList}</section></div>\`;
     res.send(Page({ title: 'Staff', staff, active: 'staff', body }));
