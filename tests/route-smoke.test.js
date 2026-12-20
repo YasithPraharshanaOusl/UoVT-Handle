@@ -32,7 +32,7 @@ const PAGES = [
     ['/contact', [200, 503], false], ['/privacy', [200, 503], false], ['/terms', [200, 503], false],
     ['/login', [200, 503], false],
     ['/account/login', [200, 503], true], ['/account/signup', [200, 503], true], ['/account/forgot', [200, 503], true],
-    ['/team', [200], true], ['/team/admin/login', [200], true], ['/team/support/login', [200], true],
+    ['/team', [200], true], ['/team/admin/login', [200], true], ['/team/support/login', [200], true], ['/team/management/login', [200], true],
     ['/team/support/signup', [200], true], ['/team/develop/login', [200, 503], true], ['/team/representative/login', [200], true]
 ];
 
@@ -59,7 +59,7 @@ test('503 pages explain themselves: Retry link and the request id are on the pag
 });
 
 test('private pages without a session send the visitor to sign in, they do not show data', async () => {
-    for (const path of ['/team/admin/dashboard', '/team/develop/dashboard', '/team/support/inbox']) {
+    for (const path of ['/team/admin/dashboard', '/team/develop/dashboard', '/team/support/inbox', '/team/management/dashboard']) {
         const response = await get(path);
         assert.ok([302, 303].includes(response.status), `${path} answered ${response.status}`);
         assert.match(response.headers.get('location') || '', /login/);
