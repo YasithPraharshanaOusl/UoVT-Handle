@@ -35,6 +35,7 @@ const EXPECTED = {
     'management.account.view': ['manager', 'admin'],
     'management.account.manage': ['manager', 'admin'],
     'management.lecturers.review': ['manager', 'admin'],
+    'management.moderators.manage': ['manager', 'admin'],
     'support.export': ['admin'],
     'team.chat.use': ['admin', 'developer'],
     'team.chat.clear': ['admin'],
