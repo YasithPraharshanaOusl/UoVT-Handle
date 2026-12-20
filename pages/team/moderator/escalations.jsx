@@ -1,0 +1,15 @@
+import {managementHead} from '../../../lib/management-layout.js';
+import {escapeHtml as e} from '../../../lib/html.js';
+export default async function escalations(req,res){
+ const u=req.moderator.user,s=req.moderator.store;
+ if(req.method==='POST'){
+  const b=req.body||{},title=String(b.title||'').trim(),explanation=String(b.explanation||'').trim(),category=String(b.category||'other');
+  if(!['students','resources','support','other'].includes(category)||title.length<3||title.length>180||explanation.length<10||explanation.length>2000)return res.status(400).send('Enter a valid category, title and explanation.');
+  await s.createEscalation({moderatorId:u.id,category,relatedId:String(b.relatedId||'').slice(0,100),title,explanation});
+  await s.audit(u.username,'moderator','escalation.created','moderator',u.id,{category,title});
+  return res.redirect(303,'/team/moderator/escalations?created=1');
+ }
+ const rows=await s.listEscalations({moderatorId:u.id});
+ const items=rows.map(x=>'<article><strong>#'+Number(x.id)+' · '+e(x.title)+'</strong><small>'+e(x.category)+' · '+e(x.status)+' · '+e(x.created_at)+'</small><p>'+e(x.explanation)+'</p>'+(x.manager_note?'<p class="mod-note">Manager: '+e(x.manager_note)+'</p>':'')+'</article>').join('')||'<p>No escalations submitted.</p>';
+ return res.send('<!doctype html><html lang="en"><head>'+managementHead('My escalations')+'<link rel="stylesheet" href="/css/moderator-workspace.css"></head><body><div class="mod-shell"><header class="mod-top"><a href="/team/moderator/dashboard"><b>U</b> ULLMS <small>Moderator workspace</small></a><span>'+e(u.name)+'</span><form method="POST" action="/team/moderator/logout"><button>Sign out</button></form></header><aside class="mod-side"><a href="/team/moderator/dashboard">Overview</a><a href="/team/moderator/tasks">My tasks</a><a class="is-active" href="/team/moderator/escalations">Escalations</a><a href="/team/moderator/activity">My activity</a><a href="/team/moderator/account">Account</a></aside><main class="mod-main"><p class="mod-eyebrow">MANAGER SUPPORT</p><h1>My escalations</h1><p>Send unresolved or out-of-scope issues to your Manager.</p><form method="POST" class="mod-panel"><label>Category<select name="category"><option value="students">Student accounts</option><option value="resources">Academic resources</option><option value="support">Support operations</option><option value="other">Other</option></select></label><label>Related record ID (optional)<input name="relatedId" maxlength="100"></label><label>Title<input name="title" maxlength="180" required></label><label>Explain the issue<textarea name="explanation" rows="4" maxlength="2000" required></textarea></label><button class="admin-primary-button">Send to Manager</button></form><section class="mod-panel"><h2>Submitted escalations</h2>'+items+'</section></main></div></body></html>');
+}
