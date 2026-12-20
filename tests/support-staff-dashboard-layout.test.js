@@ -65,6 +65,12 @@ test('support staff dashboard renders the redesigned overview and keeps member a
 
     assert.equal(res.statusCode, 200);
     assert.match(res.body, /<h1>Support Staff<\/h1>/);
+    assert.match(res.body, /Manage team members, account access and capacity\./);
+    assert.match(res.body, /class="team-staff-page-header"/);
+    const staffCss = fs.readFileSync(path.join(root, 'pages/css/support-staff.css'), 'utf8');
+    assert.match(staffCss, /grid-template-columns: 54px minmax\(0, 1fr\) auto/);
+    assert.match(staffCss, /min-height: 82px/);
+    assert.match(staffCss, /@media \(max-width: 760px\)/);
     assert.match(res.body, /\/css\/support-staff\.css/);
     assert.match(res.body, /Active Staff/);
     assert.match(res.body, /Pending Requests/);
