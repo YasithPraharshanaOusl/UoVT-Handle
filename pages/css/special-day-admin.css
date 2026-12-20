@@ -1,0 +1,39 @@
+/* Admin event calendar controls. Styles are scoped to this page only. */
+.sd-admin-page{max-width:1120px}
+.sd-admin-year-chip{display:inline-grid;min-width:58px;height:42px;place-items:center;border:1px solid #d9e7e3;border-radius:12px;background:#f1f8f5;color:#347c72;font-size:14px;font-weight:850}
+.sd-admin-guidance{margin:0 0 13px;padding:14px 16px;border:1px solid #dce9e5;border-radius:12px;background:#f6fbf8}
+.sd-admin-guidance strong{color:#3b716c;font-size:11px}
+.sd-admin-guidance p{margin:5px 0 0;color:#789391;font-size:10px;line-height:1.65}
+.sd-admin-year-form{display:flex;align-items:center;gap:10px;margin:0 0 13px;padding:12px 14px;border:1px solid #e2eae8;border-radius:11px;background:#fff}
+.sd-admin-year-form label{color:#587477;font-size:10px;font-weight:800}
+.sd-admin-year-form select{min-width:105px;height:36px;padding:0 10px;border:1px solid #dce7e4;border-radius:8px;background:#fff;color:#3d6267;font:inherit;font-size:11px}
+.sd-admin-year-form span{color:#8ba09f;font-size:9px}
+.sd-admin-form{padding:17px;border:1px solid #dfe9e6;border-radius:15px;background:#fff}
+.sd-admin-events-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:13px}
+.sd-admin-events-heading h2{margin:0;color:#2f5360;font-size:15px}
+.sd-admin-events-heading p{margin:5px 0 0;color:#8ba09f;font-size:10px}
+.sd-admin-events-heading>span{padding:6px 9px;border:1px solid #e0ebe8;border-radius:8px;background:#f8fbfa;color:#74908d;font-size:9px;font-weight:800;white-space:nowrap}
+.sd-admin-event-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sd-admin-event{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;min-width:0;padding:13px;border:1px solid #e4ece9;border-radius:12px;background:#fcfefd}
+.sd-admin-toggle{display:flex;align-items:center;gap:9px;min-width:0;cursor:pointer}
+.sd-admin-toggle>input{position:absolute;width:1px;height:1px;opacity:0}
+.sd-admin-switch{position:relative;width:30px;height:17px;flex:0 0 30px;border-radius:99px;background:#d5dfdd;transition:background .18s ease}
+.sd-admin-switch::after{position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;content:"";background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.15);transition:transform .18s ease}
+.sd-admin-toggle input:checked+.sd-admin-switch{background:#33877d}
+.sd-admin-toggle input:checked+.sd-admin-switch::after{transform:translateX(13px)}
+.sd-admin-toggle input:focus-visible+.sd-admin-switch{outline:3px solid rgba(52,137,128,.25);outline-offset:2px}
+.sd-admin-event-icon{display:grid;width:33px;height:33px;flex:0 0 33px;place-items:center;border-radius:10px;background:#edf5f2;font-size:18px}
+.sd-admin-event-name{display:grid;min-width:0;gap:3px}
+.sd-admin-event-name strong{overflow:hidden;color:#365760;font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+.sd-admin-event-name small{color:#8fa3a1;font-size:8px}
+.sd-admin-date{display:grid;gap:5px}
+.sd-admin-date label{color:#5a7778;font-size:9px;font-weight:800}
+.sd-admin-date input{width:100%;min-height:36px;box-sizing:border-box;padding:7px 9px;border:1px solid #dce7e4;border-radius:8px;background:#fff;color:#3b6065;font:inherit;font-size:10px}
+.sd-admin-date input:focus-visible{outline:3px solid rgba(52,137,128,.18);border-color:#75aaa1}
+.sd-admin-date small{color:#8ca09d;font-size:8px;line-height:1.5}
+.sd-admin-message{margin:0;color:#7c9594;font-size:9px;line-height:1.55}
+.sd-admin-footer{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-top:15px;padding-top:14px;border-top:1px solid #e8efed}
+.sd-admin-footer p{max-width:620px;margin:0;color:#8b9f9d;font-size:9px;line-height:1.6}
+@media(max-width:760px){.sd-admin-event-list{grid-template-columns:1fr}}
+@media(max-width:520px){.sd-admin-year-form{align-items:flex-start;flex-wrap:wrap}.sd-admin-year-form span{width:100%}.sd-admin-footer{align-items:flex-start;flex-direction:column}.sd-admin-footer button{width:100%}}
+@media(prefers-reduced-motion:reduce){.sd-admin-switch,.sd-admin-switch::after{transition:none}}
