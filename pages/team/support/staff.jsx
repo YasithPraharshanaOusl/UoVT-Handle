@@ -117,7 +117,7 @@ export default async function (req, res) {
             <span class="team-staff-summary-copy"><strong>${availableSlots}</strong><span>Available Slots</span></span>
         </article>
     </section>`;
-    const limitCard = `<section class="team-card team-staff-limit-card" aria-labelledby="staffCapacityTitle">
+    const limitCard = `<section class="team-card team-staff-limit-card" id="staffSettings" aria-labelledby="staffCapacityTitle">
         <div class="team-staff-limit-heading">
             <span class="team-staff-limit-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V11M10 19V5M16 19v-8M22 19V8"/></svg></span>
             <div><h2 id="staffCapacityTitle">Account Limit</h2><p>Set the maximum number of support accounts allowed.</p></div>
@@ -142,7 +142,7 @@ export default async function (req, res) {
             </div>
         </article>`;
     };
-    const waitingCard = `<section class="team-card team-staff-requests" aria-labelledby="staffRequestsTitle">
+    const waitingCard = `<section class="team-card team-staff-requests" id="staffApproval" aria-labelledby="staffRequestsTitle">
         <div class="team-staff-section-heading">
             <div class="team-staff-heading-with-icon"><span class="team-staff-section-icon is-blue" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div><h2 id="staffRequestsTitle">Pending Approval Requests</h2><p>Review new requests to join your support team.</p></div></div>
             <a class="team-staff-view-all" href="#pendingRequestsList">View All <span aria-hidden="true">→</span></a>
@@ -305,28 +305,58 @@ export default async function (req, res) {
             ? '<div class="team-staff-empty is-filter-empty"><span aria-hidden="true">⌕</span><h3>No matching staff members</h3><p>Try a different name, username or account status.</p></div>'
             : '<div class="team-staff-empty"><span aria-hidden="true">＋</span><h3>No team members yet</h3><p>Add the first support account using the form above.</p></div>';
     const body = `<div class="team-staff-page">
-        <header class="team-staff-page-header">
+        <header class="team-staff-page-header" id="staffPageTop">
             <span class="team-staff-page-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M31 39v-3a8 8 0 0 0-8-8H11a8 8 0 0 0-8 8v3"/><circle cx="17" cy="14" r="7"/><path d="M34 9a7 7 0 0 1 0 14M37 28a8 8 0 0 1 8 8v3"/></svg></span>
             <div class="team-staff-page-heading"><h1>Support Staff</h1><p>Manage team members, account access and capacity.</p></div>
             <a class="team-staff-header-action" href="#addStaffCard"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M16 11h6"/></svg> Add Staff Member</a>
         </header>
         ${Flash(req)}
-        ${summaryCards}
-        ${limitCard}
-        <div class="team-staff-main-grid">
-            ${waitingCard}
-            ${addCard}
-        </div>
-        <section class="team-card team-staff-directory" aria-labelledby="teamMembersTitle">
-            <div class="team-staff-directory-head">
-                <div class="team-staff-directory-title">
-                    <div class="team-staff-heading-with-icon"><span class="team-staff-section-icon is-blue" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M16 11a4 4 0 1 0 0-8M20 21v-2a4 4 0 0 0-3-3.87"/></svg></span><div><h2 id="teamMembersTitle">Team Members</h2><p>Manage existing staff accounts.</p></div></div>
-                    <span class="team-staff-count">${members.length} member${members.length === 1 ? '' : 's'}</span>
+        <div class="team-staff-workspace-layout">
+            <aside class="team-staff-sidebar" aria-label="Support staff page sections">
+                <div class="team-staff-sidebar-heading"><span>WORKSPACE</span><strong>Staff management</strong></div>
+                <nav class="team-staff-section-nav" aria-label="Jump to section" data-section-nav>
+                    <a href="#staffSummary" class="is-current"><span class="team-staff-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg></span><span>Summary</span><span class="team-staff-nav-count">${slots.used}</span></a>
+                    <a href="#addStaffCard"><span class="team-staff-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a7 7 0 0 1 14 0v1M19 8v8M15 12h8"/></svg></span><span>Add member</span></a>
+                    <a href="#staffApproval"><span class="team-staff-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span>Approval</span><span class="team-staff-nav-count${slots.pending ? ' is-pending' : ''}">${slots.pending}</span></a>
+                    <a href="#staffManage"><span class="team-staff-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M16 11a4 4 0 1 0 0-8M20 21v-2a4 4 0 0 0-3-3.87"/></svg></span><span>Manage</span><span class="team-staff-nav-count">${members.length}</span></a>
+                    <a href="#staffSettings"><span class="team-staff-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.6.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.6-.9l-1.7.7-1.4-2.4 1.4-1.1a8 8 0 0 1 0-1.9l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.6-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.6.9l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1 0 1.9Z"/></svg></span><span>Settings</span></a>
+                </nav>
+                <p class="team-staff-sidebar-caption">Password reset and permanent deletion are available inside each member's Account security panel.</p>
+                <div class="team-staff-sidebar-capacity">
+                    <div><span>Team capacity</span><strong>${slots.used}/${slots.limit}</strong></div>
+                    <span class="team-staff-sidebar-track" role="progressbar" aria-label="Support team capacity" aria-valuemin="0" aria-valuemax="${slots.limit}" aria-valuenow="${slots.used}"><span style="width:${capacityPercent}%"></span></span>
+                    <small>${availableSlots} available slot${availableSlots === 1 ? '' : 's'}</small>
                 </div>
-                ${memberFilters}
+            </aside>
+            <div class="team-staff-content">
+                <section class="team-staff-page-section" id="staffSummary" aria-label="Summary">
+                    ${summaryCards}
+                </section>
+                <div class="team-staff-action-sections">
+                    ${addCard}
+                    ${waitingCard}
+                </div>
+                <section class="team-staff-page-section" aria-label="Manage team members">
+                    <section class="team-card team-staff-directory" id="staffManage" aria-labelledby="teamMembersTitle">
+                        <div class="team-staff-directory-head">
+                            <div class="team-staff-directory-title">
+                                <div class="team-staff-heading-with-icon"><span class="team-staff-section-icon is-blue" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M16 11a4 4 0 1 0 0-8M20 21v-2a4 4 0 0 0-3-3.87"/></svg></span><div><h2 id="teamMembersTitle">Team Members</h2><p>Manage existing staff accounts.</p></div></div>
+                                <span class="team-staff-count">${members.length} member${members.length === 1 ? '' : 's'}</span>
+                            </div>
+                            ${memberFilters}
+                        </div>
+                        ${membersList}
+                    </section>
+                </section>
+                <section class="team-staff-page-section" aria-label="Staff settings">
+                    ${limitCard}
+                </section>
+                <div class="team-staff-bottom-actions">
+                    <span>Support team management</span>
+                    <a href="#staffPageTop"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg> Back to top</a>
+                </div>
             </div>
-            ${membersList}
-        </section>
+        </div>
     </div>`;
-    res.send(Page({ title: 'Staff', staff, active: 'staff', head: '<link href="/css/support-staff.css" rel="stylesheet">', body }));
+    res.send(Page({ title: 'Staff', staff, active: 'staff', head: '<link href="/css/support-staff.css" rel="stylesheet"><link href="/css/support-staff-security.css" rel="stylesheet"><link href="/css/support-staff-header.css" rel="stylesheet"><link href="/css/support-staff-navigation.css" rel="stylesheet"><script src="/js/support-staff-section-nav.js" defer></script>', body }));
 }

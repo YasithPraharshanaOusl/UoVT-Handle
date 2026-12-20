@@ -212,50 +212,117 @@ export default async function (req, res) {
             </article>`;
         };
 
-        return res.send(`<!doctype html><html lang="en"><head>${adminHead('Support team')}</head><body>${adminTopbar('staff')}
-    <main id="admin-main" tabindex="-1" class="admin-container">
-    ${pageHeader({ eyebrow: 'People', title: 'Support team', intro: 'Approve new support accounts, pause or block members, restore removed accounts, or erase accounts without leaving the admin panel.' })}
-    <div class="am-grid hnd-stats" aria-label="Support team summary">
-        <div class="am-stat${full ? ' is-warn' : ''}"><strong>${slots.used} / ${slots.limit}</strong><span>Active support accounts</span><small>${full ? 'The team is full. Raise the limit to add more.' : `${slots.free} place${slots.free === 1 ? '' : 's'} free`}</small></div>
-        <div class="am-stat${waiting.length ? ' is-warn' : ''}"><strong>${waiting.length}</strong><span>Waiting for approval</span><small>${waiting.length ? 'Approve or decline below' : 'Nobody is waiting'}</small></div>
-        <div class="am-stat"><strong>${blockedCount}</strong><span>Blocked</span><small>Signed out until unblocked</small></div>
-        <div class="am-stat"><strong>${removedList.length}</strong><span>Removed</span><small>Data kept, can be restored</small></div>
-    </div>
-    ${listActionBar({
-        add: { href: '#add-support-member', label: 'Add member' },
-        download: { href: `${HERE}?export=csv`, label: 'Download CSV' },
-        deleteAll: removedList.length ? { action: HERE, hiddenFields: { action: 'erase-removed' }, confirmWord: 'DELETE ALL', label: 'Erase all removed' } : null
-    })}
-    ${flashMsg ? `<div class="admin-alert ${flashType}" role="${flashType === 'error' ? 'alert' : 'status'}">${e(flashMsg)}</div>` : ''}
-    <section class="admin-management-card">
-        <h2>Capacity &amp; account limit</h2>
-        <p><strong>${slots.used} of ${slots.limit}</strong> active support accounts${slots.pending ? ` · ${slots.pending} awaiting approval` : ''}.${full ? ' (Team full)' : ''}</p>
-        <form method="POST" action="${HERE}" class="admin-inline-form">
-            <input type="hidden" name="action" value="limit">
-            <label>Max active accounts (1–50)<input type="number" name="limit" min="1" max="50" value="${slots.limit}" required></label>
-            <button class="admin-button" type="submit">Save limit</button>
-        </form>
-    </section>
-    ${waiting.length ? `<section class="admin-management-card"><h2>Waiting for approval (${waiting.length})</h2>
-        ${waiting.map(r => `<div class="admin-row-card"><div><strong>${e(r.display_name)}</strong> (@${e(r.username)}) ${r.email ? '· ' + e(r.email) : ''}</div>
-            <div class="admin-toolbar-actions">
-                <form method="POST" action="${HERE}"><input type="hidden" name="action" value="approve"><input type="hidden" name="id" value="${r.id}"><button class="admin-button" type="submit"${full ? ' disabled' : ''}>Approve</button></form>
-                <form method="POST" action="${HERE}"><input type="hidden" name="action" value="reject"><input type="hidden" name="id" value="${r.id}"><button class="admin-danger-button" type="submit">Reject</button></form>
-            </div></div>`).join('')}</section>` : ''}
-    <details class="admin-fold" id="add-support-member"><summary>Add a support member directly</summary>
-        <div class="admin-fold-body">
-            <form method="POST" action="${HERE}" class="admin-form">
-                <input type="hidden" name="action" value="create">
-                <label>Username<input name="username" required pattern="[A-Za-z0-9._\\-]{3,40}" maxlength="40"></label>
-                <label>Display name<input name="displayName" required maxlength="60"></label>
-                <label>E-mail (optional)<input name="email" type="email" maxlength="200"></label>
-                <label>Temporary password (10+ characters)<input name="password" type="password" required minlength="10" maxlength="200"></label>
-                <button class="admin-button" type="submit"${full ? ' disabled' : ''}>Create support account</button>
-            </form>
+        return res.send(`<!doctype html><html lang="en"><head>${adminHead('Support team')}<link href="/css/admin-support-staff.css" rel="stylesheet"><script src="/js/support-staff-section-nav.js" defer></script></head><body>${adminTopbar('staff')}
+    <main id="admin-main" tabindex="-1" class="admin-container admin-support-staff-page">
+        <div id="supportStaffPageTop">
+            ${pageHeader({ eyebrow: 'People', title: 'Support team', intro: 'Manage support accounts, review requests and control team access from one place.' })}
         </div>
-    </details>
-    <section><h2>Support accounts (${activeList.length})</h2>${activeList.length ? activeList.map(renderMember).join('') : '<p class="admin-helper-text">No support members yet.</p>'}</section>
-    ${removedList.length ? `<details class="admin-fold"><summary>Removed support accounts (${removedList.length}) — data kept, restorable</summary><div class="admin-fold-body">${removedList.map(renderMember).join('')}</div></details>` : ''}
+
+        <nav class="am-tabs admin-support-tabs" aria-label="Support team sections" data-section-nav>
+            <a class="am-tab" href="#support-summary" aria-current="page"><span>Summary</span></a>
+            <a class="am-tab" href="#support-add-member"><span>Add member</span></a>
+            <a class="am-tab" href="#support-approvals"><span>Approval</span><span class="am-tab-count">${waiting.length}</span></a>
+            <a class="am-tab" href="#support-manage"><span>Manage</span><span class="am-tab-count">${activeList.length + removedList.length}</span></a>
+            <a class="am-tab" href="#support-settings"><span>Settings</span></a>
+        </nav>
+
+        ${flashMsg ? `<div class="admin-alert ${flashType}" role="${flashType === 'error' ? 'alert' : 'status'}">${e(flashMsg)}</div>` : ''}
+
+        <section class="admin-support-section" id="support-summary" aria-labelledby="supportSummaryTitle">
+            <div class="admin-support-section-heading">
+                <div><h2 id="supportSummaryTitle">Team summary</h2><p>Current support team status at a glance.</p></div>
+                <span class="admin-support-section-meta">${slots.used} of ${slots.limit} active accounts</span>
+            </div>
+            <div class="am-grid hnd-stats" aria-label="Support team summary">
+                <div class="am-stat${full ? ' is-warn' : ''}"><strong>${slots.used} / ${slots.limit}</strong><span>Active support accounts</span><small>${full ? 'The team is full. Raise the limit to add more.' : `${slots.free} place${slots.free === 1 ? '' : 's'} free`}</small></div>
+                <div class="am-stat${waiting.length ? ' is-warn' : ''}"><strong>${waiting.length}</strong><span>Waiting for approval</span><small>${waiting.length ? 'Requests need your review' : 'Nobody is waiting'}</small></div>
+                <div class="am-stat"><strong>${blockedCount}</strong><span>Blocked</span><small>Signed out until unblocked</small></div>
+                <div class="am-stat"><strong>${removedList.length}</strong><span>Removed</span><small>Data kept and can be restored</small></div>
+            </div>
+        </section>
+
+        <section class="admin-support-section" id="support-add-member" aria-labelledby="supportAddTitle">
+            <div class="admin-management-card admin-support-panel">
+                <div class="admin-support-section-heading">
+                    <div><h2 id="supportAddTitle">Add a support member</h2><p>Create a support-only account directly. New members receive the support role, not admin access.</p></div>
+                    <span class="admin-support-section-icon" aria-hidden="true">＋</span>
+                </div>
+                <form method="POST" action="${HERE}" class="admin-form admin-support-create-form">
+                    <input type="hidden" name="action" value="create">
+                    <label>Username<input name="username" required pattern="(?:[A-Za-z0-9._]|-){3,40}" maxlength="40" autocomplete="off" placeholder="e.g. kasun.perera"></label>
+                    <label>Display name<input name="displayName" required maxlength="60" autocomplete="name" placeholder="Full name"></label>
+                    <label>E-mail address <span class="admin-support-optional">Optional</span><input name="email" type="email" maxlength="200" autocomplete="email" placeholder="name@example.com"></label>
+                    <label>Temporary password <span class="admin-support-optional">At least 10 characters</span><input name="password" type="password" required minlength="10" maxlength="200" autocomplete="new-password" placeholder="Set an initial password"></label>
+                    <div class="admin-support-form-footer">
+                        <p>The staff member will be asked to choose their own password at first sign-in.</p>
+                        <button class="admin-button" type="submit"${full ? ' disabled' : ''}>Create support account <span aria-hidden="true">→</span></button>
+                    </div>
+                </form>
+                ${full ? '<p class="admin-support-limit-warning" role="status">The team is at capacity. Increase the account limit under Settings before creating another member.</p>' : ''}
+            </div>
+        </section>
+
+        <section class="admin-support-section" id="support-approvals" aria-labelledby="supportApprovalsTitle">
+            <div class="admin-management-card admin-support-panel">
+                <div class="admin-support-section-heading">
+                    <div><h2 id="supportApprovalsTitle">Approval requests</h2><p>Review people who requested a support account.</p></div>
+                    <span class="admin-support-section-meta">Waiting for approval (${waiting.length})</span>
+                </div>
+                ${waiting.length ? `<div class="admin-support-approval-list">
+                    ${waiting.map(r => `<article class="admin-support-approval-row">
+                        <div class="admin-support-person-avatar" aria-hidden="true">${e(String(r.display_name || r.username || '?').trim().charAt(0).toUpperCase())}</div>
+                        <div class="admin-support-approval-person">
+                            <strong>${e(r.display_name)}</strong><span>@${e(r.username)}</span>
+                            <small>${e(r.email || 'No e-mail address provided')}</small>
+                        </div>
+                        <div class="admin-toolbar-actions">
+                            <form method="POST" action="${HERE}"><input type="hidden" name="action" value="approve"><input type="hidden" name="id" value="${r.id}"><button class="admin-button" type="submit"${full ? ' disabled title="Raise the account limit first"' : ''}>Approve</button></form>
+                            <form method="POST" action="${HERE}"><input type="hidden" name="action" value="reject"><input type="hidden" name="id" value="${r.id}"><button class="admin-danger-button" type="submit">Reject</button></form>
+                        </div>
+                    </article>`).join('')}
+                </div>${full ? '<p class="admin-support-limit-warning">The team is full. Raise the account limit before approving another member.</p>' : ''}`
+                : `<div class="admin-empty-state admin-support-empty" role="status"><span aria-hidden="true">✓</span><strong>No pending approval requests</strong><p>New support account requests will appear here when someone signs up.</p></div>`}
+            </div>
+        </section>
+
+        <section class="admin-support-section" id="support-manage" aria-labelledby="supportManageTitle">
+            <div class="admin-support-section-heading admin-support-manage-heading">
+                <div><h2 id="supportManageTitle">Manage team members</h2><p>Control account access, restore removed members and manage account security.</p></div>
+                <span class="admin-support-section-meta">Support accounts (${activeList.length})</span>
+            </div>
+            ${listActionBar({
+                download: { href: `${HERE}?export=csv`, label: 'Download CSV' },
+                deleteAll: removedList.length ? { action: HERE, hiddenFields: { action: 'erase-removed' }, confirmWord: 'DELETE ALL', label: 'Erase all removed' } : null
+            })}
+            <div class="admin-support-account-list">
+                ${activeList.length ? activeList.map(renderMember).join('') : '<div class="admin-empty-state">No active support accounts yet. Use Add member to create the first account.</div>'}
+            </div>
+            ${removedList.length ? `<details class="admin-fold admin-support-removed"><summary>Removed support accounts (${removedList.length})</summary><div class="admin-fold-body">${removedList.map(renderMember).join('')}</div></details>` : ''}
+        </section>
+
+        <section class="admin-support-section" id="support-settings" aria-labelledby="supportSettingsTitle">
+            <div class="admin-management-card admin-support-panel">
+                <div class="admin-support-section-heading">
+                    <div><h2 id="supportSettingsTitle">Team settings</h2><p>Set the maximum number of active support accounts.</p></div>
+                    <span class="admin-support-section-icon" aria-hidden="true">⚙</span>
+                </div>
+                <div class="admin-support-capacity-overview">
+                    <div><span>Current capacity</span><strong>${slots.used} of ${slots.limit}</strong></div>
+                    <span class="admin-support-capacity-track" role="progressbar" aria-label="Active support account usage" aria-valuemin="0" aria-valuemax="${slots.limit}" aria-valuenow="${slots.used}"><span style="width:${Math.min(100, Math.round((slots.used / Math.max(1, slots.limit)) * 100))}%"></span></span>
+                    <small>${slots.free} available slot${slots.free === 1 ? '' : 's'}${slots.pending ? ` · ${slots.pending} requests waiting` : ''}. Only active accounts count toward this limit; lowering it does not remove existing accounts.</small>
+                </div>
+                <form method="POST" action="${HERE}" class="admin-inline-form admin-support-limit-form">
+                    <input type="hidden" name="action" value="limit">
+                    <label>Maximum active accounts <span class="admin-support-optional">Choose a value from 1 to 50</span><input type="number" name="limit" min="1" max="50" value="${slots.limit}" required></label>
+                    <button class="admin-button" type="submit">Save account limit</button>
+                </form>
+            </div>
+        </section>
+
+        <div class="admin-support-bottom-actions">
+            <span>Support team management</span>
+            <a class="admin-secondary-button" href="#supportStaffPageTop">↑ Back to top</a>
+        </div>
     </main></body></html>`);
     } catch (error) {
         console.error('Admin support staff error:', error);

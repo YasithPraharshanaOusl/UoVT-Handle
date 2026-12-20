@@ -38,5 +38,9 @@
   "workspace-chat.css": 130,
   "support-inbox.css": 0,
   "support-workspace.css": 0,
-  "support-staff.css": 0
+  "support-staff.css": 0,
+  "admin-support-staff.css": 0,
+  "support-staff-header.css": 0,
+  "support-staff-navigation.css": 0,
+  "support-staff-security.css": 0
 }

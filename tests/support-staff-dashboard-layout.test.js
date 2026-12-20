@@ -67,13 +67,34 @@ test('support staff dashboard renders the redesigned overview and keeps member a
     assert.match(res.body, /<h1>Support Staff<\/h1>/);
     assert.match(res.body, /Manage team members, account access and capacity\./);
     assert.match(res.body, /class="team-staff-page-header"/);
+    assert.match(res.body, /aria-label="Support staff page sections"/);
+    assert.match(res.body, /data-section-nav/);
+    assert.ok(res.body.includes('support-staff-section-nav.js'));
+    const navScript = fs.readFileSync(path.join(root, 'pages/js/support-staff-section-nav.js'), 'utf8');
+    assert.match(navScript, /aria-current/);
+    assert.ok(navScript.includes("addEventListener('scroll'"));
+    assert.ok(navScript.includes("addEventListener('hashchange'"));
+    assert.match(res.body, /href="#staffSummary"/);
+    assert.match(res.body, /href="#addStaffCard"/);
+    assert.match(res.body, /href="#staffApproval"/);
+    assert.match(res.body, /href="#staffManage"/);
+    assert.match(res.body, /href="#staffSettings"/);
+    assert.match(res.body, /class="team-staff-sidebar-capacity"/);
+    assert.match(res.body, /Back to top/);
+    assert.match(res.body, /class="team-staff-action-sections"/);
     const staffCss = fs.readFileSync(path.join(root, 'pages/css/support-staff.css'), 'utf8');
-    assert.match(staffCss, /\.team-staff-page \.team-staff-page-header \{/);
-    assert.match(staffCss, /grid-template-columns: 54px minmax\(0, 1fr\) auto/);
-    assert.match(staffCss, /min-height: 82px/);
-    assert.ok((staffCss.match(/\.team-staff-page \.team-staff-page-header \{/g) || []).length >= 2, "desktop and mobile rules must both beat the legacy header selector");
-    assert.match(staffCss, /@media \(max-width: 760px\)/);
+    const staffHeaderCss = fs.readFileSync(path.join(root, 'pages/css/support-staff-header.css'), 'utf8');
+    const staffSecurityCss = fs.readFileSync(path.join(root, 'pages/css/support-staff-security.css'), 'utf8');
+    const staffNavigationCss = fs.readFileSync(path.join(root, 'pages/css/support-staff-navigation.css'), 'utf8');
+    assert.match(staffHeaderCss, /\.team-staff-page \.team-staff-page-header \{/);
+    assert.match(staffHeaderCss, /grid-template-columns: 54px minmax\(0, 1fr\) auto/);
+    assert.match(staffHeaderCss, /min-height: 82px/);
+    assert.ok((staffHeaderCss.match(/\.team-staff-page \.team-staff-page-header \{/g) || []).length >= 2, "desktop and mobile rules must both beat the legacy header selector");
+    assert.match(staffHeaderCss, /@media \(max-width: 760px\)/);
     assert.match(res.body, /\/css\/support-staff\.css/);
+    assert.match(res.body, /\/css\/support-staff-security\.css/);
+    assert.match(res.body, /\/css\/support-staff-header\.css/);
+    assert.match(res.body, /\/css\/support-staff-navigation\.css/);
     assert.match(res.body, /Active Staff/);
     assert.match(res.body, /Pending Requests/);
     assert.match(res.body, /4 \/ 10/);
@@ -81,7 +102,7 @@ test('support staff dashboard renders the redesigned overview and keeps member a
     assert.match(res.body, /Available Slots/);
     assert.match(res.body, /Account Limit/);
     assert.match(res.body, /Current: <strong>4 accounts\.<\/strong>/);
-    assert.match(res.body, /team-staff-main-grid/);
+    assert.match(res.body, /team-staff-action-sections/);
     assert.match(res.body, /Pending Approval Requests/);
     assert.match(res.body, /Kasun Silva/);
     assert.match(res.body, /\/team\/support\/staff\/42\/approve/);
@@ -111,10 +132,14 @@ test('support staff dashboard renders the redesigned overview and keeps member a
     assert.match(res.body, /name="confirmErase"[^>]*pattern="ERASE"/);
     assert.match(res.body, /class="admin-button danger team-staff-security-submit is-danger"/);
 
-    const securityCss = fs.readFileSync(path.join(root, 'pages/css/support-staff.css'), 'utf8');
-    assert.match(securityCss, /team-staff-security-trigger/);
-    assert.match(securityCss, /team-staff-security-grid/);
-    assert.match(securityCss, /@media \(max-width: 720px\)/);
+    assert.match(staffNavigationCss, /team-staff-workspace-layout/);
+    assert.match(staffNavigationCss, /grid-template-areas: "content aside"/);
+    assert.match(staffNavigationCss, /team-staff-sidebar/);
+    assert.match(staffNavigationCss, /team-staff-section-nav/);
+    assert.match(staffNavigationCss, /@media \(max-width: 1180px\)/);
+    assert.match(staffSecurityCss, /team-staff-security-trigger/);
+    assert.match(staffSecurityCss, /team-staff-security-grid/);
+    assert.match(staffSecurityCss, /@media \(max-width: 720px\)/);
 });
 
 test('staff directory status links preserve the active search and sort filters', async () => {
