@@ -47,7 +47,8 @@ test('support staff page offers a reset password and explicit permanent erase fl
     };
     await handler({ method: 'GET', query: {}, team: team({ support }) }, res);
     assert.equal(res.statusCode, 200);
-    assert.match(res.body, /Password &amp; permanent erase/);
+    assert.match(res.body, /Account security/);
+    assert.match(res.body, /Password reset and permanent deletion/);
     assert.match(res.body, /\/team\/support\/staff\/5\/password/);
     assert.match(res.body, /\/team\/support\/staff\/5\/erase/);
     assert.match(res.body, /pattern="ERASE"/);
