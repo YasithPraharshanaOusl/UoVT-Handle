@@ -134,7 +134,7 @@ export default async function lecturerAccountsPage(req, res) {
                 ${notice}
                 <section class="mw-content-card lec-admin-create"><div class="mw-card-heading"><div><h2>Create a Lecturer account</h2><p>Each Lecturer has independent sign-in credentials and receives access only to the academic scope assigned here.</p></div></div>
                     <form method="POST" action="${BASE}" class="lec-admin-create-grid"><input type="hidden" name="action" value="create">
-                        <label>Username<input name="username" minlength="3" maxlength="40" pattern="[A-Za-z0-9._-]+" autocomplete="off" required></label>
+                        <label>Username<input name="username" minlength="3" maxlength="40" autocomplete="off" required></label>
                         <label>Display name<input name="displayName" maxlength="80" required></label>
                         <label>Email (optional)<input name="email" type="email" maxlength="254"></label>
                         <label>Temporary password<input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required><small>12+ characters, including letters and numbers.</small></label>
