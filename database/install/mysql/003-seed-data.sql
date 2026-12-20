@@ -50,9 +50,9 @@ INSERT IGNORE INTO `portal_degree_courses` (`id`, `department_id`, `name`, `code
     ('14', '2', 'Bachelor of Education in Technology', NULL, 4, 10, 1, '2026-12-08 09:26:32.578', 'BED', 'Bachelor of Education', NULL, 2, 'Technology', '0114', '[]'),
     ('15', '1', 'Bachelor of Education in English Language Teaching', NULL, 4, 10, 1, '2026-12-08 09:26:32.578', 'BED', 'Bachelor of Education', NULL, 2, 'English Language Teaching', '0114', '[]');
 
--- portal_migrations (5 rows)
+-- portal_migrations (6 rows; latest platform schema)
 INSERT IGNORE INTO `portal_migrations` (`migration_id`, `applied_at`) VALUES
-    ('platform-schema-v38', '2026-12-08 09:26:32.590'),
+    ('platform-schema-v39', '2026-12-08 09:26:32.590'),
     ('platform-schema-v4', '2026-12-08 09:26:32.594'),
     ('platform-schema-v5', '2026-12-08 09:26:32.594'),
     ('support-chat-schema-v1', '2026-12-08 09:26:32.626'),

@@ -21,6 +21,7 @@ import { registerDeveloperApi } from './developer.js';
 import { registerCronApi } from './cron.js';
 import { registerBirthdayApi } from './birthday.js';
 import { registerRepresentativeApi } from './representative.js';
+import { registerManagementApi } from './management.js';
 import { API_ROUTES } from './registry.js';
 import { apiNotFound, apiErrors } from './guards.js';
 
@@ -33,6 +34,7 @@ export function registerApi(app, { renderPage } = {}) {
     registerCronApi(app);
     registerBirthdayApi(app);
     registerRepresentativeApi(app);
+    registerManagementApi(app);
 
     // /api  ->  a readable page for people, the same list as JSON for programs.
     app.get(['/api', '/api/'], async (req, res, next) => {

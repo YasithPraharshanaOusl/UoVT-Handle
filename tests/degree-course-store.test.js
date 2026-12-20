@@ -276,8 +276,8 @@ test('the table is in lib/platform-schema.js and supabase/schema.sql with the sa
 });
 
 test('the schema version was raised in both places, so a database that is already prepared runs the new statements once', () => {
-    assert.match(read('lib/platform-schema.js'), /const PLATFORM_SCHEMA_VERSION = 'platform-schema-v38';/);
-    assert.match(read('supabase/schema.sql'), /VALUES \('platform-schema-v38'\) ON CONFLICT DO NOTHING/);
+    assert.match(read('lib/platform-schema.js'), /const PLATFORM_SCHEMA_VERSION = 'platform-schema-v39';/);
+    assert.match(read('supabase/schema.sql'), /VALUES \('platform-schema-v39'\) ON CONFLICT DO NOTHING/);
     assert.doesNotMatch(read('supabase/schema.sql'), /platform-schema-v16/);
 });
 

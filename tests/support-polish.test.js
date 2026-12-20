@@ -336,6 +336,18 @@ test('a failed staff enable/disable does not record a security event; removed ac
             { id: 7, username: 'blocked', display_name: 'Blocked', role: 'support', active: false, approval: 'approved', blocked_permanent: true, last_login_at: null },
             { id: 8, username: 'boss', display_name: 'Boss', role: 'admin', active: true, approval: 'approved', last_login_at: '2026-01-01T00:00:00.000Z' }
         ]; },
+        async listStaffPage({ page = 1, pageSize = 25, search = '', status = 'all' } = {}) {
+            let rows = (await this.listStaff()).filter(row => row.approval !== 'pending');
+            const allCount = rows.length;
+            const term = String(search || '').trim().toLowerCase();
+            if (term) rows = rows.filter(row => [row.username, row.display_name, row.role].some(value => String(value || '').toLowerCase().includes(term)));
+            if (status === 'active') rows = rows.filter(row => row.active && !row.removed_at && !row.blocked_permanent && !(row.blocked_until && Date.parse(row.blocked_until) > Date.now()));
+            if (status === 'disabled') rows = rows.filter(row => !row.active && !row.removed_at && !row.blocked_permanent && !(row.blocked_until && Date.parse(row.blocked_until) > Date.now()));
+            if (status === 'blocked') rows = rows.filter(row => row.blocked_permanent || (row.blocked_until && Date.parse(row.blocked_until) > Date.now()));
+            if (status === 'removed') rows = rows.filter(row => row.removed_at);
+            const total = rows.length;
+            return { rows: rows.slice((page - 1) * pageSize, page * pageSize), total, page, pageSize, pages: Math.max(1, Math.ceil(total / pageSize)), statusCounts: { total_all: allCount, active: 1, disabled: 0, blocked: 1, removed: 1 } };
+        },
         async setStaffActive() { return changedResult; }
     };
     const store = { async recordSecurityEvent(event) { events.push(event); return true; } };
@@ -357,8 +369,8 @@ test('a failed staff enable/disable does not record a security event; removed ac
     assert.ok(page.body.includes('>Removed</span>'));
     assert.match(page.body, /team-staff-status is-blocked/);
     assert.ok(page.body.includes('>Blocked</span>'));
-    assert.match(page.body, /class="team-staff-member-list"/);
-    assert.equal((page.body.match(/class="team-staff-member-card"/g) || []).length, 4);
+    assert.match(page.body, /class="team-staff-directory-table"/);
+    assert.equal((page.body.match(/class="team-staff-directory-row"/g) || []).length, 4);
     assert.match(page.body, /Pending Approval Requests/);
     assert.match(page.body, /new-agent/);
     assert.match(page.body, /class="team-staff-security-grid"/);
@@ -373,8 +385,8 @@ test('a failed staff enable/disable does not record a security event; removed ac
     const filteredPage = makeResponse();
     await handler({ method: 'GET', query: { q: 'mAyA', status: 'active', sort: 'name' }, team: { ...baseTeam, rest: [] } }, filteredPage);
     assert.equal(filteredPage.code, 200);
-    assert.match(filteredPage.body, /Showing <strong>1<\/strong> of <strong>4<\/strong> team members/);
-    assert.equal((filteredPage.body.match(/class="team-staff-member-card"/g) || []).length, 1, 'search and status filters narrow the directory');
+    assert.match(filteredPage.body, /Showing <strong>1–1<\/strong> of <strong>1<\/strong> team members/);
+    assert.equal((filteredPage.body.match(/class="team-staff-directory-row"/g) || []).length, 1, 'search and status filters narrow the directory');
     assert.match(filteredPage.body, /@maya/);
     assert.doesNotMatch(filteredPage.body, /@ruwan|@blocked|@boss/);
     assert.match(filteredPage.body, /name="status" value="active"/);

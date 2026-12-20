@@ -44,5 +44,5 @@ test('every developer and support table has a caption and scoped column headings
             }
         }
     }
-    assert.equal(tables, 13); // developer 9, support 4; pending requests and staff members are accessible cards, not tables
+    assert.equal(tables, 15); // includes the redesigned Support staff performance and directory tables
 });

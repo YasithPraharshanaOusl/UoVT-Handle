@@ -75,6 +75,7 @@ List names in `DB_CONNECTIONS=reports,archive` and give each its own settings wi
 | `002-schema.sql` — every table, key, index, check, with `CREATE TABLE IF NOT EXISTS` | `002-schema.sql` — the same tables (identical to `../supabase/schema.sql`), with Row Level Security |
 | `003-seed-data.sql` — starter faculties, departments, degree courses, categories, languages (`INSERT IGNORE`) | (the starter rows are inside `002`) |
 | `004-flexible-degree-checks.sql` — repeatably upgrades existing degree and semester checks | runtime schema migration |
+| `005-management-workspace.sql` — adds the manager role and isolated manager session type on existing MySQL / MariaDB databases | runtime schema migration |
 
 No tables are dropped or truncated, and the commands are safe to repeat; an existing database keeps its data. The MySQL upgrade replaces only named CHECK constraints so older databases accept the expanded plan and semester ranges. **The app never builds the first tables by itself**: on MySQL a missing table gives `PORTAL_DATABASE_NOT_READY` ("run `npm run setup:db`"); on PostgreSQL later additions are applied by the app itself. Other commands: `npm run setup:db -- check` (engine, version, answer time) and `npm run setup:db -- describe` (what is set, never a password).
 
@@ -82,7 +83,7 @@ No tables are dropped or truncated, and the commands are safe to repeat; an exis
 
 1. Start Apache and MySQL in the XAMPP / WAMP control panel and open phpMyAdmin (`http://localhost/phpmyadmin`).
 2. **SQL** tab → paste `database/install/mysql/001-create-database.sql` → **Go**. (Or create a database named `ullms` with collation `utf8mb4_unicode_ci`.)
-3. Pick the `ullms` database on the left → **Import** → choose `002-schema.sql` → **Go**; then import `003-seed-data.sql` and `004-flexible-degree-checks.sql`.
+3. Pick the `ullms` database on the left → **Import** → choose `002-schema.sql` → **Go**; then import `003-seed-data.sql`, `004-flexible-degree-checks.sql` and `005-management-workspace.sql`.
 4. In `ullms.conf` / `.env.local` set nothing (the local default is exactly this), or `DATABASE_URL=mysql://root:@127.0.0.1:3306/ullms`, set `ADMIN_USERNAME` / `ADMIN_PASSWORD`, and run `npm run dev`.
 
 Importing again is harmless. If an import stops on a size limit, raise `upload_max_filesize` / `post_max_size` in `php.ini`, or use `npm run setup:db`, which has no such limit.

@@ -133,7 +133,7 @@ test('support staff dashboard renders the redesigned overview and keeps member a
     assert.match(res.body, /data-password-toggle="newSupportStaffPassword"/);
     assert.match(res.body, /Create Support Account/);
     assert.match(res.body, /Team Members/);
-    assert.match(res.body, /Search staff\.\.\./);
+    assert.match(res.body, /Search name, username or role\.\.\./);
     assert.match(res.body, /Filter staff by account status/);
     assert.match(res.body, /Disable account/);
     assert.match(res.body, /Block account/);
@@ -147,15 +147,15 @@ test('support staff dashboard renders the redesigned overview and keeps member a
     assert.match(res.body, /name="password"/);
     assert.match(res.body, /data-password-toggle="staffPassword-41"/);
     assert.match(res.body, /HIGH-IMPACT ACTION/);
-    assert.match(res.body, /Delete account permanently/);
+    assert.match(res.body, /Permanently delete/);
     assert.match(res.body, /name="confirmErase"[^>]*pattern="ERASE"/);
     assert.match(res.body, /class="admin-button danger team-staff-security-submit is-danger"/);
 
     assert.match(staffNavigationCss, /team-staff-workspace-layout/);
-    assert.match(staffNavigationCss, /grid-template-areas: "content aside"/);
+    assert.match(staffNavigationCss, /grid-template-areas: "aside content"/);
     assert.match(staffNavigationCss, /team-staff-sidebar/);
     assert.match(staffNavigationCss, /team-staff-section-nav/);
-    assert.match(staffNavigationCss, /@media \(max-width: 1180px\)/);
+    assert.match(staffNavigationCss, /@media \(max-width: 899px\)/);
     assert.match(staffSecurityCss, /team-staff-security-trigger/);
     assert.match(staffSecurityCss, /team-staff-security-grid/);
     assert.match(staffSecurityCss, /@media \(max-width: 720px\)/);
@@ -188,8 +188,8 @@ test('staff directory status links preserve the active search and sort filters',
     const res = response();
     await handler(req, res);
 
-    assert.match(res.body, /href="\/team\/support\/staff\?q=saman&amp;sort=name"/);
-    assert.match(res.body, /href="\/team\/support\/staff\?status=blocked&amp;q=saman&amp;sort=name"/);
+    assert.match(res.body, /href="\/team\/support\/staff\?q=saman&amp;sort=name#staffManage"/);
+    assert.match(res.body, /href="\/team\/support\/staff\?status=blocked&amp;q=saman&amp;sort=name#staffManage"/);
 });
 
 test('support staff navigation renders one active view and direct hashes open the requested view', async () => {

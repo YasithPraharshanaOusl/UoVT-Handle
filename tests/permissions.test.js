@@ -26,10 +26,18 @@ const EXPECTED = {
     'support.bot.manage': ['support', 'admin'],
     'support.bot.configure': ['admin'],
     'support.staff.manage': ['admin'],
+    'management.dashboard.view': ['manager', 'admin'],
+    'management.staff.manage': ['manager', 'admin'],
+    'management.representatives.manage': ['manager', 'admin'],
+    'management.permissions.view': ['manager', 'admin'],
+    'management.activity.view': ['manager', 'admin'],
+    'management.account.view': ['manager', 'admin'],
+    'management.account.manage': ['manager', 'admin'],
     'support.export': ['admin'],
     'team.chat.use': ['admin', 'developer'],
     'team.chat.clear': ['admin'],
     'admin.dashboard.use': ['admin'],
+    'admin.management.accounts.manage': ['admin'],
     'admin.students.manage': ['admin'],
     'admin.representatives.manage': ['admin'],
     'admin.storage.view': ['admin'],
@@ -54,8 +62,8 @@ const EXPECTED = {
     'student.library.view': ['student']
 };
 
-test('the five roles', () => {
-    assert.deepEqual([...ROLES], ['student', 'representative', 'support', 'admin', 'developer']);
+test('the six roles', () => {
+    assert.deepEqual([...ROLES], ['student', 'representative', 'support', 'manager', 'admin', 'developer']);
     assert.ok(Object.isFrozen(ROLES) && Object.isFrozen(CAPABILITIES));
 });
 
@@ -76,6 +84,16 @@ test('the sides stay apart: support cannot manage staff, export or clear; develo
     }
     for (const role of ['student', 'representative']) {
         for (const capability of CAPABILITIES.filter(c => !c.startsWith('student.') && !c.startsWith('representative.'))) assert.equal(can(role, capability), false, `${role} ${capability}`);
+    }
+});
+
+test('manager operations stay separate from Admin, Developer and Support-only capabilities', () => {
+    for (const capability of ['management.dashboard.view','management.staff.manage','management.representatives.manage','management.permissions.view','management.activity.view','management.account.view','management.account.manage']) {
+        assert.equal(can('manager', capability), true, capability);
+        assert.equal(can('admin', capability), true, 'admin ' + capability);
+    }
+    for (const capability of ['admin.dashboard.use','admin.settings.manage','admin.sessions.manage','developer.console.use','developer.sql.run','support.staff.manage','support.export','support.bot.configure']) {
+        assert.equal(can('manager', capability), false, capability);
     }
 });
 

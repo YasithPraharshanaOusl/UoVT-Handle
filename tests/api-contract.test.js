@@ -117,7 +117,7 @@ test('every address a browser script or page calls is a registered API route (th
     const found = [];
     for (const file of files) {
         const text = fs.readFileSync(file, 'utf8');
-        for (const match of text.matchAll(/['"`](\/(?:api|team\/admin\/api|team\/develop\/api)(?:\/[A-Za-z0-9_\-./:]*)?)/g)) found.push([path.relative(root, file), match[1]]);
+        for (const match of text.matchAll(/['"`](\/(?:api|team\/admin\/api|team\/develop\/api|team\/management\/api)(?:\/[A-Za-z0-9_\-./:]*)?)/g)) found.push([path.relative(root, file), match[1]]);
     }
     assert.ok(found.length >= 20, `found ${found.length} API addresses in scripts and pages`);
     const unknown = found.filter(([, address]) => {

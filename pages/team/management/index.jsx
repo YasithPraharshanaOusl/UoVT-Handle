@@ -1,63 +1,47 @@
-import { escapeHtml } from '../../../lib/html.js';
-import { adminMay } from '../../../lib/admin-auth.js';
-import { adminHead, adminTopbar, adminErrorPage } from '../../../lib/admin-layout.js';
+import { escapeHtml as e } from '../../../lib/html.js';
+import { managementHead, managementTopbar, managementEnd } from '../../../lib/management-layout.js';
+import { managementCan } from '../../../lib/management-auth.js';
 
-const card = ({ href, icon, title, description, meta, action = 'Open management' }) => `
-    <a class="mgmt-module-card" href="${href}">
-        <span class="mgmt-module-icon" aria-hidden="true">${icon}</span>
-        <span class="mgmt-module-copy"><strong>${title}</strong><small>${description}</small></span>
-        <span class="mgmt-module-meta">${meta}</span>
-        <span class="mgmt-module-action">${action} <span aria-hidden="true">→</span></span>
-    </a>`;
+const card=({href,icon,title,description,meta})=>`<a class="mgmt-module-card" href="${href}"><span class="mgmt-module-icon" aria-hidden="true">${icon}</span><span class="mgmt-module-copy"><strong>${e(title)}</strong><small>${e(description)}</small></span><span class="mgmt-module-meta">${e(meta)}</span><span class="mgmt-module-action">Open section <span aria-hidden="true">→</span></span></a>`;
 
-export default async function systemManagementPage(req, res) {
-    const store = req.app.locals.portalStore;
-    if (!await adminMay(req, store, 'admin.dashboard.use')) return res.redirect(302, '/team/admin/login');
-    try {
+export default async function managementDashboard(req,res){
+    const {manager,store,support}=req.management;
+    if(!managementCan(manager,'management.dashboard.view'))return res.redirect(302,'/team/management/login');
+    try{
         await store.initialize();
-        const support = req.app.locals.supportStore;
-        const [staffCounts, requests, submissions, conversations] = await Promise.all([
-            support ? support.countStaff().catch(() => ({ active: 0, pending: 0 })) : Promise.resolve({ active: 0, pending: 0 }),
-            store.getAdminRepresentativeRequests().catch(() => []),
-            store.listAdminRepresentativeSubmissions().catch(() => []),
-            store.listAdminRepresentativeMessages().catch(() => [])
+        const [allStaff,requests,submissions,conversations]=await Promise.all([
+            support.listStaff().catch(()=>[]),
+            store.getAdminRepresentativeRequests().catch(()=>[]),
+            store.listAdminRepresentativeSubmissions().catch(()=>[]),
+            store.listAdminRepresentativeMessages().catch(()=>[])
         ]);
-        const pendingRepresentatives = requests.filter(item => item.status === 'pending').length;
-        const approvedRepresentatives = requests.filter(item => item.status === 'approved').length;
-        const unreadMessages = conversations.reduce((sum, item) => sum + Math.max(0, Number(item.unread_count) || 0), 0);
-        const metrics = [
-            ['Support staff', Number(staffCounts.active || 0).toLocaleString(), 'Active support accounts'],
-            ['Pending staff', Number(staffCounts.pending || 0).toLocaleString(), 'Waiting for approval'],
-            ['Representatives', approvedRepresentatives.toLocaleString(), 'Approved department representatives'],
-            ['Pending requests', pendingRepresentatives.toLocaleString(), 'Representative access requests'],
-            ['Items to review', submissions.length.toLocaleString(), 'Representative resource submissions'],
-            ['Unread messages', unreadMessages.toLocaleString(), 'Representative conversations']
+        const staff=allStaff.filter(row=>row.role==='support');
+        const activeStaff=staff.filter(row=>row.active&&row.approval==='approved'&&!row.removed_at&&!row.blocked_permanent&&!(row.blocked_until&&Date.parse(row.blocked_until)>Date.now())).length;
+        const pendingStaff=staff.filter(row=>row.approval==='pending').length;
+        const pendingReps=requests.filter(row=>row.status==='pending').length;
+        const approvedReps=requests.filter(row=>row.status==='approved').length;
+        const unread=conversations.reduce((sum,row)=>sum+Math.max(0,Number(row.unread_count)||0),0);
+        const metrics=[
+            ['Active support staff',activeStaff,'Accounts ready to serve students'],
+            ['Staff approvals',pendingStaff,'Waiting for review'],
+            ['Representatives',approvedReps,'Approved department representatives'],
+            ['Representative requests',pendingReps,'Applications awaiting a decision'],
+            ['Resources to review',submissions.length,'Representative submissions'],
+            ['Unread conversations',unread,'Messages from representatives']
         ];
-        const modules = [
-            card({ href: '/team/management/staff', icon: '♙', title: 'Staff management', description: 'Manage support accounts, approvals, access status, password resets and account lifecycle.', meta: 'Support team' }),
-            card({ href: '/team/management/representatives', icon: '♧', title: 'Representative team', description: 'Review representative access, manage account status, review submissions and conversations.', meta: 'Department teams' }),
-            card({ href: '/team/management/permissions', icon: '⚿', title: 'Roles & permissions', description: 'Review the current role capability matrix and understand each access boundary.', meta: 'Access governance' })
+        const modules=[
+            card({href:'/team/management/staff',icon:'♙',title:'Support staff',description:'Create support accounts, review requests and control staff access.',meta:'People operations'}),
+            card({href:'/team/management/representatives',icon:'♧',title:'Representatives',description:'Approve department representatives, review resources and respond to conversations.',meta:'Department operations'}),
+            card({href:'/team/management/permissions',icon:'⚿',title:'Roles & permissions',description:'Understand the capabilities assigned to each workspace role.',meta:'Access governance'}),
+            card({href:'/team/management/activity',icon:'◷',title:'Activity log',description:'Review recent staff and representative management activity.',meta:'Operational oversight'})
         ];
-        return res.send(`<!doctype html><html lang="en"><head>${adminHead('System management')}<link href="/css/management.css" rel="stylesheet"></head><body>${adminTopbar('management')}
-        <main id="admin-main" tabindex="-1" class="admin-container mgmt-page">
-            <header class="mgmt-hero">
-                <div><p class="mgmt-eyebrow">SYSTEM ADMINISTRATION</p><h1>System management</h1><p>Manage the people and teams responsible for operating ULLMS from one central workspace.</p></div>
-                <span class="mgmt-hero-mark" aria-hidden="true">⌘</span>
-            </header>
-            <section class="mgmt-section" aria-labelledby="mgmtOverviewHeading">
-                <div class="mgmt-section-heading"><div><h2 id="mgmtOverviewHeading">Management overview</h2><p>Live totals from the staff and representative services.</p></div><span class="mgmt-updated">Current snapshot</span></div>
-                <div class="mgmt-metrics">${metrics.map(([label, value, note]) => `<article class="mgmt-metric"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong><small>${escapeHtml(note)}</small></article>`).join('')}</div>
-            </section>
-            <section class="mgmt-section" aria-labelledby="mgmtTeamsHeading">
-                <div class="mgmt-section-heading"><div><h2 id="mgmtTeamsHeading">Teams &amp; access</h2><p>Choose a team to manage its members and day-to-day access.</p></div></div>
-                <div class="mgmt-module-grid">${modules.join('')}</div>
-            </section>
-            <section class="mgmt-guidance" aria-label="Management responsibility">
-                <span aria-hidden="true">i</span><p><strong>Administrator control.</strong> Management actions remain protected by the existing server-side admin permission checks. Team members do not gain administrator access through their department or position.</p>
-            </section>
-        </main></body></html>`);
-    } catch (error) {
-        console.error('System management dashboard failed:', error);
-        if (!res.headersSent) return res.status(503).send(adminErrorPage({ active: 'management', requestId: req.id, message: 'System management is temporarily unavailable.' }));
+        const body=`<section class="mgmt-hero"><div><p class="mgmt-eyebrow">MANAGEMENT WORKSPACE · OPERATIONS</p><h1>Good day, ${e(manager.name||manager.username)}</h1><p>Manage support operations and department teams from one dedicated workspace.</p></div><span class="mgmt-hero-mark" aria-hidden="true">⌘</span></section>
+        <section class="mgmt-section"><div class="mgmt-section-heading"><div><h2>Operational overview</h2><p>Current figures from staff and representative services.</p></div><span class="mgmt-updated">Live snapshot</span></div><div class="mgmt-metrics">${metrics.map(([label,value,note])=>`<article class="mgmt-metric"><span>${e(label)}</span><strong>${Number(value).toLocaleString()}</strong><small>${e(note)}</small></article>`).join('')}</div></section>
+        <section class="mgmt-section"><div class="mgmt-section-heading"><div><h2>Manage your teams</h2><p>Open a dedicated section for each operational responsibility.</p></div></div><div class="mgmt-module-grid">${modules.join('')}</div></section>
+        <section class="mgmt-guidance"><span aria-hidden="true">i</span><p><strong>Clear responsibility boundaries.</strong> This workspace manages support and representative operations. Platform configuration, database, security and Developer-only controls remain in the Admin and Developer workspaces.</p></section>`;
+        return res.send(`<!doctype html><html lang="en"><head>${managementHead('Overview')}</head><body>${managementTopbar('dashboard',manager,req.management.csrfToken)}<div class="mgmt-page">${body}</div>${managementEnd()}</body></html>`);
+    }catch(error){
+        console.error('Management dashboard failed:',error);
+        return res.status(503).send('The Management overview is temporarily unavailable.');
     }
 }

@@ -321,7 +321,7 @@ WHERE code = 'en';
 CREATE TABLE IF NOT EXISTS public.portal_sessions (
     token_hash TEXT PRIMARY KEY,
     username TEXT NOT NULL,
-    session_type TEXT NOT NULL CHECK (session_type IN ('student', 'admin', 'developer', 'staff')),
+    session_type TEXT NOT NULL CHECK (session_type IN ('student', 'admin', 'developer', 'staff', 'manager')),
     expires_at TIMESTAMPTZ NOT NULL,
     user_agent TEXT,
     ip_hash TEXT,
@@ -449,7 +449,7 @@ CREATE TABLE IF NOT EXISTS public.portal_request_limits (
 ALTER TABLE public.portal_sessions DROP CONSTRAINT IF EXISTS portal_sessions_session_type_check;
 ALTER TABLE public.portal_sessions
     ADD CONSTRAINT portal_sessions_session_type_check
-    CHECK (session_type IN ('student', 'admin', 'developer', 'staff'));
+    CHECK (session_type IN ('student', 'admin', 'developer', 'staff', 'manager'));
 
 CREATE TABLE IF NOT EXISTS public.portal_password_resets (
     token_hash TEXT PRIMARY KEY,
@@ -1097,7 +1097,7 @@ ALTER TABLE public.portal_degree_courses
     ADD CONSTRAINT portal_degree_courses_semesters_per_year_check CHECK (semesters_per_year BETWEEN 1 AND 6),
     ADD COLUMN IF NOT EXISTS term_label VARCHAR(30);
 
-INSERT INTO public.portal_migrations (migration_id) VALUES ('platform-schema-v38') ON CONFLICT DO NOTHING;
+INSERT INTO public.portal_migrations (migration_id) VALUES ('platform-schema-v39') ON CONFLICT DO NOTHING;
 
 -- ---------------------------------------------------------------------------
 -- Session 2: student display name + editable About / Services / Contact pages.
@@ -1134,7 +1134,7 @@ display_name TEXT NOT NULL,
 email TEXT,
 password_salt TEXT NOT NULL,
 password_hash TEXT NOT NULL,
-role TEXT NOT NULL CHECK (role IN ('admin', 'developer', 'support')),
+role TEXT NOT NULL CHECK (role IN ('admin', 'developer', 'support', 'manager')),
 active BOOLEAN NOT NULL DEFAULT TRUE,
 must_change_password BOOLEAN NOT NULL DEFAULT TRUE,
 last_login_at TIMESTAMPTZ,
@@ -1154,6 +1154,14 @@ ALTER TABLE public.portal_staff
     ADD COLUMN IF NOT EXISTS state_by TEXT,
     ADD COLUMN IF NOT EXISTS state_at TIMESTAMPTZ;
 INSERT INTO public.portal_migrations (migration_id) VALUES ('support-schema-v3') ON CONFLICT DO NOTHING;
+-- support-schema-v4: managers use a distinct operational role and isolated login sessions.
+ALTER TABLE public.portal_staff DROP CONSTRAINT IF EXISTS portal_staff_role_check;
+ALTER TABLE public.portal_staff ADD CONSTRAINT portal_staff_role_check
+    CHECK (role IN ('admin', 'developer', 'support', 'manager'));
+ALTER TABLE public.portal_sessions DROP CONSTRAINT IF EXISTS portal_sessions_session_type_check;
+ALTER TABLE public.portal_sessions ADD CONSTRAINT portal_sessions_session_type_check
+    CHECK (session_type IN ('student', 'admin', 'developer', 'staff', 'manager'));
+INSERT INTO public.portal_migrations (migration_id) VALUES ('support-schema-v4') ON CONFLICT DO NOTHING;
 -- NOTE: the support CHAT can live in MongoDB (layout: mongodb/support-chat-schema.js) or in this database (the "Support chat" section at the end of this file).
 -- SUPPORT_CHAT_DB chooses; with no MongoDB connection string the chat uses these tables. portal_staff above holds the support-team ACCOUNTS either way.
 ALTER TABLE public.portal_staff ENABLE ROW LEVEL SECURITY;
