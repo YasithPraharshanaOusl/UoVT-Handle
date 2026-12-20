@@ -86,6 +86,9 @@ test('support staff dashboard renders the redesigned overview and keeps member a
     assert.ok((staffHeaderCss.match(/\.team-staff-page \.team-staff-page-header \{/g) || []).length >= 2, "desktop and mobile rules must both beat the legacy header selector");
     assert.match(staffHeaderCss, /@media \(max-width: 760px\)/);
     assert.match(res.body, /\/css\/support-staff\.css/);
+    assert.match(res.body, /\/css\/support-staff-security\.css/);
+    assert.match(res.body, /\/css\/support-staff-header\.css/);
+    assert.match(res.body, /\/css\/support-staff-navigation\.css/);
     assert.match(res.body, /Active Staff/);
     assert.match(res.body, /Pending Requests/);
     assert.match(res.body, /4 \/ 10/);
@@ -123,7 +126,6 @@ test('support staff dashboard renders the redesigned overview and keeps member a
     assert.match(res.body, /name="confirmErase"[^>]*pattern="ERASE"/);
     assert.match(res.body, /class="admin-button danger team-staff-security-submit is-danger"/);
 
-    const securityCss = fs.readFileSync(path.join(root, 'pages/css/support-staff.css'), 'utf8');
     assert.match(staffNavigationCss, /team-staff-workspace-layout/);
     assert.match(staffNavigationCss, /grid-template-areas: "content aside"/);
     assert.match(staffNavigationCss, /team-staff-sidebar/);
