@@ -1,6 +1,6 @@
 (() => {
     const workspace = document.getElementById('management-workspace');
-    const apiBase = workspace ? '/team/management/api/representatives' : apiBase';
+    const apiBase = workspace ? '/team/management/api/representatives' : '/team/admin/api/representatives';
     const csrfToken = workspace?.dataset.csrfToken || '';
     const notice = document.querySelector('[data-admin-rep-notice]');
     const thread = document.querySelector('[data-admin-thread]');
@@ -96,7 +96,7 @@
                 ? `Grant ${name} representative access? They will be able to submit department videos and message the admin team.`
                 : `Decline ${name}'s representative access request? They will not be able to use the representative workspace.`;
             if (!window.confirm(confirmation)) return;
-            review(apiBase/' + encodeURIComponent(requestButton.dataset.username) + '/request', requestButton.dataset.requestDecision, {}, requestButton);
+            review(apiBase + '/' + encodeURIComponent(requestButton.dataset.username) + '/request', requestButton.dataset.requestDecision, {}, requestButton);
             return;
         }
         const submissionButton = event.target.closest('[data-submission-decision]');
@@ -108,7 +108,7 @@
                 : `Request changes for "${title}"? The representative will receive your note.`)) return;
             const note = document.querySelector(`[data-review-note="${CSS.escape(submissionButton.dataset.id)}"]`);
             const audience = document.querySelector(`[data-review-audience="${CSS.escape(submissionButton.dataset.id)}"]`);
-            review(apiBase/submissions/' + encodeURIComponent(submissionButton.dataset.id), submissionButton.dataset.submissionDecision, { note: note?.value || '', audience: audience?.value || 'requested' }, submissionButton);
+            review(apiBase + '/submissions/' + encodeURIComponent(submissionButton.dataset.id), submissionButton.dataset.submissionDecision, { note: note?.value || '', audience: audience?.value || 'requested' }, submissionButton);
             return;
         }
         const conversation = event.target.closest('[data-conversation]');
@@ -132,7 +132,7 @@
         thread.classList.add('is-loading');
         thread.innerHTML = '<div class="rep-admin-message-skeleton" aria-label="Loading messages"><i></i><i></i><i></i></div>';
         try {
-            const data = await request(apiBase/' + encodeURIComponent(username) + '/messages');
+            const data = await request(apiBase + '/' + encodeURIComponent(username) + '/messages');
             if (loadId !== conversationLoad) return;
             thread.replaceChildren();
             thread.classList.remove('is-loading');
@@ -196,7 +196,7 @@
         const message = messageInput.value.trim();
         if (!message) return;
         try {
-            await request(apiBase/' + encodeURIComponent(activeUsername) + '/messages', {
+            await request(apiBase + '/' + encodeURIComponent(activeUsername) + '/messages', {
                 method: 'POST',
                 body: JSON.stringify({ message })
             });
