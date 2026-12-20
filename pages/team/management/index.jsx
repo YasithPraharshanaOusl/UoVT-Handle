@@ -1,10 +1,12 @@
 import { escapeHtml as e } from '../../../lib/html.js';
 import { managementHead, managementTopbar, managementEnd } from '../../../lib/management-layout.js';
+import { managementCan } from '../../../lib/management-auth.js';
 
 const card=({href,icon,title,description,meta})=>`<a class="mgmt-module-card" href="${href}"><span class="mgmt-module-icon" aria-hidden="true">${icon}</span><span class="mgmt-module-copy"><strong>${e(title)}</strong><small>${e(description)}</small></span><span class="mgmt-module-meta">${e(meta)}</span><span class="mgmt-module-action">Open section <span aria-hidden="true">→</span></span></a>`;
 
 export default async function managementDashboard(req,res){
     const {manager,store,support}=req.management;
+    if(!managementCan(manager,'management.dashboard.view'))return res.redirect(302,'/team/management/login');
     try{
         await store.initialize();
         const [allStaff,requests,submissions,conversations]=await Promise.all([
