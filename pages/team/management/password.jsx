@@ -1,9 +1,11 @@
 import { escapeHtml as e } from '../../../lib/html.js';
 import { verifyPassword } from '../../../lib/password-hash.js';
 import { managementHead, managementTopbar, managementEnd } from '../../../lib/management-layout.js';
+import { managementCan } from '../../../lib/management-auth.js';
 
 export default async function (req, res) {
     const { manager, support } = req.management;
+    if (!managementCan(manager, 'management.account.manage')) return res.redirect(302, '/team/management/login');
     if (!manager?.id) return res.redirect(303, '/team/admin/account');
     let notice = '';
     let isError = false;
