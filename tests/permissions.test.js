@@ -37,6 +37,7 @@ const EXPECTED = {
     'team.chat.use': ['admin', 'developer'],
     'team.chat.clear': ['admin'],
     'admin.dashboard.use': ['admin'],
+    'admin.management.accounts.manage': ['admin'],
     'admin.students.manage': ['admin'],
     'admin.representatives.manage': ['admin'],
     'admin.storage.view': ['admin'],
