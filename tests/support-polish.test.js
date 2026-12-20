@@ -359,7 +359,7 @@ test('a failed staff enable/disable does not record a security event; removed ac
     assert.ok(page.body.includes('>Blocked</span>'));
     assert.match(page.body, /class="team-staff-member-list"/);
     assert.equal((page.body.match(/class="team-staff-member-card"/g) || []).length, 4);
-    assert.match(page.body, /Pending requests/);
+    assert.match(page.body, /Pending Approval Requests/);
     assert.match(page.body, /new-agent/);
     assert.match(page.body, /class="team-staff-security-grid"/);
     assert.match(page.body, /name="confirmErase"[^>]*pattern="ERASE"/);
