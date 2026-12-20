@@ -1,169 +1,109 @@
-/* Shared public/student special-day banner. Event variants tint accents without changing the user's saved theme. */
+/* Compact public/student celebration banner.
+   Colours follow the active theme tokens; typography follows the selected site template. */
 .special-day-banner{
-    --sd-hue:0deg;
-    --sd-accent:var(--t-accent);
-    --sd-accent-soft:var(--t-soft);
-    --sd-accent-glow:var(--t-glow);
+    --sd-mark-bg:var(--t-soft,#edf2f7);
+    --sd-mark-ink:var(--t-accent-dark,#334155);
     position:relative;
     z-index:38;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    gap:clamp(10px,2vw,24px);
     width:100%;
-    min-height:64px;
     box-sizing:border-box;
     overflow:hidden;
-    padding:10px clamp(14px,3vw,34px);
-    border-bottom:1px solid var(--t-border,rgba(32,60,72,.12));
-    background:
-        radial-gradient(ellipse at 8% 50%,var(--sd-accent-soft),transparent 38%),
-        radial-gradient(ellipse at 92% 50%,var(--sd-accent-soft),transparent 38%),
-        var(--t-surface,#fff);
-    color:var(--t-text,#203b4d);
-    box-shadow:0 4px 16px rgba(20,50,58,.045);
-    isolation:isolate;
+    border-bottom:1px solid var(--t-border,#d8e0e8);
+    background:var(--t-surface,#fff);
+    color:var(--t-text,#18324d);
 }
 .special-day-banner::before{
     position:absolute;
-    z-index:-1;
     inset:0 0 auto;
-    height:3px;
+    height:2px;
     content:"";
-    background:linear-gradient(90deg,transparent,var(--sd-accent),var(--t-warning,#d6b66b),var(--sd-accent),transparent);
-    background-size:200% 100%;
-    filter:hue-rotate(var(--sd-hue));
-    animation:special-day-glint 9s linear infinite;
+    background:linear-gradient(90deg,transparent,var(--t-accent,#2563eb),transparent);
+    opacity:.8;
 }
-.special-day-banner::after{
-    position:absolute;
-    z-index:-1;
-    top:50%;
-    left:50%;
-    width:min(560px,70vw);
-    height:90px;
-    border-radius:50%;
-    content:"";
-    background:radial-gradient(ellipse,var(--sd-accent-glow),transparent 70%);
-    filter:hue-rotate(var(--sd-hue));
-    opacity:.28;
-    transform:translate(-50%,-50%);
-    pointer-events:none;
-}
-.special-day-symbols{
+.special-day-banner__inner{
     display:flex;
-    flex:0 0 auto;
     align-items:center;
-    gap:7px;
-    color:var(--t-accent-dark,#176b70);
-    font-size:clamp(18px,2.2vw,25px);
+    gap:14px;
+    width:min(100% - 40px,1240px);
+    min-height:68px;
+    box-sizing:border-box;
+    margin-inline:auto;
+    padding:9px 0;
+}
+.special-day-mark{
+    display:grid;
+    width:42px;
+    height:42px;
+    flex:0 0 42px;
+    place-items:center;
+    border:1px solid var(--t-border,#d8e0e8);
+    border-radius:var(--r-lg,14px);
+    background:var(--sd-mark-bg);
+    color:var(--sd-mark-ink);
+    font-size:19px;
     line-height:1;
-    white-space:nowrap;
-    filter:hue-rotate(var(--sd-hue)) drop-shadow(0 2px 5px var(--sd-accent-glow));
+    box-shadow:var(--elev-1,0 1px 2px rgba(15,23,42,.08));
 }
 .special-day-copy{
-    display:grid;
+    display:flex;
+    align-items:baseline;
+    flex-wrap:wrap;
+    gap:4px 13px;
     min-width:0;
-    gap:3px;
-    justify-items:center;
-    text-align:center;
+    line-height:1.45;
 }
-.special-day-copy strong{
-    color:var(--t-accent-dark,#176b70);
-    filter:hue-rotate(var(--sd-hue));
-    font-size:clamp(12px,1.4vw,15px);
-    font-weight:850;
-    line-height:1.35;
+.special-day-title{
+    color:var(--t-text,#18324d);
+    font-size:clamp(13px,1.15vw,15px);
+    font-weight:800;
+    letter-spacing:-.01em;
 }
-.special-day-copy small{
-    max-width:min(880px,72vw);
-    color:var(--t-muted,#6f8589);
-    font-size:clamp(10px,1.05vw,12px);
-    line-height:1.5;
-}
-html[data-special-day~="new-year"] .special-day-banner{--sd-hue:55deg}
-html[data-special-day~="thai-pongal"] .special-day-banner,
-html[data-special-day~="sinhala-tamil-new-year"] .special-day-banner{--sd-hue:25deg}
-html[data-special-day~="valentines-day"] .special-day-banner{--sd-hue:305deg}
-html[data-special-day~="womens-day"] .special-day-banner{--sd-hue:65deg}
-html[data-special-day~="mens-day"] .special-day-banner{--sd-hue:185deg}
-html[data-special-day~="vesak"] .special-day-banner,
-html[data-special-day~="poson"] .special-day-banner,
-html[data-special-day~="asala"] .special-day-banner{--sd-hue:35deg}
-html[data-special-day~="ramadan"] .special-day-banner{--sd-hue:145deg}
-html[data-special-day~="maha-shivaratri"] .special-day-banner{--sd-hue:75deg}
-html[data-special-day~="deepavali"] .special-day-banner{--sd-hue:20deg}
-html[data-special-day~="teachers-day"] .special-day-banner{--sd-hue:165deg}
-html[data-special-day~="christmas-day"] .special-day-banner{--sd-hue:115deg}
-
-/* Christmas has a recognisable evergreen / berry / gold treatment rather than only a hue shift. */
-html[data-special-day~="christmas-day"] .special-day-banner{
-    --sd-hue:0deg;
-    --sd-accent:var(--t-success,var(--t-accent));
-    --sd-accent-soft:var(--t-success-soft,var(--t-soft));
-    --sd-accent-glow:var(--t-warning,var(--t-glow));
-    border-bottom:2px solid var(--t-success,var(--t-accent));
-    background:
-        radial-gradient(ellipse at 8% 50%,var(--t-success-soft,var(--t-soft)),transparent 40%),
-        radial-gradient(ellipse at 92% 50%,var(--t-danger-soft,var(--t-soft)),transparent 40%),
-        linear-gradient(105deg,var(--t-surface),color-mix(in srgb,var(--t-success,var(--t-accent)) 9%,var(--t-surface)),var(--t-surface));
+.special-day-message{
+    min-width:0;
+    color:var(--t-muted,#586579);
+    font-size:clamp(11px,1vw,13px);
+    font-weight:500;
 }
 html[data-special-day~="christmas-day"] .special-day-banner::before{
-    height:4px;
-    background:linear-gradient(90deg,transparent,var(--t-success,var(--t-accent)),var(--t-warning,var(--t-accent)),var(--t-danger,var(--t-accent)),var(--t-success,var(--t-accent)),transparent);
-    filter:none;
+    height:3px;
+    background:linear-gradient(90deg,transparent,var(--t-success,#15803d) 28%,var(--t-warning,#b45309) 50%,var(--t-danger,#b91c1c) 72%,transparent);
 }
-html[data-special-day~="christmas-day"] .special-day-banner::after{
-    opacity:.42;
-    background:radial-gradient(ellipse,var(--t-warning,var(--t-glow)),transparent 70%);
-    filter:none;
+html[data-special-day~="christmas-day"] .special-day-mark{
+    --sd-mark-bg:var(--t-success-soft,#dcfce7);
+    --sd-mark-ink:var(--t-success-text,#14532d);
+    border-color:var(--t-success,#15803d);
 }
-html[data-special-day~="christmas-day"] .special-day-symbols{
-    color:var(--t-success,var(--t-accent-dark));
-    filter:drop-shadow(0 2px 7px var(--t-glow));
+@media(max-width:680px){
+    .special-day-banner__inner{
+        width:min(100% - 28px,1240px);
+        min-height:62px;
+        gap:11px;
+        padding:9px 0;
+    }
+    .special-day-mark{
+        width:38px;
+        height:38px;
+        flex-basis:38px;
+        border-radius:var(--r-md,10px);
+        font-size:17px;
+    }
+    .special-day-copy{
+        display:grid;
+        gap:2px;
+        align-items:start;
+    }
+    .special-day-title{font-size:13px}
+    .special-day-message{
+        font-size:11px;
+        line-height:1.4;
+    }
 }
-html[data-special-day~="christmas-day"] .special-day-copy strong{
-    color:var(--t-danger,var(--t-accent-dark));
-    filter:none;
-}
-html[data-special-day~="christmas-day"] .special-day-copy small{
-    color:var(--t-muted);
-}
-.special-day-atmosphere{
-    position:fixed;
-    z-index:60;
-    inset:0;
-    overflow:hidden;
-    contain:layout paint;
-    pointer-events:none;
-}
-.special-day-snowflake{
-    position:absolute;
-    top:-9vh;
-    left:var(--snow-left);
-    color:var(--t-accent-dark,var(--t-text));
-    font-size:var(--snow-size);
-    line-height:1;
-    opacity:.42;
-    text-shadow:0 0 8px var(--t-surface),0 0 14px var(--t-glow);
-    animation:special-day-snowfall var(--snow-duration) linear var(--snow-delay) infinite;
-}
-@keyframes special-day-snowfall{
-    0%{transform:translate3d(0,-8vh,0) rotate(0);opacity:0}
-    12%{opacity:.52}
-    88%{opacity:.48}
-    100%{transform:translate3d(var(--snow-drift),112vh,0) rotate(300deg);opacity:0}
-}
-
-@keyframes special-day-glint{0%{background-position:100% 0}100%{background-position:-100% 0}}
-@media(max-width:650px){
-    .special-day-banner{min-height:58px;gap:9px;padding:9px 10px}
-    .special-day-symbols{font-size:17px;gap:3px}
-    .special-day-symbols.is-secondary{display:none}
-    .special-day-copy{justify-items:start;text-align:left}
-    .special-day-copy small{max-width:100%;font-size:10px}
+@media(max-width:360px){
+    .special-day-banner__inner{width:calc(100% - 22px);gap:9px}
+    .special-day-mark{width:34px;height:34px;flex-basis:34px;font-size:15px}
+    .special-day-title{font-size:12px}
+    .special-day-message{font-size:10px}
 }
 @media(prefers-reduced-motion:reduce){
-    .special-day-banner::before{animation:none}
-    .special-day-atmosphere{display:none}
+    .special-day-banner::before{transition:none}
 }
