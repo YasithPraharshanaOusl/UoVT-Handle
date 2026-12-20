@@ -1,4 +1,7 @@
 (() => {
+    const workspace = document.getElementById('management-workspace');
+    const apiBase = workspace ? '/team/management/api/representatives' : apiBase';
+    const csrfToken = workspace?.dataset.csrfToken || '';
     const notice = document.querySelector('[data-admin-rep-notice]');
     const thread = document.querySelector('[data-admin-thread]');
     const form = document.querySelector('[data-admin-chat-form]');
@@ -49,7 +52,7 @@
         const response = await fetch(url, {
             credentials: 'same-origin',
             cache: 'no-store',
-            headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+            headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {}) },
             ...options
         });
         const data = await response.json().catch(() => ({}));
@@ -93,7 +96,7 @@
                 ? `Grant ${name} representative access? They will be able to submit department videos and message the admin team.`
                 : `Decline ${name}'s representative access request? They will not be able to use the representative workspace.`;
             if (!window.confirm(confirmation)) return;
-            review('/team/admin/api/representatives/' + encodeURIComponent(requestButton.dataset.username) + '/request', requestButton.dataset.requestDecision, {}, requestButton);
+            review(apiBase/' + encodeURIComponent(requestButton.dataset.username) + '/request', requestButton.dataset.requestDecision, {}, requestButton);
             return;
         }
         const submissionButton = event.target.closest('[data-submission-decision]');
@@ -105,7 +108,7 @@
                 : `Request changes for "${title}"? The representative will receive your note.`)) return;
             const note = document.querySelector(`[data-review-note="${CSS.escape(submissionButton.dataset.id)}"]`);
             const audience = document.querySelector(`[data-review-audience="${CSS.escape(submissionButton.dataset.id)}"]`);
-            review('/team/admin/api/representatives/submissions/' + encodeURIComponent(submissionButton.dataset.id), submissionButton.dataset.submissionDecision, { note: note?.value || '', audience: audience?.value || 'requested' }, submissionButton);
+            review(apiBase/submissions/' + encodeURIComponent(submissionButton.dataset.id), submissionButton.dataset.submissionDecision, { note: note?.value || '', audience: audience?.value || 'requested' }, submissionButton);
             return;
         }
         const conversation = event.target.closest('[data-conversation]');
@@ -129,7 +132,7 @@
         thread.classList.add('is-loading');
         thread.innerHTML = '<div class="rep-admin-message-skeleton" aria-label="Loading messages"><i></i><i></i><i></i></div>';
         try {
-            const data = await request('/team/admin/api/representatives/' + encodeURIComponent(username) + '/messages');
+            const data = await request(apiBase/' + encodeURIComponent(username) + '/messages');
             if (loadId !== conversationLoad) return;
             thread.replaceChildren();
             thread.classList.remove('is-loading');
@@ -193,7 +196,7 @@
         const message = messageInput.value.trim();
         if (!message) return;
         try {
-            await request('/team/admin/api/representatives/' + encodeURIComponent(activeUsername) + '/messages', {
+            await request(apiBase/' + encodeURIComponent(activeUsername) + '/messages', {
                 method: 'POST',
                 body: JSON.stringify({ message })
             });
@@ -210,7 +213,7 @@
         if (!activeUsername) return showNotice('Select a representative first.', true);
         if (!window.confirm('Delete every message in this conversation? This cannot be undone.')) return;
         try {
-            const data = await request('/team/admin/api/representatives/' + encodeURIComponent(activeUsername) + '/messages', { method: 'DELETE' });
+            const data = await request(apiBase/' + encodeURIComponent(activeUsername) + '/messages', { method: 'DELETE' });
             await loadConversation(activeUsername);
             showNotice('Chat cleared (' + data.removed + ' messages removed).');
         } catch (error) {
