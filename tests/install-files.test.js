@@ -87,7 +87,7 @@ test('both database schemas support degree plans through 24 periods without chan
 
 test('the MySQL files are made for phpMyAdmin: database creation first, then tables, nothing is dropped', () => {
     const files = readdirSync(join(root, 'database/install/mysql')).sort();
-    assert.deepEqual(files, ['001-create-database.sql', '002-schema.sql', '003-seed-data.sql', '004-flexible-degree-checks.sql', '005-management-workspace.sql']);
+    assert.deepEqual(files, ['001-create-database.sql', '002-schema.sql', '003-seed-data.sql', '004-flexible-degree-checks.sql', '005-management-workspace.sql', '006-moderator-workspace.sql', '007-lecturer-workspace.sql']);
     for (const file of files) {
         const text = read(`database/install/mysql/${file}`);
         assert.ok(!/\bDROP\s+(TABLE|DATABASE|SCHEMA)\b/i.test(text.replace(/--[^\n]*/g, '')), `${file} never drops anything`);
