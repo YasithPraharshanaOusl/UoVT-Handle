@@ -179,7 +179,7 @@ test('schema v33 added the request table (now v34) in the code and in supabase/s
     const code = read('lib/platform-schema.js');
     const sql = read('supabase/schema.sql');
     assert.match(code, /PLATFORM_SCHEMA_VERSION = 'platform-schema-v40'/);
-    assert.match(code, /'portal_support_chat_blocks'\n\]/);
+    assert.match(code, /'portal_support_chat_blocks',[\s\S]*'portal_lecturer_link_set_items'\n\]/);
     assert.match(code, /CREATE TABLE IF NOT EXISTS public\.portal_department_change_requests/);
     assert.match(sql, /VALUES \('platform-schema-v40'\)/);
     assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.portal_department_change_requests/);
