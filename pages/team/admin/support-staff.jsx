@@ -212,13 +212,13 @@ export default async function (req, res) {
             </article>`;
         };
 
-        return res.send(`<!doctype html><html lang="en"><head>${adminHead('Support team')}<link href="/css/admin-support-staff.css" rel="stylesheet"></head><body>${adminTopbar('staff')}
+        return res.send(`<!doctype html><html lang="en"><head>${adminHead('Support team')}<link href="/css/admin-support-staff.css" rel="stylesheet"><script src="/js/support-staff-section-nav.js" defer></script></head><body>${adminTopbar('staff')}
     <main id="admin-main" tabindex="-1" class="admin-container admin-support-staff-page">
         <div id="supportStaffPageTop">
             ${pageHeader({ eyebrow: 'People', title: 'Support team', intro: 'Manage support accounts, review requests and control team access from one place.' })}
         </div>
 
-        <nav class="am-tabs admin-support-tabs" aria-label="Support team sections">
+        <nav class="am-tabs admin-support-tabs" aria-label="Support team sections" data-section-nav>
             <a class="am-tab" href="#support-summary" aria-current="page"><span>Summary</span></a>
             <a class="am-tab" href="#support-add-member"><span>Add member</span></a>
             <a class="am-tab" href="#support-approvals"><span>Approval</span><span class="am-tab-count">${waiting.length}</span></a>
