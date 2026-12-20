@@ -85,7 +85,6 @@ test('support staff dashboard renders the redesigned overview and keeps member a
     assert.match(res.body, /href="#staffManage"/);
     assert.match(res.body, /href="#staffSettings"/);
     assert.match(res.body, /class="team-staff-sidebar-capacity"/);
-    assert.match(res.body, /Back to top/);
     assert.match(res.body, /data-section-views/);
     assert.match(res.body, /id="staffSummary" data-staff-view/);
     assert.match(res.body, /id="addStaffCard" data-staff-view[^>]*hidden/);
@@ -111,6 +110,12 @@ test('support staff dashboard renders the redesigned overview and keeps member a
     assert.match(res.body, /4 \/ 10/);
     assert.match(res.body, /Account Usage/);
     assert.match(res.body, /Available Slots/);
+    assert.match(res.body, /Account health/);
+    assert.match(res.body, /Disabled accounts/);
+    assert.match(res.body, /Blocked accounts/);
+    assert.match(res.body, /Removed accounts/);
+    assert.match(res.body, /Never signed in/);
+    assert.match(res.body, /Team activity/);
     assert.match(res.body, /Account Limit/);
     assert.match(res.body, /Current: <strong>4 accounts\.<\/strong>/);
     assert.match(res.body, /data-section-views/);
