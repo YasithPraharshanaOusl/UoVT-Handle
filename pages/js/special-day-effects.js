@@ -15,7 +15,7 @@
         if (document.querySelector('link[data-special-day-styles]')) return;
         const link = document.createElement('link');
         link.rel = 'stylesheet';
-        link.href = '/css/special-day-effects.css?v=' + encodeURIComponent(root.dataset.appVersion || 'dev');
+        link.href = '/css/special-day-effects.css?v=' + encodeURIComponent(root.dataset.appVersion || 'dev') + '&r=2';
         link.dataset.specialDayStyles = '1';
         document.head.append(link);
     }
