@@ -152,7 +152,7 @@ test('support staff dashboard renders the redesigned overview and keeps member a
     assert.match(res.body, /class="admin-button danger team-staff-security-submit is-danger"/);
 
     assert.match(staffNavigationCss, /team-staff-workspace-layout/);
-    assert.match(staffNavigationCss, /grid-template-areas: "content aside"/);
+    assert.match(staffNavigationCss, /grid-template-areas: "aside content"/);
     assert.match(staffNavigationCss, /team-staff-sidebar/);
     assert.match(staffNavigationCss, /team-staff-section-nav/);
     assert.match(staffNavigationCss, /@media \(max-width: 1180px\)/);
