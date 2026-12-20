@@ -1,5 +1,6 @@
 import { registerTeam } from './lib/team.js';
 import { registerManagementTeam } from './lib/management-team.js';
+import { registerModeratorTeam } from './lib/moderator-team.js';
 import { registerApi } from './api/index.js';
 import { PUBLIC_CACHE } from './api/helpers.js';
 import { isEdgeCacheable } from './lib/public-cache.js';
@@ -112,7 +113,7 @@ app.use(app.locals.security.sameOriginGuard);
 const THEME_BOOT_SCRIPT = `<script>${fs.readFileSync(path.join(__dirname, 'pages', 'js', 'theme-boot.js'), 'utf8').replace(/<\/script/gi, '<\\/script')}</script>`;
 // Staff pages (admin, developer, support, team hub, team chat) get the theme only. The student chat button,
 // the language list and the display-settings panel (site-preferences.js) are for student and public pages.
-const STAFF_PAGE = /^\/team(?:\/(?:admin|develop|support|management|collaboration)(?:\/|$)|\/?$)/;
+const STAFF_PAGE = /^\/team(?:\/(?:admin|develop|support|management|moderator|collaboration)(?:\/|$)|\/?$)/;
 app.use((req, res, next) => {
     const send = res.send.bind(res);
     res.send = body => {
@@ -304,6 +305,7 @@ const AUTH_RATE_LIMITS = {
     '/account/appeal': ['block-appeal', 10, 3600],
     '/team/admin/login': ['admin-login', 30, 600],
     '/team/support/login': ['staff-login', 30, 600],
+    '/team/moderator/login': ['moderator-login', 25, 600],
     '/team/develop/login': ['developer-login', 30, 600]
 };
 app.use(async (req, res, next) => {
@@ -348,6 +350,7 @@ registerApi(app, { renderPage: handleJsxPage });
 // Support team workspace pages: /team (lib/team.js)
 registerTeam(app, { renderPage: handleJsxPage });
 registerManagementTeam(app, { renderPage: handleJsxPage });
+registerModeratorTeam(app, { renderPage: handleJsxPage });
 
 app.post('/team/admin/announcements', async (req, res) => {
     try {
