@@ -355,7 +355,7 @@ export default async function (req, res) {
                 </section>
                 <div class="team-staff-bottom-actions">
                     <span>Support team management</span>
-                    <a href="#staffSummary" data-staff-view-link><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg> Back to summary</a>
+                    <a href="#staffSummary" data-staff-view-link><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg> Back to top</a>
                 </div>
             </div>
         </div>
