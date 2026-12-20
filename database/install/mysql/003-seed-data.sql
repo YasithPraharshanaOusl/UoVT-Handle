@@ -52,7 +52,7 @@ INSERT IGNORE INTO `portal_degree_courses` (`id`, `department_id`, `name`, `code
 
 -- portal_migrations (6 rows; latest platform schema)
 INSERT IGNORE INTO `portal_migrations` (`migration_id`, `applied_at`) VALUES
-    ('platform-schema-v39', '2026-12-08 09:26:32.590'),
+    ('platform-schema-v40', '2026-12-08 09:26:32.590'),
     ('platform-schema-v4', '2026-12-08 09:26:32.594'),
     ('platform-schema-v5', '2026-12-08 09:26:32.594'),
     ('support-chat-schema-v1', '2026-12-08 09:26:32.626'),
