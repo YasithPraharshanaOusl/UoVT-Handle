@@ -1,0 +1,354 @@
+/* Clearer summary hierarchy and account-health metrics. The workspace shell and
+   its existing sidebar/navigation are intentionally left untouched. */
+.team-staff-summary-details {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+    padding: 17px;
+    border: 1px solid var(--t-border);
+    border-radius: 16px;
+    background: var(--t-surface);
+}
+.team-staff-summary-subhead {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 12px;
+}
+.team-staff-summary-subhead h2 {
+    margin: 0 !important;
+    color: var(--t-text);
+    font-size: 16px !important;
+    font-weight: 800;
+}
+.team-staff-summary-subhead p {
+    margin: 4px 0 0 !important;
+    color: var(--t-muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+.team-staff-summary-subhead.is-activity {
+    margin-top: 8px;
+    padding-top: 15px;
+    border-top: 1px solid var(--t-border);
+}
+.team-staff-health-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+}
+.team-staff-health-card {
+    display: grid;
+    align-content: start;
+    gap: 5px;
+    min-width: 0;
+    padding: 13px 14px;
+    border: 1px solid var(--t-border);
+    border-radius: 12px;
+    background: var(--t-surface-muted);
+}
+.team-staff-health-card > span {
+    color: var(--t-muted);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.35;
+}
+.team-staff-health-card > strong {
+    color: var(--t-text);
+    font-size: 25px;
+    font-weight: 850;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+}
+.team-staff-health-card > small {
+    color: var(--t-muted);
+    font-size: 10px;
+    line-height: 1.4;
+}
+.team-staff-health-card.is-warning { border-color: color-mix(in srgb, var(--t-warning) 38%, var(--t-border)); }
+.team-staff-health-card.is-warning > strong { color: var(--t-warning-text); }
+.team-staff-health-card.is-danger { border-color: color-mix(in srgb, var(--t-danger) 35%, var(--t-border)); }
+.team-staff-health-card.is-danger > strong { color: var(--t-danger-text); }
+.team-staff-health-card.is-info { border-color: color-mix(in srgb, var(--t-accent) 32%, var(--t-border)); }
+.team-staff-health-card.is-info > strong { color: var(--t-accent-dark); }
+.team-staff-activity-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* Keep the directory heading first and place search, sort and status filters
+   together beneath it so the purpose and controls are immediately understood. */
+.team-staff-directory-head {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    gap: 14px;
+    margin-bottom: 17px;
+}
+.team-staff-directory-title {
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--t-border);
+}
+.team-staff-directory-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+}
+.team-staff-filter-form {
+    display: grid;
+    grid-template-columns: minmax(180px, 1fr) minmax(130px, 170px) 42px auto;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    max-width: none;
+}
+.team-staff-search-field { min-height: 44px; }
+.team-staff-search-field input { font-size: 13px; }
+.team-staff-sort-field { flex-basis: auto; }
+.team-staff-sort-field select { min-height: 44px; font-size: 12px; }
+.team-staff-search-submit { width: 44px; height: 44px; }
+.team-staff-clear-filter {
+    display: inline-flex;
+    min-height: 40px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 10px;
+    border: 1px solid var(--t-border);
+    border-radius: 9px;
+    text-decoration: none;
+}
+.team-staff-status-summary {
+    justify-content: flex-start;
+    gap: 7px;
+}
+.team-staff-filter-chip {
+    min-height: 36px;
+    padding-inline: 12px;
+    font-size: 12px;
+}
+.team-staff-results-count {
+    padding-top: 2px;
+    font-size: 12px;
+}
+
+/* Make the three everyday actions sit in a predictable row instead of wrapping
+   the Remove action onto an unexpected line. Security remains in its own panel. */
+.team-staff-member-card .team-staff-primary-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 8px;
+}
+.team-staff-member-card .team-staff-primary-actions > form,
+.team-staff-member-card .team-staff-primary-actions > .admin-button,
+.team-staff-member-card .team-staff-primary-actions > .admin-secondary-button {
+    min-width: 0;
+    margin: 0;
+}
+.team-staff-member-card .team-staff-primary-actions .admin-button,
+.team-staff-member-card .team-staff-primary-actions .admin-secondary-button {
+    display: inline-flex;
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 10px;
+    font-size: 12px;
+    white-space: normal;
+    text-align: center;
+}
+.team-staff-member-card .team-staff-primary-actions .team-staff-block-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    min-width: 0;
+}
+.team-staff-member-card .team-staff-primary-actions .team-staff-block-form select {
+    width: 100%;
+    min-width: 0;
+    min-height: 38px;
+    border: 1px solid var(--t-border);
+    border-radius: 9px;
+    background: var(--t-surface);
+    color: var(--t-text);
+    font-size: 12px;
+}
+.team-staff-member-card .team-staff-primary-actions .team-staff-block-form .admin-button {
+    min-height: 40px;
+}
+.team-staff-member-card .team-staff-actions-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 5px 10px;
+    margin-bottom: 10px;
+}
+.team-staff-member-card .team-staff-actions-heading strong {
+    color: var(--t-text);
+    font-size: 13px;
+}
+.team-staff-member-card .team-staff-actions-heading span {
+    color: var(--t-muted);
+    font-size: 11px;
+}
+.team-staff-member-card .team-staff-actions { gap: 10px; }
+.team-staff-member-card .team-staff-member-header { gap: 12px; }
+.team-staff-member-card .team-staff-member-identity h3 {
+    font-size: 15px;
+    line-height: 1.35;
+}
+.team-staff-member-card .team-staff-member-identity p,
+.team-staff-member-card .team-staff-member-meta dd {
+    font-size: 12px;
+}
+.team-staff-member-card .team-staff-status {
+    flex: 0 0 auto;
+    min-height: 27px;
+    padding: 5px 10px;
+    font-size: 11px;
+}
+.team-staff-request-row {
+    grid-template-columns: minmax(170px, 1.2fr) minmax(170px, 1fr) minmax(115px, .75fr) minmax(150px, auto);
+    gap: 13px;
+    padding: 15px 2px;
+}
+.team-staff-request-person h3 { font-size: 14px; }
+.team-staff-request-person p,
+.team-staff-request-email,
+.team-staff-request-date { font-size: 12px; }
+.team-staff-request-actions { gap: 8px; }
+.team-staff-request-actions .admin-button {
+    min-height: 39px;
+    padding: 8px 13px;
+    font-size: 12px;
+}
+@media (max-width: 1180px) {
+    .team-staff-health-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+    .team-staff-filter-form {
+        grid-template-columns: minmax(0, 1fr) minmax(115px, 140px) 42px;
+    }
+    .team-staff-clear-filter { grid-column: 1 / -1; justify-self: start; }
+    .team-staff-member-card .team-staff-primary-actions {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .team-staff-member-card .team-staff-primary-actions .team-staff-block-form {
+        grid-column: 1 / -1;
+        grid-row: 1;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        align-items: center;
+    }
+    .team-staff-member-card .team-staff-primary-actions > form:first-child {
+        grid-column: 1;
+        grid-row: 2;
+    }
+    .team-staff-member-card .team-staff-primary-actions > form:last-child {
+        grid-column: 2;
+        grid-row: 2;
+    }
+    .team-staff-member-card .team-staff-primary-actions .team-staff-block-form select,
+    .team-staff-member-card .team-staff-primary-actions .team-staff-block-form button { min-height: 40px; }
+}
+@media (max-width: 520px) {
+    .team-staff-summary-details { padding: 13px; }
+    .team-staff-health-grid { gap: 8px; }
+    .team-staff-health-card { padding: 11px; }
+    .team-staff-health-card > span { font-size: 11px; }
+    .team-staff-health-card > strong { font-size: 22px; }
+    .team-staff-filter-form { grid-template-columns: minmax(0, 1fr) 42px; }
+    .team-staff-sort-field { grid-column: 1 / -1; grid-row: 2; }
+    .team-staff-clear-filter { grid-column: 1 / -1; }
+    .team-staff-member-card .team-staff-primary-actions { grid-template-columns: minmax(0, 1fr); }
+    .team-staff-member-card .team-staff-primary-actions .team-staff-block-form {
+        grid-column: 1;
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .team-staff-member-card .team-staff-member-header { flex-wrap: wrap; }
+    .team-staff-request-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 9px;
+    }
+    .team-staff-request-person,
+    .team-staff-request-email,
+    .team-staff-request-date,
+    .team-staff-request-actions { grid-column: 1; grid-row: auto; }
+    .team-staff-request-actions { justify-content: flex-start; }
+}
+
+
+/* Support performance: compact metrics plus a readable, horizontally scrollable
+   data table for larger teams. */
+.team-staff-summary-subhead.is-activity > div { min-width: 0; }
+.team-staff-summary-subhead.is-activity > a {
+    flex: 0 0 auto;
+    color: var(--t-accent-dark);
+    font-size: 12px;
+    font-weight: 750;
+    text-decoration: none;
+}
+.team-staff-summary-subhead.is-activity > a:hover { text-decoration: underline; }
+.team-staff-performance-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.team-staff-performance-table-wrap {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--t-border);
+    border-radius: 12px;
+    background: var(--t-surface);
+}
+.team-staff-performance-table-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 12px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--t-border);
+}
+.team-staff-performance-table-heading strong {
+    color: var(--t-text);
+    font-size: 12px;
+    font-weight: 800;
+}
+.team-staff-performance-table-heading span {
+    color: var(--t-muted);
+    font-size: 10px;
+}
+.team-staff-performance-scroll { overflow-x: auto; }
+.team-staff-performance-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    text-align: left;
+}
+.team-staff-performance-table th {
+    padding: 10px 13px;
+    background: var(--t-surface-muted);
+    color: var(--t-muted);
+    font-size: 10px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+.team-staff-performance-table td {
+    padding: 11px 13px;
+    border-top: 1px solid var(--t-border);
+    color: var(--t-text);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.team-staff-performance-table td:first-child {
+    min-width: 150px;
+    font-weight: 750;
+    white-space: normal;
+}
+.team-staff-performance-empty {
+    margin: 0 !important;
+    padding: 17px 14px;
+    color: var(--t-muted);
+    font-size: 12px;
+}
+@media (max-width: 760px) {
+    .team-staff-performance-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .team-staff-summary-subhead.is-activity { align-items: flex-start; }
+}
+@media (max-width: 520px) {
+    .team-staff-performance-grid { grid-template-columns: minmax(0, 1fr); }
+    .team-staff-summary-subhead.is-activity { flex-direction: column; align-items: flex-start; }
+}
