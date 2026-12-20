@@ -283,34 +283,6 @@ export default async function (req, res) {
         : members.length
             ? '<div class="team-staff-empty is-filter-empty"><span aria-hidden="true">⌕</span><h3>No matching staff members</h3><p>Try a different name, username or account status.</p></div>'
             : '<div class="team-staff-empty"><span aria-hidden="true">＋</span><h3>No team members yet</h3><p>Add the first support account using the form above.</p></div>';
-    const memberFilters = members.length ? `<div class="team-staff-directory-tools">
-        <form method="GET" action="${HERE}" class="team-staff-filter-form" role="search">
-            <label class="team-staff-search-field"><span class="admin-sr-only">Search staff</span><span aria-hidden="true">⌕</span><input type="search" name="q" value="${e(memberQuery)}" maxlength="80" placeholder="Search by name, username or role"></label>
-            <label class="team-staff-filter-select"><span>Status</span><select name="status">
-                <option value="all"${memberStatusFilter === 'all' ? ' selected' : ''}>All statuses</option>
-                <option value="active"${memberStatusFilter === 'active' ? ' selected' : ''}>Active</option>
-                <option value="disabled"${memberStatusFilter === 'disabled' ? ' selected' : ''}>Disabled</option>
-                <option value="blocked"${memberStatusFilter === 'blocked' ? ' selected' : ''}>Blocked</option>
-                <option value="removed"${memberStatusFilter === 'removed' ? ' selected' : ''}>Removed</option>
-            </select></label>
-            <label class="team-staff-filter-select"><span>Sort by</span><select name="sort">
-                <option value="default"${memberSort === 'default' ? ' selected' : ''}>Default order</option>
-                <option value="name"${memberSort === 'name' ? ' selected' : ''}>Name (A–Z)</option>
-                <option value="recent"${memberSort === 'recent' ? ' selected' : ''}>Latest sign-in</option>
-            </select></label>
-            <button class="admin-button" type="submit">Apply</button>
-            ${memberQuery || memberStatusFilter !== 'all' || memberSort !== 'default' ? `<a class="team-staff-clear-filter" href="${HERE}">Clear</a>` : ''}
-        </form>
-        <div class="team-staff-status-summary" aria-label="Staff account status summary">
-            ${statusChip('all', 'All', members.length)}
-            ${statusChip('active', 'Active', statusCounts.active)}
-            ${statusChip('disabled', 'Disabled', statusCounts.disabled)}
-            ${statusChip('blocked', 'Blocked', statusCounts.blocked)}
-            ${statusChip('removed', 'Removed', statusCounts.removed)}
-        </div>
-        <p class="team-staff-results-count" aria-live="polite">Showing <strong>${filteredMembers.length}</strong> of <strong>${members.length}</strong> team members</p>
-    </div>` : '';
-
     const body = `<div class="team-staff-page">
         <header class="team-staff-page-header">
             <span class="team-staff-page-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M31 39v-3a8 8 0 0 0-8-8H11a8 8 0 0 0-8 8v3"/><circle cx="17" cy="14" r="7"/><path d="M34 9a7 7 0 0 1 0 14M37 28a8 8 0 0 1 8 8v3"/></svg></span>
