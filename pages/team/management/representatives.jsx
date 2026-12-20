@@ -4,7 +4,7 @@ import { managementCan } from '../../../lib/management-auth.js';
 import { managementHead, managementTopbar, managementEnd } from '../../../lib/management-layout.js';
 import { periodLabel } from '../../../lib/library-period.js';
 import { LINK_TYPE_LABELS, guessLinkType } from '../../../lib/representative-form.js';
-import { resolvePersonState, validateEraseConfirmation } from '../../../lib/people-state.js';
+import { resolvePersonState } from '../../../lib/people-state.js';
 
 function initials(name) {
     return String(name || 'R')
@@ -29,14 +29,7 @@ export default async function representativeManagementPage(req, res) {
             const repUser = typeof b.username === 'string' ? b.username.trim() : '';
             const go = (msg, type = 'success') => res.redirect(303, `/team/management/representatives?${type === 'error' ? 'err' : 'ok'}=${encodeURIComponent(msg)}`);
             if (!repUser) return go('Choose a valid representative.', 'error');
-            if (repAction === 'erase' && store.eraseRepresentative) {
-                if (!validateEraseConfirmation(b.confirmErase, repUser)) return go('Type ERASE to permanently remove representative history.', 'error');
-                if (await store.eraseRepresentative(repUser)) {
-                    await store.recordSecurityEvent({ eventType: 'representative_erased', severity: 'warning', actor, subject: repUser, detail: `Admin permanently erased representative ${repUser}.` });
-                    return go(`${repUser} representative access and history erased.`);
-                }
-                return go('Representative not found.', 'error');
-            }
+            if (repAction === 'erase') return go('Permanent erasure is restricted to the Admin Workspace.', 'error');
             if (['block', 'unblock', 'remove', 'reset'].includes(repAction) && store.setRepresentativeState) {
                 const days = b.blockFor === 'permanent' ? null : (/^\d{1,4}$/.test(String(b.blockFor || '')) ? Number(b.blockFor) : 7);
                 if (await store.setRepresentativeState(repUser, { action: repAction, days, reason: b.reason }, actor)) {
@@ -134,7 +127,7 @@ export default async function representativeManagementPage(req, res) {
             <div id="management-page-content" class="admin-container admin-representatives-page">
                 <header class="rep-admin-hero">
                     <div class="rep-admin-hero-copy"><span class="rep-admin-eyebrow">STUDENT COMMUNITY</span><h1>Department representatives</h1><p>Approve trusted student leads, review lecture videos, and keep in touch with each department.</p></div>
-                    <a class="rep-admin-dashboard-link" href="/team/admin/dashboard">Back to dashboard <span aria-hidden="true">→</span></a>
+                    <a class="rep-admin-dashboard-link" href="/team/management/dashboard">Back to dashboard <span aria-hidden="true">→</span></a>
                     <div class="rep-admin-hero-art" aria-hidden="true"><svg viewBox="0 0 160 130"><path d="M37 99c-7-31 6-60 39-66 28-5 50 14 48 43-2 26-21 42-49 42-18 0-33-6-38-19Z"/><path d="M48 91c15-23 32-35 55-43M71 77l-1-18m14 7 15 1m-28 25-16 3"/><circle cx="124" cy="31" r="13"/><path d="M124 23v16m-8-8h16M31 38v14m-7-7h14"/></svg></div>
                 </header>
                 <div class="rep-admin-metrics" aria-label="Representative management totals">
