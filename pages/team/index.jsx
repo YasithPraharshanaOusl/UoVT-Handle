@@ -35,6 +35,22 @@ const WORKSPACE_GROUPS = [
         ]
     },
     {
+        id: 'translation',
+        label: 'Administration support',
+        note: 'Translator reports directly to Admin',
+        layout: 'team-hub-row-translator',
+        items: [
+            {
+                href: '/translate',
+                title: 'Translator',
+                category: 'Admin reporting role',
+                text: 'Manage site translation work and language content under the Admin workspace.',
+                icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 8 6 6m-7-6h8M7 4h1m9 2h3m-7 14 5-12 5 12m-8-4h6"/></svg>',
+                theme: 'translator'
+            }
+        ]
+    },
+    {
         id: 'moderation',
         label: 'Moderation',
         note: 'Operational review and assigned work',
@@ -52,10 +68,18 @@ const WORKSPACE_GROUPS = [
     },
     {
         id: 'frontline',
-        label: 'Department and student services',
-        note: 'Independent teams supporting the university community',
+        label: 'Academic and student services',
+        note: 'Teaching, department coordination, and student assistance',
         layout: 'team-hub-row-frontline',
         items: [
+            {
+                href: '/lecturer',
+                title: 'Lecturer',
+                category: 'Academic operations',
+                text: 'Manage teaching and course tasks, with department-level task coverage at least equivalent to a Department Representative.',
+                icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5 12 2l9 3.5L12 9 3 5.5Z"/><path d="M6 7v6c3 2.5 9 2.5 12 0V7M21 6v7"/></svg>',
+                theme: 'lecturer'
+            },
             {
                 href: '/team/representative',
                 title: 'Representative',
@@ -117,7 +141,7 @@ export default async function (req, res) {
         </div>
     </section>
     <section class="team-hub-directory" aria-labelledby="team-hub-directory-title">
-        <div class="team-hub-section-heading"><div><p>YOUR TEAM STRUCTURE</p><h2 id="team-hub-directory-title">Choose your workspace</h2></div><span>06 workspaces</span></div>
+        <div class="team-hub-section-heading"><div><p>YOUR TEAM STRUCTURE</p><h2 id="team-hub-directory-title">Choose your workspace</h2></div><span>08 workspaces</span></div>
         ${groupsHtml}
     </section>
     <footer class="team-hub-footer"><span>ULLMS <span aria-hidden="true">·</span> Team portal</span><span>Here to make learning better, together.</span></footer>
