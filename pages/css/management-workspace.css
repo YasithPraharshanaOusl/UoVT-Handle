@@ -85,3 +85,114 @@
 @media(max-width:1050px){.mw-person-row{grid-template-columns:40px minmax(130px,1fr) auto auto}.mw-person-row>.mw-row-menu{grid-column:2/-1;justify-self:start}.mw-person-row>.mw-row-actions{grid-column:2/-1}}
 @media(max-width:760px){.mgmt-page-head{align-items:flex-start;flex-direction:column}.mgmt-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.mgmt-metric{padding:13px}.mgmt-metric>strong{font-size:23px}.mw-person-row{grid-template-columns:40px minmax(0,1fr) auto;gap:9px}.mw-person-row>.mw-person-date{grid-column:2}.mw-person-row>.mw-row-menu,.mw-person-row>.mw-row-actions{grid-column:1/-1}.mw-row-menu-body{left:0;right:auto}.mgmt-page .rep-admin-section-nav{top:64px}}
 @media(max-width:540px){.mgmt-metrics{grid-template-columns:1fr}.mgmt-metric{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px}.mgmt-metric>span{grid-column:1}.mgmt-metric>strong{grid-column:2;grid-row:1/3;margin:0;font-size:25px}.mgmt-metric>small{grid-column:1}.mw-content-card{padding:16px}.mw-create-grid{grid-template-columns:1fr}.mw-create-grid button{width:100%;justify-self:stretch}.mw-capacity-form{align-items:stretch;flex-direction:column}.mw-capacity-form label{width:100%}.mw-capacity-form button{width:100%}.mw-person-row{grid-template-columns:36px minmax(0,1fr);padding:12px}.mw-person-avatar{width:36px;height:36px}.mw-person-row>.mw-state-chip{grid-column:2;justify-self:start}.mw-person-row>.mw-person-date{grid-column:2}.mw-person-row>.mw-row-menu,.mw-person-row>.mw-row-actions{grid-column:1/-1}.mgmt-page .rep-admin-section-nav{top:64px}.mgmt-page .rep-admin-section-nav a{font-size:11px;padding-inline:10px}.mgmt-page .rep-admin-section-heading{align-items:flex-start;flex-direction:column;gap:8px}}
+
+
+/* Mobile containment for the standalone Management workspace. */
+#management-workspace,
+#management-workspace .mw-main,
+#management-workspace .mgmt-page,
+#management-workspace .rep-admin-section,
+#management-workspace .rep-admin-chat,
+#management-workspace .rep-admin-conversations,
+#management-workspace .rep-admin-thread-wrap,
+#management-workspace .rep-admin-thread,
+#management-workspace .rep-admin-compose,
+#management-workspace .rep-admin-compose-box,
+#management-workspace .rep-admin-video-list,
+#management-workspace .rep-admin-video-card,
+#management-workspace .rep-admin-request-list,
+#management-workspace .rep-admin-request-card {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+}
+@media (max-width: 767px) {
+    #management-workspace .mw-main {
+        width: 100%;
+        max-width: 100%;
+        padding: 80px 16px 28px;
+        overflow-x: clip;
+    }
+    #management-workspace .mgmt-page {
+        width: 100%;
+        max-width: 100%;
+        margin-inline: 0;
+        padding: 0;
+    }
+    #management-workspace .rep-admin-hero,
+    #management-workspace .rep-admin-metrics,
+    #management-workspace .rep-admin-section-nav,
+    #management-workspace .rep-admin-section,
+    #management-workspace .rep-admin-chat,
+    #management-workspace .rep-admin-thread-wrap {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+    }
+    #management-workspace .rep-admin-section {
+        padding: 16px;
+    }
+    #management-workspace .rep-admin-chat {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+    #management-workspace .rep-admin-conversations {
+        width: 100%;
+        grid-template-columns: minmax(0, 1fr);
+    }
+    #management-workspace .rep-admin-thread-wrap {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto minmax(220px, 1fr) auto;
+        justify-self: stretch;
+    }
+    #management-workspace .rep-admin-thread-heading,
+    #management-workspace .rep-admin-thread,
+    #management-workspace .rep-admin-compose,
+    #management-workspace .rep-admin-compose-box {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+    }
+    #management-workspace .rep-admin-compose textarea {
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+    #management-workspace .rep-admin-video-list,
+    #management-workspace .rep-admin-request-list {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+    #management-workspace .rep-admin-video-card,
+    #management-workspace .rep-admin-request-card {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+    }
+    #management-workspace .rep-admin-request-details,
+    #management-workspace .rep-admin-request-actions {
+        margin-left: 0;
+    }
+}
+@media (max-width: 480px) {
+    #management-workspace .mw-main {
+        padding-right: 16px;
+        padding-left: 16px;
+    }
+    #management-workspace .rep-admin-section {
+        padding: 16px;
+    }
+    #management-workspace .rep-admin-thread-heading {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+    #management-workspace .rep-admin-thread-status {
+        margin-left: 0;
+    }
+    #management-workspace .rep-admin-compose-hint {
+        flex-wrap: wrap;
+    }
+}
