@@ -257,3 +257,41 @@
     .team-staff-section-nav a { font-size: 8px; }
     .team-staff-bottom-actions > span { max-width: 55%; line-height: 1.5; }
 }
+
+
+/* Single-shell views: only the selected workspace page is displayed. */
+.team-staff-content[data-section-views] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 0;
+    min-width: 0;
+}
+.team-staff-view {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 15px;
+    width: 100%;
+    min-width: 0;
+    animation: team-staff-view-enter 150ms ease both;
+}
+.team-staff-view[hidden] {
+    display: none !important;
+}
+.team-staff-view > .team-card,
+.team-staff-view > .team-staff-limit-card {
+    width: 100%;
+    box-sizing: border-box;
+    margin: 0;
+}
+.team-staff-view .team-staff-directory {
+    margin: 0;
+}
+@keyframes team-staff-view-enter {
+    from { opacity: .65; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .team-staff-view { animation: none; }
+}
