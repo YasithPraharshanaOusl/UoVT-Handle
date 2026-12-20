@@ -275,7 +275,7 @@ export default async function (req, res) {
                         <div class="admin-support-person-avatar" aria-hidden="true">${e(String(r.display_name || r.username || '?').trim().charAt(0).toUpperCase())}</div>
                         <div class="admin-support-approval-person">
                             <strong>${e(r.display_name)}</strong><span>@${e(r.username)}</span>
-                            <small>${e(r.email || 'No e-mail address provided')}</small>
+                            <small>${e(r.email || 'No e-mail address provided')}</small><small class="admin-support-submitted">Submitted ${e(r.created_at ? new Date(r.created_at).toLocaleString() : 'Date unavailable')}</small>
                         </div>
                         <div class="admin-toolbar-actions">
                             <form method="POST" action="${HERE}"><input type="hidden" name="action" value="approve"><input type="hidden" name="id" value="${r.id}"><button class="admin-button" type="submit"${full ? ' disabled title="Raise the account limit first"' : ''}>Approve</button></form>
