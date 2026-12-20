@@ -389,7 +389,7 @@ export default async function (req, res) {
     const memberDrawers = filteredMembers.map(r => {
         const drawerId = 'staffDrawer-' + Number(r.id);
         return `<div class="team-staff-drawer-backdrop" data-staff-backdrop="${drawerId}" hidden></div>
-            <aside class="team-staff-drawer" id="${drawerId}" role="dialog" aria-modal="true" aria-labelledby="${drawerId}-title" hidden>
+            <aside class="team-staff-drawer" id="${drawerId}" role="dialog" aria-modal="true" aria-labelledby="${drawerId}-title" tabindex="-1" hidden>
                 <div class="team-staff-drawer-head"><div><span>STAFF ACCOUNT</span><h2 id="${drawerId}-title">${e(r.display_name || r.username)}</h2><p>@${e(r.username)}</p></div><button type="button" data-staff-close aria-label="Close account details">×</button></div>
                 <div class="team-staff-drawer-body">${memberAction(r)}</div>
             </aside>`;
