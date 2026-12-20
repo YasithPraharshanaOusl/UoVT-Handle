@@ -15,7 +15,7 @@
         if (document.querySelector('link[data-special-day-styles]')) return;
         const link = document.createElement('link');
         link.rel = 'stylesheet';
-        link.href = '/css/special-day-effects.css?v=' + encodeURIComponent(root.dataset.appVersion || 'dev') + '&r=2';
+        link.href = '/css/special-day-effects.css?v=' + encodeURIComponent(root.dataset.appVersion || 'dev') + '&r=3';
         link.dataset.specialDayStyles = '1';
         document.head.append(link);
     }
@@ -23,6 +23,31 @@
     function removeEffects() {
         delete root.dataset.specialDay;
         document.querySelector('.special-day-banner')?.remove();
+        document.querySelector('.special-day-atmosphere')?.remove();
+    }
+
+    // Keep the gentle snowfall that accompanies Christmas; it is separate from the banner design.
+    function showChristmasSnowfall(events) {
+        document.querySelector('.special-day-atmosphere')?.remove();
+        if (!events.some(event => event.id === 'christmas-day') ||
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+        const atmosphere = document.createElement('div');
+        atmosphere.className = 'special-day-atmosphere';
+        atmosphere.setAttribute('aria-hidden', 'true');
+        const symbols = ['❄', '❅', '❆', '✧'];
+        for (let index = 0; index < 22; index += 1) {
+            const flake = document.createElement('span');
+            flake.className = 'special-day-snowflake';
+            flake.textContent = symbols[index % symbols.length];
+            flake.style.setProperty('--snow-left', ((index * 37) % 100) + '%');
+            flake.style.setProperty('--snow-size', (10 + (index % 4) * 4) + 'px');
+            flake.style.setProperty('--snow-duration', (9 + (index % 7) * 1.25) + 's');
+            flake.style.setProperty('--snow-delay', (-((index % 11) * 1.1)) + 's');
+            flake.style.setProperty('--snow-drift', ((index % 2 ? 1 : -1) * (14 + (index % 5) * 8)) + 'px');
+            atmosphere.append(flake);
+        }
+        document.body.append(atmosphere);
     }
 
     function showEffects(events) {
@@ -35,6 +60,7 @@
         if (!safe.length) { removeEffects(); return; }
 
         root.dataset.specialDay = safe.map(event => event.id).join(' ');
+        showChristmasSnowfall(safe);
         loadStyles();
         document.querySelector('.special-day-banner')?.remove();
 
