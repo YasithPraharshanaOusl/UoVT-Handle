@@ -168,7 +168,7 @@ test('S-10: the dashboard panel stays hidden until there is something, shows htt
 
 // ---------- schema step v35 (both features)
 test('schema v35: the picture column and the per-student click index are in the migration and in all three install files', () => {
-    assert.match(read('lib/platform-schema.js'), /const PLATFORM_SCHEMA_VERSION = 'platform-schema-v40';/);
+    assert.match(read('lib/platform-schema.js'), /const PLATFORM_SCHEMA_VERSION = 'platform-schema-v41';/);
     assert.match(read('lib/platform-schema.js'), /ADD COLUMN IF NOT EXISTS subject_image_url TEXT/);
     assert.match(read('lib/platform-schema.js'), /portal_resource_clicks_user_date ON public\.portal_resource_clicks \(username, clicked_at DESC\)/);
     for (const file of ['database/install/postgres/002-schema.sql', 'supabase/schema.sql']) {
