@@ -155,7 +155,7 @@ test('support staff dashboard renders the redesigned overview and keeps member a
     assert.match(staffNavigationCss, /grid-template-areas: "aside content"/);
     assert.match(staffNavigationCss, /team-staff-sidebar/);
     assert.match(staffNavigationCss, /team-staff-section-nav/);
-    assert.match(staffNavigationCss, /@media \(max-width: 1180px\)/);
+    assert.match(staffNavigationCss, /@media \(max-width: 899px\)/);
     assert.match(staffSecurityCss, /team-staff-security-trigger/);
     assert.match(staffSecurityCss, /team-staff-security-grid/);
     assert.match(staffSecurityCss, /@media \(max-width: 720px\)/);
