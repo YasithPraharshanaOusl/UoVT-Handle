@@ -175,11 +175,11 @@ test('special-day banner uses theme tokens and stays compact without a viewport-
 
 test('special-day script is loaded for public/student pages only, never from the staff script bundle', () => {
     const server = readFileSync(new URL('../server.js', import.meta.url), 'utf8');
-    const scriptBundle = server.match(/const scripts = `([\s\S]*?)`;/)?.[1] || '';
-    const staffBundle = server.match(/const staffScripts = `([\s\S]*?)`;/)?.[1] || '';
-    assert.match(scriptBundle, /<script src="\\/js\\/special-day-effects\\.js" defer><\\/script>/);
-    assert.doesNotMatch(scriptBundle, /special-day-effects\.js\\?/);
-    assert.doesNotMatch(staffBundle, /special-day-effects\.js/);
+    const scriptBundle = server.match(/const scripts = `([\\s\\S]*?)`;/)?.[1] || '';
+    const staffBundle = server.match(/const staffScripts = `([\\s\\S]*?)`;/)?.[1] || '';
+    assert.ok(scriptBundle.includes('<script src="/js/special-day-effects.js" defer></script>'));
+    assert.doesNotMatch(scriptBundle, /special-day-effects\\.js\\?/);
+    assert.doesNotMatch(staffBundle, /special-day-effects\\.js/);
     const versioning = server.match(/function versionAssets\\(html\\) \\{([\\s\\S]*?)\\n\\}/)?.[1] || '';
     assert.match(versioning, /assetVersion\\(url\\)/);
     assert.match(versioning, /\\?v=/);
