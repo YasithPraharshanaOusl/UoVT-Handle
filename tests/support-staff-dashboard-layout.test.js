@@ -67,6 +67,15 @@ test('support staff dashboard renders the redesigned overview and keeps member a
     assert.match(res.body, /<h1>Support Staff<\/h1>/);
     assert.match(res.body, /Manage team members, account access and capacity\./);
     assert.match(res.body, /class="team-staff-page-header"/);
+    assert.match(res.body, /aria-label="Support staff page sections"/);
+    assert.match(res.body, /href="#staffSummary"/);
+    assert.match(res.body, /href="#addStaffCard"/);
+    assert.match(res.body, /href="#staffApproval"/);
+    assert.match(res.body, /href="#staffManage"/);
+    assert.match(res.body, /href="#staffSettings"/);
+    assert.match(res.body, /class="team-staff-sidebar-capacity"/);
+    assert.match(res.body, /Back to top/);
+    assert.match(res.body, /class="team-staff-action-sections"/);
     const staffCss = fs.readFileSync(path.join(root, 'pages/css/support-staff.css'), 'utf8');
     assert.match(staffCss, /\.team-staff-page \.team-staff-page-header \{/);
     assert.match(staffCss, /grid-template-columns: 54px minmax\(0, 1fr\) auto/);
@@ -81,7 +90,7 @@ test('support staff dashboard renders the redesigned overview and keeps member a
     assert.match(res.body, /Available Slots/);
     assert.match(res.body, /Account Limit/);
     assert.match(res.body, /Current: <strong>4 accounts\.<\/strong>/);
-    assert.match(res.body, /team-staff-main-grid/);
+    assert.match(res.body, /team-staff-action-sections/);
     assert.match(res.body, /Pending Approval Requests/);
     assert.match(res.body, /Kasun Silva/);
     assert.match(res.body, /\/team\/support\/staff\/42\/approve/);
@@ -112,6 +121,11 @@ test('support staff dashboard renders the redesigned overview and keeps member a
     assert.match(res.body, /class="admin-button danger team-staff-security-submit is-danger"/);
 
     const securityCss = fs.readFileSync(path.join(root, 'pages/css/support-staff.css'), 'utf8');
+    assert.match(securityCss, /team-staff-workspace-layout/);
+    assert.match(securityCss, /grid-template-areas: "content aside"/);
+    assert.match(securityCss, /team-staff-sidebar/);
+    assert.match(securityCss, /team-staff-section-nav/);
+    assert.match(securityCss, /@media \(max-width: 1180px\)/);
     assert.match(securityCss, /team-staff-security-trigger/);
     assert.match(securityCss, /team-staff-security-grid/);
     assert.match(securityCss, /@media \(max-width: 720px\)/);
