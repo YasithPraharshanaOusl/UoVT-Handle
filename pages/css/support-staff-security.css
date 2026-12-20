@@ -1,0 +1,330 @@
+/* Account security styles for the staff member cards. */
+
+/* Account security accordion — calm, clear and deliberately separated from everyday actions. */
+.team-staff-member-card .team-staff-tools {
+    margin-top: 2px;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--t-accent) 24%, var(--t-border));
+    border-radius: 14px;
+    background: linear-gradient(135deg,
+        color-mix(in srgb, var(--t-accent) 5%, var(--t-surface)),
+        var(--t-surface));
+    box-shadow: 0 3px 12px color-mix(in srgb, var(--t-text) 3%, transparent);
+}
+.team-staff-member-card .team-staff-tools > summary.team-staff-security-trigger {
+    display: grid;
+    grid-template-columns: 46px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 13px;
+    min-height: 70px;
+    padding: 12px 15px;
+    color: var(--t-text);
+    list-style: none;
+    cursor: pointer;
+    transition: background 150ms ease;
+}
+.team-staff-member-card .team-staff-tools > summary.team-staff-security-trigger::-webkit-details-marker {
+    display: none;
+}
+.team-staff-member-card .team-staff-tools > summary.team-staff-security-trigger:hover {
+    background: color-mix(in srgb, var(--t-accent) 5%, transparent);
+}
+.team-staff-security-trigger .team-staff-security-icon {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    border: 1px solid color-mix(in srgb, var(--t-accent) 22%, var(--t-border));
+    border-radius: 13px;
+    background: color-mix(in srgb, var(--t-accent) 12%, var(--t-surface));
+    color: var(--t-accent);
+}
+.team-staff-security-trigger .team-staff-security-icon svg {
+    width: 24px;
+    height: 24px;
+}
+.team-staff-security-trigger-copy {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+}
+.team-staff-security-overline {
+    color: var(--t-accent-dark);
+    font-size: 9px;
+    font-weight: 850;
+    letter-spacing: .13em;
+    line-height: 1.2;
+}
+.team-staff-security-trigger-copy strong {
+    color: var(--t-text);
+    font-size: 13px;
+    font-weight: 850;
+    letter-spacing: -.01em;
+}
+.team-staff-security-trigger-copy small {
+    color: var(--t-muted);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.4;
+}
+.team-staff-security-trigger-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+}
+.team-staff-security-count {
+    padding: 5px 9px;
+    border: 1px solid var(--t-border);
+    border-radius: 999px;
+    background: var(--t-surface);
+    color: var(--t-muted);
+    font-size: 10px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+.team-staff-member-card .team-staff-security-trigger .team-staff-disclosure-chevron {
+    display: grid;
+    width: 30px;
+    height: 30px;
+    place-items: center;
+    border: 1px solid var(--t-border);
+    border-radius: 9px;
+    background: var(--t-surface);
+    color: var(--t-muted);
+    transition: transform 180ms ease, color 180ms ease, background 180ms ease;
+}
+.team-staff-security-trigger .team-staff-disclosure-chevron svg {
+    width: 16px;
+    height: 16px;
+}
+.team-staff-member-card .team-staff-tools[open] > summary.team-staff-security-trigger {
+    border-bottom: 1px solid var(--t-border);
+    background: color-mix(in srgb, var(--t-accent) 4%, var(--t-surface));
+}
+.team-staff-member-card .team-staff-tools[open] .team-staff-security-trigger .team-staff-disclosure-chevron {
+    transform: rotate(180deg);
+    border-color: color-mix(in srgb, var(--t-accent) 35%, var(--t-border));
+    background: color-mix(in srgb, var(--t-accent) 10%, var(--t-surface));
+    color: var(--t-accent);
+}
+.team-staff-member-card .team-staff-security-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 13px;
+    padding: 14px;
+    background: color-mix(in srgb, var(--t-surface-muted) 55%, var(--t-surface));
+}
+.team-staff-member-card .team-staff-security-grid > .admin-form {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid var(--t-border);
+    border-radius: 13px;
+    background: var(--t-surface);
+    box-shadow: 0 2px 10px color-mix(in srgb, var(--t-text) 3%, transparent);
+}
+.team-staff-security-form-heading {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+}
+.team-staff-security-form-heading > div {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+}
+.team-staff-security-step {
+    display: grid;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+    place-items: center;
+    border: 1px solid color-mix(in srgb, var(--t-accent) 25%, var(--t-border));
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--t-accent) 10%, var(--t-surface));
+    color: var(--t-accent);
+}
+.team-staff-security-step svg {
+    width: 21px;
+    height: 21px;
+}
+.team-staff-security-step.is-danger {
+    border-color: color-mix(in srgb, var(--t-danger) 28%, var(--t-border));
+    background: var(--t-danger-soft);
+    color: var(--t-danger-text);
+}
+.team-staff-security-label {
+    color: var(--t-accent-dark);
+    font-size: 9px;
+    font-weight: 850;
+    letter-spacing: .11em;
+    line-height: 1.2;
+}
+.team-staff-security-label.is-danger { color: var(--t-danger-text); }
+.team-staff-security-form-heading h4 {
+    margin: 0;
+    color: var(--t-text);
+    font-size: 13px;
+    font-weight: 850;
+    line-height: 1.3;
+}
+.team-staff-security-form-heading p {
+    margin: 0;
+    color: var(--t-muted);
+    font-size: 10px;
+    font-weight: 500;
+    line-height: 1.4;
+}
+.team-staff-member-card .team-staff-security-grid > .admin-form label {
+    display: grid;
+    gap: 7px;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    color: var(--t-text);
+    font-size: 11px;
+    font-weight: 750;
+}
+.team-staff-security-grid label strong {
+    color: var(--t-danger-text);
+    font-weight: 900;
+    letter-spacing: .06em;
+}
+.team-staff-member-card .team-staff-security-grid input:not([type="checkbox"]) {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 43px;
+    padding: 9px 11px;
+    border: 1px solid var(--t-border);
+    border-radius: 9px;
+    background: var(--t-surface-muted);
+    color: var(--t-text);
+    font-size: 11px;
+}
+.team-staff-member-card .team-staff-security-grid input::placeholder {
+    color: var(--t-muted);
+    opacity: .85;
+}
+.team-staff-member-card .team-staff-security-grid .team-password-control {
+    display: flex;
+    align-items: stretch;
+    width: 100%;
+    min-width: 0;
+    gap: 7px;
+}
+.team-staff-member-card .team-staff-security-grid .team-password-control input {
+    flex: 1 1 0;
+    width: 1px;
+    min-width: 0;
+}
+.team-staff-member-card .team-staff-security-grid .team-password-toggle {
+    width: 58px;
+    min-width: 58px;
+    min-height: 43px;
+    flex: 0 0 58px;
+    border-radius: 9px;
+    background: var(--t-surface-muted);
+    font-size: 10px;
+}
+.team-staff-security-help,
+.team-staff-member-card .team-staff-security-grid .team-staff-help {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    margin: 0;
+    color: var(--t-muted);
+    font-size: 10px;
+    font-weight: 550;
+    line-height: 1.5;
+}
+.team-staff-member-card .team-staff-security-grid .team-staff-help svg {
+    width: 15px;
+    height: 15px;
+    flex: 0 0 15px;
+    margin-top: 1px;
+    color: var(--t-accent);
+}
+.team-staff-member-card .team-staff-security-grid .team-staff-help.is-danger {
+    color: var(--t-danger-text);
+}
+.team-staff-member-card .team-staff-security-grid .team-staff-help.is-danger svg {
+    color: var(--t-danger-text);
+}
+.team-staff-member-card .team-staff-security-grid .team-staff-security-submit {
+    display: flex;
+    width: 100%;
+    min-height: 41px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: auto;
+    padding: 9px 12px;
+    border-radius: 9px;
+    font-size: 11px;
+    font-weight: 800;
+}
+.team-staff-member-card .team-staff-security-grid .team-staff-security-submit.is-reset {
+    border: 1px solid color-mix(in srgb, var(--t-accent) 36%, var(--t-border));
+    background: color-mix(in srgb, var(--t-accent) 10%, var(--t-surface));
+    color: var(--t-accent-dark);
+    box-shadow: none;
+}
+.team-staff-member-card .team-staff-security-grid .team-staff-security-submit.is-reset:hover {
+    background: color-mix(in srgb, var(--t-accent) 17%, var(--t-surface));
+}
+.team-staff-member-card .team-staff-security-grid .team-staff-security-submit.is-danger {
+    border: 1px solid color-mix(in srgb, var(--t-danger) 55%, var(--t-border));
+    background: var(--t-danger-soft);
+    color: var(--t-danger-text);
+    box-shadow: none;
+}
+.team-staff-member-card .team-staff-security-grid .team-staff-security-submit.is-danger:hover {
+    background: color-mix(in srgb, var(--t-danger) 17%, var(--t-danger-soft));
+}
+.team-staff-member-card .team-staff-security-grid > .team-staff-erase-form {
+    border-color: color-mix(in srgb, var(--t-danger) 28%, var(--t-border));
+    background: linear-gradient(150deg,
+        color-mix(in srgb, var(--t-danger-soft) 38%, var(--t-surface)),
+        var(--t-surface) 68%);
+}
+.team-staff-member-card .team-staff-security-grid .team-staff-erase-form input {
+    border-color: color-mix(in srgb, var(--t-danger) 34%, var(--t-border));
+}
+.team-staff-member-card .team-staff-security-grid .team-staff-erase-form input:focus {
+    border-color: var(--t-danger);
+    outline-color: color-mix(in srgb, var(--t-danger) 25%, transparent);
+}
+.team-staff-member-card .team-staff-security-grid .team-staff-erase-form label {
+    color: var(--t-text);
+}
+@media (max-width: 720px) {
+    .team-staff-member-card .team-staff-security-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+@media (max-width: 480px) {
+    .team-staff-member-card .team-staff-tools > summary.team-staff-security-trigger {
+        grid-template-columns: 40px minmax(0, 1fr) auto;
+        gap: 9px;
+        padding: 11px;
+    }
+    .team-staff-security-trigger .team-staff-security-icon {
+        width: 39px;
+        height: 39px;
+        border-radius: 11px;
+    }
+    .team-staff-security-trigger .team-staff-security-icon svg {
+        width: 21px;
+        height: 21px;
+    }
+    .team-staff-security-trigger-copy small { font-size: 10px; }
+    .team-staff-security-trigger-meta { gap: 6px; }
+    .team-staff-security-count { display: none; }
+    .team-staff-member-card .team-staff-security-grid { padding: 10px; }
+    .team-staff-member-card .team-staff-security-grid > .admin-form { padding: 13px; }
+}
