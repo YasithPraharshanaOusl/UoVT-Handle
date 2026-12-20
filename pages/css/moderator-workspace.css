@@ -73,3 +73,71 @@
 @media(max-width:1000px){.mod-type-row{grid-template-columns:1fr 1fr}.mod-choice-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.mod-create-grid{grid-template-columns:1fr}.mod-type-row{grid-template-columns:1fr}.mod-choice-grid{grid-template-columns:1fr 1fr}.mod-status-form{align-items:stretch;flex-direction:column}.mod-status{margin-left:auto}}
 @media(max-width:420px){.mod-choice-grid{grid-template-columns:1fr}.mod-account-main{align-items:flex-start}.mod-status{font-size:10px}}
+
+
+/* Management Workspace: moderator administration refinement */
+#management-workspace .mgmt-page .mod-create-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;
+  padding:0;border:0;background:transparent;box-shadow:none;
+}
+#management-workspace .mod-create-grid>div{
+  min-width:0;padding:24px;border:1px solid var(--t-border,#e2e8f0);
+  border-radius:16px;background:var(--t-surface,#fff);
+  box-shadow:0 5px 20px rgba(20,35,58,.045);
+}
+#management-workspace .mod-create-grid h2{margin:0 0 8px;font-size:19px;letter-spacing:-.025em;color:var(--t-text,#172b4d)}
+#management-workspace .mod-create-grid>div>p{min-height:38px;margin:0 0 20px;color:var(--t-muted,#667085);font-size:13px;line-height:1.55}
+#management-workspace .mod-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin:0}
+#management-workspace .mod-form>label{display:grid;align-content:start;gap:7px;min-width:0;margin:0;color:var(--t-text,#344054);font-size:12px;font-weight:700}
+#management-workspace .mod-form>label:has(textarea),
+#management-workspace .mod-form>label:has(select),
+#management-workspace .mod-form>label:has(.mod-type-options){grid-column:1/-1}
+#management-workspace .mod-form input:not([type=checkbox]),
+#management-workspace .mod-form select,
+#management-workspace .mod-form textarea{
+  box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:10px 12px;
+  border:1px solid var(--t-border,#d7e0eb);border-radius:10px;
+  background:var(--t-input,var(--t-surface,#fff));color:var(--t-text,#182235);
+  font:inherit;font-size:13px;transition:border-color .15s,box-shadow .15s;
+}
+#management-workspace .mod-form textarea{min-height:88px;resize:vertical}
+#management-workspace .mod-form input:focus-visible,
+#management-workspace .mod-form select:focus-visible,
+#management-workspace .mod-form textarea:focus-visible{
+  outline:3px solid color-mix(in srgb,var(--t-accent,#3267b1) 18%,transparent);
+  border-color:var(--t-accent,#3267b1);
+}
+#management-workspace .mod-form>button{grid-column:1/-1;justify-self:start;min-height:43px;padding:0 19px}
+#management-workspace .mod-form small{display:block;margin-top:5px;color:var(--t-muted,#667085);font-size:11px;line-height:1.5}
+#management-workspace .mod-form select[multiple]{min-height:104px;padding:7px}
+#management-workspace .mod-form select[multiple] option{padding:7px;border-radius:5px}
+#management-workspace .mgmt-section{margin-top:28px}
+#management-workspace .mgmt-section-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:0 0 13px}
+#management-workspace .mgmt-section-heading h2{margin:0;font-size:20px;letter-spacing:-.025em}
+#management-workspace .mgmt-section-heading p{margin:5px 0 0;color:var(--t-muted,#667085);font-size:12px}
+#management-workspace .mod-type-row{grid-template-columns:minmax(120px,.8fr) minmax(150px,1fr) minmax(180px,1.25fr) auto auto;gap:12px;padding:16px;border-radius:13px}
+#management-workspace .mod-type-row input{box-sizing:border-box;width:100%;min-height:40px;padding:9px 10px;font:inherit;font-size:13px}
+#management-workspace .mod-account{padding:17px 18px;border-radius:14px;box-shadow:0 3px 14px rgba(20,35,58,.035)}
+#management-workspace .mod-account-main{gap:13px}
+#management-workspace .mod-account-main>div strong{font-size:14px;color:var(--t-text,#172b4d)}
+#management-workspace .mod-account details{margin-top:15px}
+#management-workspace .mod-account summary{display:flex;align-items:center;gap:9px;min-height:40px;color:var(--t-accent-dark,#245da5);font-size:13px}
+#management-workspace .mod-assign-form{padding:4px 0 8px}
+#management-workspace .mod-assign-form fieldset{padding:15px;border-color:var(--t-border,#e2e8f0);background:var(--t-surface-muted,#f8fafc)}
+#management-workspace .mod-choice-grid label{min-height:36px;padding:7px 9px;border:1px solid var(--t-border,#e2e8f0);border-radius:8px;background:var(--t-surface,#fff)}
+#management-workspace .mod-choice-grid input{accent-color:var(--t-accent,#3267b1)}
+#management-workspace .mod-assign-form textarea{box-sizing:border-box;width:100%;padding:11px;border:1px solid var(--t-border,#d7e0eb);border-radius:9px;background:var(--t-input,#fff);color:var(--t-text,#182235);font:13px/1.5 ui-monospace,monospace}
+#management-workspace .mod-status-form select{min-height:40px;padding:8px 10px;background:var(--t-input,#fff);color:var(--t-text,#182235)}
+@media(max-width:1000px){
+ #management-workspace .mgmt-page .mod-create-grid{grid-template-columns:1fr}
+ #management-workspace .mod-type-row{grid-template-columns:1fr 1fr}
+}
+@media(max-width:700px){
+ #management-workspace .mod-create-grid>div{padding:18px}
+ #management-workspace .mod-form{grid-template-columns:1fr}
+ #management-workspace .mod-form>label:has(textarea),#management-workspace .mod-form>label:has(select){grid-column:auto}
+ #management-workspace .mod-form>button{grid-column:auto;width:100%}
+ #management-workspace .mod-type-row{grid-template-columns:1fr}
+ #management-workspace .mod-choice-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:420px){#management-workspace .mod-choice-grid{grid-template-columns:1fr}}
