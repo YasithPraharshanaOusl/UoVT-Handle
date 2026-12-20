@@ -53,6 +53,14 @@ const EXPECTED = {
     'admin.system.control': ['admin'],
     'admin.site.edit': ['admin'],
     'admin.translator.manage': ['admin'],
+    'admin.translators.manage': ['admin'],
+    'admin.translations.assign': ['admin'],
+    'admin.translations.review': ['admin'],
+    'translator.workspace.view': ['translator'],
+    'translator.tasks.view': ['translator'],
+    'translator.drafts.edit': ['translator'],
+    'translator.tasks.submit': ['translator'],
+    'translator.account.manage': ['translator'],
     'admin.lecturers.manage': ['admin'],
     'developer.console.use': ['developer'],
     'developer.account.manage': ['developer'],
@@ -66,8 +74,8 @@ const EXPECTED = {
     'student.library.view': ['student']
 };
 
-test('the six roles', () => {
-    assert.deepEqual([...ROLES], ['student', 'representative', 'support', 'manager', 'admin', 'developer']);
+test('the seven roles', () => {
+    assert.deepEqual([...ROLES], ['student', 'representative', 'support', 'manager', 'admin', 'developer', 'translator']);
     assert.ok(Object.isFrozen(ROLES) && Object.isFrozen(CAPABILITIES));
 });
 
