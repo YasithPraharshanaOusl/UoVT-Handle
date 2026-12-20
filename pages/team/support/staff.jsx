@@ -117,7 +117,7 @@ export default async function (req, res) {
             <span class="team-staff-summary-copy"><strong>${availableSlots}</strong><span>Available Slots</span></span>
         </article>
     </section>`;
-    const limitCard = `<section class="team-card team-staff-limit-card" id="staffSettings" aria-labelledby="staffCapacityTitle">
+    const limitCard = `<section class="team-card team-staff-limit-card" aria-labelledby="staffCapacityTitle">
         <div class="team-staff-limit-heading">
             <span class="team-staff-limit-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V11M10 19V5M16 19v-8M22 19V8"/></svg></span>
             <div><h2 id="staffCapacityTitle">Account Limit</h2><p>Set the maximum number of support accounts allowed.</p></div>
@@ -142,7 +142,7 @@ export default async function (req, res) {
             </div>
         </article>`;
     };
-    const waitingCard = `<section class="team-card team-staff-requests" id="staffApproval" aria-labelledby="staffRequestsTitle">
+    const waitingCard = `<section class="team-card team-staff-requests" aria-labelledby="staffRequestsTitle">
         <div class="team-staff-section-heading">
             <div class="team-staff-heading-with-icon"><span class="team-staff-section-icon is-blue" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div><h2 id="staffRequestsTitle">Pending Approval Requests</h2><p>Review new requests to join your support team.</p></div></div>
             <a class="team-staff-view-all" href="#pendingRequestsList">View All <span aria-hidden="true">→</span></a>
@@ -151,7 +151,7 @@ export default async function (req, res) {
         ${full && waiting.length ? '<p class="team-staff-footnote">The team is currently full. Increase the account limit before approving another member.</p>' : ''}
     </section>`;
 
-    const addCard = `<section class="team-card team-staff-add-card" id="addStaffCard" aria-labelledby="addStaffTitle">
+    const addCard = `<section class="team-card team-staff-add-card" aria-labelledby="addStaffTitle">
         <div class="team-staff-section-heading">
             <div class="team-staff-heading-with-icon"><span class="team-staff-section-icon is-indigo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M16 11h6"/></svg></span><div><h2 id="addStaffTitle">Add a Staff Member</h2><p>Create a new support staff account.</p></div></div>
         </div>
@@ -328,32 +328,34 @@ export default async function (req, res) {
                     <small>${availableSlots} available slot${availableSlots === 1 ? '' : 's'}</small>
                 </div>
             </aside>
-            <div class="team-staff-content">
-                <section class="team-staff-page-section" id="staffSummary" aria-label="Summary">
+            <div class="team-staff-content" data-section-views aria-live="polite">
+                <section class="team-staff-view is-active" id="staffSummary" data-staff-view aria-label="Summary">
                     ${summaryCards}
                 </section>
-                <div class="team-staff-action-sections">
+                <section class="team-staff-view" id="addStaffCard" data-staff-view aria-label="Add member" hidden>
                     ${addCard}
+                </section>
+                <section class="team-staff-view" id="staffApproval" data-staff-view aria-label="Approval" hidden>
                     ${waitingCard}
-                </div>
-                <section class="team-staff-page-section" aria-label="Manage team members">
-                    <section class="team-card team-staff-directory" id="staffManage" aria-labelledby="teamMembersTitle">
+                </section>
+                <section class="team-staff-view" id="staffManage" data-staff-view aria-label="Manage team members" hidden>
+                    <section class="team-card team-staff-directory" aria-labelledby="teamMembersTitle">
                         <div class="team-staff-directory-head">
                             <div class="team-staff-directory-title">
                                 <div class="team-staff-heading-with-icon"><span class="team-staff-section-icon is-blue" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M16 11a4 4 0 1 0 0-8M20 21v-2a4 4 0 0 0-3-3.87"/></svg></span><div><h2 id="teamMembersTitle">Team Members</h2><p>Manage existing staff accounts.</p></div></div>
-                                <span class="team-staff-count">${members.length} member${members.length === 1 ? '' : 's'}</span>
+                                <span class="team-staff-count">${members.length} member${members.length === 1 ? "" : "s"}</span>
                             </div>
                             ${memberFilters}
                         </div>
                         ${membersList}
                     </section>
                 </section>
-                <section class="team-staff-page-section" aria-label="Staff settings">
+                <section class="team-staff-view" id="staffSettings" data-staff-view aria-label="Settings" hidden>
                     ${limitCard}
                 </section>
                 <div class="team-staff-bottom-actions">
                     <span>Support team management</span>
-                    <a href="#staffPageTop"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg> Back to top</a>
+                    <a href="#staffSummary" data-staff-view-link><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg> Back to top</a>
                 </div>
             </div>
         </div>

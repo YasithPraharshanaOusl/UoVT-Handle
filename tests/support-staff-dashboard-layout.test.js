@@ -74,6 +74,11 @@ test('support staff dashboard renders the redesigned overview and keeps member a
     assert.match(navScript, /aria-current/);
     assert.ok(navScript.includes("addEventListener('scroll'"));
     assert.ok(navScript.includes("addEventListener('hashchange'"));
+    assert.ok(navScript.includes("window.history.pushState"));
+    assert.ok(navScript.includes("addEventListener('popstate'"));
+    assert.ok(navScript.includes("event.preventDefault()"));
+    assert.ok(navScript.includes("data-staff-view"));
+    assert.ok(navScript.includes("window.location.hash"));
     assert.match(res.body, /href="#staffSummary"/);
     assert.match(res.body, /href="#addStaffCard"/);
     assert.match(res.body, /href="#staffApproval"/);
@@ -81,7 +86,13 @@ test('support staff dashboard renders the redesigned overview and keeps member a
     assert.match(res.body, /href="#staffSettings"/);
     assert.match(res.body, /class="team-staff-sidebar-capacity"/);
     assert.match(res.body, /Back to top/);
-    assert.match(res.body, /class="team-staff-action-sections"/);
+    assert.match(res.body, /data-section-views/);
+    assert.match(res.body, /id="staffSummary" data-staff-view/);
+    assert.match(res.body, /id="addStaffCard" data-staff-view[^>]*hidden/);
+    assert.match(res.body, /id="staffApproval" data-staff-view[^>]*hidden/);
+    assert.match(res.body, /id="staffManage" data-staff-view[^>]*hidden/);
+    assert.match(res.body, /id="staffSettings" data-staff-view[^>]*hidden/);
+    assert.doesNotMatch(res.body, /team-staff-action-sections/);
     const staffCss = fs.readFileSync(path.join(root, 'pages/css/support-staff.css'), 'utf8');
     const staffHeaderCss = fs.readFileSync(path.join(root, 'pages/css/support-staff-header.css'), 'utf8');
     const staffSecurityCss = fs.readFileSync(path.join(root, 'pages/css/support-staff-security.css'), 'utf8');
@@ -102,7 +113,7 @@ test('support staff dashboard renders the redesigned overview and keeps member a
     assert.match(res.body, /Available Slots/);
     assert.match(res.body, /Account Limit/);
     assert.match(res.body, /Current: <strong>4 accounts\.<\/strong>/);
-    assert.match(res.body, /team-staff-action-sections/);
+    assert.match(res.body, /data-section-views/);
     assert.match(res.body, /Pending Approval Requests/);
     assert.match(res.body, /Kasun Silva/);
     assert.match(res.body, /\/team\/support\/staff\/42\/approve/);
@@ -171,4 +182,43 @@ test('staff directory status links preserve the active search and sort filters',
 
     assert.match(res.body, /href="\/team\/support\/staff\?q=saman&amp;sort=name"/);
     assert.match(res.body, /href="\/team\/support\/staff\?status=blocked&amp;q=saman&amp;sort=name"/);
+});
+
+test('support staff navigation renders one active view and direct hashes open the requested view', async () => {
+    const handler = await loadPage();
+    const support = {
+        async getSettings() { return { staffLimit: 10 }; },
+        async countStaff() { return { active: 2, pending: 1 }; },
+        async listStaff() { return []; }
+    };
+    const req = {
+        method: 'GET',
+        query: {},
+        team: {
+            staff: { id: 1, username: 'admin', name: 'Admin', role: 'admin' },
+            support,
+            store: { async recordSecurityEvent() { return true; } },
+            rest: [],
+            allow() { return true; }
+        }
+    };
+    const res = response();
+    await handler(req, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.match(res.body, /id="staffSummary" data-staff-view/);
+    assert.match(res.body, /id="addStaffCard" data-staff-view[^>]*hidden/);
+    assert.match(res.body, /id="staffApproval" data-staff-view[^>]*hidden/);
+    assert.match(res.body, /id="staffManage" data-staff-view[^>]*hidden/);
+    assert.match(res.body, /id="staffSettings" data-staff-view[^>]*hidden/);
+    assert.equal((res.body.match(/<section class="team-staff-view/g) || []).length, 5);
+    assert.match(res.body, /href="#addStaffCard"/);
+    assert.ok(res.body.includes('support-staff-section-nav.js'));
+
+    const navigationScript = fs.readFileSync(path.join(root, 'pages/js/support-staff-section-nav.js'), 'utf8');
+    assert.match(navigationScript, /history\.pushState/);
+    assert.match(navigationScript, /addEventListener\('popstate'/);
+    assert.match(navigationScript, /addEventListener\('hashchange'/);
+    assert.match(navigationScript, /event\.preventDefault\(\)/);
+    assert.match(navigationScript, /window\.location\.hash/);
 });
