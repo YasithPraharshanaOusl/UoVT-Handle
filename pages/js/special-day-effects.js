@@ -1,6 +1,6 @@
 // Public/student special-day banner and theme selector. Effects are CSS-only and respect reduced-motion preferences.
 (() => {
-    const KEY = 'ullms-special-days-v2';
+    const KEY = 'ullms-special-days-v3';
     const CACHE_MS = 15 * 60 * 1000;
     const root = document.documentElement;
     const todayParts = new Intl.DateTimeFormat('en-GB', {
@@ -23,30 +23,6 @@
     function removeEffects() {
         delete root.dataset.specialDay;
         document.querySelector('.special-day-banner')?.remove();
-        document.querySelector('.special-day-atmosphere')?.remove();
-    }
-
-    function showChristmasAtmosphere(events) {
-        document.querySelector('.special-day-atmosphere')?.remove();
-        if (!events.some(event => event.id === 'christmas-day') ||
-            window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-        const atmosphere = document.createElement('div');
-        atmosphere.className = 'special-day-atmosphere';
-        atmosphere.setAttribute('aria-hidden', 'true');
-        const symbols = ['❄', '❅', '❆', '✧'];
-        for (let index = 0; index < 22; index += 1) {
-            const flake = document.createElement('span');
-            flake.className = 'special-day-snowflake';
-            flake.textContent = symbols[index % symbols.length];
-            flake.style.setProperty('--snow-left', ((index * 37) % 100) + '%');
-            flake.style.setProperty('--snow-size', (10 + (index % 4) * 4) + 'px');
-            flake.style.setProperty('--snow-duration', (9 + (index % 7) * 1.25) + 's');
-            flake.style.setProperty('--snow-delay', (-((index % 11) * 1.1)) + 's');
-            flake.style.setProperty('--snow-drift', ((index % 2 ? 1 : -1) * (14 + (index % 5) * 8)) + 'px');
-            atmosphere.append(flake);
-        }
-        document.body.append(atmosphere);
     }
 
     function showEffects(events) {
@@ -59,34 +35,37 @@
         if (!safe.length) { removeEffects(); return; }
 
         root.dataset.specialDay = safe.map(event => event.id).join(' ');
-        showChristmasAtmosphere(safe);
         loadStyles();
         document.querySelector('.special-day-banner')?.remove();
 
         const banner = document.createElement('aside');
         banner.className = 'special-day-banner';
         banner.setAttribute('role', 'status');
-        banner.setAttribute('aria-label', 'Special day celebration');
+        banner.setAttribute('aria-label', 'Special-day greeting');
 
-        const left = document.createElement('span');
-        left.className = 'special-day-symbols';
-        left.setAttribute('aria-hidden', 'true');
-        left.textContent = safe.map(event => event.icon).join(' ');
+        const inner = document.createElement('div');
+        inner.className = 'special-day-banner__inner';
+
+        const mark = document.createElement('span');
+        mark.className = 'special-day-mark';
+        mark.setAttribute('aria-hidden', 'true');
+        mark.textContent = safe.slice(0, 3).map(event => event.icon).join(' ');
 
         const copy = document.createElement('span');
         copy.className = 'special-day-copy';
+
         const heading = document.createElement('strong');
+        heading.className = 'special-day-title';
         heading.textContent = safe.map(event => event.label).join(' · ');
-        const message = document.createElement('small');
-        message.textContent = safe.map(event => event.message).join('  ');
+
+        const message = document.createElement('span');
+        message.className = 'special-day-message';
+        message.textContent = safe.map(event => event.message).join(' ');
+
         copy.append(heading, message);
+        inner.append(mark, copy);
+        banner.append(inner);
 
-        const right = document.createElement('span');
-        right.className = 'special-day-symbols is-secondary';
-        right.setAttribute('aria-hidden', 'true');
-        right.textContent = safe.slice().reverse().map(event => event.icon).join(' ');
-
-        banner.append(left, copy, right);
         const birthdayRibbon = document.querySelector('.birthday-ribbon');
         if (birthdayRibbon?.parentNode === document.body) document.body.insertBefore(banner, birthdayRibbon.nextSibling);
         else document.body.prepend(banner);
