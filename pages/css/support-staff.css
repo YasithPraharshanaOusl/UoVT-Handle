@@ -925,6 +925,14 @@
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
         align-items: center;
     }
+    .team-staff-member-card .team-staff-primary-actions > form:first-child {
+        grid-column: 1;
+        grid-row: 2;
+    }
+    .team-staff-member-card .team-staff-primary-actions > form:last-child {
+        grid-column: 2;
+        grid-row: 2;
+    }
     .team-staff-member-card .team-staff-primary-actions .team-staff-block-form select,
     .team-staff-member-card .team-staff-primary-actions .team-staff-block-form button { min-height: 40px; }
 }
