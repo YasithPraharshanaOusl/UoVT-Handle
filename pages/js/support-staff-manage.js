@@ -25,6 +25,7 @@
         if (drawer.classList.contains('is-open')) return;
         drawer.hidden = true;
         if (backdrop) backdrop.hidden = true;
+        if (!activeDrawer) root.body.classList.remove('team-staff-drawer-open');
     };
     const closeDrawer = () => {
         if (!activeDrawer) return;
@@ -32,7 +33,6 @@
         const backdrop = getBackdrop(drawer);
         drawer.classList.remove('is-open');
         backdrop?.classList.remove('is-open');
-        root.body.classList.remove('team-staff-drawer-open');
         const opener = returnFocus;
         opener?.setAttribute('aria-expanded', 'false');
         activeDrawer = null;
