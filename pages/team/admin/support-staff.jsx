@@ -173,6 +173,7 @@ export default async function (req, res) {
         const removedList = rows.filter(r => r.approval !== 'pending' && Boolean(r.removed_at));
         const full = slots.free <= 0;
         const blockedCount = activeList.filter(r => ['blocked_until', 'blocked_permanent'].includes(resolvePersonState(r).state)).length;
+        const disabledCount = activeList.filter(r => resolvePersonState(r).state === 'disabled').length;
 
         const renderMember = r => {
             const st = resolvePersonState(r);
@@ -236,7 +237,8 @@ export default async function (req, res) {
             <div class="am-grid hnd-stats" aria-label="Support team summary">
                 <div class="am-stat${full ? ' is-warn' : ''}"><strong>${slots.used} / ${slots.limit}</strong><span>Active support accounts</span><small>${full ? 'The team is full. Raise the limit to add more.' : `${slots.free} place${slots.free === 1 ? '' : 's'} free`}</small></div>
                 <div class="am-stat${waiting.length ? ' is-warn' : ''}"><strong>${waiting.length}</strong><span>Waiting for approval</span><small>${waiting.length ? 'Requests need your review' : 'Nobody is waiting'}</small></div>
-                <div class="am-stat"><strong>${blockedCount}</strong><span>Blocked</span><small>Signed out until unblocked</small></div>
+                <div class="am-stat"><strong>${disabledCount}</strong><span>Disabled</span><small>Temporarily inactive accounts</small></div>
+                <div class="am-stat"><strong>${blockedCount}</strong><span>Blocked</span><small>Access restricted</small></div>
                 <div class="am-stat"><strong>${removedList.length}</strong><span>Removed</span><small>Data kept and can be restored</small></div>
             </div>
         </section>
@@ -319,10 +321,6 @@ export default async function (req, res) {
             </div>
         </section>
 
-        <div class="admin-support-bottom-actions">
-            <span>Support team management</span>
-            <a class="admin-secondary-button" href="#supportStaffPageTop">↑ Back to top</a>
-        </div>
     </main></body></html>`);
     } catch (error) {
         console.error('Admin support staff error:', error);
