@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
     SPECIAL_DAYS,
     normalizeSpecialDaySchedule,
@@ -7,6 +8,7 @@ import {
     specialDayDateForYear,
     getSpecialDaysForDate
 } from '../lib/special-day-effects.js';
+import { registerSpecialDaysApi } from '../api/special-days.js';
 
 const ids = events => events.map(event => event.id);
 
@@ -88,4 +90,69 @@ test('invalid target dates and multiple active events are handled deterministica
     }, '2027-01-01');
     assert.deepEqual(ids(active), ['new-year', 'thai-pongal']);
     assert.ok(active.every(event => event.label && event.message && event.icon));
+});
+
+
+test('the public special-day API exposes only the active public calendar metadata', async () => {
+    const today = colomboDateString();
+    const year = today.slice(0, 4);
+    const routes = [];
+    const app = {
+        locals: {
+            portalStore: {
+                getSystemSettings: async () => ({ specialDaySchedule: { [year]: { vesak: today } } })
+            }
+        },
+        get(path, handler) { routes.push({ path, handler }); }
+    };
+    registerSpecialDaysApi(app);
+    assert.equal(routes.length, 1);
+    assert.equal(routes[0].path, '/api/special-days');
+
+    const response = {
+        headers: {}, statusCode: 200, body: null,
+        set(name, value) { this.headers[name.toLowerCase()] = value; return this; },
+        status(value) { this.statusCode = value; return this; },
+        json(value) { this.body = value; return this; }
+    };
+    await routes[0].handler({ path: '/api/special-days' }, response);
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.headers['cache-control'], 'no-store');
+    assert.equal(response.body.today, today);
+    assert.equal(response.body.timeZone, 'Asia/Colombo');
+    assert.deepEqual(ids(response.body.events), ['vesak']);
+    assert.ok(!JSON.stringify(response.body).includes('birthday'));
+    assert.ok(!JSON.stringify(response.body).includes('birthDate'));
+});
+
+test('a database error returns an empty public calendar without private details', async () => {
+    let recorded = 0;
+    const routes = [];
+    const app = {
+        locals: {
+            portalStore: { getSystemSettings: async () => { throw new Error('private database details'); } },
+            runtimeMonitor: { recordError: () => { recorded += 1; } }
+        },
+        get(path, handler) { routes.push({ path, handler }); }
+    };
+    registerSpecialDaysApi(app);
+    const response = {
+        headers: {}, statusCode: 200, body: null,
+        set(name, value) { this.headers[name.toLowerCase()] = value; return this; },
+        status(value) { this.statusCode = value; return this; },
+        json(value) { this.body = value; return this; }
+    };
+    await routes[0].handler({ path: '/api/special-days' }, response);
+    assert.equal(response.statusCode, 503);
+    assert.deepEqual(response.body, { events: [] });
+    assert.equal(recorded, 1);
+    assert.equal(response.headers['cache-control'], 'no-store');
+});
+
+test('special-day script is loaded for public/student pages only, never from the staff script bundle', () => {
+    const server = readFileSync(new URL('../server.js', import.meta.url), 'utf8');
+    const scriptBundle = server.match(/const scripts = `([\s\S]*?)`;/)?.[1] || '';
+    const staffBundle = server.match(/const staffScripts = `([\s\S]*?)`;/)?.[1] || '';
+    assert.match(scriptBundle, /special-day-effects\.js/);
+    assert.doesNotMatch(staffBundle, /special-day-effects\.js/);
 });
