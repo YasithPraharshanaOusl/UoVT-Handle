@@ -7,7 +7,7 @@ const idOf=value=>/^\d{1,12}$/.test(String(value||''))?Number(value):0;
 
 export default async function managerAccountsPage(req,res){
     const store=req.app.locals.portalStore;
-    if(!await adminMay(req,store,'admin.dashboard.use'))return res.redirect(302,'/team/admin/login');
+    if(!await adminMay(req,store,'admin.management.accounts.manage'))return res.redirect(302,'/team/admin/login');
     const support=req.app.locals.supportStore;
     const actor=(await adminUsername(store))||'admin';
     const go=(message,error=false)=>res.redirect(303,BASE+'?'+(error?'err':'ok')+'='+encodeURIComponent(message));
