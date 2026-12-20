@@ -37,16 +37,19 @@ test('homepage content uses semantic sections and does not fabricate platform st
 });
 
 test('homepage styling follows ULLMS semantic theme tokens and adapts to smaller screens', () => {
-    const css = read('pages/css/home-premium.css');
+    const css = [
+        'home-premium.css',
+        'home-premium-sections.css',
+        'home-premium-responsive.css'
+    ].map(name => read('pages/css/' + name)).join(' ');
     for (const token of ['--t-bg', '--t-surface', '--t-text', '--t-muted', '--t-border', '--t-accent', '--t-accent-dark', '--t-grad']) {
         assert.ok(css.includes(token), token + ' is missing');
     }
-    assert.match(css, /@media \(max-width: 1000px\)/);
-    assert.match(css, /@media \(max-width: 760px\)/);
-    assert.match(css, /@media \(max-width: 420px\)/);
-    assert.match(css, /prefers-reduced-motion: reduce/);
+    for (const breakpoint of [1000, 760, 420]) {
+        assert.ok(css.includes('@media (max-width: ' + breakpoint + 'px)'), breakpoint + 'px breakpoint is missing');
+    }
+    assert.ok(css.includes('prefers-reduced-motion: reduce'));
 });
-
 test('the site-wide special-day banner and snowfall remain the single seasonal effects system', () => {
     const server = read('server.js');
     const effects = read('pages/js/special-day-effects.js');
