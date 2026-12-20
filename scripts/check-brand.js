@@ -36,7 +36,13 @@ const LEGACY = {
     'supabase/schema.sql': ['is_uovt'],
     'database/install/postgres/002-schema.sql': ['is_uovt'],
     'lib/platform-schema.js': ['is_uovt'],
-    'lib/representative-store.js': ["'UoVT Admin'"]
+    'lib/representative-store.js': ["'UoVT Admin'"],
+    // Historical programme-seed source is deliberately mapped to the legacy university data model.
+    'lib/uovt-degree-seed-sql.js': ['UoVT', 'uovt', 'University of Vocational Technology', 'university of vocational technology', 'Vocational Technology', 'vocational technology'],
+    'lib/uovt-degree-seed.js': ['UoVT', 'Uovt', 'uovt', 'University of Vocational Technology', 'university of vocational technology', 'Vocational Technology', 'vocational technology'],
+    // These two files are import utilities for historical BST resource datasets and must retain their source identifiers.
+    'scripts/build-uovt-seed-sql.js': ['UoVT', 'uovt', 'Vocational Technology', 'vocational technology', 'University of Vocational Technology', 'university of vocational technology'],
+    'supabase/uovt_bst_resources_import.sql': ['UoVT', 'uovt', 'Vocational Technology', 'vocational technology', 'University of Vocational Technology', 'university of vocational technology']
 };
 
 function walk(dir, out = []) {

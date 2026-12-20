@@ -263,16 +263,16 @@ test('saving bot settings while paused keeps the pause unless an explicit switch
     let res = makeResponse();
     await handler(makeReq({ chatEnabled: 'paused', botEnabled: 'true', greeting: 'Hello' }), res);
     assert.equal(res.code, 303);
-    assert.deepEqual(saved.at(-1), { botEnabled: true, greeting: 'Hello' });
+    assert.deepEqual(saved.at(-1), { botEnabled: true, greeting: 'Hello', supportHoursEnabled: false, supportHoursStart: '08:00', supportHoursEnd: '17:00', supportHoursTimezone: 'Asia/Colombo', supportHoursDays: '1,2,3,4,5', supportOfflineMessage: '' });
     assert.match(events.at(-1).detail, /Chat paused, bot on/);
 
     res = makeResponse();
     await handler(makeReq({ chatEnabled: 'true', botEnabled: 'true', greeting: 'Hello' }), res);
-    assert.deepEqual(saved.at(-1), { chatEnabled: true, chatPausedUntil: null, botEnabled: true, greeting: 'Hello' });
+    assert.deepEqual(saved.at(-1), { chatEnabled: true, chatPausedUntil: null, botEnabled: true, greeting: 'Hello', supportHoursEnabled: false, supportHoursStart: '08:00', supportHoursEnd: '17:00', supportHoursTimezone: 'Asia/Colombo', supportHoursDays: '1,2,3,4,5', supportOfflineMessage: '' });
     assert.match(events.at(-1).detail, /Chat on, bot on/);
 });
 
-test('only an admin can change bot settings or answers, and answer links must be safe', async () => {
+test('support agents can manage bot answers while only admins can change global settings', async () => {
     const handler = await loadPage('pages/team/support/bot.jsx');
     let allowed = false;
     const allowedCalls = [];
@@ -289,7 +289,7 @@ test('only an admin can change bot settings or answers, and answer links must be
     const page = makeResponse();
     await handler({ method: 'GET', query: {}, team: { ...team, rest: [] } }, page);
     assert.equal(page.code, 200);
-    assert.match(page.body, /Only an admin can change these/);
+    assert.match(page.body, /Only an admin can change these settings/);
     assert.doesNotMatch(page.body, /action="\/team\/support\/bot\/settings"/);
 
     for (const [rest, body] of [
@@ -301,7 +301,7 @@ test('only an admin can change bot settings or answers, and answer links must be
         await handler({ method: 'POST', query: {}, body, team: { ...team, rest } }, res);
         assert.equal(res.code, 403);
     }
-    assert.ok(allowedCalls.length >= 3 && allowedCalls.every(item => item === 'support.bot.configure'));
+    assert.deepEqual(allowedCalls, ['support.bot.configure', 'support.bot.manage', 'support.bot.manage']);
     assert.deepEqual(saved, []);
 
     allowed = true;
@@ -354,8 +354,8 @@ test('a failed staff enable/disable does not record a security event; removed ac
     assert.match(page.body, /\/team\/support\/staff\/5\/disable/);
     assert.match(page.body, />removed</);
     assert.match(page.body, />blocked</);
-    assert.match(page.body, /Restore in the admin panel/);
-    assert.match(page.body, /Unblock in the admin panel/);
+    assert.match(page.body, /\/team\/support\/staff\/6\/restore/);
+    assert.match(page.body, /\/team\/support\/staff\/7\/unblock/);
     assert.doesNotMatch(page.body, /\/team\/support\/staff\/6\/enable/);
     assert.doesNotMatch(page.body, /\/team\/support\/staff\/7\/enable/);
     assert.match(page.body, /manage in the admin panel/);
@@ -499,6 +499,7 @@ test('staff reply checks the lock with the newest messages; notes stay internal 
         async addMessage(id, message) { calls.push(['addMessage', id, message]); return { id: 1 }; },
         async setStatus(id, status, options) { calls.push(['setStatus', id, status, options]); },
         async assign(id, name) { calls.push(['assign', id, name]); },
+        async answerStudentHandoffForConversation(id, answer, staff) { calls.push(['answerStudentHandoffForConversation', id, answer, staff]); },
         async resetUnmatched(id) { calls.push(['resetUnmatched', id]); return true; },
         async listCanned() { return []; }
     };
@@ -513,6 +514,7 @@ test('staff reply checks the lock with the newest messages; notes stay internal 
     assert.equal(res.code, 200);
     assert.deepEqual(calls[0], ['listMessages', 12, { includeInternal: false, limit: 200, latest: true }]);
     assert.deepEqual(calls.find(item => item[0] === 'setStatus'), ['setStatus', 12, 'waiting_student', { assignTo: 'Maya', firstResponse: true }]);
+    assert.deepEqual(calls.find(item => item[0] === 'answerStudentHandoffForConversation'), ['answerStudentHandoffForConversation', 12, 'Hello student', 'Maya']);
 
     calls.length = 0;
     res = makeResponse();
@@ -520,12 +522,81 @@ test('staff reply checks the lock with the newest messages; notes stay internal 
     assert.equal(res.code, 200);
     assert.equal(calls.some(item => item[0] === 'setStatus'), false, 'an internal note does not hand the chat back to the student');
     assert.equal(calls.find(item => item[0] === 'addMessage')[2].isInternal, true);
-    assert.deepEqual(calls.find(item => item[0] === 'assign'), ['assign', 12, 'Maya']);
+    assert.equal(calls.some(item => item[0] === 'assign'), false, 'an internal note does not take ownership of an unassigned chat');
+    assert.equal(calls.some(item => item[0] === 'answerStudentHandoffForConversation'), false, 'an internal note does not resolve the student request');
 
     calls.length = 0;
     messages = [{ id: 5, sender_type: 'student', sender_name: 'kasun', body: 'Hi', created_at: new Date().toISOString() }];
     await handler({ method: 'GET', query: {}, team: { staff: { name: 'Maya', role: 'support' }, support, store: {}, rest: ['12'] } }, makeResponse());
-    assert.deepEqual(calls[0], ['listMessages', 12, { includeInternal: true, limit: 200, latest: true }]);
+    assert.deepEqual(calls[0], ['listMessages', 12, { includeInternal: true, limit: 500, latest: true }]);
+});
+
+test('public replies to guest chats are emailed to the contact address; internal notes are never emailed', async () => {
+    const handler = await loadPage('pages/team/support/conversation.jsx');
+    const sent = [];
+    const support = {
+        async getConversation(id) { return { id, status: 'waiting_staff', assigned_staff: null, contact_email: 'visitor@example.test', subject: 'Guest request' }; },
+        async listMessages() { return []; },
+        async addMessage(id, message) { return { id: 10, body: message.body }; },
+        async setStatus() { return true; },
+        async answerStudentHandoffForConversation() { return null; },
+        async listCanned() { return []; }
+    };
+    const app = { locals: { mailService: { async sendSupportReply(...args) { sent.push(args); } } } };
+    const request = body => ({
+        method: 'POST', query: {}, body, app,
+        team: { staff: { name: 'Maya', role: 'support' }, support, store: {}, rest: ['12', 'reply'] }
+    });
+    await handler(request({ body: 'Your guest request has been handled.' }), makeResponse());
+    assert.deepEqual(sent, [['visitor@example.test', 'Guest request', 'Your guest request has been handled.']]);
+
+    sent.length = 0;
+    await handler(request({ body: 'Private staff note', internal: '1' }), makeResponse());
+    assert.deepEqual(sent, [], 'internal-only notes must not be emailed to the visitor');
+});
+
+test('a staff member can release only their own conversation back to the unassigned queue', async () => {
+    const handler = await loadPage('pages/team/support/conversation.jsx');
+    const calls = [];
+    const support = {
+        async getConversation(id) { return { id, status: 'open', assigned_staff: 'Maya' }; },
+        async listMessages() { return []; },
+        async listCanned() { return []; },
+        async assign(id, owner) { calls.push(['assign', id, owner]); return true; },
+        async addMessage(id, message) { calls.push(['addMessage', id, message]); return { id: 2 }; }
+    };
+    const res = makeResponse();
+    await handler({
+        method: 'POST', query: {}, body: {},
+        team: { staff: { name: 'Maya', role: 'support' }, support, store: {}, rest: ['12', 'unassign'] }
+    }, res);
+    assert.equal(res.code, 303);
+    assert.deepEqual(calls[0], ['assign', 12, null]);
+    assert.equal(calls[1][0], 'addMessage');
+    assert.equal(calls[1][2].isInternal, true);
+
+    const stranger = makeResponse();
+    await handler({
+        method: 'POST', query: {}, body: {},
+        team: { staff: { name: 'Nimali', role: 'support' }, support, store: {}, rest: ['12', 'unassign'] }
+    }, stranger);
+    assert.equal(calls.length, 2, 'another staff member cannot release an assignment they do not own');
+});
+
+test('an already-escalated conversation does not show another Send to admin form', async () => {
+    const handler = await loadPage('pages/team/support/conversation.jsx');
+    const support = {
+        async getConversation(id) { return { id, status: 'escalated', assigned_staff: 'Maya', subject: 'Need help' }; },
+        async listMessages() { return []; },
+        async listCanned() { return []; }
+    };
+    const res = makeResponse();
+    await handler({
+        method: 'GET', query: {},
+        team: { staff: { name: 'Maya', role: 'support' }, support, store: {}, rest: ['12'] }
+    }, res);
+    assert.match(res.body, /already been sent to an admin/);
+    assert.doesNotMatch(res.body, /class="team-escalate"/);
 });
 
 // ---------- support sign-in ----------
@@ -701,22 +772,22 @@ test('staff account guards block self-disable, the last admin, plain enable of r
             if (/SELECT COUNT\(\*\)::INT AS c FROM public\.portal_staff WHERE role = 'admin'/.test(text)) {
                 return { rows: [{ c: rows.filter(r => r.role === 'admin' && r.active && !r.removed_at && !r.blocked_permanent && (!r.blocked_until || Date.parse(r.blocked_until) <= Date.now())).length }], rowCount: 1 };
             }
-            if (/SELECT id, username, role, active, removed_at, blocked_permanent, blocked_until FROM public\.portal_staff WHERE id = \$1/.test(text)) {
+            if (/SELECT id, username, display_name, role, active, approval, removed_at, blocked_permanent, blocked_until FROM public\.portal_staff WHERE id = \$1/.test(text)) {
                 const found = rows.find(r => r.id === params[0]);
                 return { rows: found ? [found] : [], rowCount: found ? 1 : 0 };
             }
-            if (/SELECT id, username, role, active FROM public\.portal_staff WHERE id = \$1/.test(text)) {
+            if (/SELECT id, username, display_name, role, active, approval FROM public\.portal_staff WHERE id = \$1/.test(text)) {
                 const found = rows.find(r => r.id === params[0]);
                 return { rows: found ? [found] : [], rowCount: found ? 1 : 0 };
             }
-            if (/SELECT id, username, role FROM public\.portal_staff WHERE id = \$1/.test(text)) {
+            if (/SELECT id, username, display_name, role FROM public\.portal_staff WHERE id = \$1/.test(text)) {
                 const found = rows.find(r => r.id === params[0]);
                 return { rows: found ? [found] : [], rowCount: found ? 1 : 0 };
             }
             if (/SELECT COUNT\(\*\)::INT AS active FROM public\.portal_staff WHERE role = 'support'/.test(text)) {
                 return { rows: [{ active: rows.filter(r => r.role === 'support' && r.active && r.approval === 'approved').length }], rowCount: 1 };
             }
-            if (/UPDATE public\.portal_staff SET active = \$2 WHERE id = \$1 RETURNING username/.test(text)) {
+            if (/UPDATE public\.portal_staff SET active = \$2.*WHERE id = \$1 RETURNING username/.test(text)) {
                 const found = rows.find(r => r.id === params[0]);
                 if (!found) return { rows: [], rowCount: 0 };
                 found.active = params[1];
@@ -748,6 +819,7 @@ test('staff account guards block self-disable, the last admin, plain enable of r
     assert.equal(await support.setStaffActive(5, true, 'boss'), false, 'timed-blocked accounts stay blocked');
     // Overflow: this is the first settings read for this store, so it remembers staffLimit = 1 and one active support is full.
     assert.equal(await support.setStaffActive(6, true, 'boss'), false, 'team limit is enforced');
+    assert.equal((await support.setStaffState(6, { action: 'block', days: 7 }, 'boss')).reason, 'inactive', 'a disabled account is not given a timed block that could later re-enable it');
 
     // A successful enable needs a store that has not remembered a full limit yet (settings are memoized for 15 s).
     staffLimit = 5;
@@ -771,6 +843,45 @@ test('staff account guards block self-disable, the last admin, plain enable of r
 
 
 // ---------- critical regressions from the staff-panel review ----------
+test('staff closing a conversation also closes its open student-to-support request', async () => {
+    const handler = await loadPage('pages/team/support/conversation.jsx');
+    const calls = [];
+    const support = {
+        async getConversation(id) { return { id, status: 'open', assigned_staff: 'Maya' }; },
+        async listMessages() { return []; },
+        async listCanned() { return []; },
+        async addMessage(id, message) { calls.push(['addMessage', id, message]); return { id: 9 }; },
+        async setStatus(id, status) { calls.push(['setStatus', id, status]); return true; },
+        async closeStudentHandoffForConversation(...args) { calls.push(['closeStudentHandoffForConversation', ...args]); return { id: 4 }; }
+    };
+    const res = makeResponse();
+    await handler({
+        method: 'POST', query: {}, body: {},
+        team: { staff: { name: 'Maya', role: 'support' }, support, store: {}, rest: ['12', 'close'] }
+    }, res);
+    assert.equal(res.code, 303);
+    assert.deepEqual(calls.find(call => call[0] === 'setStatus'), ['setStatus', 12, 'closed']);
+    assert.deepEqual(calls.find(call => call[0] === 'closeStudentHandoffForConversation'), ['closeStudentHandoffForConversation', 12, 'Closed with the conversation.', 'Maya']);
+});
+
+test('a student closing their chat also closes the linked support request', async () => {
+    const conversation = { id: 31, status: 'open' };
+    const calls = [];
+    const support = {
+        async getSettings() { return { chatEnabled: true, botEnabled: false }; },
+        async findOpenConversation() { return conversation; },
+        async findLatestConversation() { return conversation; },
+        async setStatus(id, status) { calls.push(['setStatus', id, status]); return true; },
+        async closeStudentHandoffForConversation(...args) { calls.push(['closeStudentHandoffForConversation', ...args]); return { id: 8 }; }
+    };
+    const result = await apiHarness({ support }).request('POST', '/api/support/close');
+    assert.equal(result.code, 200);
+    assert.deepEqual(calls, [
+        ['setStatus', 31, 'closed'],
+        ['closeStudentHandoffForConversation', 31, 'Closed by the student.', 'kasun']
+    ]);
+});
+
 test('a student reply after a staff response returns the conversation to the waiting-staff queue', async () => {
     const conversation = { id: 71, status: 'waiting_student', first_response_at: new Date().toISOString() };
     const statuses = [];
@@ -810,6 +921,7 @@ test('an admin final answer does not reopen a conversation that was already clos
         async resolveHandoff(id, answer) { calls.push(['resolve', id, answer]); return { id: 8, conversation_id: 91 }; },
         async getConversation(id) { calls.push(['getConversation', id]); return { id, status: 'closed' }; },
         async addMessage(id, message) { calls.push(['addMessage', id, message]); return true; },
+        async answerStudentHandoffForConversation(...args) { calls.push(['answerStudentHandoffForConversation', ...args]); return { id: 9 }; },
         async setStatus(...args) { calls.push(['setStatus', ...args]); },
         async resetUnmatched(id) { calls.push(['resetUnmatched', id]); return true; }
     };
@@ -820,5 +932,6 @@ test('an admin final answer does not reopen a conversation that was already clos
     }, res);
     assert.equal(res.code, 303);
     assert.ok(calls.some(item => item[0] === 'addMessage'));
+    assert.deepEqual(calls.find(item => item[0] === 'answerStudentHandoffForConversation'), ['answerStudentHandoffForConversation', 91, 'The issue is resolved.', 'Admin']);
     assert.equal(calls.some(item => item[0] === 'setStatus'), false);
 });

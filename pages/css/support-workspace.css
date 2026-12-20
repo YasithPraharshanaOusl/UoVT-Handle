@@ -1,0 +1,154 @@
+/* Shared support-workspace notices, profile context and support-hours layout. */
+.team-session-warning {
+    position: sticky;
+    top: 0;
+    z-index: 1001;
+    margin: 0;
+    padding: var(--sp-2) var(--sp-4);
+    background: var(--t-warning-soft, #fef3c7);
+    color: var(--t-warning-text, #78350f);
+    border-bottom: 1px solid var(--t-border, #cbd5e1);
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+}
+.team-session-warning[hidden] { display: none !important; }
+
+.team-student-context {
+    margin: var(--sp-4) 0;
+    border: 1px solid rgba(100,116,139,.24);
+    border-radius: var(--r-lg);
+    background: rgba(100,116,139,.04);
+}
+.team-student-context summary {
+    padding: var(--sp-3) var(--sp-4);
+    color: var(--t-muted, #4b5d73);
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+}
+.team-student-context[open] summary { border-bottom: 1px solid rgba(100,116,139,.18); }
+.team-student-context .team-ticket-details { margin: 0; border: 0; background: transparent; border-radius: 0 0 13px 13px; }
+.team-student-context .team-ticket-details div:last-child { grid-column: auto; }
+
+.team-hours-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-3);
+}
+.team-hours-grid label { min-width: 0; }
+
+@media (max-width: 520px) { .team-hours-grid { grid-template-columns: 1fr; } }
+
+.team-password-control {
+    display: flex;
+    align-items: stretch;
+    gap: var(--sp-2);
+    min-width: 0;
+}
+.team-password-control input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.team-password-toggle {
+    flex: 0 0 auto;
+    min-width: 58px;
+    padding: 0 var(--sp-3);
+    border: 1px solid var(--t-border);
+    border-radius: var(--r-md);
+    background: var(--t-surface-muted);
+    color: var(--t-text);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 750;
+    cursor: pointer;
+}
+.team-password-toggle:focus-visible {
+    outline: 2px solid var(--t-focus);
+    outline-offset: 2px;
+}
+
+.team-staff-tools {
+    margin-top: var(--sp-2);
+    padding: var(--sp-2) var(--sp-3);
+    border: 1px solid var(--t-border);
+    border-radius: var(--r-md);
+    background: var(--t-surface-muted);
+}
+.team-staff-tools summary {
+    color: var(--t-muted);
+    font-size: 12px;
+    font-weight: 750;
+    cursor: pointer;
+}
+.team-staff-tools .admin-form {
+    margin-top: var(--sp-3);
+    padding-top: var(--sp-3);
+    border-top: 1px solid var(--t-border);
+}
+
+/* Support workspace surfaces use the same live theme tokens as the rest of the portal. */
+html[data-theme="dark"] .team-card,
+html[data-theme="dark"] .team-stat,
+html[data-theme="dark"] .team-student-context,
+html[data-theme="dark"] .team-search,
+html[data-theme="dark"] .team-staff-tools {
+    border-color: var(--t-border);
+    background: var(--t-surface);
+    color: var(--t-text);
+}
+html[data-theme="dark"] .team-card h2,
+html[data-theme="dark"] .team-card h3,
+html[data-theme="dark"] .team-stat strong,
+html[data-theme="dark"] .team-student-context summary {
+    color: var(--t-text);
+}
+html[data-theme="dark"] .team-student-context .team-ticket-details,
+html[data-theme="dark"] .team-ticket-details {
+    border-color: var(--t-border);
+    background: var(--t-surface-muted);
+    color: var(--t-text);
+}
+html[data-theme="dark"] .team-ticket-details dt,
+html[data-theme="dark"] .team-session-warning {
+    color: var(--t-muted);
+}
+html[data-theme="dark"] .team-container input,
+html[data-theme="dark"] .team-container select,
+html[data-theme="dark"] .team-container textarea,
+html[data-theme="dark"] .team-password-toggle {
+    border-color: var(--t-border);
+    background: var(--t-surface-muted);
+    color: var(--t-text);
+}
+html[data-theme="dark"] .team-thread {
+    border: 1px solid var(--t-border);
+    background: var(--t-bg);
+}
+html[data-theme="dark"] .team-msg.from-student,
+html[data-theme="dark"] .team-msg.from-guest,
+html[data-theme="dark"] .team-msg.from-staff,
+html[data-theme="dark"] .team-msg.from-bot {
+    border-color: var(--t-border);
+    color: var(--t-text);
+}
+html[data-theme="dark"] .team-msg.from-student,
+html[data-theme="dark"] .team-msg.from-guest {
+    background: var(--t-surface-muted);
+}
+html[data-theme="dark"] .team-msg.from-staff {
+    background: var(--t-success-soft);
+}
+html[data-theme="dark"] .team-msg.from-bot {
+    background: var(--t-soft);
+}
+html[data-theme="dark"] .team-msg.internal {
+    border-color: var(--t-warning);
+    background: var(--t-warning-soft);
+    color: var(--t-warning-text);
+}
+html[data-theme="dark"] .team-session-warning {
+    border-color: var(--t-border);
+    background: var(--t-warning-soft);
+    color: var(--t-warning-text);
+}

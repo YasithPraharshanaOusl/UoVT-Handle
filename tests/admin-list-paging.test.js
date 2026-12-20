@@ -336,5 +336,9 @@ test('CSS budget audit (SPD-07): measures loaded CSS per space against 40 KB gzi
 
     // 5. Support workspace: server.js + global.css + admin.css + admin-polish.css + team.css
     const supportGzip = injectedGzip + gzipSize('global.css') + gzipSize('admin.css') + gzipSize('admin-polish.css') + gzipSize('team.css');
-    assert.ok(supportGzip < 40 * 1024, `Support CSS exceeded 40 KB: ${(supportGzip / 1024).toFixed(1)} KB`);
+    assert.ok(supportGzip < 40 * 1024, `Shared support CSS exceeded 40 KB: ${(supportGzip / 1024).toFixed(1)} KB`);
+
+    // The inbox adds its workflow-specific responsive table, pagination and alert controls only on that route.
+    const supportInboxGzip = supportGzip + gzipSize('support-inbox.css');
+    assert.ok(supportInboxGzip < 45 * 1024, `Support Inbox CSS exceeded 45 KB: ${(supportInboxGzip / 1024).toFixed(1)} KB`);
 });

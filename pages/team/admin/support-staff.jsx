@@ -187,12 +187,12 @@ export default async function (req, res) {
                 <div class="admin-toolbar-actions">
                     ${st.state === 'removed' || isBlocked
                         ? `<form method="POST" action="${HERE}"><input type="hidden" name="action" value="${st.state === 'removed' ? 'reset' : 'unblock'}"><input type="hidden" name="id" value="${r.id}"><button class="admin-button" type="submit">${st.state === 'removed' ? 'Reset &amp; restore' : 'Unblock'}</button></form>`
-                        : `<form method="POST" action="${HERE}" class="admin-inline-form">
+                        : `${st.state === 'disabled' ? '' : `<form method="POST" action="${HERE}" class="admin-inline-form">
                                 <input type="hidden" name="action" value="block"><input type="hidden" name="id" value="${r.id}">
                                 <select name="blockFor" aria-label="Block duration">${BLOCK_OPTIONS.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>
                                 <input name="reason" maxlength="200" placeholder="Reason (optional)" aria-label="Block reason">
                                 <button class="admin-secondary-button" type="submit">Block</button>
-                           </form>
+                           </form>`}
                            <form method="POST" action="${HERE}"><input type="hidden" name="action" value="remove"><input type="hidden" name="id" value="${r.id}"><button class="admin-secondary-button" type="submit">Remove</button></form>`}
                 </div>
                 <details class="admin-fold"><summary>Password &amp; permanent erase</summary>

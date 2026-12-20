@@ -46,7 +46,42 @@ test('both backends offer exactly the same functions', () => {
     const mongo = Object.keys(createMongoChat()).sort();
     const database = Object.keys(createDatabaseChat({ getPool: () => { throw new Error('not used'); } })).sort();
     assert.deepEqual(database, mongo);
-    assert.equal(mongo.length, 39, "the chat functions the rest of the app can call (resetUnmatched and getHandoff were added)");
+    assert.equal(mongo.length, 46, 'the shared chat API includes pagination, assignment release, handoff closure and staff analytics');
+    for (const method of ['countInbox', 'listInboxPage', 'releaseStaffAssignments', 'answerStudentHandoffForConversation', 'closeStudentHandoffForConversation', 'closeHandoff', 'getStaffPerformanceStats']) {
+        assert.ok(mongo.includes(method), `missing shared chat method: ${method}`);
+    }
+});
+
+test('SQL Mine inbox uses positional parameters for stable ID, legacy display name and username', async () => {
+    const calls = [];
+    const pool = {
+        async query(sql, params = []) {
+            calls.push({ sql: String(sql), params });
+            if (String(sql).includes('SELECT EXISTS (SELECT 1 FROM public.portal_migrations')) return { rows: [{ ready: true }], rowCount: 1 };
+            if (String(sql).includes('SELECT migration_id FROM portal_migrations')) return { rows: [{ migration_id: 'support-chat-seed-v1' }, { migration_id: 'support-chat-seed-v2' }], rowCount: 2 };
+            if (String(sql).includes('COUNT(*)::INT AS total')) return { rows: [{ total: 1 }], rowCount: 1 };
+            if (String(sql).includes('SELECT conversation.*')) return { rows: [], rowCount: 0 };
+            return { rows: [], rowCount: 0 };
+        }
+    };
+    const chat = createDatabaseChat({ getPool: () => pool });
+    const page = await chat.listInboxPage({
+        filter: 'mine', staffKey: 'staff:7', staffName: 'Maya Perera', staffUsername: 'maya',
+        page: 1, pageSize: 25
+    });
+    assert.deepEqual(page, { rows: [], total: 1, page: 1, pageSize: 25, pageCount: 1 });
+    const countQuery = calls.find(call => call.sql.includes('COUNT(*)::INT AS total'));
+    const listQuery = calls.find(call => call.sql.includes('SELECT conversation.*'));
+    for (const query of [countQuery, listQuery]) {
+        assert.ok(query.sql.includes('assigned_staff = $1'));
+        assert.ok(query.sql.includes('assigned_staff = $2'));
+        assert.ok(query.sql.includes('assigned_staff = $3'));
+        if (query === listQuery) {
+            assert.ok(query.sql.includes('LIMIT $4 OFFSET $5'));
+            assert.deepEqual(query.params, ['staff:7', 'Maya Perera', 'maya', 25, 0]);
+        }
+        assert.deepEqual(query.params.slice(0, 3), ['staff:7', 'Maya Perera', 'maya']);
+    }
 });
 
 test('the support store takes the chat from the backend the settings choose, and keeps accounts and settings itself', () => {

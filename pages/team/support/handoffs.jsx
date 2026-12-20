@@ -22,9 +22,30 @@ export default async function (req, res) {
             if (linkedConversation?.status !== 'closed') {
                 await support.setStatus(resolved.conversation_id, 'waiting_student', { firstResponse: true });
             }
+            if (typeof support.answerStudentHandoffForConversation === 'function') {
+                await support.answerStudentHandoffForConversation(resolved.conversation_id, answer, staff.name);
+            }
             if (typeof support.resetUnmatched === 'function') await support.resetUnmatched(resolved.conversation_id);
         }
         return back(res, '/team/support/handoffs', 'Answer sent.');
+    }
+
+    if (req.method === 'POST' && words[0] === 'close') {
+        if (!req.team.allow(res, 'support.handoffs.close')) return;
+        const row = await support.getHandoff(id);
+        if (!row || row.kind !== 'student_to_support' || row.status !== 'open') {
+            return back(res, '/team/support/handoffs', 'This student request is already closed or could not be found.', 'error');
+        }
+        const closed = await support.closeHandoff(id, 'Closed by the support team.', staff.name);
+        if (!closed) return back(res, '/team/support/handoffs', 'This request was already closed.', 'error');
+        if (row.conversation_id) {
+            const conversation = await support.getConversation(row.conversation_id);
+            if (conversation && conversation.status !== 'closed') {
+                await support.addMessage(row.conversation_id, { senderType: 'system', senderName: staff.name, body: 'The support request was closed by the support team.' });
+                await support.setStatus(row.conversation_id, 'closed');
+            }
+        }
+        return back(res, '/team/support/handoffs', 'Student support request closed.');
     }
 
     if (req.method === 'POST' && words[0] === 'reply') {
@@ -53,7 +74,7 @@ export default async function (req, res) {
         <label>${row.kind === 'student_to_support' ? 'Answer to the student' : 'Final answer to the student'}<textarea name="resolution" rows="3" maxlength="1000" required></textarea></label>
         <button class="admin-button" type="submit">${row.kind === 'student_to_support' ? 'Send answer and mark answered' : 'Send final answer and close request'}</button></form>`;
     const Item = row => `<article class="team-card"><h3>${e(row.title)} <span class="team-chip">${e(row.status)}</span></h3>
-            <p><small>${row.kind === 'student_to_support' ? 'Student request' : `From ${e(row.created_by)}`} · <time datetime="${e(new Date(row.created_at).toISOString())}">${e(new Date(row.created_at).toLocaleString())}</time> (${agoText(row.created_at)})${row.conversation_id ? ` · <a href="/team/support/c/${row.conversation_id}">open chat</a>` : ''}</small></p>
+            <p><small>${row.kind === 'student_to_support' ? 'Student request' : `From ${e(row.created_by)}`} · <time class="team-local-time" datetime="${e(new Date(row.created_at).toISOString())}" data-at="${e(new Date(row.created_at).toISOString())}" title="Shown in your local timezone">${e(new Date(row.created_at).toISOString())}</time> (${agoText(row.created_at)})${row.conversation_id ? ` · <a href="/team/support/c/${row.conversation_id}">open chat</a>` : ''}</small></p>
             ${row.kind === 'student_to_support' ? `<dl class="team-ticket-details">
                 <div><dt>Student</dt><dd>${row.student_username ? e(row.student_username) : 'Guest'}</dd></div>
                 <div><dt>Contact e-mail</dt><dd>${e(row.contact_email || 'Not provided')}</dd></div>
@@ -70,6 +91,7 @@ export default async function (req, res) {
                     </div>`).join('')}
             </div>` : `<p>${e(row.body)}</p><p><a class="admin-button secondary" href="/team/support/handoffs/${row.id}">Open conversation</a></p>`}
             ${row.status === 'open' ? replyForm(row) : ''}
+            ${row.status === 'open' && row.kind === 'student_to_support' && can(staff.role, 'support.handoffs.close') ? `<form method="POST" action="/team/support/handoffs/${row.id}/close" data-confirm="Close this student request? The linked chat will also be closed."><button class="admin-button secondary" type="submit">Close student request</button></form>` : ''}
             ${row.status === 'open' && can(staff.role, 'support.handoffs.review') && row.conversation_id ? answerForm(row) : ''}
             ${row.status === 'answered' && row.resolution ? `<p class="team-answer"><strong>Student answer sent (${e(row.resolved_by || '')}):</strong> ${e(row.resolution)}</p>` : ''}
         </article>`;

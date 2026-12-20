@@ -22,6 +22,8 @@ const EXPECTED = {
     'support.chat.reply': ['support', 'admin'],
     'support.chat.escalate': ['support'],
     'support.handoffs.review': ['admin'],
+    'support.handoffs.close': ['support', 'admin'],
+    'support.bot.manage': ['support', 'admin'],
     'support.bot.configure': ['admin'],
     'support.staff.manage': ['admin'],
     'support.export': ['admin'],

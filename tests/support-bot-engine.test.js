@@ -274,7 +274,7 @@ test('staff reply sent by the page script: a problem comes back as JSON (409/400
     };
     let h = harness('closed', { body: 'Hello' });
     await page(h.req, h.res);
-    assert.equal(h.out.status, 409);
+    assert.equal(h.out.status, 410);
     assert.match(h.out.json.error, /closed/);
     assert.equal(h.out.redirect, null, 'no redirect');
     h = harness('open', { body: '   ' });
