@@ -5,7 +5,7 @@ description: Design and implement distinctive, production-quality frontend inter
 
 # Frontend Design Skill
 
-Use this skill whenever designing, implementing, or reviewing a frontend interface. The goal is a distinctive, coherent product experience—not a generic template assembled from familiar SaaS patterns.
+Use this skill whenever designing, implementing, or reviewing a frontend interface. The goal is a distinctive, coherent product experience—not a generic template assembled from familiar SaaS patterns.\n\nFor ULLMS repository work, also load the specialist skill that matches the task: use `layout-design` for page structure, grids, workspace shells, forms, tables, drawers, and responsive behavior; use `theme-design` for palettes, light/dark/tone themes, theme tokens, and theme-aware states. Use both when a task affects both layout and theme. These specialist skills complement this skill; they do not replace it.
 
 ## 1. Understand before designing
 
