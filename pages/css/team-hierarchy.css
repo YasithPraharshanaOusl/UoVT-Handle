@@ -71,3 +71,32 @@ html[data-theme="dark"] .team-hub-group + .team-hub-group::before { background: 
     .team-hub-row-moderators .team-hub-grid { max-width: none; }
     .team-hub-group-heading h3 { font-size: 13px; }
 }
+
+
+/* Direct reporting relationship: Translator reports to Admin. */
+.team-hub-row-translator .team-hub-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.team-hub-row-translator .team-hub-card {
+    grid-column: 1;
+    min-height: 184px;
+}
+.team-hub-row-translator .team-hub-group-heading p::before {
+    content: "↳ ";
+    color: #4269aa;
+    font-weight: 900;
+}
+.team-hub-card.is-translator { --hub-accent: #4269aa; --hub-soft: #edf3ff; }
+.team-hub-card.is-lecturer { --hub-accent: #087e8b; --hub-soft: #e8f8fa; }
+.team-hub-row-frontline .team-hub-card.is-lecturer { min-height: 220px; }
+
+html[data-theme="dark"] .team-hub-row-translator .team-hub-group-heading p::before { color: #8fb5f5; }
+
+@media (max-width: 820px) {
+    .team-hub-row-translator .team-hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+    .team-hub-row-translator .team-hub-grid { grid-template-columns: 1fr; }
+    .team-hub-row-translator .team-hub-card { grid-column: auto; }
+    .team-hub-row-frontline .team-hub-card.is-lecturer { min-height: 0; }
+}
