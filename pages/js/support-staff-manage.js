@@ -23,6 +23,7 @@
         if (backdrop) backdrop.hidden = true;
         root.body.classList.remove('team-staff-drawer-open');
         const opener = returnFocus;
+        opener?.setAttribute('aria-expanded', 'false');
         activeDrawer = null;
         returnFocus = null;
         if (opener?.isConnected) opener.focus();
@@ -61,7 +62,11 @@
     });
     root.addEventListener('submit', event => {
         const form = event.target.closest('#staffBulkForm');
-        if (!form) return;
+        if (!form) {
+            const submit = event.target.closest('.team-staff-drawer form button[type="submit"]');
+            if (submit) { submit.disabled = true; submit.setAttribute('aria-busy', 'true'); }
+            return;
+        }
         const count = eligible().filter(input => input.checked).length;
         const submitter = event.submitter;
         if (!count) {
