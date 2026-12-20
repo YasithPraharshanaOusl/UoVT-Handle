@@ -28,6 +28,7 @@ const EXPECTED = {
     'support.staff.manage': ['admin'],
     'management.dashboard.view': ['manager', 'admin'],
     'management.staff.manage': ['manager', 'admin'],
+    'management.moderators.manage': ['manager', 'admin'],
     'management.representatives.manage': ['manager', 'admin'],
     'management.permissions.view': ['manager', 'admin'],
     'management.activity.view': ['manager', 'admin'],
