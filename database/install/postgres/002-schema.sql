@@ -449,7 +449,7 @@ CREATE TABLE IF NOT EXISTS public.portal_request_limits (
 ALTER TABLE public.portal_sessions DROP CONSTRAINT IF EXISTS portal_sessions_session_type_check;
 ALTER TABLE public.portal_sessions
     ADD CONSTRAINT portal_sessions_session_type_check
-    CHECK (session_type IN ('student', 'admin', 'developer', 'staff'));
+    CHECK (session_type IN ('student', 'admin', 'developer', 'staff', 'manager'));
 
 CREATE TABLE IF NOT EXISTS public.portal_password_resets (
     token_hash TEXT PRIMARY KEY,
