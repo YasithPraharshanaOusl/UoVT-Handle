@@ -4,7 +4,7 @@
 import { methodsFor } from './registry.js';
 
 /** /api, /api/..., /team/admin/api/..., /team/develop/api/... */
-export const API_PATH = /^\/(?:api|team\/(?:admin|develop)\/api)(?:\/|$)/;
+export const API_PATH = /^\/(?:api|team\/(?:admin|develop|management)\/api)(?:\/|$)/;
 export const isApiPath = path => API_PATH.test(String(path || ''));
 
 function send(res, status, body) {
