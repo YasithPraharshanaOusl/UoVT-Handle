@@ -1,6 +1,6 @@
 // Admin JSON API (the dashboard polls this). Pages live in pages/team/admin.
 import { adminMay } from '../lib/admin-auth.js';
-import { SPECIAL_DAYS, AVURUDU_EFFECTS, avuruduEnabledEffects } from '../lib/special-day-effects.js';
+import { SPECIAL_DAYS, AVURUDU_EFFECTS, avuruduEnabledEffects, colomboDateString, localDateTimeMs } from '../lib/special-day-effects.js';
 
 export function registerAdminApi(app) {
     app.get('/team/admin/api/navigation-counts', async (req, res) => {
@@ -109,7 +109,7 @@ export function registerAdminApi(app) {
                 : undefined;
             return res.json({
                 preview: true,
-                events: [{ id: event.id, label: event.label, icon: event.icon, message: event.message, ...(effects ? { effects } : {}) }]
+                events: [{ id: event.id, label: event.label, icon: event.icon, message: event.message, ...(effects ? { effects } : {}), ...(eventId === 'new-year' ? { countdownAt: localDateTimeMs((Number(colomboDateString().slice(0,4)) + 1) + '-01-01T00:00') } : {}) }]
             });
         } catch (error) {
             app.locals.runtimeMonitor?.recordError?.(error, { path: req.path, kind: 'admin-special-day-preview' });

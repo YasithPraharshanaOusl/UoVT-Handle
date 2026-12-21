@@ -338,3 +338,30 @@ html.avurudu-document-hidden .special-day-particle { animation-play-state: pause
     .special-day-hero-art__asset,
     .special-day-top-ornament { animation: none !important; transition: none !important; }
 }
+
+/* Occasion-specific movement on existing decoration only. No layout mutation. */
+.special-day-countdown{flex:none;min-width:8ch;font:700 clamp(.84rem,1.6vw,1.12rem)/1.25 system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.06em;color:var(--sd-accent,var(--t-text));padding:.55rem .7rem;border:1px solid var(--t-border);border-radius:9px;background:var(--t-surface);text-align:center}
+@media(max-width:560px){.special-day-banner[data-event-theme="new-year"] .special-day-banner__inner{flex-wrap:wrap;gap:.45rem .65rem}.special-day-countdown{margin-inline:auto}}
+@keyframes sd-firework-burst{0%,100%{opacity:.36;transform:scale(.76)}45%,65%{opacity:.96;transform:scale(1.05)}}
+@keyframes sd-gentle-pulse{0%,100%{opacity:.72;transform:scale(.96)}50%{opacity:.98;transform:scale(1.025)}}
+@keyframes sd-sacred-glow{0%,100%{opacity:.75}50%{opacity:1}}
+@keyframes sd-harvest-sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+@keyframes sd-steam-rise{0%{opacity:0;transform:translateY(4px) scale(.85)}25%{opacity:.65}100%{opacity:0;transform:translateY(-15px) scale(1.25)}}
+.public-home-page .special-day-top-art--new-year .special-day-top-ornament{transform-origin:50% 50%;animation:sd-firework-burst 6s ease-in-out infinite}
+.public-home-page .special-day-top-art--new-year .special-day-top-ornament--right{animation-delay:-3s}
+.public-home-page .special-day-top-art--thai-pongal .special-day-top-ornament--left{animation:sd-sacred-glow 8s ease-in-out infinite}
+.public-home-page .special-day-top-art--thai-pongal .special-day-top-ornament--right{transform-origin:50% 95%;animation:sd-harvest-sway 8s ease-in-out infinite}
+.sd-pongal-steam{position:absolute;left:calc(4% + 2.4rem);top:0;width:1rem;height:1.4rem;border-radius:50%;pointer-events:none;background:radial-gradient(ellipse,color-mix(in srgb,var(--t-warning) 45%,transparent),transparent 70%);animation:sd-steam-rise 4s ease-out infinite}
+.public-home-page .special-day-top-art--valentines-day .special-day-top-ornament,.public-home-page .special-day-top-art--womens-day .special-day-top-ornament--right,.public-home-page .special-day-top-art--mens-day .special-day-top-ornament--left{transform-origin:center;animation:sd-gentle-pulse 8s ease-in-out infinite}
+.public-home-page .special-day-top-art--asala .special-day-top-ornament,.public-home-page .special-day-top-art--maha-shivaratri .special-day-top-ornament,.public-home-page .special-day-top-art--deepavali .special-day-top-ornament,.public-home-page .special-day-top-art--teachers-day .special-day-top-ornament{animation:sd-sacred-glow 10s ease-in-out infinite}
+.public-home-page .special-day-top-art--ramadan .special-day-top-ornament--left{animation:sd-ornament-sway 12s ease-in-out infinite}
+.public-home-page .special-day-top-art--ramadan .special-day-top-ornament--right{animation:sd-sacred-glow 9s ease-in-out infinite}
+html.festive-effects-off .sd-pongal-steam{display:none}
+@media(prefers-reduced-motion:reduce){.sd-pongal-steam{display:none}}
+
+.public-home-page .special-day-top-art--new-year::before,.public-home-page .special-day-top-art--new-year::after{content:"";position:absolute;top:0;width:clamp(3rem,8vw,7rem);height:100%;pointer-events:none;background:url('/images/special-days/new-year/radial-sparklines-backdrop.svg') center/contain no-repeat;animation:sd-firework-burst 7s ease-in-out infinite}
+.public-home-page .special-day-top-art--new-year::before{left:16%}
+.public-home-page .special-day-top-art--new-year::after{right:16%;animation-delay:-3.5s}
+html.festive-effects-off .special-day-top-art--new-year::before,html.festive-effects-off .special-day-top-art--new-year::after{animation:none}
+html.avurudu-document-hidden .special-day-top-art--new-year::before,html.avurudu-document-hidden .special-day-top-art--new-year::after{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.public-home-page .special-day-top-art--new-year::before,.public-home-page .special-day-top-art--new-year::after{animation:none}}

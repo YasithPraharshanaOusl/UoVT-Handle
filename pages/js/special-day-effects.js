@@ -6,11 +6,12 @@
     const FX_KEY = 'ullms-festive-effects';
     const CACHE_MS = 15 * 60 * 1000;
     const root = document.documentElement;
-    const todayParts = new Intl.DateTimeFormat('en-GB', {
-        timeZone: 'Asia/Colombo', year: 'numeric', month: '2-digit', day: '2-digit'
-    }).formatToParts(new Date());
-    const todayValues = Object.fromEntries(todayParts.map(part => [part.type, part.value]));
-    const today = todayValues.year + '-' + todayValues.month + '-' + todayValues.day;
+    const dayFormatter = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Colombo', year: 'numeric', month: '2-digit', day: '2-digit' });
+    function localToday() {
+        const values = Object.fromEntries(dayFormatter.formatToParts(new Date()).map(part => [part.type, part.value]));
+        return values.year + '-' + values.month + '-' + values.day;
+    }
+    let today = localToday(), serverOffset = 0, nextChangeAt = 0, refreshTimer, countdownTimer, eventsKey = '', refreshing = false;
     const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } };
     const write = value => { try { localStorage.setItem(KEY, JSON.stringify(value)); } catch { /* effects work without storage */ } };
     const effectsPaused = () => { try { return localStorage.getItem(FX_KEY) === 'off'; } catch { return false; } };
@@ -59,6 +60,7 @@
     }
 
     function removeEffects() {
+        clearInterval(countdownTimer);
         delete root.dataset.specialDay;
         root.classList.remove('festive-effects-off');
         document.querySelector('.special-day-banner')?.remove();
@@ -345,7 +347,7 @@
         poson: { folder: 'poson', mark: 'poson-dharmachakra-badge.svg', assets: ['poson-mihintale-moon-backdrop.svg', 'poson-atapattama-lantern.svg', 'poson-lotus-emblem.svg'] },
         asala: { folder: 'poson', mark: 'poson-dharmachakra-badge.svg', assets: ['poson-mihintale-moon-backdrop.svg', 'poson-dharmachakra-badge.svg', 'poson-lotus-emblem.svg'] },
         ramadan: { folder: 'ramadan', mark: 'crescent-moon.svg', assets: ['crescent-moon.svg', 'ramadan-lantern.svg', 'geometric-star.svg'] },
-        'maha-shivaratri': { folder: 'maha-shivaratri', mark: 'trishula.svg', assets: ['temple-arch.svg', 'trishula.svg', 'crescent-moon.svg'] },
+        'maha-shivaratri': { folder: 'maha-shivaratri', mark: 'trishula.svg', assets: ['temple-arch.svg', 'trishula.svg', 'bilva-leaves.svg'] },
         'mens-day': { folder: 'mens-day', mark: 'wellbeing-heart.svg', assets: ['hero.jpg', 'growth-tree.svg', 'community-hands.svg'] },
         deepavali: { folder: 'deepavali', mark: 'diya.svg', assets: ['hero.webp', 'rangoli-mandala.svg', 'diya.svg'] },
         'teachers-day': { folder: 'teachers-day', mark: 'teacher.svg', assets: ['hero.webp', 'knowledge-rays.svg', 'book.svg'] }
@@ -389,6 +391,12 @@
         const left = specialDayImage(event.id, newYear ? config.assets[2] : config.assets[1], 'special-day-top-ornament special-day-top-ornament--left');
         const right = specialDayImage(event.id, matchingLanterns ? config.assets[1] : config.assets[2], 'special-day-top-ornament special-day-top-ornament--right');
         if (left) strip.append(left);
+        if (event.id === 'thai-pongal') {
+            const steam = document.createElement('span');
+            steam.className = 'sd-pongal-steam';
+            steam.setAttribute('aria-hidden', 'true');
+            strip.append(steam);
+        }
         if (right) strip.append(right);
         if (matchingLanterns) {
             const lotus = specialDayImage(event.id, config.assets[2], 'special-day-top-ornament special-day-top-ornament--center');
@@ -575,6 +583,24 @@
         if (cta) cta.append(avuruduImage('erabadu-blossom-right.svg', 'avurudu-cta-erabadu'));
     }
 
+    function newYearCountdown(target) {
+        const node = document.createElement('span');
+        node.className = 'special-day-countdown';
+        node.setAttribute('role', 'timer');
+        const year = Number(new Intl.DateTimeFormat('en', { timeZone: 'Asia/Colombo', year: 'numeric' }).format(new Date(target)));
+        function update() {
+            if (document.visibilityState === 'hidden') return;
+            const remaining = Math.max(0, Math.ceil((target - Date.now() - serverOffset) / 1000));
+            const days = Math.floor(remaining / 86400), hours = Math.floor(remaining / 3600) % 24, mins = Math.floor(remaining / 60) % 60, secs = remaining % 60;
+            const pad = n => String(n).padStart(2, '0');
+            node.textContent = remaining ? (days ? days + 'd ' : '') + pad(hours) + ':' + pad(mins) + ':' + pad(secs) : 'Welcome ' + year;
+            node.setAttribute('aria-label', remaining ? days + ' days, ' + hours + ' hours, ' + mins + ' minutes, ' + secs + ' seconds until New Year ' + year : 'Happy New Year ' + year);
+            if (!remaining) clearInterval(countdownTimer);
+        }
+        update();
+        countdownTimer = setInterval(update, 1000);
+        return node;
+    }
     async function showEffects(events) {
         if (!Array.isArray(events) || !events.length) { removeEffects(); return; }
         const safe = events.filter(event =>
@@ -629,7 +655,7 @@
         const heading = document.createElement('strong');
         heading.className = 'special-day-title';
         heading.textContent = safe.map(event =>
-            event.id === 'christmas-day' ? 'Merry Christmas' : event.id === 'new-year' ? 'Happy New Year ' + (Number(today.slice(0, 4)) + (today.slice(5, 7) === '12' ? 1 : 0)) : event.label
+            event.id === 'christmas-day' ? 'Merry Christmas' : event.id === 'new-year' ? 'Happy New Year ' + (Number.isFinite(event.countdownAt) ? new Intl.DateTimeFormat('en', {timeZone: 'Asia/Colombo', year: 'numeric'}).format(new Date(event.countdownAt)) : today.slice(0,4)) : event.label
         ).join(' · ');
         const message = document.createElement('span');
         message.className = 'special-day-message';
@@ -667,7 +693,10 @@
             } else {
                 markEl.textContent = safe.slice(0, 3).map(event => event.icon).join(' ');
             }
-            inner.append(markEl, copy, createEffectsToggle());
+            inner.append(markEl, copy);
+            const newYearEvent = safe.find(event => event.id === 'new-year' && Number.isFinite(event.countdownAt));
+            if (newYearEvent) inner.append(newYearCountdown(newYearEvent.countdownAt));
+            inner.append(createEffectsToggle());
             if (isAvurudu) banner.append(inner);
             else banner.append(inner);
         }
@@ -699,9 +728,12 @@
             return previewData.events;
         }
 
+        today = localToday();
         const cached = read();
         if (cached && cached.day === today && Date.now() - Number(cached.at || 0) < CACHE_MS &&
-            Array.isArray(cached.events) && cached.events.length > 0) {
+            cached.timeline === 1 && Array.isArray(cached.events) &&
+            (!cached.nextChangeAt || Date.now() + (cached.serverOffset || 0) < cached.nextChangeAt)) {
+            serverOffset = cached.serverOffset || 0; nextChangeAt = cached.nextChangeAt || 0;
             return cached.events;
         }
         const response = await fetch('/api/special-days', {
@@ -712,22 +744,45 @@
         if (!response.ok) throw new Error('Special-day calendar is unavailable.');
         const data = await response.json();
         const events = Array.isArray(data.events) ? data.events : [];
-        if (events.length > 0) {
-            write({ day: today, at: Date.now(), events });
-        } else {
-            try { localStorage.removeItem(KEY); } catch { /* unavailable storage */ }
-        }
+        serverOffset = Number.isFinite(data.serverTime) ? data.serverTime - Date.now() : 0;
+        nextChangeAt = Number(data.nextChangeAt) || 0;
+        write({ day: today, at: Date.now(), events, nextChangeAt, serverOffset, timeline: 1 });
         return events;
     }
 
-    getEvents().then(showEffects).catch(() => {
-        const previewRequested = new URLSearchParams(window.location.search).get('ullmsThemePreview');
-        if (previewRequested) return;
-        const cached = read();
-        if (cached?.day === today && Array.isArray(cached.events) && cached.events.length > 0) showEffects(cached.events);
-    });
-
+    const previewRequested = new URLSearchParams(window.location.search).get('ullmsThemePreview');
+    async function refreshCalendar() {
+        if (refreshing || document.visibilityState === 'hidden') return;
+        refreshing = true;
+        try {
+            const events = await getEvents();
+            const key = JSON.stringify(events);
+            if (key !== eventsKey) { await showEffects(events); eventsKey = key; }
+        } catch {
+            if (previewRequested) return;
+            // Do not display stale decorations beyond their verified end.
+            const cached = read();
+            const current = Date.now() + serverOffset;
+            const events = cached?.timeline === 1 && cached.day === today && Array.isArray(cached.events)
+                ? cached.events.filter(event => Number.isFinite(event.endsAt) && current < event.endsAt && current >= event.startsAt) : [];
+            const key = JSON.stringify(events);
+            if (key !== eventsKey) { await showEffects(events); eventsKey = key; }
+            nextChangeAt = 0;
+        } finally {
+            refreshing = false;
+            if (!previewRequested && document.visibilityState !== 'hidden') {
+                clearTimeout(refreshTimer);
+                const cached = read();
+                const ttl = cached?.at ? CACHE_MS - (Date.now() - cached.at) : CACHE_MS;
+                refreshTimer = setTimeout(refreshCalendar, Math.max(1000, Math.min(ttl > 0 ? ttl : 60000, nextChangeAt ? nextChangeAt - Date.now() - serverOffset + 150 : CACHE_MS)));
+            }
+        }
+    }
+    refreshCalendar();
     document.addEventListener('visibilitychange', () => {
         root.classList.toggle('avurudu-document-hidden', document.visibilityState === 'hidden');
+        clearTimeout(refreshTimer);
+        if (!previewRequested) refreshCalendar();
+        else if (!eventsKey) refreshCalendar();
     });
 })();
