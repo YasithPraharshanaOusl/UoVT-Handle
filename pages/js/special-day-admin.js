@@ -47,3 +47,9 @@
     });
     refresh();
 })();
+
+// Avoid duplicate requests while the calendar collector is running.
+document.querySelector('[data-calendar-sync-form]')?.addEventListener('submit', event => {
+    const button = event.currentTarget.querySelector('button[type=submit]');
+    if (button) { button.disabled = true; button.textContent = 'Fetching calendar…'; }
+});

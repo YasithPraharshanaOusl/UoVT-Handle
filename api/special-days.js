@@ -10,7 +10,7 @@ export function registerSpecialDaysApi(app) {
             const today = colomboDateString(now);
             const settings = await app.locals.portalStore.getSystemSettings();
             const year = Number(today.slice(0,4));
-            const published = await getPublishedCalendar(year);
+            const published = await getPublishedCalendar(year, { saved: settings.specialDayCalendars });
             const schedule = mergePublishedCalendar(settings.specialDaySchedule, year, published);
             return res.json({ today, timeZone: 'Asia/Colombo', ...getSpecialDayTimeline(schedule, now) });
         } catch (error) {

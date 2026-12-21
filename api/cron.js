@@ -1,6 +1,7 @@
 // Scheduled jobs. On Vercel they are called by Vercel Cron (see vercel.json) and protected by CRON_SECRET; anywhere else lib/scheduler.js runs the same
 // two functions inside the server process (no secret needed, nothing is reachable from outside).
 import { SCHEDULED_BACKUP_TABLES, shouldStoreScheduledBackup, MAX_BACKUP_BYTES } from '../lib/backup-policy.js';
+import { syncDueCalendars } from '../lib/special-day-calendar.js';
 import { runMaintenance } from '../lib/retention.js';
 
 /** The nightly backup. Returns { status, body } so the Vercel route and the in-process scheduler share one implementation. */
@@ -36,7 +37,11 @@ export async function runScheduledBackup(app, { actor = 'vercel-cron', path = '/
 export async function runScheduledMaintenance(app, { trigger = 'vercel-cron', path = '/api/cron/maintenance' } = {}) {
     try {
         const report = await runMaintenance({ store: app.locals.portalStore, support: app.locals.supportStore, trigger });
-        return { status: report.errors.length ? 207 : 200, body: { ok: report.errors.length === 0, deleted: report.deleted, errors: report.errors } };
+        // Calendar failures are isolated from maintenance; visitors never wait on CBSL.
+        let calendarSync = [];
+        try { calendarSync = await syncDueCalendars(app.locals.portalStore, { actor: trigger }); }
+        catch (error) { app.locals.runtimeMonitor?.recordError(error, { path, kind: 'calendar-sync' }); calendarSync = [{ status: 'failed' }]; }
+        return { status: report.errors.length ? 207 : 200, body: { ok: report.errors.length === 0, deleted: report.deleted, errors: report.errors, calendarSync } };
     } catch (error) {
         app.locals.runtimeMonitor.recordError(error, { path, kind: 'scheduled-maintenance' });
         return { status: 503, body: { error: 'Scheduled maintenance failed.' } };
@@ -58,3 +63,4 @@ export function registerCronApi(app) {
         return res.status(result.status).json(result.body);
     });
 }
+

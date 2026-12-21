@@ -129,3 +129,18 @@
 .sd-admin-suggestion{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 @media(max-width:760px){.sd-admin-source{flex-direction:column;align-items:stretch}.sd-admin-range{grid-row:4}.sd-admin-suggestion{grid-row:5}}
 @media(max-width:480px){.sd-admin-range-fields{grid-template-columns:1fr}}
+
+.sd-admin-sync > div:first-child{flex:1;min-width:0}
+.sd-admin-sync-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.sd-admin-sync-details>div{padding:10px 12px;border:1px solid var(--t-border);border-radius:8px;background:var(--t-surface-muted);min-width:0}
+.sd-admin-sync-details dt{font-size:11px;color:var(--t-muted);margin-bottom:5px}
+.sd-admin-sync-details dd{font-size:13px;font-weight:650;color:var(--t-text);margin:0;overflow-wrap:anywhere}
+.sd-admin-holiday-list{margin:12px 0;font-size:12px}
+.sd-admin-holiday-list summary{cursor:pointer;padding:9px 0;font-weight:700;color:var(--t-text)}
+.sd-admin-table-wrap{overflow:auto;max-height:360px;border:1px solid var(--t-border);border-radius:8px}
+.sd-admin-table-wrap table{width:100%;border-collapse:collapse;text-align:left}
+.sd-admin-table-wrap th,.sd-admin-table-wrap td{padding:8px 10px;border-bottom:1px solid var(--t-border);color:var(--t-text)}
+.sd-admin-table-wrap th{position:sticky;top:0;background:var(--t-surface-muted)}
+.sd-admin-table-wrap td:first-child{white-space:nowrap}
+.sd-admin-sync [data-calendar-sync-form] button{width:100%}
+@media(max-width:480px){.sd-admin-sync-details{grid-template-columns:1fr}}

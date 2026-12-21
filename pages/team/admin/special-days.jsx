@@ -3,7 +3,7 @@ import { adminMay, adminUsername } from '../../../lib/admin-auth.js';
 import { adminHead, adminTopbar, adminErrorPage } from '../../../lib/admin-layout.js';
 import { SPECIAL_DAYS, AVURUDU_EFFECTS, avuruduEnabledEffects, normalizeSpecialDaySchedule, colomboDateString, specialDayDateForYear, getSpecialDayTimeline, specialDayWindowForYear, validSpecialDayRange } from '../../../lib/special-day-effects.js';
 
-import { getPublishedCalendar, mergePublishedCalendar, getInternationalSuggestions } from '../../../lib/special-day-calendar.js';
+import { getPublishedCalendar, mergePublishedCalendar, getInternationalSuggestions, syncOfficialCalendar, officialCalendarUrl, CALENDAR_SYNC_INTERVAL_MS } from '../../../lib/special-day-calendar.js';
 
 const HERE = '/team/admin/special-days';
 const validDay = value => {
@@ -26,6 +26,15 @@ export default async function specialDaySettingsPage(req, res) {
         if (year < currentYear - 1 || year > currentYear + 5) return res.status(400).send('Choose a year from last year to five years ahead.');
 
         if (req.method === 'POST') {
+            if (req.body?.action === 'fetch-calendar') {
+                // Reject cross-site form submissions; only authenticated admins may sync.
+                if (req.headers?.['sec-fetch-site'] === 'cross-site') return res.status(403).send('Cross-site requests are not allowed.');
+                const result = await syncOfficialCalendar(store, year, { actor });
+                if (result.status === 'success') {
+                    await store.recordSecurityEvent({ eventType: 'special_day_calendar_synced', actor, detail: 'CBSL calendar synchronized for ' + year + ' (' + result.count + ' holidays).' }).catch(() => {});
+                }
+                return res.redirect(303, HERE + '?' + new URLSearchParams({ year: String(year), sync: result.status }).toString());
+            }
             if (String(req.body?.action || '') !== 'save') return res.status(400).send('Unsupported special-day settings action.');
             const settings = await store.getSystemSettings();
             const schedule = normalizeSpecialDaySchedule(settings.specialDaySchedule);
@@ -76,10 +85,15 @@ export default async function specialDaySettingsPage(req, res) {
         const settings = await store.getSystemSettings();
         const schedule = normalizeSpecialDaySchedule(settings.specialDaySchedule);
         const disabled = new Set(schedule.disabled);
-        const published = await getPublishedCalendar(year, { refresh: req.query?.refresh === '1' });
+        const published = await getPublishedCalendar(year, { saved: settings.specialDayCalendars });
+        const attempt = settings.specialDayCalendarAttempts?.[year];
+        const syncDate = value => value && Number.isFinite(Date.parse(value)) ? new Intl.DateTimeFormat('en-GB', {timeZone:'Asia/Colombo', dateStyle:'medium', timeStyle:'short'}).format(new Date(value)) : 'Not yet synchronized';
+        const nextCheck = attempt?.at ? syncDate(new Date(Date.parse(attempt.at) + CALENDAR_SYNC_INTERVAL_MS).toISOString()) : 'Next maintenance run';
+        const entries = published.entries || [];
+        const holidaysTable = entries.length ? `<details class="sd-admin-holiday-list"><summary>View ${entries.length} saved holidays</summary><div class="sd-admin-table-wrap"><table><thead><tr><th>Date</th><th>Holiday</th><th>Type</th></tr></thead><tbody>${entries.map(item => '<tr><td>' + e(item.date) + '</td><td>' + e(item.name) + '</td><td>' + e(item.flagsKnown ? [item.bank && 'Bank', item.public && 'Public', item.mercantile && 'Mercantile'].filter(Boolean).join(' · ') : 'Unspecified') + '</td></tr>').join('')}</tbody></table></div></details>` : '';
         const suggestions = req.query?.suggestions === '1' ? await getInternationalSuggestions(year) : null;
         const effectiveSchedule = mergePublishedCalendar(schedule, year, published);
-        const currentSchedule = year === currentYear ? effectiveSchedule : mergePublishedCalendar(effectiveSchedule, currentYear, await getPublishedCalendar(currentYear));
+        const currentSchedule = year === currentYear ? effectiveSchedule : mergePublishedCalendar(effectiveSchedule, currentYear, await getPublishedCalendar(currentYear, { saved: settings.specialDayCalendars }));
         const activeToday = getSpecialDayTimeline(currentSchedule).events;
         const enabledAvurudu = new Set(avuruduEnabledEffects(schedule));
         const nowMs = Date.now();
@@ -150,6 +164,7 @@ export default async function specialDaySettingsPage(req, res) {
         ${adminTopbar('special-days')}
         <main id="admin-main" tabindex="-1" class="admin-container mgmt-page sd-admin-page">
             <header class="mgmt-page-head sd-admin-heading"><div><h1>Special-day effects</h1><p>Manage seasonal themes, annual observances and live previews for ULLMS.</p></div><span class="sd-admin-year-chip">${year}</span></header>
+            ${req.query?.sync === 'success' ? '<p class="admin-alert success" role="status">CBSL holidays fetched and saved successfully. Manual overrides were kept.</p>' : req.query?.sync === 'failed' ? '<p class="admin-alert" role="alert">CBSL sync failed. Your previous calendar is unchanged. Try again later or enter dates manually.</p>' : ''}
             ${req.query?.saved === '1' ? '<p class="admin-alert success" role="status">Special-day settings saved successfully.</p>' : ''}
             <section class="sd-admin-stats" aria-label="Saved calendar summary">
                 <article><span>Enabled occasions</span><strong>${enabledCount}<small> / ${SPECIAL_DAYS.length}</small></strong><p>Across all years</p></article>
@@ -163,11 +178,15 @@ export default async function specialDaySettingsPage(req, res) {
                 ${Array.from({ length: 7 }, (_, index) => currentYear - 1 + index).map(value => '<option value="' + value + '"' + (year === value ? ' selected' : '') + '>' + value + '</option>').join('')}
                 </select><button class="sd-admin-secondary" type="submit">View year</button></div>
             </form>
-            <section class="sd-admin-source" aria-label="Calendar sources">
-                <div><h2>Calendar automation</h2><p>${published.status === 'verified' ? 'Sri Lankan published dates are applied automatically, unless overridden.' : 'Official dates not yet available for this year. Enter verified dates manually.'}</p>
-                ${published.source ? '<a href="' + e(published.source) + '" target="_blank" rel="noopener">Official CBSL calendar ↗</a>' : ''}
-                <p>International Calendarific suggestions: ${suggestions ? e(suggestions.status) : process.env.CALENDARIFIC_API_KEY ? 'Ready for review' : 'API key not configured'}. Local dates take priority; Ramadan requires local confirmation.</p></div>
-                <div class="sd-admin-source-actions"><a class="sd-admin-secondary" href="${HERE}?year=${year}&amp;refresh=1">Refresh official calendar</a><a class="sd-admin-secondary" href="${HERE}?year=${year}&amp;suggestions=1">Review international dates</a></div>
+            <section class="sd-admin-source sd-admin-sync" aria-label="Calendar synchronization">
+                <div><h2>Official calendar synchronization</h2>
+                <p>${published.status === 'saved' ? 'CBSL calendar saved in the database.' : published.status === 'verified' ? 'Using verified built-in holiday dates until your first successful sync.' : 'No official calendar saved for this year yet.'}</p>
+                <a href="${e(officialCalendarUrl(year))}" target="_blank" rel="noopener">View CBSL source ↗</a>
+                <dl class="sd-admin-sync-details"><div><dt>Saved holidays</dt><dd>${entries.length}</dd></div><div><dt>Last successful sync</dt><dd>${e(syncDate(published.fetchedAt))}</dd></div><div><dt>Last attempt</dt><dd>${e(attempt ? attempt.status + ' · ' + syncDate(attempt.at) : 'None')}</dd></div><div><dt>Next scheduled eligibility</dt><dd>${e(nextCheck)}</dd></div></dl>
+                <p>Automatic sync checks the current and next year every 21 days during scheduled maintenance. Manual date overrides and custom ranges take priority. Ramadan start requires local confirmation.</p>
+                ${holidaysTable}
+                <p>International suggestions: ${suggestions ? e(suggestions.status) : process.env.CALENDARIFIC_API_KEY ? 'Ready for review' : 'Optional · API key not configured'}.</p></div>
+                <div class="sd-admin-source-actions"><form method="POST" action="${HERE}" data-calendar-sync-form><input type="hidden" name="year" value="${year}"><input type="hidden" name="action" value="fetch-calendar"><button class="admin-button" type="submit">Fetch &amp; save calendar</button></form><a class="sd-admin-secondary" href="${HERE}?year=${year}&amp;suggestions=1">Review international dates</a></div>
             </section>
             <form method="POST" action="${HERE}" class="sd-admin-form" id="sd-admin-form"><input type="hidden" name="action" value="save"><input type="hidden" name="year" value="${year}"><input type="hidden" name="avurudu_effects_present" value="1">
                 <section class="sd-admin-preview" aria-labelledby="sd-admin-preview-title">
