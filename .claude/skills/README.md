@@ -11,6 +11,7 @@ Use the specialist skill that matches the task. For changes spanning multiple ar
 | API development | [api-development/SKILL.md](./api-development/SKILL.md) | JSON endpoints, API contracts, request validation, authorization, errors and API tests. |
 | Database development | [database-development/SKILL.md](./database-development/SKILL.md) | SQL queries, relational schemas, MySQL/MariaDB and PostgreSQL compatibility, migrations, transactions, backup/import and database tests. |
 | Special-day effects | [special-day-effects/SKILL.md](./special-day-effects/SKILL.md) | Birthday and date-driven celebration banners, event themes, annual calendars and effects. |
+| Sinhala–Tamil New Year UI | [sinhala-tamil-new-year-ui/SKILL.md](./sinhala-tamil-new-year-ui/SKILL.md) | Avurudu/Puthandu artwork, culturally respectful seasonal accents, live Admin previews and motion limits. |
 
 ## Skill selection rules
 

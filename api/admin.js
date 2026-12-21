@@ -1,5 +1,6 @@
 // Admin JSON API (the dashboard polls this). Pages live in pages/team/admin.
 import { adminMay } from '../lib/admin-auth.js';
+import { SPECIAL_DAYS } from '../lib/special-day-effects.js';
 
 export function registerAdminApi(app) {
     app.get('/team/admin/api/navigation-counts', async (req, res) => {
@@ -84,4 +85,35 @@ export function registerAdminApi(app) {
             return res.status(503).json({ error: 'Dashboard statistics are temporarily unavailable.' });
         }
     });
+
+    // Admin-only visual preview. It never reads or changes the saved public event schedule.
+    app.get('/team/admin/api/special-day-preview', async (req, res) => {
+        try {
+            const store = app.locals.portalStore;
+            if (!await adminMay(req, store, 'admin.settings.manage')) {
+                res.setHeader('Cache-Control', 'no-store');
+                return res.status(401).json({ error: 'Admin authentication is required.' });
+            }
+            const eventId = String(req.query?.event || '');
+            if (eventId !== 'sinhala-tamil-new-year') {
+                res.setHeader('Cache-Control', 'no-store');
+                return res.status(400).json({ error: 'This special-day preview is not available.' });
+            }
+            const event = SPECIAL_DAYS.find(item => item.id === eventId);
+            if (!event) {
+                res.setHeader('Cache-Control', 'no-store');
+                return res.status(404).json({ error: 'The requested special-day preview was not found.' });
+            }
+            res.setHeader('Cache-Control', 'no-store');
+            return res.json({
+                preview: true,
+                events: [{ id: event.id, label: event.label, icon: event.icon, message: event.message }]
+            });
+        } catch (error) {
+            app.locals.runtimeMonitor?.recordError?.(error, { path: req.path, kind: 'admin-special-day-preview' });
+            res.setHeader('Cache-Control', 'no-store');
+            return res.status(503).json({ error: 'The special-day preview is temporarily unavailable.' });
+        }
+    });
+
 }

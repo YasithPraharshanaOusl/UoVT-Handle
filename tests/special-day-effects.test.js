@@ -9,6 +9,7 @@ import {
     getSpecialDaysForDate
 } from '../lib/special-day-effects.js';
 import { registerSpecialDaysApi } from '../api/special-days.js';
+import { registerAdminApi } from '../api/admin.js';
 
 const ids = events => events.map(event => event.id);
 
@@ -238,7 +239,8 @@ test('Avurudu theme uses the supplied cultural artwork as a decorative layer onl
     const css = readFileSync(new URL('../pages/css/avurudu-special-effects.css', import.meta.url), 'utf8');
     const assets = [
         'erabadu-blossom-left.svg', 'erabadu-blossom-right.svg', 'fairy-string-lights.svg',
-        'kolam-divider.svg', 'pahana-oil-lamp.svg', 'surya-sun-emblem.svg'
+        'kolam-divider.svg', 'pahana-oil-lamp.svg', 'surya-sun-emblem.svg',
+        'kit-avurudu-sunrise.svg', 'kit-raban.svg', 'kit-village-swing.svg', 'kit-koha-bird.svg', 'kit-betel-leaf-garland.svg'
     ];
     for (const asset of assets) {
         const content = readFileSync(new URL('../public/images/special-days/avurudu-2027/' + asset, import.meta.url), 'utf8');
@@ -247,6 +249,9 @@ test('Avurudu theme uses the supplied cultural artwork as a decorative layer onl
     assert.ok(script.includes("event.id === 'sinhala-tamil-new-year'"));
     assert.ok(script.includes('decorateAvuruduHome'));
     assert.ok(script.includes('showAvuruduEmbers'));
+    assert.ok(script.includes('ullmsThemePreview'));
+    assert.ok(script.includes('/team/admin/api/special-day-preview'));
+    assert.ok(script.includes('avurudu-hero-art'));
     assert.ok(css.includes('.special-day-banner.is-avurudu'));
     assert.ok(css.includes('.avurudu-erabadu'));
     assert.ok(css.includes('.avurudu-surya-halo'));
@@ -348,4 +353,55 @@ test('special-day effects remain isolated from staff workspaces and birthday dat
     assert.ok(staffStart >= 0 && htmlStart > staffStart);
     assert.equal(server.slice(staffStart, htmlStart).includes('special-day-effects.js'), false);
     assert.ok(birthday.includes("fetch('/api/birthday'"));
+});
+
+test('Admin Avurudu preview endpoint is guarded and does not update the public calendar', async () => {
+    const routes = [];
+    const originalUsername = process.env.ADMIN_USERNAME;
+    process.env.ADMIN_USERNAME = 'admin';
+    const store = {
+        getSession: async token => token === 'valid-preview-session' ? 'admin' : null
+    };
+    const app = {
+        locals: { portalStore: store, runtimeMonitor: { recordError() {} } },
+        get(path, handler) { routes.push({ path, handler }); }
+    };
+    registerAdminApi(app);
+    const previewRoute = routes.find(route => route.path === '/team/admin/api/special-day-preview');
+    assert.ok(previewRoute);
+
+    const response = {
+        headers: {}, statusCode: 200, body: null,
+        setHeader(name, value) { this.headers[name.toLowerCase()] = value; return this; },
+        status(value) { this.statusCode = value; return this; },
+        json(value) { this.body = value; return this; }
+    };
+    await previewRoute.handler({ headers: { cookie: 'adminSessionToken=invalid' }, query: { event: 'sinhala-tamil-new-year' }, path: previewRoute.path }, response);
+    assert.equal(response.statusCode, 401);
+    assert.equal(response.headers['cache-control'], 'no-store');
+
+    response.statusCode = 200;
+    response.body = null;
+    await previewRoute.handler({ headers: { cookie: 'adminSessionToken=valid-preview-session' }, query: { event: 'sinhala-tamil-new-year' }, path: previewRoute.path }, response);
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.body.preview, true);
+    assert.deepEqual(ids(response.body.events), ['sinhala-tamil-new-year']);
+    assert.equal(response.headers['cache-control'], 'no-store');
+
+    response.statusCode = 200;
+    response.body = null;
+    await previewRoute.handler({ headers: { cookie: 'adminSessionToken=valid-preview-session' }, query: { event: 'not-an-event' }, path: previewRoute.path }, response);
+    assert.equal(response.statusCode, 400);
+    if (originalUsername === undefined) delete process.env.ADMIN_USERNAME;
+    else process.env.ADMIN_USERNAME = originalUsername;
+});
+
+test('Admin preview control is visible only on the protected Special-day Admin page', () => {
+    const page = readFileSync(new URL('../pages/team/admin/special-days.jsx', import.meta.url), 'utf8');
+    const api = readFileSync(new URL('../api/admin.js', import.meta.url), 'utf8');
+    const registry = readFileSync(new URL('../api/registry.js', import.meta.url), 'utf8');
+    assert.ok(page.includes('Preview Avurudu on live site'));
+    assert.ok(page.includes('ullmsThemePreview=sinhala-tamil-new-year'));
+    assert.ok(api.includes("adminMay(req, store, 'admin.settings.manage')"));
+    assert.ok(registry.includes("path: '/team/admin/api/special-day-preview', access: 'admin'"));
 });

@@ -1,0 +1,24 @@
+/* Safe seasonal-art patterns for ULLMS. Examples only; retain existing component geometry. */
+.avurudu-art-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+}
+.avurudu-art-layer img {
+    position: absolute;
+    display: block;
+    max-width: none;
+    height: auto;
+    object-fit: contain;
+    pointer-events: none;
+    user-select: none;
+}
+@media (prefers-reduced-motion: reduce) {
+    .avurudu-art-layer *,
+    .avurudu-art-layer *::before,
+    .avurudu-art-layer *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}

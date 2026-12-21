@@ -62,6 +62,8 @@
         document.querySelector('.special-day-atmosphere')?.remove();
         document.querySelector('.special-day-particle-field')?.remove();
         document.querySelectorAll('[data-special-day-deco]').forEach(node => node.remove());
+        delete root.dataset.specialDayPreview;
+        root.classList.remove('avurudu-document-hidden');
     }
 
     /* ---------- inline artwork (static, trusted markup; no page data is ever put into it) ---------- */
@@ -401,7 +403,7 @@
         return mark(node);
     }
 
-    // The supplied Avurudu kit contributes artwork only; existing ULLMS containers determine every measurement.
+    // The supplied Avurudu kit contributes only non-flow artwork inside existing ULLMS regions.
     function decorateAvuruduHome() {
         if (!document.body.classList.contains('public-home-page')) return;
 
@@ -413,15 +415,25 @@
             layer.append(
                 avuruduImage('fairy-string-lights.svg', 'avurudu-fairy-lights'),
                 avuruduImage('erabadu-blossom-left.svg', 'avurudu-erabadu avurudu-erabadu--left'),
-                avuruduImage('erabadu-blossom-right.svg', 'avurudu-erabadu avurudu-erabadu--right')
+                avuruduImage('erabadu-blossom-right.svg', 'avurudu-erabadu avurudu-erabadu--right'),
+                avuruduImage('kit-betel-leaf-garland.svg', 'avurudu-betel-garland')
             );
             landing.prepend(mark(layer));
         }
 
         const visual = document.querySelector('.home-hero-visual');
         if (visual) {
-            visual.prepend(avuruduImage('surya-sun-emblem.svg', 'avurudu-surya-halo'));
-            visual.append(avuruduImage('pahana-oil-lamp.svg', 'avurudu-pahana-lamp'));
+            const art = document.createElement('div');
+            art.className = 'avurudu-hero-art';
+            art.setAttribute('aria-hidden', 'true');
+            art.append(
+                avuruduImage('kit-avurudu-sunrise.svg', 'avurudu-hero-art__asset avurudu-hero-art__sunrise'),
+                avuruduImage('kit-koha-bird.svg', 'avurudu-hero-art__asset avurudu-hero-art__koha'),
+                avuruduImage('kit-village-swing.svg', 'avurudu-hero-art__asset avurudu-hero-art__swing'),
+                avuruduImage('kit-raban.svg', 'avurudu-hero-art__asset avurudu-hero-art__raban'),
+                avuruduImage('pahana-oil-lamp.svg', 'avurudu-hero-art__asset avurudu-hero-art__pahana')
+            );
+            visual.prepend(mark(art));
         }
 
         const intro = document.querySelector('.home-intro-section');
@@ -434,8 +446,13 @@
     function showAvuruduEmbers(events) {
         document.querySelector('.avurudu-atmosphere')?.remove();
         if (!events.some(event => event.id === 'sinhala-tamil-new-year') ||
+            !document.body.classList.contains('public-home-page') ||
+            effectsPaused() ||
+            document.visibilityState === 'hidden' ||
             window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
+        const art = document.querySelector('.avurudu-hero-art');
+        if (!art) return;
         const atmosphere = document.createElement('div');
         atmosphere.className = 'avurudu-atmosphere';
         atmosphere.setAttribute('aria-hidden', 'true');
@@ -448,7 +465,7 @@
             ember.style.setProperty('--av-drift', ((index % 2 ? 1 : -1) * (12 + (index % 5) * 7)) + 'px');
             atmosphere.append(ember);
         }
-        document.body.append(mark(atmosphere));
+        art.append(mark(atmosphere));
     }
 
     async function showEffects(events) {
@@ -468,11 +485,17 @@
 
         root.dataset.specialDay = safe.map(event => event.id).join(' ');
         root.classList.toggle('festive-effects-off', effectsPaused());
+        if (new URLSearchParams(window.location.search).get('ullmsThemePreview') === 'sinhala-tamil-new-year') {
+            root.dataset.specialDayPreview = 'admin';
+        }
         if (isChristmas) {
             document.body.append(mark(markup(SPRITE)));
             showChristmasSnowfall(safe);
         }
-        if (isAvurudu) showAvuruduEmbers(safe);
+        if (isAvurudu) {
+            decorateAvuruduHome();
+            showAvuruduEmbers(safe);
+        }
         if (!isChristmas && !isAvurudu) showSpecialDayAtmosphere(featured);
 
         const banner = document.createElement('section');
@@ -535,11 +558,26 @@
         placeBanner(banner);
 
         if (isChristmas) decorateHome();
-        if (isAvurudu) decorateAvuruduHome();
         if (!isChristmas && !isAvurudu) decorateEventHome(featured);
     }
 
     async function getEvents() {
+        const previewEvent = new URLSearchParams(window.location.search).get('ullmsThemePreview');
+        if (previewEvent === 'sinhala-tamil-new-year') {
+            const previewResponse = await fetch('/team/admin/api/special-day-preview?event=' + encodeURIComponent(previewEvent), {
+                credentials: 'same-origin',
+                headers: { Accept: 'application/json' },
+                cache: 'no-store'
+            });
+            if (!previewResponse.ok) throw new Error('An authenticated Admin session is required for this preview.');
+            const previewData = await previewResponse.json();
+            if (previewData?.preview !== true || !Array.isArray(previewData.events)) {
+                throw new Error('The requested Admin theme preview is unavailable.');
+            }
+            if (!document.title.startsWith('Admin preview · ')) document.title = 'Admin preview · ' + document.title;
+            return previewData.events;
+        }
+
         const cached = read();
         if (cached && cached.day === today && Date.now() - Number(cached.at || 0) < CACHE_MS &&
             Array.isArray(cached.events) && cached.events.length > 0) {
@@ -562,7 +600,13 @@
     }
 
     getEvents().then(showEffects).catch(() => {
+        const previewRequested = new URLSearchParams(window.location.search).get('ullmsThemePreview');
+        if (previewRequested === 'sinhala-tamil-new-year') return;
         const cached = read();
         if (cached?.day === today && Array.isArray(cached.events) && cached.events.length > 0) showEffects(cached.events);
+    });
+
+    document.addEventListener('visibilitychange', () => {
+        root.classList.toggle('avurudu-document-hidden', document.visibilityState === 'hidden');
     });
 })();

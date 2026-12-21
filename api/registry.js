@@ -50,6 +50,7 @@ export const API_ROUTES = [
     { group: 'Admin', method: 'GET', path: '/team/admin/api/navigation-counts', access: 'admin', summary: 'Unread counts for the admin menu.', answers: '200 { messages, support }' },
     { group: 'Admin', method: 'GET', path: '/team/admin/api/notifications', access: 'admin', summary: 'The bell: things that need attention and the latest alerts.', answers: '200 { unread, total, tasks, items }' },
     { group: 'Admin', method: 'GET', path: '/team/admin/api/stats', access: 'admin', summary: 'Dashboard numbers.', answers: '200 JSON' },
+    { group: 'Admin', method: 'GET', path: '/team/admin/api/special-day-preview', access: 'admin', summary: 'Read-only visual preview data for an Admin-selected special-day theme.', answers: '200 { preview, events }, 401, 400, 503' }
     { group: 'Admin', method: 'GET', path: '/team/admin/api/representatives', access: 'admin', summary: 'Representative requests, videos and chats.', answers: '200 JSON' },
     { group: 'Admin', method: 'POST', path: '/team/admin/api/representatives/:username/request', access: 'admin', summary: 'Approve or reject a representative request.', body: '{ decision: "approve" | "reject" }', answers: '200, 409' },
     { group: 'Admin', method: 'POST', path: '/team/admin/api/representatives/submissions/:id', access: 'admin', summary: 'Approve or reject a video.', body: '{ decision, note? }', answers: '200, 409' },

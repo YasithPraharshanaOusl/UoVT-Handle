@@ -78,6 +78,13 @@ export default async function specialDaySettingsPage(req, res) {
             <header class="mgmt-page-head"><div><p class="mgmt-eyebrow">PUBLIC EXPERIENCE</p><h1>Special-day effects</h1><p>Manage celebration themes shown on public and student pages. Fixed dates repeat automatically; observed lunar and religious dates need an annual update.</p></div><span class="sd-admin-year-chip">${year}</span></header>
             ${req.query?.saved ? '<p class="admin-alert success" role="status">Special-day effects and calendar dates saved.</p>' : ''}
             <section class="sd-admin-guidance"><strong>How this works</strong><p>Enable the occasions you want to celebrate. Add the actual observed date for variable-date events for the selected year. Visitors see the effect only on the configured day or date range. Personal birthday greetings remain separate.</p></section>
+            <section class="sd-admin-preview" aria-labelledby="sd-admin-preview-title">
+                <div class="sd-admin-preview-copy">
+                    <strong id="sd-admin-preview-title">Live theme preview</strong>
+                    <p>Open the real public homepage with the Sinhala &amp; Tamil New Year artwork and effects temporarily enabled for your Admin session. This does not publish the theme or change its calendar date.</p>
+                </div>
+                <a class="admin-button sd-admin-preview-trigger" href="/?ullmsThemePreview=sinhala-tamil-new-year" target="_blank" rel="noopener">Preview Avurudu on live site <span aria-hidden="true">↗</span></a>
+            </section>
             <form method="GET" action="${HERE}" class="sd-admin-year-form"><label for="sd-year">Calendar year</label><select id="sd-year" name="year" onchange="this.form.submit()">
                 ${Array.from({ length: 7 }, (_, index) => currentYear + index).map(value => '<option value="' + value + '"' + (year === value ? ' selected' : '') + '>' + value + '</option>').join('')}
             </select><span>Choose a year to update its calendar.</span></form>
