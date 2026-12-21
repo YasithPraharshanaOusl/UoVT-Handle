@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 320" width="360" height="320" fill="none" role="img" aria-label="Erabadu blossom and jasmine floral sprig right">
+  <g transform="translate(360, 0) scale(-1, 1)">
+    <defs>
+    <linearGradient id="erabaduPetalR" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e57f5d"/>
+      <stop offset="55%" stop-color="#c9593e"/>
+      <stop offset="100%" stop-color="#7d2f22"/>
+    </linearGradient>
+    <linearGradient id="leafSageR" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#6e7652"/>
+      <stop offset="100%" stop-color="#3b3d28"/>
+    </linearGradient>
+    <linearGradient id="branchWoodR" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#7e5a3b"/>
+      <stop offset="100%" stop-color="#3e2a1b"/>
+    </linearGradient>
+  </defs>
+  <path d="M-8 14C62 28 134 52 214 48C252 46 286 30 318 8" stroke="url(#branchWoodR)" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M40 30C68 78 96 130 108 196" stroke="url(#branchWoodR)" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M12 108C48 118 76 144 96 178" stroke="url(#branchWoodR)" stroke-width="2" stroke-linecap="round"/>
+  <path d="M42 46C18 68 12 96 34 114C56 96 60 66 42 46Z" fill="url(#leafSageR)" opacity="0.88"/>
+  <path d="M118 52C102 74 106 102 128 112C144 90 140 64 118 52Z" fill="url(#leafSageR)" opacity="0.78"/>
+  <path d="M198 46C212 68 232 82 256 76C244 52 222 40 198 46Z" fill="url(#leafSageR)" opacity="0.75"/>
+  <path d="M68 136C44 150 32 178 46 202C70 190 80 164 68 136Z" fill="url(#leafSageR)" opacity="0.76"/>
+  <path d="M108 172C128 164 150 174 156 196C134 206 112 194 108 172Z" fill="url(#leafSageR)" opacity="0.65"/>
+  <g transform="translate(88, 66) rotate(-14)">
+    <path d="M0 0C-12 -22 -14 -44 0 -54C14 -44 12 -22 0 0Z" fill="url(#erabaduPetalR)"/>
+    <path d="M0 0C-26 -10 -46 -4 -48 12C-34 20 -14 14 0 0Z" fill="url(#erabaduPetalR)" opacity="0.94"/>
+    <path d="M0 0C26 -10 46 -4 48 12C34 20 14 14 0 0Z" fill="url(#erabaduPetalR)" opacity="0.92"/>
+    <path d="M0 0C-18 18 -26 38 -12 46C2 38 6 18 0 0Z" fill="url(#erabaduPetalR)" opacity="0.86"/>
+    <path d="M0 0C18 18 26 38 12 46C-2 38 -6 18 0 0Z" fill="url(#erabaduPetalR)" opacity="0.86"/>
+    <circle cx="0" cy="0" r="6" fill="#f3c677"/>
+    <circle cx="-4" cy="-10" r="2" fill="#f8e3b4"/>
+    <circle cx="4" cy="-10" r="2" fill="#f8e3b4"/>
+    <circle cx="0" cy="-14" r="1.8" fill="#ffeec7"/>
+  </g>
+  <g transform="translate(178, 46) rotate(18) scale(0.76)">
+    <path d="M0 0C-12 -22 -14 -44 0 -54C14 -44 12 -22 0 0Z" fill="url(#erabaduPetalR)"/>
+    <path d="M0 0C-26 -10 -46 -4 -48 12C-34 20 -14 14 0 0Z" fill="url(#erabaduPetalR)" opacity="0.9"/>
+    <path d="M0 0C26 -10 46 -4 48 12C34 20 14 14 0 0Z" fill="url(#erabaduPetalR)" opacity="0.9"/>
+    <path d="M0 0C-16 18 -22 36 -10 44C2 36 5 18 0 0Z" fill="url(#erabaduPetalR)" opacity="0.82"/>
+    <path d="M0 0C16 18 22 36 10 44C-2 36 -5 18 0 0Z" fill="url(#erabaduPetalR)" opacity="0.82"/>
+    <circle cx="0" cy="0" r="5.5" fill="#f3c677"/>
+  </g>
+  <g transform="translate(38, 174) scale(0.95)">
+    <path d="M0 0C-6 -14 -8 -24 0 -30C8 -24 6 -14 0 0Z" fill="#faf1e3"/>
+    <path d="M0 0C14 -6 24 -8 30 0C24 8 14 6 0 0Z" fill="#f0e1c6"/>
+    <path d="M0 0C6 14 8 24 0 30C-8 24 -6 14 0 0Z" fill="#faf1e3"/>
+    <path d="M0 0C-14 6 -24 8 -30 0C-24 -8 -14 -6 0 0Z" fill="#f0e1c6"/>
+    <path d="M0 0C11 -11 19 -17 22 -14C19 -8 11 -2 0 0Z" fill="#efe0c2" opacity="0.75"/>
+    <circle cx="0" cy="0" r="4.2" fill="#e5aa52"/>
+  </g>
+  <g transform="translate(124, 126) scale(0.68) rotate(26)">
+    <path d="M0 0C-6 -14 -8 -24 0 -30C8 -24 6 -14 0 0Z" fill="#faf1e3"/>
+    <path d="M0 0C14 -6 24 -8 30 0C24 8 14 6 0 0Z" fill="#f0e1c6"/>
+    <path d="M0 0C6 14 8 24 0 30C-8 24 -6 14 0 0Z" fill="#faf1e3"/>
+    <path d="M0 0C-14 6 -24 8 -30 0C-24 -8 -14 -6 0 0Z" fill="#f0e1c6"/>
+    <circle cx="0" cy="0" r="4.2" fill="#db9340"/>
+  </g>
+  <circle cx="260" cy="40" r="3.5" fill="#f3c677" opacity="0.7"/>
+  <circle cx="96" cy="212" r="3" fill="#e57f5d" opacity="0.65"/>
+  <path d="M160 98L162.5 104.5L169 107L162.5 109.5L160 116L157.5 109.5L151 107L157.5 104.5Z" fill="#f3c677" opacity="0.78"/>
+  </g>
+</svg>

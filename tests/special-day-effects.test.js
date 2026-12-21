@@ -208,16 +208,65 @@ test('Christmas edition stays plain CSS, follows the theme tokens and never draw
     assert.equal(script.includes('role="status"'), false);
     assert.equal(/\.innerHTML\s*=\s*[^'"`;\n]*(event|message|label)/.test(script), false);
 });
-test('Christmas edition type scale is readable and bounded', () => {
+test('Christmas special-day styling preserves the Standard Theme layout and typography', () => {
     const css = readFileSync(new URL('../pages/css/special-day-effects.css', import.meta.url), 'utf8');
-    // sizes are rem so the text-size preference scales them; nothing under .75rem on the home page copy
-    const sizes = [...css.matchAll(/font-size:\s*([\d.]+)rem/g)].map((match) => Number(match[1]));
-    assert.ok(sizes.length > 30);
-    assert.ok(Math.min(...sizes) >= 0.6875);
-    assert.equal(/font-size:\s*\d+px/.test(css), false);
-    assert.ok(/body\.public-home-page \.home-hero-copy h1\{[^}]*font-size:clamp\(3rem/.test(css));
-    // animations are bounded and paused for reduced motion
-    assert.equal(/animation[^;{}]*\sinfinite/.test(css) && !css.includes('prefers-reduced-motion:reduce'), false);
+    const script = readFileSync(new URL('../pages/js/special-day-effects.js', import.meta.url), 'utf8');
+    const protectedParts = [
+        '.nav-container', '.logo', '.nav-links', '.home-shell', '.home-landing',
+        '.home-hero-grid', '.home-hero-copy', '.home-hero-description', '.home-button',
+        '.home-preview-card', '.home-preview-row', '.home-feature-card', '.home-start-card',
+        '.site-footer'
+    ];
+    const forbidden = /(?:^|;)\s*(?:font-size|font-family|font-weight|letter-spacing|line-height|width|min-width|max-width|height|min-height|max-height|padding(?:-[a-z-]+)?|margin(?:-[a-z-]+)?|gap|row-gap|column-gap|grid-template(?:-[a-z-]+)?|flex(?:-[a-z-]+)?)\s*:/i;
+    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+    for (const [selector, body] of rules) {
+        if (!selector.includes('body.public-home-page')) continue;
+        if (protectedParts.some(part => selector.includes(part))) {
+            assert.equal(forbidden.test(body), false, selector + ' must inherit Standard Theme geometry and typography');
+        }
+    }
+    assert.doesNotMatch(script, /decorateNavigation|xm-login|\/account\/login/);
+    assert.doesNotMatch(css, /xm-login/);
+});
+
+test('Avurudu theme uses the supplied cultural artwork as a decorative layer only', () => {
+    const script = readFileSync(new URL('../pages/js/special-day-effects.js', import.meta.url), 'utf8');
+    const css = readFileSync(new URL('../pages/css/avurudu-special-effects.css', import.meta.url), 'utf8');
+    const assets = [
+        'erabadu-blossom-left.svg', 'erabadu-blossom-right.svg', 'fairy-string-lights.svg',
+        'kolam-divider.svg', 'pahana-oil-lamp.svg', 'surya-sun-emblem.svg'
+    ];
+    for (const asset of assets) {
+        const content = readFileSync(new URL('../public/images/special-days/avurudu-2027/' + asset, import.meta.url), 'utf8');
+        assert.match(content, /<svg[\s>]/);
+    }
+    assert.ok(script.includes("event.id === 'sinhala-tamil-new-year'"));
+    assert.ok(script.includes('decorateAvuruduHome'));
+    assert.ok(script.includes('showAvuruduEmbers'));
+    assert.ok(css.includes('.special-day-banner.is-avurudu'));
+    assert.ok(css.includes('.avurudu-erabadu'));
+    assert.ok(css.includes('.avurudu-surya-halo'));
+    assert.ok(css.includes('.avurudu-atmosphere'));
+    assert.ok(css.includes('pointer-events:none'));
+    assert.ok(css.includes('prefers-reduced-motion:reduce'));
+    assert.equal(/--t-(?:bg|text|muted|surface|accent)\s*:/.test(css), false);
+});
+
+test('Avurudu decorations do not set the homepage layout, component sizes, or type scale', () => {
+    const css = readFileSync(new URL('../pages/css/avurudu-special-effects.css', import.meta.url), 'utf8');
+    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+    const protectedParts = [
+        '.home-shell', '.home-landing', '.home-hero-grid', '.home-hero-copy',
+        '.home-hero-description', '.home-button', '.home-preview-card',
+        '.home-preview-row', '.home-feature-card', '.home-start-card'
+    ];
+    const forbidden = /(?:^|;)\s*(?:font-size|font-family|font-weight|letter-spacing|line-height|width|min-width|max-width|height|min-height|max-height|padding(?:-[a-z-]+)?|margin(?:-[a-z-]+)?|gap|row-gap|column-gap|grid-template(?:-[a-z-]+)?|flex(?:-[a-z-]+)?)\s*:/i;
+    for (const [selector, body] of rules) {
+        if (!selector.includes('public-home-page')) continue;
+        if (protectedParts.some(part => selector.includes(part))) {
+            assert.equal(forbidden.test(body), false, selector + ' must not override Standard Theme dimensions');
+        }
+    }
 });
 test('special-day script is loaded for public/student pages only and receives content-hash cache versioning', () => {
     const server = readFileSync(new URL('../server.js', import.meta.url), 'utf8');

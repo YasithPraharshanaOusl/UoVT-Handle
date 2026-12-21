@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 40" width="600" height="40" fill="none" role="img" aria-label="Kolam heritage geometric divider">
+  <defs>
+    <linearGradient id="divLine" x1="0" y1="20" x2="600" y2="20" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f3c677" stop-opacity="0"/>
+      <stop offset="25%" stop-color="#f3c677" stop-opacity="0.35"/>
+      <stop offset="50%" stop-color="#f3c677" stop-opacity="0.8"/>
+      <stop offset="75%" stop-color="#f3c677" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#f3c677" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <line x1="0" y1="20" x2="262" y2="20" stroke="url(#divLine)" stroke-width="1.2"/>
+  <line x1="338" y1="20" x2="600" y2="20" stroke="url(#divLine)" stroke-width="1.2"/>
+  <path d="M300 5L315 20L300 35L285 20Z" stroke="#f3c677" stroke-width="1.4" stroke-linejoin="round" fill="rgba(243,198,119,0.1)"/>
+  <circle cx="300" cy="20" r="3.2" fill="#f3c677"/>
+  <circle cx="272" cy="20" r="2.2" fill="#d46b4c" opacity="0.85"/>
+  <circle cx="328" cy="20" r="2.2" fill="#d46b4c" opacity="0.85"/>
+  <path d="M272 20C277 12 283 12 285 20C283 28 277 28 272 20Z" stroke="#f3c677" stroke-opacity="0.55" stroke-width="1.1"/>
+  <path d="M328 20C323 12 317 12 315 20C317 28 323 28 328 20Z" stroke="#f3c677" stroke-opacity="0.55" stroke-width="1.1"/>
+</svg>

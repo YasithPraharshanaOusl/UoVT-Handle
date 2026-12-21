@@ -1,0 +1,177 @@
+/* Sinhala & Tamil New Year: ULLMS Standard Theme-compatible decorative layer.
+   Only event accents and non-flow artwork live here. Layout and type remain owned by the Standard Theme. */
+html[data-special-day~="sinhala-tamil-new-year"]{
+    --av-gold:color-mix(in srgb,var(--t-warning,#b45309) 64%,#f3c677);
+    --av-gold-bright:color-mix(in srgb,var(--av-gold) 58%,#fff0c7);
+    --av-terracotta:color-mix(in srgb,var(--t-danger,#b91c1c) 62%,#d46b4c);
+    --av-leaf:color-mix(in srgb,var(--t-success,#15803d) 62%,#68a77c);
+    --av-line:color-mix(in srgb,var(--av-gold) 45%,var(--t-border,#cbd5e1));
+    --av-glow:color-mix(in srgb,var(--av-gold) 20%,transparent);
+}
+
+/* The announcement ribbon is a separate event component; existing site sections retain their dimensions. */
+.special-day-banner.is-avurudu{
+    border-color:var(--av-line);
+    background:
+        radial-gradient(ellipse at 50% 0,var(--av-glow),transparent 68%),
+        var(--t-surface,#fff);
+    color:var(--t-text,#18324d);
+}
+.special-day-banner.is-avurudu::before{
+    background:linear-gradient(90deg,transparent,var(--av-gold) 28%,var(--av-terracotta) 50%,var(--av-leaf) 72%,transparent);
+}
+.special-day-banner.is-avurudu .special-day-title{color:var(--av-gold)}
+.special-day-banner.is-avurudu .special-day-message{color:var(--t-muted,#586579)}
+.special-day-banner.is-avurudu .special-day-mark{
+    border-color:var(--av-line);
+    background:color-mix(in srgb,var(--av-gold) 12%,var(--t-surface,#fff));
+    color:var(--av-gold);
+}
+.special-day-banner.is-avurudu .christmas-fx-toggle{
+    border-color:var(--av-line);
+    color:var(--av-gold);
+}
+.avurudu-ribbon-lights{
+    position:absolute;
+    z-index:1;
+    inset:0;
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    opacity:.62;
+    pointer-events:none;
+}
+.avurudu-mark-icon{display:block;width:2rem;height:2rem;object-fit:contain}
+
+/* Hero ornaments are contained by the already-positioned hero. They do not occupy layout space. */
+.public-home-page .avurudu-home-ornaments{
+    position:absolute;
+    z-index:0;
+    inset:0;
+    overflow:hidden;
+    pointer-events:none;
+}
+.public-home-page .avurudu-home-ornaments::before{
+    position:absolute;
+    inset:0;
+    content:"";
+    background:
+        radial-gradient(ellipse at 14% 8%,color-mix(in srgb,var(--av-terracotta) 10%,transparent),transparent 28%),
+        radial-gradient(ellipse at 86% 7%,color-mix(in srgb,var(--av-gold) 14%,transparent),transparent 30%);
+    pointer-events:none;
+}
+.public-home-page .avurudu-fairy-lights{
+    position:absolute;
+    top:0;
+    left:0;
+    width:100%;
+    height:5.6rem;
+    object-fit:cover;
+    opacity:.82;
+}
+.public-home-page .avurudu-erabadu{
+    position:absolute;
+    top:0;
+    width:clamp(6.5rem,10vw,9rem);
+    height:auto;
+    opacity:.74;
+}
+.public-home-page .avurudu-erabadu--left{left:-1.15rem}
+.public-home-page .avurudu-erabadu--right{right:-1.15rem}
+.public-home-page .avurudu-surya-halo{
+    position:absolute;
+    z-index:0;
+    top:-.75rem;
+    right:8%;
+    width:clamp(7.5rem,14vw,12rem);
+    height:auto;
+    opacity:.74;
+    pointer-events:none;
+    animation:avurudu-sun-breathe 7s ease-in-out infinite alternate;
+}
+.public-home-page .avurudu-pahana-lamp{
+    position:absolute;
+    z-index:3;
+    right:2%;
+    bottom:1rem;
+    width:4rem;
+    height:auto;
+    opacity:.78;
+    pointer-events:none;
+}
+.public-home-page .home-intro-section{position:relative}
+.public-home-page .avurudu-kolam-divider{
+    position:absolute;
+    z-index:2;
+    top:0;
+    left:50%;
+    width:min(28rem,62vw);
+    height:auto;
+    transform:translate(-50%,-50%);
+    opacity:.78;
+    pointer-events:none;
+}
+.public-home-page .home-start-card .avurudu-cta-erabadu{
+    position:absolute;
+    z-index:2;
+    top:-.55rem;
+    right:-.45rem;
+    width:clamp(5rem,7vw,7rem);
+    height:auto;
+    opacity:.72;
+    pointer-events:none;
+}
+
+/* Warm motes are bounded and never intercept input. */
+.avurudu-atmosphere{
+    position:fixed;
+    z-index:60;
+    inset:0;
+    overflow:hidden;
+    contain:layout paint;
+    pointer-events:none;
+}
+.avurudu-ember{
+    position:absolute;
+    left:var(--av-left);
+    bottom:-.75rem;
+    width:4px;
+    height:4px;
+    border-radius:50%;
+    background:var(--av-gold-bright);
+    box-shadow:0 0 9px 2px color-mix(in srgb,var(--av-gold) 45%,transparent);
+    opacity:0;
+    animation:avurudu-ember-rise var(--av-duration) linear var(--av-delay) infinite;
+}
+@keyframes avurudu-sun-breathe{
+    from{transform:scale(.97);opacity:.62}
+    to{transform:scale(1.03);opacity:.82}
+}
+@keyframes avurudu-ember-rise{
+    0%{transform:translate3d(0,0,0);opacity:0}
+    18%{opacity:.42}
+    82%{opacity:.24}
+    100%{transform:translate3d(var(--av-drift),-108vh,0);opacity:0}
+}
+html.festive-effects-off .avurudu-atmosphere{display:none}
+html.festive-effects-off .avurudu-surya-halo,
+html.festive-effects-off .avurudu-ember{animation:none}
+
+@media(max-width:768px){
+    .public-home-page .avurudu-fairy-lights{height:4.5rem}
+    .public-home-page .avurudu-erabadu{width:clamp(5.5rem,14vw,7rem);opacity:.58}
+    .public-home-page .avurudu-pahana-lamp{width:3.2rem;right:1%}
+    .public-home-page .avurudu-kolam-divider{width:min(23rem,72vw)}
+}
+@media(max-width:480px){
+    .public-home-page .avurudu-erabadu--right{display:none}
+    .public-home-page .avurudu-erabadu--left{width:5.2rem}
+    .public-home-page .avurudu-surya-halo{right:2%;width:6.5rem}
+    .public-home-page .avurudu-pahana-lamp{width:2.7rem;opacity:.62}
+    .public-home-page .home-start-card .avurudu-cta-erabadu{width:4.5rem}
+    .avurudu-ribbon-lights{opacity:.35}
+}
+@media(prefers-reduced-motion:reduce){
+    .avurudu-atmosphere{display:none}
+    .avurudu-surya-halo,.avurudu-ember{animation:none}
+}

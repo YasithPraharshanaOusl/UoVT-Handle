@@ -113,6 +113,17 @@ Follow `.claude/skills/theme-design/SKILL.md` and `docs/DESIGN-SYSTEM.md`.
 - Keep birthday's existing staff/representative isolation unless the user explicitly asks to change it.
 - Check foreground/background token pairs and focus states in both light and dark themes.
 
+### 5.1 Standard-layout contract for every special-day theme
+
+The existing ULLMS Standard Theme is the fixed layout foundation for every special-day effect.
+
+- Do not change fonts, text sizes, weights, line heights, letter spacing, content widths, container widths, gutters, padding, margins, gaps, grid/flex definitions, component dimensions, or responsive breakpoints.
+- Do not create a seasonal version of a page or import an entire UI kit's standalone layout. Use UI kits as visual references and sources of decorative assets only.
+- Position artwork, lights, flowers, glows, halos, and particles as non-flow decorative layers inside existing containers. Use `position:absolute` or `position:fixed`, `pointer-events:none`, and `aria-hidden="true"` with empty alt text for decorative images.
+- Read existing `--t-*` tokens; never redefine the user's theme tokens or theme preference attributes. Event-specific accent variables belong under the event's `data-special-day` selector.
+- Do not add login/sign-in buttons, navigation links, theme controls, or other interactive UI simply because a reference mockup contains them.
+- Add regression tests that fail when special-day CSS changes Standard Theme geometry or typography. Compare Standard and special-day renderings at desktop, tablet, and mobile sizes.
+
 ## 6. Performance, privacy, and cache behavior
 
 - Keep the browser effect loader small and avoid unnecessary animation libraries or dependencies.
