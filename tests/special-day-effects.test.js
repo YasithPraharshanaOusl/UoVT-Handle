@@ -168,7 +168,7 @@ test('Christmas edition draws a theme-aware scene, garlands and both snowfall la
     assert.ok(script.includes('christmas-sleigh-flight'));
     assert.ok(script.includes('christmas-sparkles'));
     assert.ok(script.includes('fairy-garland'));
-    assert.ok(script.includes('data-xm-deco'));
+    assert.ok(script.includes('data-special-day-deco'));
 
     assert.ok(css.includes('var(--t-surface'));
     assert.ok(css.includes('var(--t-text'));

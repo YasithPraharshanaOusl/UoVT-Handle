@@ -1,7 +1,6 @@
 // Public/student special-day banner and seasonal effects.
 // Calendar dates come from the public API; decorative effects are rendered locally and never alter the saved theme.
-// The Christmas edition is inline SVG + pure CSS (pages/css/special-day-effects.css). Every colour is a CSS variable
-// mixed from the active theme, so the artwork follows Light, Dark, Night and the tone themes.
+// Christmas and Avurudu artwork use separate, lazy-loaded visual layers. Neither replaces the site's theme or layout.
 (() => {
     const KEY = 'ullms-special-days-v7';
     const FX_KEY = 'ullms-festive-effects';
@@ -45,7 +44,7 @@
         return template.content.firstElementChild;
     }
 
-    // Everything the script adds to a page carries data-xm-deco, so one query removes it again.
+    // Every injected decoration carries one removable marker so event changes clean up consistently.
     function mark(node) {
         node.setAttribute('data-special-day-deco', '');
         return node;
