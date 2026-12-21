@@ -118,7 +118,12 @@ export default async function specialDaySettingsPage(req, res) {
                 <span class="sd-admin-switch" aria-hidden="true"></span>
                 <span><strong>${e(effect.label)}</strong><small>${e(effect.description)}</small></span>
             </label>`).join('');
-        const eventRows = SPECIAL_DAYS.map(event => {
+        // Sort by observed occasion date, not the decorative activation window.
+        // Unconfirmed movable occasions follow dated occasions.
+        const occasionSortDate = event => effectiveDates.get(event.id) || schedule.ranges?.[year]?.[event.id]?.start?.slice(0, 10) || '9999-12-31';
+        const orderedOccasions = [...SPECIAL_DAYS].sort((a, b) =>
+            occasionSortDate(a).localeCompare(occasionSortDate(b)) || a.label.localeCompare(b.label));
+        const eventRows = orderedOccasions.map(event => {
             const savedDate = schedule[String(year)]?.[event.id] || '';
             const fixedDate = published.dates[event.id] || (event.monthDay ? String(year) + '-' + event.monthDay : '');
             const range = schedule.ranges?.[year]?.[event.id] || {};
@@ -206,7 +211,7 @@ export default async function specialDaySettingsPage(req, res) {
                     <div class="sd-admin-effect-grid">${effectRows}</div>
                 </section>
                 <section class="sd-admin-calendar" aria-labelledby="sd-calendar-title">
-                    <div class="sd-admin-events-heading"><div><h2 id="sd-calendar-title">Celebration calendar</h2><p>Enable occasions globally, preview any theme privately, and update observed dates for ${year}.</p></div><span>${SPECIAL_DAYS.length} occasions</span></div>
+                    <div class="sd-admin-events-heading"><div><h2 id="sd-calendar-title">Celebration calendar</h2><p>Occasions are ordered by date for ${year}, from January to December. Unconfirmed dates appear last.</p></div><span>${SPECIAL_DAYS.length} occasions</span></div>
                     <div class="sd-admin-filters">
                         <div><label for="sd-search">Search occasions</label><input id="sd-search" type="search" placeholder="Search by name" autocomplete="off"></div>
                         <div><label for="sd-filter">Filter by status</label><select id="sd-filter"><option value="all">All occasions</option><option value="active">Active now</option><option value="scheduled">Scheduled</option><option value="missing">Needs a date</option><option value="disabled">Disabled</option></select></div>
