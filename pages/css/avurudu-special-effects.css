@@ -181,11 +181,25 @@ html.festive-effects-off .avurudu-ember{animation:none}
 .public-home-page .avurudu-betel-garland{position:absolute;z-index:0;left:50%;bottom:0;display:block;width:min(760px,82%);height:auto;max-height:4.2rem;transform:translateX(-50%);opacity:.28;pointer-events:none}
 .public-home-page .avurudu-hero-art{position:absolute;z-index:1;inset:0;overflow:hidden;border-radius:inherit;isolation:isolate;pointer-events:none}
 .public-home-page .avurudu-hero-art__asset{position:absolute;display:block;max-width:none;height:auto;object-fit:contain;pointer-events:none;user-select:none}
-.public-home-page .avurudu-hero-art__sunrise{top:7%;right:-9%;width:96%;opacity:.22}
-.public-home-page .avurudu-hero-art__koha{top:21%;left:4%;width:clamp(3.2rem,6vw,4.5rem);opacity:.9}
+.public-home-page .avurudu-hero-art__sunrise{top:7%;right:-9%;width:96%;opacity:.22;transform-origin:50% 60%;animation:avurudu-sunrise-emerge 10s cubic-bezier(.2,.7,.25,1) both,avurudu-sunrise-glow 9s ease-in-out 10s infinite alternate}
+.public-home-page .avurudu-hero-art__koha{top:21%;left:4%;width:clamp(3.2rem,6vw,4.5rem);opacity:.9;animation:avurudu-koha-glide 24s ease-in-out infinite}
 .public-home-page .avurudu-hero-art__swing{top:7%;right:-1%;width:clamp(4.2rem,9vw,6.6rem);opacity:.48}
 .public-home-page .avurudu-hero-art__raban{left:0;bottom:8%;width:clamp(4.5rem,9vw,6.8rem);opacity:.86;transform:rotate(-7deg);transform-origin:50% 50%;animation:avurudu-raban-sway 24s ease-in-out infinite alternate}
-.public-home-page .avurudu-hero-art__pahana{right:4%;bottom:2%;width:clamp(2.8rem,6vw,4rem);opacity:.78}
+.public-home-page .avurudu-hero-art__pahana{position:absolute;z-index:3;right:4%;bottom:2%;width:clamp(2.8rem,6vw,4rem);aspect-ratio:1;opacity:.9;pointer-events:none}
+.public-home-page .avurudu-pahana-wrap{position:relative;display:block;isolation:isolate}
+.public-home-page .avurudu-pahana-lamp-art{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain}
+.public-home-page .avurudu-pahana-wrap::before{position:absolute;z-index:0;top:0;left:50%;width:72%;height:62%;content:"";transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse,var(--av-gold-bright),color-mix(in srgb,var(--av-gold) 38%,transparent) 42%,transparent 74%);filter:blur(5px);opacity:.74;animation:avurudu-pahana-glow 2.8s ease-in-out infinite alternate}
+.public-home-page .avurudu-pahana-flame{position:absolute;z-index:2;top:11%;left:50%;width:19%;height:29%;border-radius:55% 45% 52% 48% / 68% 66% 34% 32%;background:linear-gradient(155deg,#fffbe4 5%,#ffe39a 34%,#f3a83e 70%,#d96a35 100%);box-shadow:0 0 7px 2px color-mix(in srgb,var(--av-gold) 58%,transparent);transform:translateX(-50%) rotate(0deg);transform-origin:50% 88%;animation:avurudu-pahana-flame 1.15s ease-in-out infinite alternate}
+.public-home-page .avurudu-pahana-flame::after{position:absolute;inset:23% 27% 12%;content:"";border-radius:55% 45% 52% 48% / 68% 66% 34% 32%;background:linear-gradient(#fffef0,#fff0b8 72%,#f9c66c);filter:blur(.35px)}
+.public-home-page .avurudu-mark-pahana{position:relative;width:2rem;height:2rem;overflow:hidden}
+.public-home-page .avurudu-mark-pahana::before{position:absolute;z-index:0;top:0;left:50%;width:75%;height:65%;content:"";transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse,var(--av-gold-bright),transparent 72%);animation:avurudu-pahana-glow 2.8s ease-in-out infinite alternate}
+.public-home-page .avurudu-mark-pahana .avurudu-pahana-lamp-art{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.public-home-page .avurudu-mark-pahana .avurudu-pahana-flame{position:absolute;z-index:2;top:11%;left:50%;width:19%;height:29%;border-radius:55% 45% 52% 48% / 68% 66% 34% 32%;background:linear-gradient(155deg,#fffbe4 5%,#ffe39a 34%,#f3a83e 70%,#d96a35 100%);transform:translateX(-50%);transform-origin:50% 88%;animation:avurudu-pahana-flame 1.15s ease-in-out infinite alternate}
+@keyframes avurudu-pahana-flame{0%{transform:translateX(-50%) rotate(-5deg) scale(.92,.96);opacity:.86}50%{transform:translateX(-50%) rotate(3deg) scale(1.04,1.08);opacity:1}100%{transform:translateX(-50%) rotate(-2deg) scale(.96,1.02);opacity:.92}}
+@keyframes avurudu-pahana-glow{from{opacity:.52;transform:translateX(-50%) scale(.9)}to{opacity:.92;transform:translateX(-50%) scale(1.12)}}
+@keyframes avurudu-sunrise-emerge{0%{transform:translate3d(0,16px,0) scale(.96);opacity:.08}100%{transform:translate3d(0,0,0) scale(1);opacity:.22}}
+@keyframes avurudu-sunrise-glow{from{opacity:.18;transform:scale(1)}to{opacity:.25;transform:scale(1.025)}}
+@keyframes avurudu-koha-glide{0%,100%{transform:translate3d(0,0,0) rotate(0)}25%{transform:translate3d(7vw,-7px,0) rotate(-2deg)}55%{transform:translate3d(18vw,-13px,0) rotate(1deg)}80%{transform:translate3d(10vw,-4px,0) rotate(0)}}
 @keyframes avurudu-raban-sway{from{transform:rotate(-8deg)}to{transform:rotate(-5deg)}}
 
 /* Gold dust is confined to the existing hero visual; it never becomes a viewport overlay. */
@@ -195,9 +209,13 @@ html.festive-effects-off .avurudu-ember{animation:none}
 html.festive-effects-off .avurudu-atmosphere{display:none}
 html.festive-effects-off .avurudu-hero-art__asset,
 html.festive-effects-off .avurudu-surya-halo,
-html.festive-effects-off .avurudu-ember{animation:none!important}
+html.festive-effects-off .avurudu-ember,
+html.festive-effects-off .avurudu-pahana-flame,
+html.festive-effects-off .avurudu-pahana-wrap::before{animation:none!important}
 html.avurudu-document-hidden .avurudu-hero-art__asset,
-html.avurudu-document-hidden .avurudu-ember{animation-play-state:paused!important}
+html.avurudu-document-hidden .avurudu-ember,
+html.avurudu-document-hidden .avurudu-pahana-flame,
+html.avurudu-document-hidden .avurudu-pahana-wrap::before{animation-play-state:paused!important}
 
 @media(max-width:768px){
     .public-home-page .avurudu-betel-garland{width:88%;max-height:3.3rem;opacity:.22}
@@ -213,11 +231,13 @@ html.avurudu-document-hidden .avurudu-ember{animation-play-state:paused!importan
     .public-home-page .avurudu-hero-art__koha{top:17%;left:2%;width:2.6rem;opacity:.62}
     .public-home-page .avurudu-hero-art__swing{top:6%;right:-3%;width:3.2rem;opacity:.28}
     .public-home-page .avurudu-hero-art__raban{bottom:7%;left:-2%;width:3.8rem;opacity:.76}
-    .public-home-page .avurudu-hero-art__pahana{right:1%;bottom:2%;width:2.35rem;opacity:.66}
+    .public-home-page .avurudu-hero-art__pahana{right:1%;bottom:2%;width:2.35rem;opacity:.78}
 }
 @media(prefers-reduced-motion:reduce){
     .public-home-page .avurudu-atmosphere{display:none}
     .public-home-page .avurudu-hero-art__asset,
     .public-home-page .avurudu-surya-halo,
-    .public-home-page .avurudu-ember{animation:none!important;transition:none!important}
+    .public-home-page .avurudu-ember,
+    .public-home-page .avurudu-pahana-flame,
+    .public-home-page .avurudu-pahana-wrap::before{animation:none!important;transition:none!important}
 }
