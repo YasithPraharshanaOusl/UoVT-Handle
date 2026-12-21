@@ -26,14 +26,15 @@ export default async function specialDaySettingsPage(req, res) {
         if (year < currentYear - 1 || year > currentYear + 5) return res.status(400).send('Choose a year from last year to five years ahead.');
 
         if (req.method === 'POST') {
-            if (req.body?.action === 'fetch-calendar') {
+            if (['fetch-calendar', 'fetch-google-calendar'].includes(req.body?.action)) {
                 // Reject cross-site form submissions; only authenticated admins may sync.
                 if (req.headers?.['sec-fetch-site'] === 'cross-site') return res.status(403).send('Cross-site requests are not allowed.');
-                const result = await syncOfficialCalendar(store, year, { actor });
+                const provider = req.body.action === 'fetch-google-calendar' ? 'google' : 'auto';
+                const result = await syncOfficialCalendar(store, year, { actor, provider });
                 if (result.status === 'success') {
                     await store.recordSecurityEvent({ eventType: 'special_day_calendar_synced', actor, detail: 'Holiday calendar synchronized for ' + year + ' (' + result.count + ' holidays).' }).catch(() => {});
                 }
-                return res.redirect(303, HERE + '?' + new URLSearchParams({ year: String(year), sync: result.status }).toString());
+                return res.redirect(303, HERE + '?' + new URLSearchParams({ year: String(year), sync: result.status, provider }).toString());
             }
             if (String(req.body?.action || '') !== 'save') return res.status(400).send('Unsupported special-day settings action.');
             const settings = await store.getSystemSettings();
@@ -169,7 +170,7 @@ export default async function specialDaySettingsPage(req, res) {
         ${adminTopbar('special-days')}
         <main id="admin-main" tabindex="-1" class="admin-container mgmt-page sd-admin-page">
             <header class="mgmt-page-head sd-admin-heading"><div><h1>Special-day effects</h1><p>Manage seasonal themes, annual observances and live previews for ULLMS.</p></div><span class="sd-admin-year-chip">${year}</span></header>
-            ${req.query?.sync === 'success' ? '<p class="admin-alert success" role="status">Holiday calendar fetched and saved successfully. Manual overrides were kept.</p>' : req.query?.sync === 'failed' ? '<p class="admin-alert" role="alert">Holiday calendar sync failed. Your previous calendar is unchanged. Try again later or enter dates manually.</p>' : ''}
+            ${req.query?.sync === 'success' ? '<p class="admin-alert success" role="status">Holiday calendar fetched and saved successfully. Manual overrides were kept.</p>' : req.query?.sync === 'failed' ? '<p class="admin-alert" role="alert">' + (req.query?.provider === 'google' ? 'Google Calendar' : 'Holiday calendar') + ' sync failed. Your previous calendar is unchanged. Try again later or enter dates manually.</p>' : ''}
             ${req.query?.saved === '1' ? '<p class="admin-alert success" role="status">Special-day settings saved successfully.</p>' : ''}
             <section class="sd-admin-stats" aria-label="Saved calendar summary">
                 <article><span>Enabled occasions</span><strong>${enabledCount}<small> / ${SPECIAL_DAYS.length}</small></strong><p>Across all years</p></article>
@@ -191,7 +192,7 @@ export default async function specialDaySettingsPage(req, res) {
                 <p>Automatic sync checks the current and next year every 21 days during scheduled maintenance. Manual date overrides and custom ranges take priority. Ramadan start requires local confirmation.</p>
                 ${holidaysTable}
                 <p>International suggestions: ${suggestions ? e(suggestions.status) : process.env.CALENDARIFIC_API_KEY ? 'Ready for review' : 'Optional · API key not configured'}.</p></div>
-                <div class="sd-admin-source-actions"><form method="POST" action="${HERE}" data-calendar-sync-form><input type="hidden" name="year" value="${year}"><input type="hidden" name="action" value="fetch-calendar"><button class="admin-button" type="submit">Fetch &amp; save holidays</button></form><a class="sd-admin-secondary" href="${HERE}?year=${year}&amp;suggestions=1">Review international dates</a></div>
+                <div class="sd-admin-source-actions"><form method="POST" action="${HERE}" data-calendar-sync-form><input type="hidden" name="year" value="${year}"><input type="hidden" name="action" value="fetch-calendar"><button class="admin-button" type="submit">Fetch &amp; save holidays (auto)</button></form><form method="POST" action="${HERE}" data-calendar-sync-form><input type="hidden" name="year" value="${year}"><input type="hidden" name="action" value="fetch-google-calendar"><button class="sd-admin-secondary" type="submit"${process.env.GOOGLE_CALENDAR_API_KEY ? '' : ' disabled'}>Fetch Google Calendar</button></form><a class="sd-admin-secondary" href="${HERE}?year=${year}&amp;suggestions=1">Review international dates</a></div>
             </section>
             <form method="POST" action="${HERE}" class="sd-admin-form" id="sd-admin-form"><input type="hidden" name="action" value="save"><input type="hidden" name="year" value="${year}"><input type="hidden" name="avurudu_effects_present" value="1">
                 <section class="sd-admin-preview" aria-labelledby="sd-admin-preview-title">
