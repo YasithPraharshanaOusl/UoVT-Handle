@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
     SPECIAL_DAYS,
+    AVURUDU_EFFECTS,
+    avuruduEnabledEffects,
     normalizeSpecialDaySchedule,
     colomboDateString,
     specialDayDateForYear,
@@ -248,7 +250,9 @@ test('Avurudu theme uses the supplied cultural artwork as a decorative layer onl
     }
     assert.ok(script.includes("event.id === 'sinhala-tamil-new-year'"));
     assert.ok(script.includes('decorateAvuruduHome'));
-    assert.ok(script.includes('showAvuruduEmbers'));
+    assert.ok(script.includes('showAvuruduPetals'));
+    assert.ok(!script.includes('showAvuruduEmbers'));
+    assert.ok(script.includes('avurudu-studio.svg'));
     assert.ok(script.includes('ullmsThemePreview'));
     assert.ok(script.includes('/team/admin/api/special-day-preview'));
     assert.ok(script.includes('avurudu-hero-art'));
@@ -360,7 +364,8 @@ test('Admin Avurudu preview endpoint is guarded and does not update the public c
     const originalUsername = process.env.ADMIN_USERNAME;
     process.env.ADMIN_USERNAME = 'admin';
     const store = {
-        getSession: async token => token === 'valid-preview-session' ? 'admin' : null
+        getSession: async token => token === 'valid-preview-session' ? 'admin' : null,
+        getSystemSettings: async () => ({ specialDaySchedule: { avuruduDisabledEffects: ['raban', 'glow'] } })
     };
     const app = {
         locals: { portalStore: store, runtimeMonitor: { recordError() {} } },
@@ -386,7 +391,11 @@ test('Admin Avurudu preview endpoint is guarded and does not update the public c
     assert.equal(response.statusCode, 200);
     assert.equal(response.body.preview, true);
     assert.deepEqual(ids(response.body.events), ['sinhala-tamil-new-year']);
+    assert.ok(!response.body.events[0].effects.includes('raban'));
+    assert.ok(!response.body.events[0].effects.includes('glow'));
     assert.equal(response.headers['cache-control'], 'no-store');
+    await previewRoute.handler({ headers: { cookie: 'adminSessionToken=valid-preview-session' }, query: { event: 'sinhala-tamil-new-year', all: '1' }, path: previewRoute.path }, response);
+    assert.deepEqual(response.body.events[0].effects, AVURUDU_EFFECTS.map(effect => effect.id));
 
     response.statusCode = 200;
     response.body = null;
@@ -404,4 +413,19 @@ test('Admin preview control is visible only on the protected Special-day Admin p
     assert.ok(page.includes('ullmsThemePreview=sinhala-tamil-new-year'));
     assert.ok(api.includes("adminMay(req, store, 'admin.settings.manage')"));
     assert.ok(registry.includes("path: '/team/admin/api/special-day-preview', access: 'admin'"));
+});
+
+test('Avurudu validated decoration settings retain calendar dates and default to all approved effects', () => {
+    const all = AVURUDU_EFFECTS.map(effect => effect.id);
+    assert.deepEqual(avuruduEnabledEffects({}), all);
+    const schedule = normalizeSpecialDaySchedule({
+        avuruduDisabledEffects: ['raban', 'glow', 'raban', 'invalid', 123],
+        2027: { 'sinhala-tamil-new-year': '2027-04-15' }
+    });
+    assert.deepEqual(schedule.avuruduDisabledEffects, ['raban', 'glow']);
+    assert.equal(schedule[2027]['sinhala-tamil-new-year'], '2027-04-15');
+    assert.deepEqual(getSpecialDaysForDate(schedule, '2027-04-14'), []);
+    assert.deepEqual(getSpecialDaysForDate(schedule, '2027-04-15')[0].effects, all.filter(id => !['raban', 'glow'].includes(id)));
+    assert.equal(getSpecialDaysForDate(schedule, '2027-01-01')[0].effects, undefined);
+    assert.deepEqual(avuruduEnabledEffects({ avuruduDisabledEffects: all }), []);
 });

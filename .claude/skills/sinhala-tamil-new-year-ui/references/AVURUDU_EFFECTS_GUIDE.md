@@ -7,9 +7,9 @@ Effects support the festive atmosphere without competing with content. ULLMS mus
 ## Approved effects
 
 - **Sunrise glow:** one soft radial glow behind hero artwork; animate opacity/transform only and keep text contrast independent.
-- **Gold dust:** low-density, slow-moving points in the hero background only; maximum 24 particles; no large DOM particle lists.
+- **Flower petals:** maximum six small drifting petals inside the hero outer edges; no golden dust.
 - **Leaf drift:** optionally two or three small betel-leaf silhouettes at low opacity, away from text and controls.
-- **Garland/raban sway:** rotation range around 1–2 degrees with a long duration.
+- **Raban, swing, koha, tug of war and food:** use the approved V4 sprite and sampled transform animations; keep the original text and cards clear.
 - **Soft highlight:** one slow opacity pulse; no flashing or high-contrast strobing.
 
 ## Motion limits

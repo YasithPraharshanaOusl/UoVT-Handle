@@ -18,6 +18,7 @@
     let stylesReady = null;
     let themeStylesReady = null;
     let avuruduStylesReady = null;
+    let avuruduStudioReady = null;
     function loadStylesheet(path, marker) {
         return new Promise(resolve => {
             const existing = document.querySelector('link[data-special-day-styles="' + marker + '"]');
@@ -416,14 +417,93 @@
         return mark(wrap);
     }
 
+    // The approved V4 artwork is a local SVG sprite, lazy-loaded only on the active/preview homepage.
+    // Each scene is cloned once as an inline SVG so shared CSS can pause every articulated part.
+    const AVURUDU_STUDIO_VIEWS = {
+        bird: [220, 8, 465, 415],
+        swing: [296, 0, 370, 465],
+        raban: [100, 45, 700, 395],
+        tug: [90, 140, 720, 280],
+        food: [95, 38, 710, 390],
+        sunrise: [275, 75, 350, 335]
+    };
+    const AVURUDU_STUDIO_EFFECTS = [...Object.keys(AVURUDU_STUDIO_VIEWS), 'petals', 'glow'];
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+
+    function getAvuruduStudio() {
+        if (!avuruduStudioReady) {
+            const version = encodeURIComponent(root.dataset.appVersion || 'dev');
+            avuruduStudioReady = Promise.all([
+                fetch(AVURUDU_ASSET_PATH + 'avurudu-studio.svg?v=' + version, { credentials: 'same-origin' })
+                    .then(response => {
+                        if (!response.ok) throw new Error('Avurudu artwork unavailable');
+                        return response.text();
+                    }).then(source => {
+                        const svg = new DOMParser().parseFromString(source, 'image/svg+xml').documentElement;
+                        if (svg.localName !== 'svg' || svg.namespaceURI !== SVG_NS ||
+                            !svg.querySelector('defs') || svg.querySelector('parsererror,script,foreignObject') ||
+                            !Object.keys(AVURUDU_STUDIO_VIEWS).every(id => svg.querySelector('[data-avurudu-scene="' + id + '"]'))) {
+                            throw new Error('Invalid Avurudu artwork');
+                        }
+                        return svg;
+                    }),
+                loadStylesheet('/css/avurudu-studio-motion.css', 'avurudu-studio')
+            ]).then(([art, styles]) => styles ? art : null).catch(() => null);
+        }
+        return avuruduStudioReady;
+    }
+
+    function avuruduStudioArtwork(art, id) {
+        const scene = art.querySelector('[data-avurudu-scene="' + id + '"]');
+        const [x, y, width, height] = AVURUDU_STUDIO_VIEWS[id];
+        const svg = document.createElementNS(SVG_NS, 'svg');
+        svg.setAttribute('class', 'avurudu-studio-art avurudu-studio-' + id);
+        svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+        svg.setAttribute('aria-hidden', 'true');
+        svg.setAttribute('focusable', 'false');
+        // Keep a zero-origin coordinate system for the sampled SVG transform animations.
+        const crop = document.createElementNS(SVG_NS, 'g');
+        crop.setAttribute('transform', 'translate(' + -x + ' ' + -y + ')');
+        crop.append(document.importNode(scene, true));
+        svg.append(crop);
+        return mark(svg);
+    }
+
+    function avuruduStudioDefinitions(art) {
+        const svg = document.createElementNS(SVG_NS, 'svg');
+        svg.setAttribute('class', 'avurudu-studio-defs');
+        svg.setAttribute('width', '0');
+        svg.setAttribute('height', '0');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.setAttribute('focusable', 'false');
+        svg.append(document.importNode(art.querySelector('defs'), true));
+        return mark(svg);
+    }
+
+    function showAvuruduPetals(ornaments) {
+        const field = document.createElement('div');
+        field.className = 'avurudu-atmosphere avurudu-petal-field';
+        field.setAttribute('aria-hidden', 'true');
+        for (let index = 0; index < 6; index += 1) {
+            const petal = document.createElement('span');
+            petal.className = 'avurudu-petal';
+            petal.style.setProperty('--av-left', [2, 5, 8, 91, 95, 98][index] + '%');
+            petal.style.setProperty('--av-duration', (12 + index * 1.7) + 's');
+            petal.style.setProperty('--av-delay', (-index * 3.7) + 's');
+            petal.style.setProperty('--av-drift', (index < 3 ? 15 : -15) + 'px');
+            field.append(petal);
+        }
+        ornaments.append(mark(field));
+    }
+
     // The supplied Avurudu kit contributes only non-flow artwork inside existing ULLMS regions.
-    function decorateAvuruduHome() {
+    function decorateAvuruduHome(studio, enabled) {
         if (!document.body.classList.contains('public-home-page')) return;
 
         const landing = document.querySelector('.home-landing');
         if (landing) {
             const layer = document.createElement('div');
-            layer.className = 'avurudu-home-ornaments';
+            layer.className = 'avurudu-home-ornaments' + (enabled.has('glow') ? ' avurudu-glow-on' : '');
             layer.setAttribute('aria-hidden', 'true');
             layer.append(
                 avuruduImage('fairy-string-lights.svg', 'avurudu-fairy-lights'),
@@ -431,6 +511,13 @@
                 avuruduImage('erabadu-blossom-right.svg', 'avurudu-erabadu avurudu-erabadu--right'),
                 avuruduImage('kit-betel-leaf-garland.svg', 'avurudu-betel-garland')
             );
+            if (studio) {
+                layer.append(avuruduStudioDefinitions(studio));
+                for (const id of ['sunrise', 'bird', 'swing', 'raban']) {
+                    if (enabled.has(id)) layer.append(avuruduStudioArtwork(studio, id));
+                }
+            }
+            if (enabled.has('petals')) showAvuruduPetals(layer);
             landing.prepend(mark(layer));
         }
 
@@ -439,46 +526,27 @@
             const art = document.createElement('div');
             art.className = 'avurudu-hero-art';
             art.setAttribute('aria-hidden', 'true');
-            art.append(
-                avuruduImage('kit-avurudu-sunrise.svg', 'avurudu-hero-art__asset avurudu-hero-art__sunrise'),
-                avuruduImage('kit-koha-bird.svg', 'avurudu-hero-art__asset avurudu-hero-art__koha'),
-                avuruduImage('kit-village-swing.svg', 'avurudu-hero-art__asset avurudu-hero-art__swing'),
-                avuruduImage('kit-raban.svg', 'avurudu-hero-art__asset avurudu-hero-art__raban'),
-                avuruduPahana('avurudu-hero-art__pahana')
-            );
+            // Graceful fallback when the V4 sprite or its animation stylesheet cannot load.
+            if (!studio) {
+                if (enabled.has('sunrise')) art.append(avuruduImage('kit-avurudu-sunrise.svg', 'avurudu-hero-art__asset avurudu-hero-art__sunrise'));
+                if (enabled.has('bird')) art.append(avuruduImage('kit-koha-bird.svg', 'avurudu-hero-art__asset avurudu-hero-art__koha'));
+                if (enabled.has('swing')) art.append(avuruduImage('kit-village-swing.svg', 'avurudu-hero-art__asset avurudu-hero-art__swing'));
+                if (enabled.has('raban')) art.append(avuruduImage('kit-raban.svg', 'avurudu-hero-art__asset avurudu-hero-art__raban'));
+            }
+            art.append(avuruduPahana('avurudu-hero-art__pahana'));
             visual.prepend(mark(art));
         }
 
         const intro = document.querySelector('.home-intro-section');
         if (intro) intro.prepend(avuruduImage('kolam-divider.svg', 'avurudu-kolam-divider'));
 
+        const features = document.querySelector('.home-features-section');
+        if (landing && studio && features && enabled.has('tug')) features.append(avuruduStudioArtwork(studio, 'tug'));
+        const start = document.querySelector('.home-start-section');
+        if (landing && studio && start && enabled.has('food')) start.append(avuruduStudioArtwork(studio, 'food'));
+
         const cta = document.querySelector('.home-start-card');
         if (cta) cta.append(avuruduImage('erabadu-blossom-right.svg', 'avurudu-cta-erabadu'));
-    }
-
-    function showAvuruduEmbers(events) {
-        document.querySelector('.avurudu-atmosphere')?.remove();
-        if (!events.some(event => event.id === 'sinhala-tamil-new-year') ||
-            !document.body.classList.contains('public-home-page') ||
-            effectsPaused() ||
-            document.visibilityState === 'hidden' ||
-            window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-        const art = document.querySelector('.avurudu-hero-art');
-        if (!art) return;
-        const atmosphere = document.createElement('div');
-        atmosphere.className = 'avurudu-atmosphere';
-        atmosphere.setAttribute('aria-hidden', 'true');
-        for (let index = 0; index < 14; index += 1) {
-            const ember = document.createElement('span');
-            ember.className = 'avurudu-ember';
-            ember.style.setProperty('--av-left', ((index * 37 + 7) % 100) + '%');
-            ember.style.setProperty('--av-duration', (13 + (index % 6) * 1.4) + 's');
-            ember.style.setProperty('--av-delay', (-((index % 10) * 1.35)) + 's');
-            ember.style.setProperty('--av-drift', ((index % 2 ? 1 : -1) * (12 + (index % 5) * 7)) + 'px');
-            atmosphere.append(ember);
-        }
-        art.append(mark(atmosphere));
     }
 
     async function showEffects(events) {
@@ -494,10 +562,17 @@
         const isChristmas = safe.some(event => event.id === 'christmas-day');
         const isAvurudu = safe.some(event => event.id === 'sinhala-tamil-new-year');
         if (!(await loadStyles(isAvurudu))) return;
+        const avuruduEvent = safe.find(event => event.id === 'sinhala-tamil-new-year');
+        const enabledAvuruduEffects = new Set(Array.isArray(avuruduEvent?.effects)
+            ? AVURUDU_STUDIO_EFFECTS.filter(id => avuruduEvent.effects.includes(id))
+            : AVURUDU_STUDIO_EFFECTS);
+        const studio = isAvurudu && document.body.classList.contains('public-home-page')
+            ? await getAvuruduStudio() : null;
         removeEffects();
 
         root.dataset.specialDay = safe.map(event => event.id).join(' ');
         root.classList.toggle('festive-effects-off', effectsPaused());
+        root.classList.toggle('avurudu-document-hidden', document.visibilityState === 'hidden');
         if (new URLSearchParams(window.location.search).get('ullmsThemePreview') === 'sinhala-tamil-new-year') {
             root.dataset.specialDayPreview = 'admin';
         }
@@ -506,8 +581,7 @@
             showChristmasSnowfall(safe);
         }
         if (isAvurudu) {
-            decorateAvuruduHome();
-            showAvuruduEmbers(safe);
+            decorateAvuruduHome(studio, enabledAvuruduEffects);
         }
         if (!isChristmas && !isAvurudu) showSpecialDayAtmosphere(featured);
 
@@ -577,7 +651,8 @@
     async function getEvents() {
         const previewEvent = new URLSearchParams(window.location.search).get('ullmsThemePreview');
         if (previewEvent === 'sinhala-tamil-new-year') {
-            const previewResponse = await fetch('/team/admin/api/special-day-preview?event=' + encodeURIComponent(previewEvent), {
+            const previewAll = new URLSearchParams(window.location.search).get('ullmsPreviewAll') === '1';
+            const previewResponse = await fetch('/team/admin/api/special-day-preview?event=' + encodeURIComponent(previewEvent) + (previewAll ? '&all=1' : ''), {
                 credentials: 'same-origin',
                 headers: { Accept: 'application/json' },
                 cache: 'no-store'

@@ -147,15 +147,8 @@ html[data-special-day~="sinhala-tamil-new-year"]{
     from{transform:scale(.97);opacity:.62}
     to{transform:scale(1.03);opacity:.82}
 }
-@keyframes avurudu-ember-rise{
-    0%{transform:translate3d(0,0,0);opacity:0}
-    18%{opacity:.42}
-    82%{opacity:.24}
-    100%{transform:translate3d(var(--av-drift),-108vh,0);opacity:0}
-}
 html.festive-effects-off .avurudu-atmosphere{display:none}
-html.festive-effects-off .avurudu-surya-halo,
-html.festive-effects-off .avurudu-ember{animation:none}
+html.festive-effects-off .avurudu-surya-halo{animation:none}
 
 @media(max-width:768px){
     .public-home-page .avurudu-fairy-lights{height:4.5rem}
@@ -173,7 +166,7 @@ html.festive-effects-off .avurudu-ember{animation:none}
 }
 @media(prefers-reduced-motion:reduce){
     .avurudu-atmosphere{display:none}
-    .avurudu-surya-halo,.avurudu-ember{animation:none}
+    .avurudu-surya-halo{animation:none}
 }
 
 
@@ -202,18 +195,14 @@ html.festive-effects-off .avurudu-ember{animation:none}
 @keyframes avurudu-koha-glide{0%{transform:translate3d(0,0,0) rotate(0)}22%{transform:translate3d(6vw,-5px,0) rotate(-1deg)}48%{transform:translate3d(14vw,-11px,0) rotate(1deg)}76%{transform:translate3d(21vw,-7px,0) rotate(0)}100%{transform:translate3d(27vw,-2px,0) rotate(-.6deg)}}
 @keyframes avurudu-raban-sway{from{transform:rotate(-8deg)}to{transform:rotate(-5deg)}}
 
-/* Gold dust is confined to the existing hero visual; it never becomes a viewport overlay. */
+/* Decorative atmosphere stays inside the existing hero, never as a viewport overlay. */
 .public-home-page .avurudu-atmosphere{position:absolute;z-index:1;inset:0;overflow:hidden;contain:layout paint;pointer-events:none}
-.public-home-page .avurudu-ember{position:absolute;left:var(--av-left);bottom:-.35rem;width:3px;height:3px;border-radius:50%;background:var(--av-gold-bright);box-shadow:0 0 8px 2px color-mix(in srgb,var(--av-gold) 42%,transparent);opacity:0;animation:avurudu-ember-rise 14s linear var(--av-delay) infinite}
-@keyframes avurudu-ember-rise{0%{transform:translate3d(0,0,0) scale(.55);opacity:0}18%{opacity:.48}82%{opacity:.24}100%{transform:translate3d(var(--av-drift),-112%,0) scale(1);opacity:0}}
 html.festive-effects-off .avurudu-atmosphere{display:none}
 html.festive-effects-off .avurudu-hero-art__asset,
 html.festive-effects-off .avurudu-surya-halo,
-html.festive-effects-off .avurudu-ember,
 html.festive-effects-off .avurudu-pahana-flame,
 html.festive-effects-off .avurudu-pahana-wrap::before{animation:none!important}
 html.avurudu-document-hidden .avurudu-hero-art__asset,
-html.avurudu-document-hidden .avurudu-ember,
 html.avurudu-document-hidden .avurudu-pahana-flame,
 html.avurudu-document-hidden .avurudu-pahana-wrap::before{animation-play-state:paused!important}
 
@@ -237,7 +226,74 @@ html.avurudu-document-hidden .avurudu-pahana-wrap::before{animation-play-state:p
     .public-home-page .avurudu-atmosphere{display:none}
     .public-home-page .avurudu-hero-art__asset,
     .public-home-page .avurudu-surya-halo,
-    .public-home-page .avurudu-ember,
+
     .public-home-page .avurudu-pahana-flame,
     .public-home-page .avurudu-pahana-wrap::before{animation:none!important;transition:none!important}
+}
+
+/* Approved V4 Studio artwork. These layers occupy only the existing padding and
+   outside gutters, so the Standard Theme's text, cards and controls keep their geometry. */
+.public-home-page .avurudu-studio-defs{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
+.public-home-page .avurudu-studio-art{position:absolute;display:block;height:auto;max-width:none;overflow:hidden;pointer-events:none;user-select:none}
+.public-home-page .avurudu-studio-sunrise{z-index:2;top:0;right:12%;width:clamp(7.5rem,11vw,10.5rem);height:clamp(4rem,7.1vw,6rem);opacity:1}
+.public-home-page .avurudu-studio-bird{z-index:3;top:5px;left:53%;width:clamp(6.1rem,9vw,8.8rem);height:4.15rem;animation:av4-koha-flight 12s ease-in-out infinite alternate}
+.public-home-page .avurudu-studio-swing{z-index:2;left:1px;top:13%;width:clamp(5.3rem,calc((100vw - 1200px)/2 - 8px),11.7rem);opacity:.96}
+.public-home-page .avurudu-studio-raban{z-index:2;right:2px;bottom:17%;width:clamp(5.3rem,calc((100vw - 1200px)/2 - 8px),10.2rem);opacity:.92}
+html[data-special-day~="sinhala-tamil-new-year"] .public-home-page .home-features-section,
+html[data-special-day~="sinhala-tamil-new-year"] .public-home-page .home-start-section{position:relative;isolation:isolate}
+.public-home-page .avurudu-studio-tug{z-index:0;left:50%;bottom:4px;width:clamp(10rem,17vw,15.5rem);height:4.3rem;transform:translateX(-50%);opacity:.92}
+.public-home-page .avurudu-studio-food{z-index:0;left:50%;bottom:3px;width:clamp(8.4rem,13vw,12rem);height:4.95rem;transform:translateX(-50%);opacity:.94}
+@keyframes av4-koha-flight{0%{transform:translate3d(-12px,3px,0) rotate(-2deg)}100%{transform:translate3d(18px,-2px,0) rotate(1deg)}}
+.public-home-page .avurudu-home-ornaments::before{background:none}
+.public-home-page .avurudu-home-ornaments.avurudu-glow-on::before{
+    background:radial-gradient(ellipse at 82% 3%,color-mix(in srgb,var(--av-gold) 17%,transparent),transparent 34%),radial-gradient(ellipse at 10% 12%,color-mix(in srgb,var(--av-terracotta) 9%,transparent),transparent 25%);
+    animation:av4-golden-glow 14s ease-in-out infinite alternate
+}
+@keyframes av4-golden-glow{from{opacity:.68}to{opacity:1}}
+/* Six petals maximum, restricted to the landing's outer edges. */
+.public-home-page .avurudu-petal-field{position:absolute;z-index:1;inset:0;overflow:hidden;pointer-events:none;contain:paint}
+.public-home-page .avurudu-petal{
+    position:absolute;top:-20px;left:var(--av-left);width:9px;height:14px;
+    border-radius:80% 12% 78% 24%;
+    background:linear-gradient(135deg,var(--av-gold-bright),var(--av-terracotta) 70%);
+    opacity:0;animation:av4-petal-drift var(--av-duration) linear var(--av-delay) infinite
+}
+@keyframes av4-petal-drift{
+    0%{transform:translate3d(0,0,0) rotate(10deg);opacity:0}
+    15%{opacity:.5}
+    55%{transform:translate3d(var(--av-drift),24vh,0) rotate(125deg);opacity:.38}
+    100%{transform:translate3d(0,45vh,0) rotate(260deg);opacity:0}
+}
+html.festive-effects-off .avurudu-studio-art,
+html.festive-effects-off .avurudu-studio-art *,
+html.festive-effects-off .avurudu-petal,
+html.festive-effects-off .avurudu-home-ornaments.avurudu-glow-on::before,
+html.avurudu-document-hidden .avurudu-studio-art,
+html.avurudu-document-hidden .avurudu-studio-art *,
+html.avurudu-document-hidden .avurudu-petal,
+html.avurudu-document-hidden .avurudu-home-ornaments.avurudu-glow-on::before{animation-play-state:paused!important}
+html.festive-effects-off .avurudu-petal-field{display:none}
+@media(max-width:1370px){
+    .public-home-page .avurudu-studio-swing{top:4px;left:2.5%;width:4.1rem;height:4rem}
+    .public-home-page .avurudu-studio-raban{top:10px;right:2%;bottom:auto;width:6rem;height:3.2rem}
+}
+@media(max-width:1000px){
+    .public-home-page .avurudu-studio-sunrise{top:0;right:13%;height:3.45rem}
+    .public-home-page .avurudu-studio-bird{left:49%;top:1px;height:3.1rem}
+    .public-home-page .avurudu-studio-swing{height:3.15rem;width:3.35rem}
+    .public-home-page .avurudu-studio-raban{height:2.8rem;width:5rem;top:5px}
+}
+@media(max-width:760px){
+    .public-home-page .avurudu-studio-swing,.public-home-page .avurudu-studio-raban{display:none}
+    .public-home-page .avurudu-studio-sunrise{right:2%;top:0;width:5.5rem;height:2.85rem}
+    .public-home-page .avurudu-studio-bird{top:2px;left:10%;width:5.2rem;height:2.45rem}
+    .public-home-page .avurudu-studio-tug{height:2.85rem;bottom:2px}
+    .public-home-page .avurudu-studio-food{height:3.15rem;bottom:3px}
+    .public-home-page .avurudu-petal:nth-child(2),.public-home-page .avurudu-petal:nth-child(5){display:none}
+}
+@media(prefers-reduced-motion:reduce){
+    .public-home-page .avurudu-studio-art,
+    .public-home-page .avurudu-studio-art *,
+    .public-home-page .avurudu-home-ornaments.avurudu-glow-on::before{animation:none!important;transition:none!important}
+    .public-home-page .avurudu-petal-field{display:none}
 }

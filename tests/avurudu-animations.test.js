@@ -49,3 +49,25 @@ test('animation layers remain non-interactive and do not replace Standard Theme 
         if (protectedRoots.some(root => selector.trim().endsWith(root))) assert.equal(forbidden.test(body), false, selector);
     }
 });
+
+test('approved V4 scenes load only in the Avurudu homepage renderer and retain a static fallback', () => {
+    const svg = readFileSync(new URL('../public/images/special-days/avurudu-2027/avurudu-studio.svg', import.meta.url), 'utf8');
+    const motion = readFileSync(new URL('../pages/css/avurudu-studio-motion.css', import.meta.url), 'utf8');
+    for (const id of ['bird', 'swing', 'raban', 'tug', 'food', 'sunrise']) {
+        assert.ok(svg.includes('data-avurudu-scene="' + id + '"'), id + ' artwork');
+        assert.ok(css.includes('.avurudu-studio-' + id), id + ' placement');
+    }
+    for (const id of ['nearWing', 'ropeL', 'seatRig', 'rabanHandLeft', 'tugGripA0', 'steam0', 'sunriseOrb']) {
+        assert.ok(motion.includes('#av4-' + id), id + ' motion');
+    }
+    assert.doesNotMatch(svg, /<(?:script|foreignObject)\b/);
+    assert.match(js, /isAvurudu && document.body.classList.contains\('public-home-page'\)/);
+    assert.ok(js.includes('getAvuruduStudio()'));
+    assert.ok(js.includes('if (!studio)'));
+    assert.ok(css.includes('html.festive-effects-off .avurudu-studio-art *'));
+    assert.ok(css.includes('html.avurudu-document-hidden .avurudu-studio-art *'));
+    assert.match(css, /@media\(prefers-reduced-motion:reduce\)\{\s*\.public-home-page \.avurudu-studio-art/);
+    assert.ok(js.includes('index < 6'));
+    assert.ok(!js.includes('showAvuruduEmbers'));
+    assert.ok(css.includes('avurudu-glow-on'));
+});

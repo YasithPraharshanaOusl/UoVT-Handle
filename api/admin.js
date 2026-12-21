@@ -1,6 +1,6 @@
 // Admin JSON API (the dashboard polls this). Pages live in pages/team/admin.
 import { adminMay } from '../lib/admin-auth.js';
-import { SPECIAL_DAYS } from '../lib/special-day-effects.js';
+import { SPECIAL_DAYS, AVURUDU_EFFECTS, avuruduEnabledEffects } from '../lib/special-day-effects.js';
 
 export function registerAdminApi(app) {
     app.get('/team/admin/api/navigation-counts', async (req, res) => {
@@ -104,10 +104,14 @@ export function registerAdminApi(app) {
                 res.setHeader('Cache-Control', 'no-store');
                 return res.status(404).json({ error: 'The requested special-day preview was not found.' });
             }
+            // Preview is read-only and available even when this occasion is disabled or off-calendar.
+            const effects = req.query?.all === '1'
+                ? AVURUDU_EFFECTS.map(effect => effect.id)
+                : avuruduEnabledEffects((await store.getSystemSettings()).specialDaySchedule);
             res.setHeader('Cache-Control', 'no-store');
             return res.json({
                 preview: true,
-                events: [{ id: event.id, label: event.label, icon: event.icon, message: event.message }]
+                events: [{ id: event.id, label: event.label, icon: event.icon, message: event.message, effects }]
             });
         } catch (error) {
             app.locals.runtimeMonitor?.recordError?.(error, { path: req.path, kind: 'admin-special-day-preview' });
