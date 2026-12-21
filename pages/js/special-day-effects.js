@@ -403,6 +403,19 @@
         return mark(node);
     }
 
+    // The lamp body remains original local artwork; the live flame is a lightweight CSS layer.
+    function avuruduPahana(className) {
+        const wrap = document.createElement('span');
+        wrap.className = 'avurudu-pahana-wrap ' + className;
+        wrap.setAttribute('aria-hidden', 'true');
+        const lamp = avuruduImage('pahana-oil-lamp.svg', 'avurudu-pahana-lamp-art');
+        const flame = document.createElement('span');
+        flame.className = 'avurudu-pahana-flame';
+        flame.setAttribute('aria-hidden', 'true');
+        wrap.append(lamp, flame);
+        return mark(wrap);
+    }
+
     // The supplied Avurudu kit contributes only non-flow artwork inside existing ULLMS regions.
     function decorateAvuruduHome() {
         if (!document.body.classList.contains('public-home-page')) return;
@@ -431,7 +444,7 @@
                 avuruduImage('kit-koha-bird.svg', 'avurudu-hero-art__asset avurudu-hero-art__koha'),
                 avuruduImage('kit-village-swing.svg', 'avurudu-hero-art__asset avurudu-hero-art__swing'),
                 avuruduImage('kit-raban.svg', 'avurudu-hero-art__asset avurudu-hero-art__raban'),
-                avuruduImage('pahana-oil-lamp.svg', 'avurudu-hero-art__asset avurudu-hero-art__pahana')
+                avuruduPahana('avurudu-hero-art__pahana')
             );
             visual.prepend(mark(art));
         }
@@ -542,7 +555,7 @@
             markEl.setAttribute('aria-hidden', 'true');
             const artwork = EVENT_ARTWORK[featured.id];
             if (isAvurudu) {
-                markEl.append(avuruduImage('pahana-oil-lamp.svg', 'avurudu-mark-icon'));
+                markEl.append(avuruduPahana('avurudu-mark-icon'));
                 banner.prepend(avuruduImage('fairy-string-lights.svg', 'avurudu-ribbon-lights'));
             } else if (artwork?.mark) {
                 const icon = specialDayImage(featured.id, artwork.mark, 'special-day-mark-art');
