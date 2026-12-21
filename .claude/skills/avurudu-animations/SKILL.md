@@ -12,7 +12,7 @@ Use this skill whenever adding, changing, reviewing, or debugging animated Sinha
 Implement and verify these as the first approved group:
 1. **Pahana lighting:** show a warm glow and a small flame that gently ignites, flickers, and settles above the existing brass lamp. The flame must not look like an explosion or candle emoji.
 2. **Sunrise:** reveal the existing sunrise illustration with a restrained upward emergence and soft, slow light pulse.
-3. **Koha flight:** let the existing bird glide gently through the hero visual with a slow, natural path. Do not add sound or imply a real bird-call playback.
+3. **Koha flight:** let the existing bird glide smoothly across the clipped hero visual on a slow, natural path; keep it visible without crossing into the text or controls. Do not add sound or imply a real bird-call playback.
 
 ## Technical rules
 
