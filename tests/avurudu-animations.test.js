@@ -18,16 +18,22 @@ test('Avurudu pahana uses a separately animated flame over the local lamp body',
     assert.match(lamp, /lampBrass/);
 });
 
-test('Avurudu sunrise reveal and koha glide are deliberately slow and transform-only', () => {
+test('Avurudu sunrise reveal and one-way koha flight are deliberately slow and transform-only', () => {
     assert.ok(css.includes('@keyframes avurudu-sunrise-emerge'));
     assert.ok(css.includes('@keyframes avurudu-sunrise-glow'));
-    assert.ok(css.includes('@keyframes avurudu-koha-glide'));
+    assert.ok(css.includes('@keyframes avurudu-koha-cross'));
     assert.match(css, /avurudu-sunrise-emerge 7s/);
     assert.match(css, /avurudu-hero-art__sunrise\{[^}]*opacity:\.68/);
     assert.match(css, /mix-blend-mode:screen/);
-    assert.match(css, /avurudu-koha-glide 34s/);
-    assert.match(css, /cubic-bezier\(\.42,0,\.28,1\)/);
-    assert.match(css, /translate3d\(27vw,-2px,0\)/);
+    assert.match(css, /avurudu-koha-cross 24s linear infinite;/);
+    assert.doesNotMatch(css, /avurudu-koha-cross[^;{}]*alternate/);
+    assert.match(css, /0%\{transform:translate3d\(-110%,2px,0\)\}/);
+    assert.match(css, /100%\{transform:translate3d\(calc\(100vw \+ 8px\),2px,0\)\}/);
+    assert.match(css, /animation-duration:16s/);
+    assert.match(css, /animation-duration:10s/);
+    assert.match(js, /' avurudu-flight-bird'/);
+    assert.match(js, /layer\.append\(avuruduImage\('kit-koha-bird\.svg', 'avurudu-flight-bird'\)\)/);
+    assert.match(css, /festive-effects-off[^{}]+avurudu-flight-bird\{\s*animation:none!important;left:24%;transform:none/);
     assert.ok(js.includes("kit-avurudu-sunrise.svg"));
     assert.ok(js.includes("kit-koha-bird.svg"));
 });
@@ -55,12 +61,13 @@ test('approved V4 scenes load only in the Avurudu homepage renderer and retain a
     const motion = readFileSync(new URL('../pages/css/avurudu-studio-motion.css', import.meta.url), 'utf8');
     for (const id of ['bird', 'swing', 'raban', 'tug', 'food', 'sunrise']) {
         assert.ok(svg.includes('data-avurudu-scene="' + id + '"'), id + ' artwork');
-        assert.ok(css.includes('.avurudu-studio-' + id), id + ' placement');
+        assert.ok(css.includes(id === 'bird' ? '.avurudu-flight-bird' : '.avurudu-studio-' + id), id + ' placement');
     }
     for (const id of ['nearWing', 'ropeL', 'seatRig', 'rabanHandLeft', 'tugGripA0', 'steam0', 'sunriseOrb']) {
         assert.ok(motion.includes('#av4-' + id), id + ' motion');
     }
     assert.doesNotMatch(svg, /<(?:script|foreignObject)\b/);
+    assert.match(svg, /id="av4-birdFacing" transform="scale\(1 1\)"/);
     assert.match(js, /isAvurudu && document.body.classList.contains\('public-home-page'\)/);
     assert.ok(js.includes('getAvuruduStudio()'));
     assert.ok(js.includes('if (!studio)'));

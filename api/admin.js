@@ -86,7 +86,7 @@ export function registerAdminApi(app) {
         }
     });
 
-    // Admin-only visual preview. It never reads or changes the saved public event schedule.
+    // Admin-only visual preview. It never changes the saved public event schedule.
     app.get('/team/admin/api/special-day-preview', async (req, res) => {
         try {
             const store = app.locals.portalStore;
@@ -94,24 +94,22 @@ export function registerAdminApi(app) {
                 res.setHeader('Cache-Control', 'no-store');
                 return res.status(401).json({ error: 'Admin authentication is required.' });
             }
-            const eventId = String(req.query?.event || '');
-            if (eventId !== 'sinhala-tamil-new-year') {
-                res.setHeader('Cache-Control', 'no-store');
+            const eventId = typeof req.query?.event === 'string' ? req.query.event : '';
+            const event = SPECIAL_DAYS.find(item => item.id === eventId);
+            res.setHeader('Cache-Control', 'no-store');
+            if (!event) {
                 return res.status(400).json({ error: 'This special-day preview is not available.' });
             }
-            const event = SPECIAL_DAYS.find(item => item.id === eventId);
-            if (!event) {
-                res.setHeader('Cache-Control', 'no-store');
-                return res.status(404).json({ error: 'The requested special-day preview was not found.' });
-            }
-            // Preview is read-only and available even when this occasion is disabled or off-calendar.
-            const effects = req.query?.all === '1'
-                ? AVURUDU_EFFECTS.map(effect => effect.id)
-                : avuruduEnabledEffects((await store.getSystemSettings()).specialDaySchedule);
-            res.setHeader('Cache-Control', 'no-store');
+            // Read-only preview of any allowlisted event, even if disabled or off-calendar.
+            // Only Avurudu has individual effect preferences; other events need no settings lookup.
+            const effects = eventId === 'sinhala-tamil-new-year'
+                ? (req.query?.all === '1'
+                    ? AVURUDU_EFFECTS.map(effect => effect.id)
+                    : avuruduEnabledEffects((await store.getSystemSettings()).specialDaySchedule))
+                : undefined;
             return res.json({
                 preview: true,
-                events: [{ id: event.id, label: event.label, icon: event.icon, message: event.message, effects }]
+                events: [{ id: event.id, label: event.label, icon: event.icon, message: event.message, ...(effects ? { effects } : {}) }]
             });
         } catch (error) {
             app.locals.runtimeMonitor?.recordError?.(error, { path: req.path, kind: 'admin-special-day-preview' });

@@ -225,3 +225,9 @@ When a new UI kit ZIP is supplied:
 7. Respect cultural and privacy requirements. Never assume all learners celebrate an event or collect religious practice, relationship status, family details, health information or other sensitive data.
 
 `EVENT_ARTWORK` must cover every date in `SPECIAL_DAYS`, except Christmas and Sinhala & Tamil New Year which retain their established specialized artwork functions. Esala Poya may reuse the restrained Poson/Poya artwork family. An event with no verified local image must use an original or neutral vector accent, not a guessed external image.
+
+### Shared preview and artwork placement
+
+- Admin can privately preview every allowlisted calendar occasion through the read-only protected API, even if the occasion is off-calendar or disabled. Never change public activation dates for QA.
+- Place non-Christmas, non-Avurudu ornaments in a shared clipped upper strip in the existing landing padding (64/48/40px for desktop/tablet/mobile), not behind content. Larger Vesak/Poson lanterns may occupy only the verified outer gutter on wide desktops. Poya days use restrained lantern sway and moon glow, no floating particles. Keep other ambient particles to six maximum in the strip or banner.
+- Pause all decoration animation on a hidden tab, preserve static decorations under reduced motion, and leave Christmas-specific snowfall and Avurudu-specific scenes intact.

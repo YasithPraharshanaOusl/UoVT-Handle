@@ -210,10 +210,71 @@ html[data-special-day~="sinhala-tamil-new-year"] {
 .public-home-page .special-day-hero-art--christmas-day,
 .public-home-page .special-day-hero-art--sinhala-tamil-new-year { display: none; }
 
-/* A small, bounded ambient field for events without an existing snow/ember animation. */
+/* Shared upper strip: never covers the heading, content or controls.
+   Heights are smaller than the Standard Theme's existing 74/55/46px landing padding. */
+.public-home-page .special-day-top-art {
+    position: absolute;
+    z-index: 1;
+    inset: 0 0 auto;
+    height: 64px;
+    overflow: hidden;
+    pointer-events: none;
+    isolation: isolate;
+}
+.public-home-page .special-day-top-ornament {
+    position: absolute;
+    z-index: 1;
+    top: 1px;
+    width: clamp(3.5rem, 7vw, 6.5rem);
+    height: calc(100% - 4px);
+    object-fit: contain;
+    pointer-events: none;
+    user-select: none;
+    opacity: .88;
+}
+.public-home-page .special-day-top-ornament--left {
+    left: 4%;
+    transform-origin: 50% 0;
+    animation: sd-ornament-sway 9s ease-in-out infinite;
+}
+.public-home-page .special-day-top-ornament--right {
+    right: 4%;
+    animation: sd-ornament-breathe 12s ease-in-out infinite;
+}
+.public-home-page .special-day-top-ornament--moon {
+    left: calc(50% - 56px);
+    width: 112px;
+    object-fit: cover;
+    object-position: center top;
+    animation: sd-moon-glow 14s ease-in-out infinite;
+}
+/* Vesak and Poson: a hanging lamp in the wide desktop gutter, with string/streamers
+   intact. 1480px leaves at least 140px either side of the existing 1200px shell. */
+@media (min-width: 1480px) {
+    .public-home-page .special-day-top-art--vesak,
+    .public-home-page .special-day-top-art--poson { overflow: visible; }
+    .public-home-page .special-day-top-art--vesak .special-day-top-ornament--left,
+    .public-home-page .special-day-top-art--poson .special-day-top-ornament--left {
+        top: 3px; left: 24px; width: 96px; height: 170px;
+    }
+}
+@keyframes sd-ornament-sway {
+    0%, 100% { transform: rotate(-3deg); }
+    50% { transform: rotate(3deg); }
+}
+@keyframes sd-ornament-breathe {
+    0%, 100% { transform: scale(.96); opacity: .76; }
+    50% { transform: scale(1); opacity: .94; }
+}
+@keyframes sd-moon-glow {
+    0%, 100% { opacity: .74; }
+    50% { opacity: 1; }
+}
+
+/* Bounded to the decorative strip on home, or behind the compact greeting on other pages. */
 .special-day-particle-field {
-    position: fixed;
-    z-index: 36;
+    position: absolute;
+    z-index: 0;
     inset: 0;
     overflow: hidden;
     contain: layout paint;
@@ -246,16 +307,26 @@ html[data-special-day~="sinhala-tamil-new-year"] {
     0% { transform: translate3d(0, 0, 0); opacity: 0; }
     18% { opacity: .45; }
     82% { opacity: .28; }
-    100% { transform: translate3d(var(--sd-drift), -105vh, 0); opacity: 0; }
+    100% { transform: translate3d(var(--sd-drift), -5.5rem, 0); opacity: 0; }
 }
 @keyframes special-day-particle-twinkle {
     0%, 100% { transform: scale(.45); opacity: .08; }
     50% { transform: scale(1.35); opacity: .48; }
 }
 html.festive-effects-off .special-day-particle-field { display: none; }
-html.festive-effects-off .special-day-hero-art__asset { animation: none !important; }
+html.festive-effects-off .special-day-hero-art__asset,
+html.festive-effects-off .special-day-top-ornament { animation: none !important; }
+html.avurudu-document-hidden .special-day-top-ornament,
+html.avurudu-document-hidden .special-day-particle { animation-play-state: paused !important; }
+
+@media (max-width: 1000px) {
+    .public-home-page .special-day-top-art { height: 48px; }
+    .public-home-page .special-day-top-ornament--moon { width: 88px; left: calc(50% - 44px); }
+}
 
 @media (max-width: 760px) {
+    .public-home-page .special-day-top-art { height: 40px; }
+    .public-home-page .special-day-top-ornament--moon { width: 72px; left: calc(50% - 36px); }
     .public-home-page .special-day-hero-art__asset--1 { opacity: .14; }
     .public-home-page .special-day-hero-art__asset--2 { width: clamp(3.8rem, 15vw, 5.5rem); opacity: .44; }
     .public-home-page .special-day-hero-art__asset--3 { width: clamp(3rem, 12vw, 4.8rem); opacity: .42; }
@@ -264,5 +335,6 @@ html.festive-effects-off .special-day-hero-art__asset { animation: none !importa
 @media (prefers-reduced-motion: reduce) {
     .special-day-particle-field { display: none; }
     .special-day-particle,
-    .special-day-hero-art__asset { animation: none !important; transition: none !important; }
+    .special-day-hero-art__asset,
+    .special-day-top-ornament { animation: none !important; transition: none !important; }
 }

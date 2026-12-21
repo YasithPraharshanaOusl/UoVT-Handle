@@ -101,7 +101,7 @@ export default async function specialDaySettingsPage(req, res) {
             return `<article class="sd-admin-event" data-sd-event data-name="${e(event.label.toLowerCase())}" data-fixed-date="${e(fixedDate)}" data-original-date="${e(savedDate)}" data-active-today="${activeForYear.has(event.id) ? '1' : '0'}" data-state="${state}">
                 <div class="sd-admin-event-main">
                     <span class="sd-admin-event-icon" aria-hidden="true">${e(event.icon)}</span>
-                    <div class="sd-admin-event-name"><strong>${e(event.label)}</strong><small>${variable ? 'Observed date' : 'Annual default'} · ${event.durationDays || 1} ${event.durationDays === 1 ? 'day' : 'days'}</small></div>
+                    <div class="sd-admin-event-name"><strong>${e(event.label)}</strong><small>${variable ? 'Observed date' : 'Annual default'} · ${event.durationDays || 1} ${event.durationDays === 1 ? 'day' : 'days'}</small><a class="sd-admin-event-preview" href="/?ullmsThemePreview=${e(event.id)}" target="_blank" rel="noopener" aria-label="Preview ${e(event.label)} theme">Preview theme ↗</a></div>
                 </div>
                 <div class="sd-admin-date">
                     <label for="date-${e(event.id)}">Date override for ${year}</label>
@@ -154,7 +154,7 @@ export default async function specialDaySettingsPage(req, res) {
                     <div class="sd-admin-effect-grid">${effectRows}</div>
                 </section>
                 <section class="sd-admin-calendar" aria-labelledby="sd-calendar-title">
-                    <div class="sd-admin-events-heading"><div><h2 id="sd-calendar-title">Celebration calendar</h2><p>Enable occasions globally and update observed dates for ${year}.</p></div><span>${SPECIAL_DAYS.length} occasions</span></div>
+                    <div class="sd-admin-events-heading"><div><h2 id="sd-calendar-title">Celebration calendar</h2><p>Enable occasions globally, preview any theme privately, and update observed dates for ${year}.</p></div><span>${SPECIAL_DAYS.length} occasions</span></div>
                     <div class="sd-admin-filters">
                         <div><label for="sd-search">Search occasions</label><input id="sd-search" type="search" placeholder="Search by name" autocomplete="off"></div>
                         <div><label for="sd-filter">Filter by status</label><select id="sd-filter"><option value="all">All occasions</option><option value="active">Active today</option><option value="scheduled">Scheduled</option><option value="missing">Needs a date</option><option value="disabled">Disabled</option></select></div>

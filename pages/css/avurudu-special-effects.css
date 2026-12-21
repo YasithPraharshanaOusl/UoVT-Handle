@@ -175,7 +175,6 @@ html.festive-effects-off .avurudu-surya-halo{animation:none}
 .public-home-page .avurudu-hero-art{position:absolute;z-index:1;inset:0;overflow:hidden;border-radius:inherit;isolation:isolate;pointer-events:none}
 .public-home-page .avurudu-hero-art__asset{position:absolute;display:block;max-width:none;height:auto;object-fit:contain;pointer-events:none;user-select:none}
 .public-home-page .avurudu-hero-art__sunrise{top:7%;right:-5%;width:88%;opacity:.68;mix-blend-mode:screen;transform-origin:50% 60%;animation:avurudu-sunrise-emerge 7s cubic-bezier(.2,.7,.25,1) both,avurudu-sunrise-glow 11s ease-in-out 7s infinite alternate}
-.public-home-page .avurudu-hero-art__koha{top:23%;left:3%;width:clamp(3.4rem,6.2vw,4.8rem);opacity:.96;transform-origin:50% 55%;animation:avurudu-koha-glide 34s cubic-bezier(.42,0,.28,1) infinite alternate}
 .public-home-page .avurudu-hero-art__swing{top:7%;right:-1%;width:clamp(4.2rem,9vw,6.6rem);opacity:.48}
 .public-home-page .avurudu-hero-art__raban{left:0;bottom:8%;width:clamp(4.5rem,9vw,6.8rem);opacity:.86;transform:rotate(-7deg);transform-origin:50% 50%;animation:avurudu-raban-sway 24s ease-in-out infinite alternate}
 .public-home-page .avurudu-hero-art__pahana{position:absolute;z-index:3;right:4%;bottom:2%;width:clamp(2.8rem,6vw,4rem);aspect-ratio:1;opacity:.9;pointer-events:none}
@@ -192,7 +191,6 @@ html.festive-effects-off .avurudu-surya-halo{animation:none}
 @keyframes avurudu-pahana-glow{from{opacity:.52;transform:translateX(-50%) scale(.9)}to{opacity:.92;transform:translateX(-50%) scale(1.12)}}
 @keyframes avurudu-sunrise-emerge{0%{transform:translate3d(0,18px,0) scale(.94);opacity:.08}100%{transform:translate3d(0,0,0) scale(1);opacity:.68}}
 @keyframes avurudu-sunrise-glow{from{opacity:.58;transform:scale(1)}to{opacity:.76;transform:scale(1.025)}}
-@keyframes avurudu-koha-glide{0%{transform:translate3d(0,0,0) rotate(0)}22%{transform:translate3d(6vw,-5px,0) rotate(-1deg)}48%{transform:translate3d(14vw,-11px,0) rotate(1deg)}76%{transform:translate3d(21vw,-7px,0) rotate(0)}100%{transform:translate3d(27vw,-2px,0) rotate(-.6deg)}}
 @keyframes avurudu-raban-sway{from{transform:rotate(-8deg)}to{transform:rotate(-5deg)}}
 
 /* Decorative atmosphere stays inside the existing hero, never as a viewport overlay. */
@@ -209,7 +207,6 @@ html.avurudu-document-hidden .avurudu-pahana-wrap::before{animation-play-state:p
 @media(max-width:768px){
     .public-home-page .avurudu-betel-garland{width:88%;max-height:3.3rem;opacity:.22}
     .public-home-page .avurudu-hero-art__sunrise{right:-12%;width:104%;opacity:.58}
-    .public-home-page .avurudu-hero-art__koha{top:20%;left:2%;width:3.2rem;opacity:.88}
     .public-home-page .avurudu-hero-art__swing{right:-2%;width:4rem;opacity:.36}
     .public-home-page .avurudu-hero-art__raban{left:-1%;width:4.4rem}
     .public-home-page .avurudu-hero-art__pahana{right:2%;width:2.7rem}
@@ -217,7 +214,6 @@ html.avurudu-document-hidden .avurudu-pahana-wrap::before{animation-play-state:p
 @media(max-width:480px){
     .public-home-page .avurudu-betel-garland{width:94%;max-height:2.8rem;opacity:.18}
     .public-home-page .avurudu-hero-art__sunrise{right:-18%;width:112%;opacity:.48}
-    .public-home-page .avurudu-hero-art__koha{top:18%;left:2%;width:2.7rem;opacity:.78}
     .public-home-page .avurudu-hero-art__swing{top:6%;right:-3%;width:3.2rem;opacity:.28}
     .public-home-page .avurudu-hero-art__raban{bottom:7%;left:-2%;width:3.8rem;opacity:.76}
     .public-home-page .avurudu-hero-art__pahana{right:1%;bottom:2%;width:2.35rem;opacity:.78}
@@ -236,14 +232,27 @@ html.avurudu-document-hidden .avurudu-pahana-wrap::before{animation-play-state:p
 .public-home-page .avurudu-studio-defs{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
 .public-home-page .avurudu-studio-art{position:absolute;display:block;height:auto;max-width:none;overflow:hidden;pointer-events:none;user-select:none}
 .public-home-page .avurudu-studio-sunrise{z-index:2;top:0;right:12%;width:clamp(7.5rem,11vw,10.5rem);height:clamp(4rem,7.1vw,6rem);opacity:1}
-.public-home-page .avurudu-studio-bird{z-index:3;top:5px;left:53%;width:clamp(6.1rem,9vw,8.8rem);height:4.15rem;animation:av4-koha-flight 12s ease-in-out infinite alternate}
+/* The bird sprite faces right. Both the animated sprite and fallback use this one-way route.
+   Start and finish fully outside the clipped landing, so the next loop never reverses. */
+.public-home-page .avurudu-home-ornaments .avurudu-flight-bird{
+    position:absolute;z-index:3;left:0;top:3px;
+    width:clamp(4.6rem,7vw,7.4rem);height:3.85rem;
+    object-fit:contain;opacity:1;pointer-events:none;
+    animation:avurudu-koha-cross 24s linear infinite;
+}
 .public-home-page .avurudu-studio-swing{z-index:2;left:1px;top:13%;width:clamp(5.3rem,calc((100vw - 1200px)/2 - 8px),11.7rem);opacity:.96}
 .public-home-page .avurudu-studio-raban{z-index:2;right:2px;bottom:17%;width:clamp(5.3rem,calc((100vw - 1200px)/2 - 8px),10.2rem);opacity:.92}
 html[data-special-day~="sinhala-tamil-new-year"] .public-home-page .home-features-section,
 html[data-special-day~="sinhala-tamil-new-year"] .public-home-page .home-start-section{position:relative;isolation:isolate}
 .public-home-page .avurudu-studio-tug{z-index:0;left:50%;bottom:4px;width:clamp(10rem,17vw,15.5rem);height:4.3rem;transform:translateX(-50%);opacity:.92}
 .public-home-page .avurudu-studio-food{z-index:0;left:50%;bottom:3px;width:clamp(8.4rem,13vw,12rem);height:4.95rem;transform:translateX(-50%);opacity:.94}
-@keyframes av4-koha-flight{0%{transform:translate3d(-12px,3px,0) rotate(-2deg)}100%{transform:translate3d(18px,-2px,0) rotate(1deg)}}
+@keyframes avurudu-koha-cross{
+    0%{transform:translate3d(-110%,2px,0)}
+    25%{transform:translate3d(calc(25vw - 82.5% - 2px),0px,0)}
+    50%{transform:translate3d(calc(50vw - 55%),2px,0)}
+    75%{transform:translate3d(calc(75vw - 27.5% + 2px),0px,0)}
+    100%{transform:translate3d(calc(100vw + 8px),2px,0)}
+}
 .public-home-page .avurudu-home-ornaments::before{background:none}
 .public-home-page .avurudu-home-ornaments.avurudu-glow-on::before{
     background:radial-gradient(ellipse at 82% 3%,color-mix(in srgb,var(--av-gold) 17%,transparent),transparent 34%),radial-gradient(ellipse at 10% 12%,color-mix(in srgb,var(--av-terracotta) 9%,transparent),transparent 25%);
@@ -273,20 +282,24 @@ html.avurudu-document-hidden .avurudu-studio-art *,
 html.avurudu-document-hidden .avurudu-petal,
 html.avurudu-document-hidden .avurudu-home-ornaments.avurudu-glow-on::before{animation-play-state:paused!important}
 html.festive-effects-off .avurudu-petal-field{display:none}
+html.festive-effects-off .public-home-page .avurudu-home-ornaments .avurudu-flight-bird{
+    animation:none!important;left:24%;transform:none
+}
+html.avurudu-document-hidden .avurudu-flight-bird{animation-play-state:paused!important}
 @media(max-width:1370px){
     .public-home-page .avurudu-studio-swing{top:4px;left:2.5%;width:4.1rem;height:4rem}
     .public-home-page .avurudu-studio-raban{top:10px;right:2%;bottom:auto;width:6rem;height:3.2rem}
 }
 @media(max-width:1000px){
     .public-home-page .avurudu-studio-sunrise{top:0;right:13%;height:3.45rem}
-    .public-home-page .avurudu-studio-bird{left:49%;top:1px;height:3.1rem}
+    .public-home-page .avurudu-home-ornaments .avurudu-flight-bird{top:1px;height:3rem;animation-duration:16s}
     .public-home-page .avurudu-studio-swing{height:3.15rem;width:3.35rem}
     .public-home-page .avurudu-studio-raban{height:2.8rem;width:5rem;top:5px}
 }
 @media(max-width:760px){
     .public-home-page .avurudu-studio-swing,.public-home-page .avurudu-studio-raban{display:none}
     .public-home-page .avurudu-studio-sunrise{right:2%;top:0;width:5.5rem;height:2.85rem}
-    .public-home-page .avurudu-studio-bird{top:2px;left:10%;width:5.2rem;height:2.45rem}
+    .public-home-page .avurudu-home-ornaments .avurudu-flight-bird{top:2px;width:4.4rem;height:2.35rem;animation-duration:10s}
     .public-home-page .avurudu-studio-tug{height:2.85rem;bottom:2px}
     .public-home-page .avurudu-studio-food{height:3.15rem;bottom:3px}
     .public-home-page .avurudu-petal:nth-child(2),.public-home-page .avurudu-petal:nth-child(5){display:none}
@@ -296,4 +309,10 @@ html.festive-effects-off .avurudu-petal-field{display:none}
     .public-home-page .avurudu-studio-art *,
     .public-home-page .avurudu-home-ornaments.avurudu-glow-on::before{animation:none!important;transition:none!important}
     .public-home-page .avurudu-petal-field{display:none}
+}
+
+@media(prefers-reduced-motion:reduce){
+    .public-home-page .avurudu-home-ornaments .avurudu-flight-bird{
+        animation:none!important;left:24%;transform:none
+    }
 }

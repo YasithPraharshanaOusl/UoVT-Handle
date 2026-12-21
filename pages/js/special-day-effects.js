@@ -25,7 +25,7 @@
             if (existing) { resolve(true); return; }
             const link = document.createElement('link');
             link.rel = 'stylesheet';
-            link.href = path + '?v=' + encodeURIComponent(root.dataset.appVersion || 'dev') + '&r=8';
+            link.href = path + '?v=' + encodeURIComponent(root.dataset.appVersion || 'dev') + '&r=9';
             link.dataset.specialDayStyles = marker;
             link.onload = () => resolve(true);
             link.onerror = () => resolve(false);
@@ -361,38 +361,54 @@
         return mark(node);
     }
 
+    // Fixed-height decorative strip uses only the landing's existing upper padding.
+    const POYA_EVENTS = new Set(['vesak', 'poson', 'asala']);
     function decorateEventHome(event) {
-        if (!document.body.classList.contains('public-home-page')) return;
+        if (!document.body.classList.contains('public-home-page')) return null;
         const config = EVENT_ARTWORK[event.id];
         const visual = document.querySelector('.home-hero-visual');
-        if (!config || !visual) return;
+        const landing = document.querySelector('.home-landing');
+        if (!config || !visual || !landing) return null;
 
         const layer = document.createElement('div');
         layer.className = 'special-day-hero-art special-day-hero-art--' + event.id;
         layer.setAttribute('aria-hidden', 'true');
-        config.assets.slice(0, 3).forEach((file, index) => {
-            const artwork = specialDayImage(event.id, file, 'special-day-hero-art__asset special-day-hero-art__asset--' + (index + 1));
-            if (artwork) layer.append(artwork);
-        });
+        const backdrop = specialDayImage(event.id, config.assets[0], 'special-day-hero-art__asset special-day-hero-art__asset--1');
+        if (backdrop) layer.append(backdrop);
         visual.prepend(mark(layer));
+
+        const strip = document.createElement('div');
+        strip.className = 'special-day-top-art special-day-top-art--' + event.id;
+        strip.setAttribute('aria-hidden', 'true');
+        // Individually recognisable ornaments must not be hidden behind the preview card.
+        const left = specialDayImage(event.id, config.assets[1], 'special-day-top-ornament special-day-top-ornament--left');
+        const right = specialDayImage(event.id, config.assets[2], 'special-day-top-ornament special-day-top-ornament--right');
+        if (left) strip.append(left);
+        if (right) strip.append(right);
+        if (POYA_EVENTS.has(event.id)) {
+            const moon = specialDayImage(event.id, config.assets[0], 'special-day-top-ornament special-day-top-ornament--moon');
+            if (moon) strip.append(moon);
+        }
+        landing.prepend(mark(strip));
+        return strip;
     }
 
-    function showSpecialDayAtmosphere(event) {
-        if (!event || effectsPaused() || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    function showSpecialDayAtmosphere(event, host) {
+        if (!event || !host || POYA_EVENTS.has(event.id)) return;
         const field = document.createElement('div');
         field.className = 'special-day-particle-field special-day-particle-field--' + event.id;
         field.setAttribute('aria-hidden', 'true');
-        for (let index = 0; index < 12; index += 1) {
+        for (let index = 0; index < 6; index += 1) {
             const particle = document.createElement('span');
             particle.className = 'special-day-particle';
             particle.style.setProperty('--sd-left', ((index * 37 + 8) % 100) + '%');
             particle.style.setProperty('--sd-size', (3 + (index % 3) * 2) + 'px');
-            particle.style.setProperty('--sd-duration', (9 + (index % 6) * 2) + 's');
-            particle.style.setProperty('--sd-delay', (-((index % 9) * 1.2)) + 's');
+            particle.style.setProperty('--sd-duration', (9 + index * 2) + 's');
+            particle.style.setProperty('--sd-delay', (-(index * 1.2)) + 's');
             particle.style.setProperty('--sd-drift', ((index % 2 ? 1 : -1) * (12 + (index % 5) * 7)) + 'px');
             field.append(particle);
         }
-        document.body.append(mark(field));
+        host.append(mark(field));
     }
     function avuruduImage(file, className) {
         const node = document.createElement('img');
@@ -457,7 +473,7 @@
         const scene = art.querySelector('[data-avurudu-scene="' + id + '"]');
         const [x, y, width, height] = AVURUDU_STUDIO_VIEWS[id];
         const svg = document.createElementNS(SVG_NS, 'svg');
-        svg.setAttribute('class', 'avurudu-studio-art avurudu-studio-' + id);
+        svg.setAttribute('class', 'avurudu-studio-art avurudu-studio-' + id + (id === 'bird' ? ' avurudu-flight-bird' : ''));
         svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
         svg.setAttribute('aria-hidden', 'true');
         svg.setAttribute('focusable', 'false');
@@ -516,6 +532,8 @@
                 for (const id of ['sunrise', 'bird', 'swing', 'raban']) {
                     if (enabled.has(id)) layer.append(avuruduStudioArtwork(studio, id));
                 }
+            } else if (enabled.has('bird')) {
+                layer.append(avuruduImage('kit-koha-bird.svg', 'avurudu-flight-bird'));
             }
             if (enabled.has('petals')) showAvuruduPetals(layer);
             landing.prepend(mark(layer));
@@ -529,7 +547,6 @@
             // Graceful fallback when the V4 sprite or its animation stylesheet cannot load.
             if (!studio) {
                 if (enabled.has('sunrise')) art.append(avuruduImage('kit-avurudu-sunrise.svg', 'avurudu-hero-art__asset avurudu-hero-art__sunrise'));
-                if (enabled.has('bird')) art.append(avuruduImage('kit-koha-bird.svg', 'avurudu-hero-art__asset avurudu-hero-art__koha'));
                 if (enabled.has('swing')) art.append(avuruduImage('kit-village-swing.svg', 'avurudu-hero-art__asset avurudu-hero-art__swing'));
                 if (enabled.has('raban')) art.append(avuruduImage('kit-raban.svg', 'avurudu-hero-art__asset avurudu-hero-art__raban'));
             }
@@ -573,7 +590,7 @@
         root.dataset.specialDay = safe.map(event => event.id).join(' ');
         root.classList.toggle('festive-effects-off', effectsPaused());
         root.classList.toggle('avurudu-document-hidden', document.visibilityState === 'hidden');
-        if (new URLSearchParams(window.location.search).get('ullmsThemePreview') === 'sinhala-tamil-new-year') {
+        if (new URLSearchParams(window.location.search).get('ullmsThemePreview')) {
             root.dataset.specialDayPreview = 'admin';
         }
         if (isChristmas) {
@@ -583,7 +600,6 @@
         if (isAvurudu) {
             decorateAvuruduHome(studio, enabledAvuruduEffects);
         }
-        if (!isChristmas && !isAvurudu) showSpecialDayAtmosphere(featured);
 
         const banner = document.createElement('section');
         banner.className = 'special-day-banner' +
@@ -645,12 +661,15 @@
         placeBanner(banner);
 
         if (isChristmas) decorateHome();
-        if (!isChristmas && !isAvurudu) decorateEventHome(featured);
+        if (!isChristmas && !isAvurudu) {
+            const strip = decorateEventHome(featured);
+            showSpecialDayAtmosphere(featured, strip || banner);
+        }
     }
 
     async function getEvents() {
         const previewEvent = new URLSearchParams(window.location.search).get('ullmsThemePreview');
-        if (previewEvent === 'sinhala-tamil-new-year') {
+        if (previewEvent) {
             const previewAll = new URLSearchParams(window.location.search).get('ullmsPreviewAll') === '1';
             const previewResponse = await fetch('/team/admin/api/special-day-preview?event=' + encodeURIComponent(previewEvent) + (previewAll ? '&all=1' : ''), {
                 credentials: 'same-origin',
@@ -659,7 +678,8 @@
             });
             if (!previewResponse.ok) throw new Error('An authenticated Admin session is required for this preview.');
             const previewData = await previewResponse.json();
-            if (previewData?.preview !== true || !Array.isArray(previewData.events)) {
+            if (previewData?.preview !== true || !Array.isArray(previewData.events) ||
+                previewData.events.length !== 1 || previewData.events[0]?.id !== previewEvent) {
                 throw new Error('The requested Admin theme preview is unavailable.');
             }
             if (!document.title.startsWith('Admin preview · ')) document.title = 'Admin preview · ' + document.title;
@@ -689,7 +709,7 @@
 
     getEvents().then(showEffects).catch(() => {
         const previewRequested = new URLSearchParams(window.location.search).get('ullmsThemePreview');
-        if (previewRequested === 'sinhala-tamil-new-year') return;
+        if (previewRequested) return;
         const cached = read();
         if (cached?.day === today && Array.isArray(cached.events) && cached.events.length > 0) showEffects(cached.events);
     });

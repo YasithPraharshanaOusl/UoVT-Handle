@@ -553,3 +553,10 @@ html.festive-effects-off .home-floating-note{animation:none!important}
 html.festive-effects-off .special-day-atmosphere{display:none}
 html.festive-effects-off .christmas-sleigh-flight{left:auto;right:5%;transform:translate3d(0,-50%,0)}
 html.festive-effects-off .christmas-sparkle{opacity:.45}
+
+/* All holiday artwork, including Christmas snow and sprite parts, shares the existing visibility lifecycle. */
+html.avurudu-document-hidden .special-day-banner *,
+html.avurudu-document-hidden [data-special-day-deco],
+html.avurudu-document-hidden [data-special-day-deco] * {
+    animation-play-state: paused !important;
+}

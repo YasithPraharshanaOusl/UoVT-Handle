@@ -359,7 +359,7 @@ test('special-day effects remain isolated from staff workspaces and birthday dat
     assert.ok(birthday.includes("fetch('/api/birthday'"));
 });
 
-test('Admin Avurudu preview endpoint is guarded and does not update the public calendar', async () => {
+test('Every Admin theme preview is guarded and does not update the public calendar', async () => {
     const routes = [];
     const originalUsername = process.env.ADMIN_USERNAME;
     process.env.ADMIN_USERNAME = 'admin';
@@ -397,6 +397,17 @@ test('Admin Avurudu preview endpoint is guarded and does not update the public c
     await previewRoute.handler({ headers: { cookie: 'adminSessionToken=valid-preview-session' }, query: { event: 'sinhala-tamil-new-year', all: '1' }, path: previewRoute.path }, response);
     assert.deepEqual(response.body.events[0].effects, AVURUDU_EFFECTS.map(effect => effect.id));
 
+    for (const event of SPECIAL_DAYS.filter(event => event.id !== 'sinhala-tamil-new-year')) {
+        response.statusCode = 200;
+        response.body = null;
+        await previewRoute.handler({ headers: { cookie: 'adminSessionToken=valid-preview-session' }, query: { event: event.id, all: '1' }, path: previewRoute.path }, response);
+        assert.equal(response.statusCode, 200, event.id);
+        assert.equal(response.body.preview, true);
+        assert.deepEqual(ids(response.body.events), [event.id]);
+        assert.equal(response.body.events[0].effects, undefined);
+        assert.equal(response.headers['cache-control'], 'no-store');
+    }
+
     response.statusCode = 200;
     response.body = null;
     await previewRoute.handler({ headers: { cookie: 'adminSessionToken=valid-preview-session' }, query: { event: 'not-an-event' }, path: previewRoute.path }, response);
@@ -410,6 +421,7 @@ test('Admin preview control is visible only on the protected Special-day Admin p
     const api = readFileSync(new URL('../api/admin.js', import.meta.url), 'utf8');
     const registry = readFileSync(new URL('../api/registry.js', import.meta.url), 'utf8');
     assert.ok(page.includes('Preview Avurudu on live site'));
+    assert.ok(page.includes('sd-admin-event-preview'));
     assert.ok(page.includes('ullmsThemePreview=sinhala-tamil-new-year'));
     assert.ok(api.includes("adminMay(req, store, 'admin.settings.manage')"));
     assert.ok(registry.includes("path: '/team/admin/api/special-day-preview', access: 'admin'"));
@@ -428,4 +440,24 @@ test('Avurudu validated decoration settings retain calendar dates and default to
     assert.deepEqual(getSpecialDaysForDate(schedule, '2027-04-15')[0].effects, all.filter(id => !['raban', 'glow'].includes(id)));
     assert.equal(getSpecialDaysForDate(schedule, '2027-01-01')[0].effects, undefined);
     assert.deepEqual(avuruduEnabledEffects({ avuruduDisabledEffects: all }), []);
+});
+
+test('shared seasonal motion stays in existing upper padding and Poya artwork is calm and visible', () => {
+    const script = readFileSync(new URL('../pages/js/special-day-effects.js', import.meta.url), 'utf8');
+    const css = readFileSync(new URL('../pages/css/special-day-theme-layers.css', import.meta.url), 'utf8');
+    const shared = readFileSync(new URL('../pages/css/special-day-effects.css', import.meta.url), 'utf8');
+    assert.match(script, /POYA_EVENTS = new Set\(\['vesak', 'poson', 'asala'\]\)/);
+    assert.match(script, /POYA_EVENTS\.has\(event\.id\)\) return;/);
+    assert.match(script, /landing\.prepend\(mark\(strip\)\)/);
+    assert.match(script, /host\.append\(mark\(field\)\)/);
+    assert.match(script, /index < 6/);
+    assert.match(css, /special-day-top-art \{[^}]+height: 64px/);
+    assert.match(css, /special-day-top-art \{ height: 48px; \}/);
+    assert.match(css, /special-day-top-art \{ height: 40px; \}/);
+    assert.match(css, /special-day-top-ornament--moon \{[^}]+object-position: center top/);
+    assert.match(css, /special-day-particle-field \{\s*position: absolute/);
+    assert.match(css, /avurudu-document-hidden .special-day-particle \{ animation-play-state: paused !important; \}/);
+    assert.match(shared, /avurudu-document-hidden \[data-special-day-deco\] \* \{\s*animation-play-state: paused !important;/);
+    assert.match(script, /previewData.events\[0\]\?\.id !== previewEvent/);
+    assert.match(script, /if \(previewRequested\) return;/);
 });

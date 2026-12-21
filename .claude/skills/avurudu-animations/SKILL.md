@@ -12,7 +12,7 @@ Use this skill whenever adding, changing, reviewing, or debugging animated Sinha
 Retain the initial three effects:
 1. **Pahana lighting:** show a warm glow and a small flame that gently ignites, flickers, and settles above the existing brass lamp. The flame must not look like an explosion or candle emoji.
 2. **Sunrise:** reveal the existing sunrise illustration with a restrained upward emergence and soft, slow light pulse.
-3. **Koha flight:** let the existing bird glide smoothly across the clipped hero visual on a slow, natural path; keep it visible without crossing into the text or controls. Do not add sound or imply a real bird-call playback.
+3. **Koha flight:** the right-facing bird enters fully from the left edge of the clipped landing, flies across its existing upper padding, exits fully at the right, then restarts offscreen on the left. Never alternate or reverse the flight. Use the same route for the fallback art and a static in-band pose when motion is disabled. Do not add sound or imply a real bird-call playback.
 
 The approved V4 studio integrates six original local SVG scenes. Its sprite lives at `public/images/special-days/avurudu-2027/avurudu-studio.svg`; the sampled transform keyframes live at `pages/css/avurudu-studio-motion.css`. The same renderer lazy-loads them only on the Avurudu homepage. The existing art is a graceful fallback.
 - Koha and visible sunrise occupy the upper hero band. Swing and raban occupy the outer gutters on wide screens and a small upper band at intermediate widths; hide them on narrow mobile screens.
