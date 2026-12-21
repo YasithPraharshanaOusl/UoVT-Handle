@@ -5,6 +5,24 @@ import { SPECIAL_DAYS, AVURUDU_EFFECTS, avuruduEnabledEffects, normalizeSpecialD
 
 import { getPublishedCalendar, mergePublishedCalendar, getInternationalSuggestions, syncOfficialCalendar, officialCalendarUrl, CALENDAR_SYNC_INTERVAL_MS } from '../../../lib/special-day-calendar.js';
 
+async function fetchRamadanSuggestion(year) {
+    const response = await fetch('https://api.aladhan.com/v1/gToH/01-01-' + year + '?calendarMethod=UAQ', {signal: AbortSignal.timeout(5000), redirect:'error'});
+    if (!response.ok) throw new Error('Islamic calendar unavailable');
+    const data = await response.json();
+    const hijriYear = Number(data.data?.hijri?.year);
+    if (!Number.isInteger(hijriYear) || hijriYear < 1300 || hijriYear > 1600) throw new Error('Invalid Hijri year');
+    const results = await Promise.all([hijriYear,hijriYear+1].map(async y => {
+        const res = await fetch('https://api.aladhan.com/v1/hToG/01-09-' + y + '?calendarMethod=UAQ', {signal:AbortSignal.timeout(5000),redirect:'error'});
+        if (!res.ok) throw new Error('Islamic calendar unavailable');
+        const json = await res.json();
+        const date = String(json.data?.gregorian?.date || '').split('-').reverse().join('-');
+        return validDay(date) && date.startsWith(year+'-') ? date : '';
+    }));
+    const dates = results.filter(Boolean);
+    if (dates.length !== 1) throw new Error('Ramadan date requires manual review');
+    return dates[0];
+}
+
 const HERE = '/team/admin/special-days';
 const validDay = value => {
     if (typeof value !== 'string' || !/^20\d{2}-\d{2}-\d{2}$/.test(value)) return false;
@@ -92,6 +110,11 @@ export default async function specialDaySettingsPage(req, res) {
         const nextCheck = attempt?.at ? syncDate(new Date(Date.parse(attempt.at) + CALENDAR_SYNC_INTERVAL_MS).toISOString()) : 'Next maintenance run';
         const entries = published.entries || [];
         const holidaysTable = entries.length ? `<details class="sd-admin-holiday-list"><summary>View ${entries.length} saved holidays</summary><div class="sd-admin-table-wrap"><table><thead><tr><th>Date</th><th>Holiday</th><th>Type</th></tr></thead><tbody>${entries.map(item => '<tr><td>' + e(item.date) + '</td><td>' + e(item.name) + '</td><td>' + e(item.flagsKnown ? [item.bank && 'Bank', item.public && 'Public', item.mercantile && 'Mercantile'].filter(Boolean).join(' · ') : 'Unspecified') + '</td></tr>').join('')}</tbody></table></div></details>` : '';
+        let islamicSuggestion = '', islamicFailed = false;
+        if (req.query?.islamic === '1') {
+            try { islamicSuggestion = await fetchRamadanSuggestion(year); }
+            catch { islamicFailed = true; }
+        }
         const suggestions = req.query?.suggestions === '1' ? await getInternationalSuggestions(year) : null;
         const effectiveSchedule = mergePublishedCalendar(schedule, year, published);
         const currentSchedule = year === currentYear ? effectiveSchedule : mergePublishedCalendar(effectiveSchedule, currentYear, await getPublishedCalendar(currentYear, { saved: settings.specialDayCalendars }));
@@ -131,7 +154,7 @@ export default async function specialDaySettingsPage(req, res) {
             const window = specialDayWindowForYear(event, year, effectiveSchedule);
             const timeLabel = value => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Colombo', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
             const source = range.start ? 'Custom time range' : savedDate ? 'Admin override' : published.dates[event.id] ? (published.source?.startsWith('https://www.googleapis.com/') ? 'Google holiday calendar' : 'Sri Lanka official calendar') : fixedDate ? 'Annual default' : 'Manual confirmation required';
-            const suggestion = suggestions?.dates[event.id];
+            const suggestion = event.id === 'ramadan' ? islamicSuggestion || suggestions?.dates[event.id] : suggestions?.dates[event.id];
             const isDisabled = disabled.has(event.id);
             const state = isDisabled ? 'disabled' : activeForYear.has(event.id) ? 'active' : !window ? 'missing' : 'scheduled';
             const status = { disabled: 'Disabled', active: 'Active now', missing: 'Needs a date', scheduled: 'Scheduled' }[state];
@@ -162,7 +185,7 @@ export default async function specialDaySettingsPage(req, res) {
                     </div>
                     <small>Leave both empty to use the calendar date and default duration. Maximum 60 days.${event.id === 'new-year' ? ' Countdown starts 5 days before New Year by default.' : ''}</small>
                 </details>
-                ${suggestion ? '<div class="sd-admin-suggestion">International suggestion: ' + e(dateLabel(suggestion)) + (fixedDate && suggestion !== fixedDate ? ' · differs from local calendar' : '') + ' <button type="button" class="sd-admin-secondary" data-use-date="' + e(suggestion) + '">Use as override</button></div>' : ''}
+                ${suggestion ? '<div class="sd-admin-suggestion">' + (event.id === 'ramadan' && islamicSuggestion ? 'AlAdhan estimate (confirm local moon sighting): ' : 'International suggestion: ') + e(dateLabel(suggestion)) + (fixedDate && suggestion !== fixedDate ? ' · differs from local calendar' : '') + ' <button type="button" class="sd-admin-secondary" data-use-date="' + e(suggestion) + '">Use as override</button></div>' : ''}
             </article>`;
         }).join('');
 
@@ -191,8 +214,9 @@ export default async function specialDaySettingsPage(req, res) {
                 <dl class="sd-admin-sync-details"><div><dt>Saved holidays</dt><dd>${entries.length}</dd></div><div><dt>Last successful sync</dt><dd>${e(syncDate(published.fetchedAt))}</dd></div><div><dt>Last attempt</dt><dd>${e(attempt ? attempt.status + ' · ' + syncDate(attempt.at) : 'None')}</dd></div><div><dt>Next scheduled eligibility</dt><dd>${e(nextCheck)}</dd></div></dl>
                 <p>Automatic sync checks the current and next year every 21 days during scheduled maintenance. Manual date overrides and custom ranges take priority. Ramadan start requires local confirmation.</p>
                 ${holidaysTable}
+                ${islamicFailed ? '<p role="alert">Islamic calendar fetch failed. Existing dates are unchanged.</p>' : islamicSuggestion ? '<p role="status">Ramadan estimate received. Review the Ramadan occasion and save the confirmed date.</p>' : ''}
                 <p>International suggestions: ${suggestions ? e(suggestions.status) : process.env.CALENDARIFIC_API_KEY ? 'Ready for review' : 'Optional · API key not configured'}.</p></div>
-                <div class="sd-admin-source-actions"><form method="POST" action="${HERE}" data-calendar-sync-form><input type="hidden" name="year" value="${year}"><input type="hidden" name="action" value="fetch-calendar"><button class="admin-button" type="submit">Fetch &amp; save holidays (auto)</button></form><form method="POST" action="${HERE}" data-calendar-sync-form><input type="hidden" name="year" value="${year}"><input type="hidden" name="action" value="fetch-google-calendar"><button class="sd-admin-secondary" type="submit"${process.env.GOOGLE_CALENDAR_API_KEY ? '' : ' disabled'}>Fetch Google Calendar</button></form><a class="sd-admin-secondary" href="${HERE}?year=${year}&amp;suggestions=1">Review international dates</a></div>
+                <div class="sd-admin-source-actions"><form method="POST" action="${HERE}" data-calendar-sync-form><input type="hidden" name="year" value="${year}"><input type="hidden" name="action" value="fetch-calendar"><button class="admin-button" type="submit">Fetch &amp; save holidays (auto)</button></form><form method="POST" action="${HERE}" data-calendar-sync-form><input type="hidden" name="year" value="${year}"><input type="hidden" name="action" value="fetch-google-calendar"><button class="sd-admin-secondary" type="submit"${process.env.GOOGLE_CALENDAR_API_KEY ? '' : ' disabled'}>Fetch Google Calendar</button></form><a class="sd-admin-secondary" href="${HERE}?year=${year}&amp;islamic=1">Fetch Islamic Calendar</a><a class="sd-admin-secondary" href="${HERE}?year=${year}&amp;suggestions=1">Review international dates</a></div>
             </section>
             <form method="POST" action="${HERE}" class="sd-admin-form" id="sd-admin-form"><input type="hidden" name="action" value="save"><input type="hidden" name="year" value="${year}"><input type="hidden" name="avurudu_effects_present" value="1">
                 <section class="sd-admin-preview" aria-labelledby="sd-admin-preview-title">
