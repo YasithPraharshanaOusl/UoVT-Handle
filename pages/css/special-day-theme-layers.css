@@ -1,0 +1,268 @@
+/* Shared artwork layer for every calendar-driven event.
+   ULLMS owns all layout, type, spacing and component sizing; this file only styles the banner,
+   event identity accents and absolutely-positioned artwork inside existing containers. */
+
+html[data-special-day~="new-year"] {
+    --sd-accent: color-mix(in srgb, var(--t-warning) 58%, var(--t-accent));
+    --sd-glow: color-mix(in srgb, var(--sd-accent) 19%, transparent);
+}
+html[data-special-day~="thai-pongal"] {
+    --sd-accent: color-mix(in srgb, var(--t-warning) 48%, var(--t-success));
+    --sd-glow: color-mix(in srgb, var(--t-success) 15%, transparent);
+}
+html[data-special-day~="valentines-day"],
+html[data-special-day~="womens-day"] {
+    --sd-accent: color-mix(in srgb, var(--t-danger) 48%, var(--t-accent));
+    --sd-glow: color-mix(in srgb, var(--sd-accent) 14%, transparent);
+}
+html[data-special-day~="vesak"],
+html[data-special-day~="poson"],
+html[data-special-day~="asala"] {
+    --sd-accent: color-mix(in srgb, var(--t-success) 56%, var(--t-warning));
+    --sd-glow: color-mix(in srgb, var(--sd-accent) 14%, transparent);
+}
+html[data-special-day~="ramadan"],
+html[data-special-day~="maha-shivaratri"] {
+    --sd-accent: color-mix(in srgb, var(--t-accent) 58%, var(--t-muted));
+    --sd-glow: color-mix(in srgb, var(--sd-accent) 16%, transparent);
+}
+html[data-special-day~="mens-day"] {
+    --sd-accent: color-mix(in srgb, var(--t-accent) 60%, var(--t-success));
+    --sd-glow: color-mix(in srgb, var(--sd-accent) 14%, transparent);
+}
+html[data-special-day~="deepavali"] {
+    --sd-accent: color-mix(in srgb, var(--t-warning) 65%, var(--t-danger));
+    --sd-glow: color-mix(in srgb, var(--sd-accent) 18%, transparent);
+}
+html[data-special-day~="teachers-day"] {
+    --sd-accent: color-mix(in srgb, var(--t-accent) 65%, var(--t-warning));
+    --sd-glow: color-mix(in srgb, var(--sd-accent) 14%, transparent);
+}
+html[data-special-day~="christmas-day"] {
+    --sd-accent: var(--xm-gold, var(--t-warning));
+    --sd-glow: color-mix(in srgb, var(--sd-accent) 15%, transparent);
+}
+html[data-special-day~="sinhala-tamil-new-year"] {
+    --sd-accent: var(--av-gold, var(--t-warning));
+    --sd-glow: var(--av-glow, color-mix(in srgb, var(--t-warning) 14%, transparent));
+}
+
+/* One shared announcement treatment; event artwork and accents are the only changing elements. */
+.special-day-banner[data-event-theme]:not(.is-christmas):not(.is-avurudu) {
+    border-color: color-mix(in srgb, var(--sd-accent, var(--t-accent)) 28%, var(--t-border));
+    background:
+        radial-gradient(ellipse at 50% 0, var(--sd-glow, transparent), transparent 72%),
+        var(--t-surface);
+}
+.special-day-banner[data-event-theme]:not(.is-christmas):not(.is-avurudu)::before {
+    background: linear-gradient(90deg, transparent, var(--sd-accent, var(--t-accent)) 35%, var(--t-accent) 50%, var(--sd-accent, var(--t-accent)) 65%, transparent);
+}
+.special-day-banner[data-event-theme]:not(.is-christmas):not(.is-avurudu) .special-day-title {
+    color: var(--t-accent-dark);
+}
+.special-day-mark-art {
+    display: block;
+    width: 2.1rem;
+    height: 2.1rem;
+    object-fit: contain;
+}
+.special-day-banner .christmas-fx-toggle {
+    display: grid;
+    width: 2.35rem;
+    height: 2.35rem;
+    flex: 0 0 2.35rem;
+    place-items: center;
+    border: 1px solid color-mix(in srgb, var(--sd-accent, var(--t-accent)) 48%, var(--t-border));
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--t-surface) 92%, transparent);
+    color: var(--t-accent-dark);
+    cursor: pointer;
+    transition: background var(--dur-fast, 120ms) var(--ease, ease), border-color var(--dur-fast, 120ms) var(--ease, ease);
+}
+.special-day-banner .christmas-fx-toggle:hover {
+    border-color: var(--sd-accent, var(--t-accent));
+    background: color-mix(in srgb, var(--sd-accent, var(--t-accent)) 10%, var(--t-surface));
+}
+.special-day-banner .christmas-fx-toggle:focus-visible {
+    outline: 3px solid var(--t-focus);
+    outline-offset: 3px;
+}
+.special-day-banner .christmas-fx-toggle svg { width: 1.05rem; height: 1.05rem; }
+.special-day-banner .christmas-fx-toggle .xm-fill-gold-hi { fill: var(--sd-accent, var(--t-accent)); }
+
+/* Artwork never joins document flow or changes the existing hero's dimensions. */
+.public-home-page .home-hero-visual { isolation: isolate; }
+.public-home-page .special-day-hero-art {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+}
+.public-home-page .special-day-hero-art__asset {
+    position: absolute;
+    display: block;
+    max-width: none;
+    height: auto;
+    object-fit: contain;
+    pointer-events: none;
+    user-select: none;
+}
+.public-home-page .special-day-hero-art__asset--1 {
+    top: 4%;
+    right: -2%;
+    width: min(78%, 28rem);
+    max-height: 92%;
+    opacity: .2;
+}
+.public-home-page .special-day-hero-art__asset--2 {
+    top: 9%;
+    left: 1%;
+    width: clamp(4.5rem, 10vw, 7.5rem);
+    opacity: .56;
+}
+.public-home-page .special-day-hero-art__asset--3 {
+    right: 2%;
+    bottom: 4%;
+    width: clamp(3.5rem, 8vw, 6.25rem);
+    opacity: .54;
+}
+
+/* Wide, cinematic art is softened into the existing preview visual rather than replacing it. */
+.public-home-page .special-day-hero-art--thai-pongal .special-day-hero-art__asset--1,
+.public-home-page .special-day-hero-art--valentines-day .special-day-hero-art__asset--1,
+.public-home-page .special-day-hero-art--womens-day .special-day-hero-art__asset--1,
+.public-home-page .special-day-hero-art--mens-day .special-day-hero-art__asset--1,
+.public-home-page .special-day-hero-art--deepavali .special-day-hero-art__asset--1,
+.public-home-page .special-day-hero-art--teachers-day .special-day-hero-art__asset--1 {
+    top: 2%;
+    right: -5%;
+    width: 88%;
+    height: 94%;
+    object-fit: cover;
+    object-position: center;
+    border-radius: 1.2rem;
+    opacity: .17;
+    -webkit-mask-image: linear-gradient(90deg, transparent, black 20%, black 78%, transparent);
+    mask-image: linear-gradient(90deg, transparent, black 20%, black 78%, transparent);
+}
+.public-home-page .special-day-hero-art--new-year .special-day-hero-art__asset--1 {
+    top: 0;
+    right: 0;
+    width: 100%;
+    max-height: 34%;
+    opacity: .74;
+}
+.public-home-page .special-day-hero-art--new-year .special-day-hero-art__asset--2 {
+    top: 28%;
+    right: 3%;
+    left: auto;
+    width: 55%;
+    opacity: .24;
+}
+.public-home-page .special-day-hero-art--vesak .special-day-hero-art__asset--1,
+.public-home-page .special-day-hero-art--poson .special-day-hero-art__asset--1,
+.public-home-page .special-day-hero-art--asala .special-day-hero-art__asset--1 {
+    top: 0;
+    right: 0;
+    width: 88%;
+    height: 100%;
+    opacity: .42;
+}
+.public-home-page .special-day-hero-art--ramadan .special-day-hero-art__asset--1,
+.public-home-page .special-day-hero-art--maha-shivaratri .special-day-hero-art__asset--1 {
+    top: 6%;
+    right: 5%;
+    width: clamp(6rem, 14vw, 10rem);
+    opacity: .68;
+}
+.public-home-page .special-day-hero-art--ramadan .special-day-hero-art__asset--2,
+.public-home-page .special-day-hero-art--maha-shivaratri .special-day-hero-art__asset--2 {
+    top: auto;
+    right: 2%;
+    bottom: 10%;
+    left: auto;
+    width: clamp(3.8rem, 8vw, 6rem);
+}
+.public-home-page .special-day-hero-art--valentines-day .special-day-hero-art__asset--2,
+.public-home-page .special-day-hero-art--womens-day .special-day-hero-art__asset--2 {
+    top: 4%;
+    right: 0;
+    left: auto;
+    width: clamp(5rem, 9vw, 7rem);
+}
+.public-home-page .special-day-hero-art--mens-day .special-day-hero-art__asset--2,
+.public-home-page .special-day-hero-art--teachers-day .special-day-hero-art__asset--2 {
+    top: 4%;
+    right: 2%;
+    left: auto;
+    width: clamp(4.5rem, 9vw, 7rem);
+}
+.public-home-page .special-day-hero-art--thai-pongal .special-day-hero-art__asset--2,
+.public-home-page .special-day-hero-art--deepavali .special-day-hero-art__asset--2 {
+    top: auto;
+    right: 2%;
+    bottom: 8%;
+    left: auto;
+    width: clamp(4.5rem, 9vw, 7rem);
+}
+.public-home-page .special-day-hero-art--christmas-day,
+.public-home-page .special-day-hero-art--sinhala-tamil-new-year { display: none; }
+
+/* A small, bounded ambient field for events without an existing snow/ember animation. */
+.special-day-particle-field {
+    position: fixed;
+    z-index: 36;
+    inset: 0;
+    overflow: hidden;
+    contain: layout paint;
+    pointer-events: none;
+}
+.special-day-particle {
+    position: absolute;
+    left: var(--sd-left);
+    bottom: -1rem;
+    width: var(--sd-size);
+    height: var(--sd-size);
+    border-radius: 50%;
+    background: var(--sd-accent, var(--t-accent));
+    box-shadow: 0 0 10px 2px var(--sd-glow, transparent);
+    opacity: 0;
+    animation: special-day-particle-rise var(--sd-duration) ease-in-out var(--sd-delay) infinite;
+}
+.special-day-particle-field--new-year .special-day-particle,
+.special-day-particle-field--deepavali .special-day-particle,
+.special-day-particle-field--womens-day .special-day-particle {
+    bottom: auto;
+    top: var(--sd-left);
+    animation-name: special-day-particle-twinkle;
+}
+.special-day-particle-field--valentines-day .special-day-particle {
+    border-radius: 65% 65% 10% 65%;
+    transform: rotate(45deg);
+}
+@keyframes special-day-particle-rise {
+    0% { transform: translate3d(0, 0, 0); opacity: 0; }
+    18% { opacity: .45; }
+    82% { opacity: .28; }
+    100% { transform: translate3d(var(--sd-drift), -105vh, 0); opacity: 0; }
+}
+@keyframes special-day-particle-twinkle {
+    0%, 100% { transform: scale(.45); opacity: .08; }
+    50% { transform: scale(1.35); opacity: .48; }
+}
+html.festive-effects-off .special-day-particle-field { display: none; }
+html.festive-effects-off .special-day-hero-art__asset { animation: none !important; }
+
+@media (max-width: 760px) {
+    .public-home-page .special-day-hero-art__asset--1 { opacity: .14; }
+    .public-home-page .special-day-hero-art__asset--2 { width: clamp(3.8rem, 15vw, 5.5rem); opacity: .44; }
+    .public-home-page .special-day-hero-art__asset--3 { width: clamp(3rem, 12vw, 4.8rem); opacity: .42; }
+    .special-day-banner .christmas-fx-toggle { width: 2.1rem; height: 2.1rem; flex-basis: 2.1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .special-day-particle-field { display: none; }
+    .special-day-particle,
+    .special-day-hero-art__asset { animation: none !important; transition: none !important; }
+}

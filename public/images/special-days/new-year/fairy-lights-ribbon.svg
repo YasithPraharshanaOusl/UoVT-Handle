@@ -1,0 +1,17 @@
+<svg class="ny-fairy-garland" viewBox="0 0 1200 44" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <path d="M0 10 Q150 38 300 10 T600 10 T900 10 T1200 10" fill="none" stroke="rgba(233,215,168,0.28)" stroke-width="1.1"/>
+  <g fill="#e9d7a8">
+    <circle cx="75" cy="21" r="2.6" opacity="0.82"/>
+    <circle cx="150" cy="24" r="3" opacity="0.95"/>
+    <circle cx="225" cy="21" r="2.4" opacity="0.7"/>
+    <circle cx="375" cy="21" r="2.6" opacity="0.85"/>
+    <circle cx="450" cy="24" r="2.9" opacity="0.9"/>
+    <circle cx="525" cy="21" r="2.3" opacity="0.65"/>
+    <circle cx="675" cy="21" r="2.6" opacity="0.82"/>
+    <circle cx="750" cy="24" r="3" opacity="0.95"/>
+    <circle cx="825" cy="21" r="2.4" opacity="0.7"/>
+    <circle cx="975" cy="21" r="2.6" opacity="0.85"/>
+    <circle cx="1050" cy="24" r="2.9" opacity="0.9"/>
+    <circle cx="1125" cy="21" r="2.3" opacity="0.65"/>
+  </g>
+</svg>

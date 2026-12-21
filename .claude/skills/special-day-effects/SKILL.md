@@ -211,3 +211,17 @@ Run actual browser inspection on public/student pages at desktop and mobile widt
 - [ ] Staff/workspace isolation is preserved.
 - [ ] Animation is bounded and respects reduced motion.
 - [ ] Unit, API, security, and relevant visual tests pass or outstanding checks are stated.
+
+## 10. Shared artwork map and kit integration
+
+When a new UI kit ZIP is supplied:
+
+1. Inspect its README, asset manifest, skill, cultural guidance, SVGs, optimized images, and accessibility notes before copying anything.
+2. Treat mockups as visual references only. Never copy standalone page structure, navigation, typography, button dimensions, card grids, dashboard sections, forms or theme settings into ULLMS.
+3. Import only relevant original SVG/WebP/JPG artwork into `public/images/special-days/<event-id>/`. Prefer optimized variants over multi-megabyte source images.
+4. Add one event entry to the shared `EVENT_ARTWORK` map in `pages/js/special-day-effects.js`; keep the calendar API/date resolver and shared banner/decoration renderer.
+5. Put event-only accents in `pages/css/special-day-theme-layers.css`. Use `--t-*` tokens as read-only values. Never add a theme selector, overwrite user theme tokens, or declare geometry/type on Standard Theme component roots.
+6. Add tests for catalogue coverage, every referenced asset, SVG validity, Standard Theme geometry, keyboard focus, reduced motion, pause behavior, and staff/birthday separation.
+7. Respect cultural and privacy requirements. Never assume all learners celebrate an event or collect religious practice, relationship status, family details, health information or other sensitive data.
+
+`EVENT_ARTWORK` must cover every date in `SPECIAL_DAYS`, except Christmas and Sinhala & Tamil New Year which retain their established specialized artwork functions. Esala Poya may reuse the restrained Poson/Poya artwork family. An event with no verified local image must use an original or neutral vector accent, not a guessed external image.

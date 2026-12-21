@@ -1,0 +1,18 @@
+<svg viewBox="0 0 36 26" width="26" height="19" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="lotus-gold" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#fff1cf"/>
+      <stop offset="100%" stop-color="#d4974e"/>
+    </linearGradient>
+  </defs>
+  <!-- Outer petals -->
+  <path d="M18 22 C11 22 4 19 2 12 C8 12.5 13 15.2 18 22 Z" fill="#b88446" opacity="0.88"/>
+  <path d="M18 22 C25 22 32 19 34 12 C28 12.5 23 15.2 18 22 Z" fill="#b88446" opacity="0.88"/>
+  <!-- Mid petals -->
+  <path d="M18 22 C12 18 8 13 9 6 C14 9 16.8 14 18 22 Z" fill="#e5ba73"/>
+  <path d="M18 22 C24 18 28 13 27 6 C22 9 19.2 14 18 22 Z" fill="#e5ba73"/>
+  <!-- Center crown petal -->
+  <path d="M18 22 C13.5 15 14 7.5 18 2.5 C22 7.5 22.5 15 18 22 Z" fill="url(#lotus-gold)"/>
+  <!-- Tiny base leaf accent -->
+  <path d="M11 23 Q18 25.5 25 23" fill="none" stroke="#f0d09c" stroke-width="1.2" stroke-linecap="round" opacity="0.65"/>
+</svg>

@@ -290,3 +290,62 @@ test('special-day script is loaded for public/student pages only and receives co
     assert.ok(server.includes('const version = assetVersion(url);'));
     assert.ok(server.includes('?v='));
 });
+
+test('every calendar event has a deliberate visual family or its preserved legacy artwork', () => {
+    const script = readFileSync(new URL('../pages/js/special-day-effects.js', import.meta.url), 'utf8');
+    assert.ok(script.includes('const EVENT_ARTWORK = Object.freeze({'));
+    const legacy = new Set(['christmas-day', 'sinhala-tamil-new-year']);
+    for (const event of SPECIAL_DAYS) {
+        if (legacy.has(event.id)) continue;
+        assert.ok(script.includes("'" + event.id + "':") || script.includes(event.id + ':'), event.id + ' must have its own visual mapping');
+    }
+    assert.ok(script.includes('decorateEventHome(featured)'));
+    assert.ok(script.includes('special-day-theme-layers.css'));
+    assert.ok(script.includes('dataset.eventTheme'));
+});
+
+test('seasonal artwork assets are present, valid, and separate from page templates', () => {
+    const assets = [
+        'new-year/fairy-lights-ribbon.svg', 'new-year/radial-sparklines-backdrop.svg', 'new-year/corner-starburst-accent.svg',
+        'thai-pongal/hero.webp', 'thai-pongal/pongal-pot.svg', 'thai-pongal/paddy-stalk.svg',
+        'valentines-day/hero.webp', 'valentines-day/friendship-hands.svg', 'valentines-day/book-heart.svg',
+        'womens-day/hero.webp', 'womens-day/parity-emblem.svg', 'womens-day/floral-corner.svg',
+        'vesak/vesak-full-moon-backdrop.svg', 'vesak/atapattama-lantern.svg', 'vesak/lotus-accent-inline.svg',
+        'poson/poson-mihintale-moon-backdrop.svg', 'poson/poson-atapattama-lantern.svg', 'poson/poson-dharmachakra-badge.svg',
+        'ramadan/crescent-moon.svg', 'ramadan/ramadan-lantern.svg', 'ramadan/geometric-star.svg', 'ramadan/ramadan-campus-hero.webp',
+        'maha-shivaratri/temple-arch.svg', 'maha-shivaratri/trishula.svg', 'maha-shivaratri/damaru.svg',
+        'mens-day/hero.jpg', 'mens-day/growth-tree.svg', 'mens-day/community-hands.svg',
+        'deepavali/hero.webp', 'deepavali/rangoli-mandala.svg', 'deepavali/diya.svg',
+        'teachers-day/hero.webp', 'teachers-day/knowledge-rays.svg', 'teachers-day/teacher.svg'
+    ];
+    for (const asset of assets) {
+        const bytes = readFileSync(new URL('../public/images/special-days/' + asset, import.meta.url));
+        assert.ok(bytes.length > 100, asset + ' must be a real asset');
+        if (asset.endsWith('.svg')) assert.ok(bytes.toString('utf8').includes('<svg'), asset + ' must contain an SVG root');
+    }
+});
+
+test('the shared seasonal overlay cannot change Standard Theme component geometry or typography', () => {
+    const css = readFileSync(new URL('../pages/css/special-day-theme-layers.css', import.meta.url), 'utf8');
+    const protectedParts = ['.nav-container', '.logo', '.nav-links', '.home-shell', '.home-landing', '.home-hero-grid', '.home-hero-copy', '.home-hero-description', '.home-button', '.home-preview-card', '.home-preview-row', '.home-feature-card', '.home-start-card', '.site-footer'];
+    for (const selector of protectedParts) assert.equal(css.includes(selector), false, selector + ' must remain owned by the Standard Theme');
+    const hasThemeTokenOverride = css.split('\n').some(line => line.trim().startsWith('--t-'));
+    assert.equal(hasThemeTokenOverride, false, 'event styles read, never redefine, user theme tokens');
+    assert.ok(css.includes('pointer-events: none'));
+    assert.ok(css.includes('prefers-reduced-motion: reduce'));
+    assert.ok(css.includes('festive-effects-off'));
+});
+
+test('special-day effects remain isolated from staff workspaces and birthday data', () => {
+    const script = readFileSync(new URL('../pages/js/special-day-effects.js', import.meta.url), 'utf8');
+    const server = readFileSync(new URL('../server.js', import.meta.url), 'utf8');
+    const birthday = readFileSync(new URL('../pages/js/birthday.js', import.meta.url), 'utf8');
+    assert.ok(script.includes("document.body.classList.contains('public-home-page')"));
+    assert.equal(script.includes('/api/birthday'), false);
+    assert.equal(script.includes('birthday-card'), false);
+    const staffStart = server.indexOf('const staffScripts = `');
+    const htmlStart = server.indexOf('const html = withFavicon');
+    assert.ok(staffStart >= 0 && htmlStart > staffStart);
+    assert.equal(server.slice(staffStart, htmlStart).includes('special-day-effects.js'), false);
+    assert.ok(birthday.includes("fetch('/api/birthday'"));
+});

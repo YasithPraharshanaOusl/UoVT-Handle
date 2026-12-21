@@ -104,3 +104,16 @@ Special-day effects may add event-specific colour accents, a greeting ribbon, ar
 - Preserve the shared event engine and scope its CSS to the special-day component or decorative artwork. Do not modify staff workspaces or authentication behavior.
 
 Christmas and Sinhala & Tamil New Year are examples of decorative event layers: their artwork and accent treatments may differ, but every existing page component keeps the same dimensions and responsive behavior as the Standard Theme. All visual layers must respect `prefers-reduced-motion: reduce` and any existing effects pause control.
+
+### 9.1 Shared special-day artwork layer
+
+`lib/special-day-effects.js` remains the single calendar source. `pages/js/special-day-effects.js` maps each event to selected local artwork and attaches it to existing public-homepage containers. `pages/css/special-day-theme-layers.css` provides the shared banner accent, bounded atmosphere and absolute-positioned hero art. Individual asset directories under `public/images/special-days/` contain illustrations and optimized images only; they are not independent page layouts.
+
+- Every calendar event has an explicit artwork mapping. Christmas and Sinhala & Tamil New Year retain their established Santa/sleigh/snow and Avurudu illustration systems.
+- Vesak, Poson and Esala use distinct moon, lantern, lotus and Dharmachakra details. Other occasions use their own relevant artwork, including New Year, Pongal, Ramadan, Maha Shivaratri, Deepavali, Valentine's Day, International Women's Day, International Men's Day and Teachers' Day.
+- Decorative artwork is `aria-hidden`, has empty alt text, uses `pointer-events:none`, and is placed outside normal flow. Event accents may be mixed from the visitor's semantic theme tokens, which remain read-only.
+- The same Standard Theme shell, type scale, content widths, buttons, card dimensions, spacing, header, footer and breakpoints stay in charge. No standalone kit navigation, login control, form, dashboard or page section is imported.
+- One pause control applies to the visual effects. `prefers-reduced-motion` stops particles, snow, embers and decorative movement. Seasonal layers are not loaded in staff workspaces.
+- Public calendar metadata remains independent of the authenticated birthday endpoint. Birthday cards/ribbons and staff/representative isolation remain separate from special-day artwork.
+
+Regression coverage is in `tests/special-day-effects.test.js`: event coverage, local asset integrity, Standard Theme geometry, reduced motion, pause behavior and birthday/staff separation.

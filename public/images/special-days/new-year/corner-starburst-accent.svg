@@ -1,0 +1,15 @@
+<svg class="cta-starburst-corner" viewBox="0 0 140 120" width="140" height="120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <g stroke="#e9d7a8" stroke-width="1" stroke-linecap="round" opacity="0.32">
+    <line x1="102" y1="42" x2="132" y2="12"/>
+    <line x1="102" y1="42" x2="136" y2="42"/>
+    <line x1="102" y1="42" x2="128" y2="68"/>
+    <line x1="102" y1="42" x2="102" y2="8"/>
+    <line x1="102" y1="42" x2="72" y2="16"/>
+    <line x1="102" y1="42" x2="64" y2="42"/>
+    <line x1="102" y1="42" x2="78" y2="74"/>
+    <line x1="102" y1="42" x2="102" y2="82"/>
+  </g>
+  <path d="M102 24 C103.6 36.2 107.8 40.4 120 42 C107.8 43.6 103.6 47.8 102 60 C100.4 47.8 96.2 43.6 84 42 C96.2 40.4 100.4 36.2 102 24 Z" fill="#e9d7a8"/>
+  <circle cx="52" cy="76" r="1.6" fill="#e9d7a8" opacity="0.5"/>
+  <circle cx="64" cy="24" r="1.2" fill="#f4f6fb" opacity="0.45"/>
+</svg>
