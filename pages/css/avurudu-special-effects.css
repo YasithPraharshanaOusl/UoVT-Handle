@@ -1,10 +1,10 @@
 /* Sinhala & Tamil New Year: ULLMS Standard Theme-compatible decorative layer.
    Only event accents and non-flow artwork live here. Layout and type remain owned by the Standard Theme. */
 html[data-special-day~="sinhala-tamil-new-year"]{
-    --av-gold:color-mix(in srgb,var(--t-warning,#b45309) 64%,#f3c677);
-    --av-gold-bright:color-mix(in srgb,var(--av-gold) 58%,#fff0c7);
-    --av-terracotta:color-mix(in srgb,var(--t-danger,#b91c1c) 62%,#d46b4c);
-    --av-leaf:color-mix(in srgb,var(--t-success,#15803d) 62%,#68a77c);
+    --av-gold:color-mix(in srgb,var(--t-warning,#b45309) 68%,var(--t-accent,#2563eb));
+    --av-gold-bright:color-mix(in srgb,var(--av-gold) 58%,white);
+    --av-terracotta:color-mix(in srgb,var(--t-danger,#b91c1c) 62%,var(--t-warning,#b45309));
+    --av-leaf:color-mix(in srgb,var(--t-success,#15803d) 62%,var(--t-accent,#2563eb));
     --av-line:color-mix(in srgb,var(--av-gold) 45%,var(--t-border,#cbd5e1));
     --av-glow:color-mix(in srgb,var(--av-gold) 20%,transparent);
 }
@@ -20,7 +20,7 @@ html[data-special-day~="sinhala-tamil-new-year"]{
 .special-day-banner.is-avurudu::before{
     background:linear-gradient(90deg,transparent,var(--av-gold) 28%,var(--av-terracotta) 50%,var(--av-leaf) 72%,transparent);
 }
-.special-day-banner.is-avurudu .special-day-title{color:var(--av-gold)}
+.special-day-banner.is-avurudu .special-day-title{color:var(--t-accent-dark,#1d4ed8)}
 .special-day-banner.is-avurudu .special-day-message{color:var(--t-muted,#586579)}
 .special-day-banner.is-avurudu .special-day-mark{
     border-color:var(--av-line);
