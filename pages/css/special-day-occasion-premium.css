@@ -1,0 +1,140 @@
+/* Four approved visual editions. Existing ULLMS page geometry, typography, and
+   user theme settings are untouched. The background images contain no UI text. */
+html[data-occasion-premium] {
+    --oc-accent: color-mix(in srgb, var(--t-warning) 68%, var(--t-text));
+    --oc-line: color-mix(in srgb, var(--oc-accent) 30%, var(--t-border));
+    --oc-glow: color-mix(in srgb, var(--t-warning) 15%, transparent);
+    --oc-base: var(--t-bg);
+    --oc-card: var(--t-surface);
+    --oc-button: var(--t-warning-soft);
+    --oc-button-ink: var(--t-warning-text);
+    --oc-scrim: linear-gradient(90deg, var(--oc-base) 0%, color-mix(in srgb,var(--oc-base) 96%,transparent) 43%, color-mix(in srgb,var(--oc-base) 60%,transparent) 100%);
+    --oc-scene: none;
+    --oc-scene-size: cover;
+    --oc-scene-position: center;
+}
+html[data-occasion-premium][data-theme="dark"] {
+    --oc-accent: color-mix(in srgb, var(--t-warning-text) 70%, wheat);
+    --oc-base: color-mix(in srgb, var(--t-bg) 82%, midnightblue);
+    --oc-card: color-mix(in srgb, var(--t-surface) 89%, steelblue);
+    --oc-button: linear-gradient(135deg, wheat, var(--oc-accent));
+    --oc-button-ink: var(--t-on-accent);
+    --oc-scrim: linear-gradient(90deg, var(--oc-base) 0%, color-mix(in srgb,var(--oc-base) 94%,transparent) 36%, color-mix(in srgb,var(--oc-base) 62%,transparent) 58%, color-mix(in srgb,var(--oc-base) 14%,transparent) 100%);
+}
+html[data-occasion-premium="new-year"] {
+    --oc-scene: url('/images/special-days/new-year/midnight-fireworks.webp');
+    --oc-scene-position: center bottom;
+}
+html[data-occasion-premium="vesak"] {
+    --oc-scene: url('/images/special-days/vesak/vesak-full-moon-backdrop.svg');
+    --oc-scene-size: auto 92%;
+    --oc-scene-position: right 8% top;
+}
+html[data-occasion-premium="poson"] {
+    --oc-scene: url('/images/special-days/poson/mihintale-night.webp');
+    --oc-scene-position: right center;
+}
+html[data-occasion-premium="asala"] {
+    --oc-scene: url('/images/special-days/esala/perahera-night.webp');
+    --oc-scene-position: center right;
+}
+html[data-occasion-premium] .public-home-page .home-landing {
+    background-color: var(--oc-base);
+    background-image: var(--oc-scrim), var(--oc-scene);
+    background-repeat: no-repeat;
+    background-size: cover, var(--oc-scene-size);
+    background-position: center, var(--oc-scene-position);
+    border-color: var(--oc-line);
+}
+html[data-occasion-premium] .public-home-page .home-hero-copy h1 span,
+html[data-occasion-premium] .public-home-page .home-intro-grid h2 span,
+html[data-occasion-premium] .public-home-page .home-section-heading h2 span,
+html[data-occasion-premium] .public-home-page .home-start-copy h2 span,
+html[data-occasion-premium] .public-home-page .home-text-link {
+    color: var(--oc-accent);
+}
+html[data-occasion-premium] .public-home-page .home-button-primary {
+    color: var(--oc-button-ink);
+    background: var(--oc-button);
+    border-color: var(--oc-line);
+    box-shadow: 0 8px 24px var(--oc-glow);
+}
+html[data-occasion-premium] .public-home-page .home-button-secondary {
+    color: var(--t-text);
+    background: var(--oc-card);
+    border-color: var(--oc-line);
+}
+html[data-occasion-premium] .public-home-page :is(.home-preview-card,.home-feature-card,.home-start-card) {
+    background: radial-gradient(ellipse at 90% 0,var(--oc-glow),transparent 46%), var(--oc-card);
+    border-color: var(--oc-line);
+    box-shadow: 0 12px 38px color-mix(in srgb,var(--oc-glow) 62%,transparent);
+}
+html[data-occasion-premium] .public-home-page .home-preview-row {
+    background: color-mix(in srgb,var(--oc-card) 80%,var(--t-surface-muted));
+    border-color: var(--oc-line);
+}
+html[data-occasion-premium] .public-home-page .home-features-section {
+    background: linear-gradient(180deg,var(--oc-base),var(--t-surface));
+    border-color: var(--oc-line);
+}
+html[data-occasion-premium] .public-home-page .home-start-card {
+    background-image: radial-gradient(ellipse at 90% 10%,var(--oc-glow),transparent 65%), linear-gradient(90deg,var(--oc-card),color-mix(in srgb,var(--oc-card) 86%,transparent)), var(--oc-scene);
+    background-size: cover, cover, cover;
+    background-position: center, center, right center;
+}
+html[data-occasion-premium] .special-day-banner {
+    --sd-accent: var(--oc-accent);
+    --sd-glow: var(--oc-glow);
+    border-color: var(--oc-line);
+}
+html[data-occasion-premium] .special-day-banner .special-day-title { color: var(--oc-accent); }
+html[data-occasion-premium="new-year"] .special-day-banner {
+    background-image: linear-gradient(90deg,var(--t-surface),color-mix(in srgb,var(--t-surface) 75%,transparent),var(--t-surface)),url('/images/special-days/new-year/fairy-lights-ribbon.svg');
+    background-size: cover, auto 100%;
+    background-position: center;
+}
+html[data-occasion-premium="new-year"] .public-home-page .special-day-hero-art__asset--1 {
+    top: 0; right: 0; width: 100%; max-height: 100%; opacity: .45;
+    animation: oc-star-breathe 12s ease-in-out infinite;
+}
+html[data-occasion-premium="vesak"] .public-home-page .special-day-hero-art__asset--1 {
+    opacity: .18;
+}
+html[data-occasion-premium="poson"] .public-home-page .special-day-hero-art__asset--1,
+html[data-occasion-premium="asala"] .public-home-page .special-day-hero-art__asset--1 { display: none; }
+@keyframes oc-star-breathe {
+    0%,100% { opacity: .32; transform: scale(.97); }
+    50% { opacity: .56; transform: scale(1); }
+}
+html[data-occasion-premium] .public-home-page .special-day-top-ornament--center {
+    left: calc(50% - 22px); width: 44px; opacity: .72;
+    animation: sd-ornament-breathe 14s ease-in-out infinite;
+}
+/* Two lanterns hang only in verified desktop gutters; narrower viewports keep
+   the existing clipped padding strip, even with larger text settings. */
+@media(min-width:1480px) {
+    html:is([data-occasion-premium="vesak"],[data-occasion-premium="poson"]) .public-home-page .special-day-top-ornament--right {
+        top: 3px; right: 24px; width: 96px; height: 170px;
+        transform-origin: 50% 0;
+        animation: sd-ornament-sway 11s ease-in-out infinite reverse;
+    }
+}
+@media(max-width:760px) {
+    html[data-occasion-premium] .public-home-page .home-landing {
+        background-size: cover, auto 66%;
+        background-position: center, right bottom;
+        background-image: linear-gradient(180deg,var(--oc-base) 0%,color-mix(in srgb,var(--oc-base) 96%,transparent) 48%,color-mix(in srgb,var(--oc-base) 65%,transparent) 100%), var(--oc-scene);
+    }
+    html[data-occasion-premium="vesak"] .public-home-page .home-landing {
+        background-size: cover, auto 44%;
+        background-position: center, right top;
+    }
+}
+html.festive-effects-off[data-occasion-premium] .special-day-hero-art__asset,
+html.festive-effects-off[data-occasion-premium] .special-day-top-ornament { animation: none !important; }
+html.avurudu-document-hidden[data-occasion-premium] .special-day-hero-art__asset,
+html.avurudu-document-hidden[data-occasion-premium] .special-day-top-ornament { animation-play-state: paused !important; }
+@media(prefers-reduced-motion:reduce) {
+    html[data-occasion-premium] .special-day-hero-art__asset,
+    html[data-occasion-premium] .special-day-top-ornament { animation: none !important; }
+}

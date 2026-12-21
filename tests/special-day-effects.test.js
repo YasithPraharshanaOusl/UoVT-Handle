@@ -461,3 +461,28 @@ test('shared seasonal motion stays in existing upper padding and Poya artwork is
     assert.match(script, /previewData.events\[0\]\?\.id !== previewEvent/);
     assert.match(script, /if \(previewRequested\) return;/);
 });
+
+test('premium New Year and Poya editions use local artwork and preserve Standard geometry', () => {
+    const css = readFileSync(new URL('../pages/css/special-day-occasion-premium.css', import.meta.url), 'utf8');
+    const script = readFileSync(new URL('../pages/js/special-day-effects.js', import.meta.url), 'utf8');
+    assert.match(script, /PREMIUM_OCCASIONS = new Set\(\['new-year', 'vesak', 'poson', 'asala'\]\)/);
+    assert.match(script, /!isChristmas && !isAvurudu && PREMIUM_OCCASIONS.has/);
+    assert.match(script, /delete root.dataset.occasionPremium/);
+    assert.match(script, /if \(premiumReady\) root.dataset.occasionPremium = featured.id/);
+    assert.match(script, /matchingLanterns/);
+    assert.match(css, /data-theme="dark"/);
+    for (const asset of ['new-year/midnight-fireworks.webp', 'poson/mihintale-night.webp', 'esala/perahera-night.webp']) {
+        const bytes = readFileSync(new URL('../public/images/special-days/' + asset, import.meta.url));
+        assert.equal(bytes.subarray(0, 4).toString(), 'RIFF');
+        assert.equal(bytes.subarray(8, 12).toString(), 'WEBP');
+        assert.ok(bytes.length < 200_000, asset + ' must be lightweight');
+        assert.ok(css.includes(asset));
+    }
+    for (const [selector, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+        if (selector.includes('.home-') && !selector.includes('special-day-')) {
+            assert.doesNotMatch(body, /(?:^|;)\s*(?:font-size|font-family|width|height|min-width|max-width|min-height|max-height|padding(?:-[a-z]+)?|margin(?:-[a-z]+)?|gap|grid-template(?:-[a-z]+)?|display)\s*:/i, selector);
+        }
+    }
+    assert.doesNotMatch(css, /--t-[a-z-]+\s*:/);
+    assert.match(css, /prefers-reduced-motion:reduce/);
+});

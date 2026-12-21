@@ -18,6 +18,8 @@
     let stylesReady = null;
     let themeStylesReady = null;
     let avuruduStylesReady = null;
+    let occasionStylesReady = null;
+    const PREMIUM_OCCASIONS = new Set(['new-year', 'vesak', 'poson', 'asala']);
     let avuruduStudioReady = null;
     function loadStylesheet(path, marker) {
         return new Promise(resolve => {
@@ -64,6 +66,7 @@
         document.querySelector('.special-day-particle-field')?.remove();
         document.querySelectorAll('[data-special-day-deco]').forEach(node => node.remove());
         delete root.dataset.specialDayPreview;
+        delete root.dataset.occasionPremium;
         root.classList.remove('avurudu-document-hidden');
     }
 
@@ -373,7 +376,7 @@
         const layer = document.createElement('div');
         layer.className = 'special-day-hero-art special-day-hero-art--' + event.id;
         layer.setAttribute('aria-hidden', 'true');
-        const backdrop = specialDayImage(event.id, config.assets[0], 'special-day-hero-art__asset special-day-hero-art__asset--1');
+        const backdrop = specialDayImage(event.id, root.dataset.occasionPremium === 'new-year' ? config.assets[1] : config.assets[0], 'special-day-hero-art__asset special-day-hero-art__asset--1');
         if (backdrop) layer.append(backdrop);
         visual.prepend(mark(layer));
 
@@ -381,11 +384,17 @@
         strip.className = 'special-day-top-art special-day-top-art--' + event.id;
         strip.setAttribute('aria-hidden', 'true');
         // Individually recognisable ornaments must not be hidden behind the preview card.
-        const left = specialDayImage(event.id, config.assets[1], 'special-day-top-ornament special-day-top-ornament--left');
-        const right = specialDayImage(event.id, config.assets[2], 'special-day-top-ornament special-day-top-ornament--right');
+        const matchingLanterns = root.dataset.occasionPremium && ['vesak', 'poson'].includes(event.id);
+        const newYear = root.dataset.occasionPremium === 'new-year';
+        const left = specialDayImage(event.id, newYear ? config.assets[2] : config.assets[1], 'special-day-top-ornament special-day-top-ornament--left');
+        const right = specialDayImage(event.id, matchingLanterns ? config.assets[1] : config.assets[2], 'special-day-top-ornament special-day-top-ornament--right');
         if (left) strip.append(left);
         if (right) strip.append(right);
-        if (POYA_EVENTS.has(event.id)) {
+        if (matchingLanterns) {
+            const lotus = specialDayImage(event.id, config.assets[2], 'special-day-top-ornament special-day-top-ornament--center');
+            if (lotus) strip.append(lotus);
+        }
+        if (POYA_EVENTS.has(event.id) && !root.dataset.occasionPremium) {
             const moon = specialDayImage(event.id, config.assets[0], 'special-day-top-ornament special-day-top-ornament--moon');
             if (moon) strip.append(moon);
         }
@@ -579,6 +588,9 @@
         const isChristmas = safe.some(event => event.id === 'christmas-day');
         const isAvurudu = safe.some(event => event.id === 'sinhala-tamil-new-year');
         if (!(await loadStyles(isAvurudu))) return;
+        const premium = !isChristmas && !isAvurudu && PREMIUM_OCCASIONS.has(featured.id);
+        if (premium && !occasionStylesReady) occasionStylesReady = loadStylesheet('/css/special-day-occasion-premium.css', 'occasion-premium');
+        const premiumReady = premium && await occasionStylesReady;
         const avuruduEvent = safe.find(event => event.id === 'sinhala-tamil-new-year');
         const enabledAvuruduEffects = new Set(Array.isArray(avuruduEvent?.effects)
             ? AVURUDU_STUDIO_EFFECTS.filter(id => avuruduEvent.effects.includes(id))
@@ -588,6 +600,7 @@
         removeEffects();
 
         root.dataset.specialDay = safe.map(event => event.id).join(' ');
+        if (premiumReady) root.dataset.occasionPremium = featured.id;
         root.classList.toggle('festive-effects-off', effectsPaused());
         root.classList.toggle('avurudu-document-hidden', document.visibilityState === 'hidden');
         if (new URLSearchParams(window.location.search).get('ullmsThemePreview')) {
@@ -616,7 +629,7 @@
         const heading = document.createElement('strong');
         heading.className = 'special-day-title';
         heading.textContent = safe.map(event =>
-            event.id === 'christmas-day' ? 'Merry Christmas' : event.label
+            event.id === 'christmas-day' ? 'Merry Christmas' : event.id === 'new-year' ? 'Happy New Year ' + (Number(today.slice(0, 4)) + (today.slice(5, 7) === '12' ? 1 : 0)) : event.label
         ).join(' · ');
         const message = document.createElement('span');
         message.className = 'special-day-message';

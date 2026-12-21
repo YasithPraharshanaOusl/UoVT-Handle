@@ -231,3 +231,7 @@ When a new UI kit ZIP is supplied:
 - Admin can privately preview every allowlisted calendar occasion through the read-only protected API, even if the occasion is off-calendar or disabled. Never change public activation dates for QA.
 - Place non-Christmas, non-Avurudu ornaments in a shared clipped upper strip in the existing landing padding (64/48/40px for desktop/tablet/mobile), not behind content. Larger Vesak/Poson lanterns may occupy only the verified outer gutter on wide desktops. Poya days use restrained lantern sway and moon glow, no floating particles. Keep other ambient particles to six maximum in the strip or banner.
 - Pause all decoration animation on a hidden tab, preserve static decorations under reduced motion, and leave Christmas-specific snowfall and Avurudu-specific scenes intact.
+
+### Approved premium occasion art
+- New Year uses the supplied midnight-fireworks WebP, existing radial stars and lights. Vesak uses repository moon, lantern and lotus SVGs. Poson uses the supplied Mihintale backdrop and repository lantern/lotus assets. Esala uses only the text-free heritage scene extracted from the supplied full-page mockup, plus the existing Poya wheel/lotus motifs.
+- The four editions use an optional shared stylesheet loaded only for the featured occasion. Keep user dark/light preferences, use token-mixed accents and legible background scrims, and never replace the existing study content or geometry. No full mockup is shipped.
