@@ -301,7 +301,7 @@ test('every calendar event has a deliberate visual family or its preserved legac
     }
     assert.ok(script.includes('decorateEventHome(featured)'));
     assert.ok(script.includes('special-day-theme-layers.css'));
-    assert.ok(script.includes('data-event-theme'));
+    assert.ok(script.includes('dataset.eventTheme'));
 });
 
 test('seasonal artwork assets are present, valid, and separate from page templates', () => {
