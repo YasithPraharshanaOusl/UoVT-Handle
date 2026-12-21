@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 290" fill="none" aria-hidden="true">
+  <defs>
+    <radialGradient id="lanternGlowPoson" cx="50%" cy="46%" r="52%">
+      <stop offset="0%" stop-color="#fff4d6" stop-opacity="0.88"/>
+      <stop offset="55%" stop-color="#f2d59b" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#0d1524" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <line x1="90" y1="0" x2="90" y2="54" stroke="#f2d59b" stroke-opacity="0.55" stroke-width="1.4"/>
+  <circle class="pahan-halo" cx="90" cy="118" r="68" fill="url(#lanternGlowPoson)"/>
+
+  <!-- 8-point Atapattama white-silver frame -->
+  <g stroke="#f5f6fa" stroke-opacity="0.85" stroke-width="1.35">
+    <polygon points="90,54 114,72 138,68 124,96 146,118 124,140 138,168 114,164 90,182 66,164 42,168 56,140 34,118 56,96 42,68 66,72" fill="#e6edf9" fill-opacity="0.14"/>
+    <polygon points="90,70 124,96 124,140 90,166 56,140 56,96" fill="#f5f6fa" fill-opacity="0.12" stroke="#f2d59b" stroke-opacity="0.72"/>
+    <polygon points="90,88 112,118 90,148 68,118" fill="#fff8e6" fill-opacity="0.45" stroke="#f2d59b" stroke-width="1.1"/>
+  </g>
+
+  <!-- Flowing streamers -->
+  <g class="lantern-streamers" stroke-linecap="round">
+    <path d="M68 176 Q64 218 70 258" stroke="#e6edf9" stroke-opacity="0.58" stroke-width="2.4"/>
+    <path d="M90 182 Q93 228 88 278" stroke="#f2d59b" stroke-opacity="0.62" stroke-width="2.8"/>
+    <path d="M112 176 Q116 220 110 258" stroke="#e9c8cf" stroke-opacity="0.52" stroke-width="2.2"/>
+  </g>
+</svg>

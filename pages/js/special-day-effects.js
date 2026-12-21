@@ -16,6 +16,7 @@
     const effectsPaused = () => { try { return localStorage.getItem(FX_KEY) === 'off'; } catch { return false; } };
 
     let stylesReady = null;
+    let themeStylesReady = null;
     let avuruduStylesReady = null;
     function loadStylesheet(path, marker) {
         return new Promise(resolve => {
@@ -23,7 +24,7 @@
             if (existing) { resolve(true); return; }
             const link = document.createElement('link');
             link.rel = 'stylesheet';
-            link.href = path + '?v=' + encodeURIComponent(root.dataset.appVersion || 'dev') + '&r=7';
+            link.href = path + '?v=' + encodeURIComponent(root.dataset.appVersion || 'dev') + '&r=8';
             link.dataset.specialDayStyles = marker;
             link.onload = () => resolve(true);
             link.onerror = () => resolve(false);
@@ -33,9 +34,13 @@
     // Wait for the relevant visual layer before appending any decoration.
     function loadStyles(includeAvurudu = false) {
         if (!stylesReady) stylesReady = loadStylesheet('/css/special-day-effects.css', 'base');
-        if (!includeAvurudu) return stylesReady;
-        if (!avuruduStylesReady) avuruduStylesReady = loadStylesheet('/css/avurudu-special-effects.css', 'avurudu');
-        return Promise.all([stylesReady, avuruduStylesReady]).then(results => results.every(Boolean));
+        if (!themeStylesReady) themeStylesReady = loadStylesheet('/css/special-day-theme-layers.css', 'themes');
+        const styles = [stylesReady, themeStylesReady];
+        if (includeAvurudu) {
+            if (!avuruduStylesReady) avuruduStylesReady = loadStylesheet('/css/avurudu-special-effects.css', 'avurudu');
+            styles.push(avuruduStylesReady);
+        }
+        return Promise.all(styles).then(results => results.every(Boolean));
     }
 
     function markup(html) {
@@ -55,6 +60,7 @@
         root.classList.remove('festive-effects-off');
         document.querySelector('.special-day-banner')?.remove();
         document.querySelector('.special-day-atmosphere')?.remove();
+        document.querySelector('.special-day-particle-field')?.remove();
         document.querySelectorAll('[data-special-day-deco]').forEach(node => node.remove());
     }
 
@@ -322,6 +328,69 @@
     }
 
     const AVURUDU_ASSET_PATH = '/images/special-days/avurudu-2027/';
+    const SPECIAL_DAY_ASSET_ROOT = '/images/special-days/';
+    // Kits contribute illustrations, not page templates. All assets are positioned inside existing containers.
+    const EVENT_ARTWORK = Object.freeze({
+        'new-year': { folder: 'new-year', mark: 'corner-starburst-accent.svg', assets: ['fairy-lights-ribbon.svg', 'radial-sparklines-backdrop.svg', 'corner-starburst-accent.svg'] },
+        'thai-pongal': { folder: 'thai-pongal', mark: 'pongal-pot.svg', assets: ['hero.webp', 'pongal-pot.svg', 'paddy-stalk.svg'] },
+        'valentines-day': { folder: 'valentines-day', mark: 'book-heart.svg', assets: ['hero.webp', 'friendship-hands.svg', 'kindness-spark.svg'] },
+        'womens-day': { folder: 'womens-day', mark: 'parity-emblem.svg', assets: ['hero.webp', 'parity-emblem.svg', 'floral-corner.svg'] },
+        vesak: { folder: 'vesak', mark: 'atapattama-lantern.svg', assets: ['vesak-full-moon-backdrop.svg', 'atapattama-lantern.svg', 'lotus-accent-inline.svg'] },
+        poson: { folder: 'poson', mark: 'poson-dharmachakra-badge.svg', assets: ['poson-mihintale-moon-backdrop.svg', 'poson-atapattama-lantern.svg', 'poson-lotus-emblem.svg'] },
+        asala: { folder: 'poson', mark: 'poson-dharmachakra-badge.svg', assets: ['poson-mihintale-moon-backdrop.svg', 'poson-dharmachakra-badge.svg', 'poson-lotus-emblem.svg'] },
+        ramadan: { folder: 'ramadan', mark: 'crescent-moon.svg', assets: ['crescent-moon.svg', 'ramadan-lantern.svg', 'geometric-star.svg'] },
+        'maha-shivaratri': { folder: 'maha-shivaratri', mark: 'trishula.svg', assets: ['temple-arch.svg', 'trishula.svg', 'crescent-moon.svg'] },
+        'mens-day': { folder: 'mens-day', mark: 'wellbeing-heart.svg', assets: ['hero.jpg', 'growth-tree.svg', 'community-hands.svg'] },
+        deepavali: { folder: 'deepavali', mark: 'diya.svg', assets: ['hero.webp', 'rangoli-mandala.svg', 'diya.svg'] },
+        'teachers-day': { folder: 'teachers-day', mark: 'teacher.svg', assets: ['hero.webp', 'knowledge-rays.svg', 'book.svg'] }
+    });
+
+    function specialDayImage(eventId, file, className) {
+        const config = EVENT_ARTWORK[eventId];
+        if (!config || !file) return null;
+        const node = document.createElement('img');
+        node.src = SPECIAL_DAY_ASSET_ROOT + config.folder + '/' + file;
+        node.alt = '';
+        node.className = className;
+        node.decoding = 'async';
+        node.loading = 'eager';
+        node.setAttribute('aria-hidden', 'true');
+        return mark(node);
+    }
+
+    function decorateEventHome(event) {
+        if (!document.body.classList.contains('public-home-page')) return;
+        const config = EVENT_ARTWORK[event.id];
+        const visual = document.querySelector('.home-hero-visual');
+        if (!config || !visual) return;
+
+        const layer = document.createElement('div');
+        layer.className = 'special-day-hero-art special-day-hero-art--' + event.id;
+        layer.setAttribute('aria-hidden', 'true');
+        config.assets.slice(0, 3).forEach((file, index) => {
+            const artwork = specialDayImage(event.id, file, 'special-day-hero-art__asset special-day-hero-art__asset--' + (index + 1));
+            if (artwork) layer.append(artwork);
+        });
+        visual.prepend(mark(layer));
+    }
+
+    function showSpecialDayAtmosphere(event) {
+        if (!event || effectsPaused() || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const field = document.createElement('div');
+        field.className = 'special-day-particle-field special-day-particle-field--' + event.id;
+        field.setAttribute('aria-hidden', 'true');
+        for (let index = 0; index < 12; index += 1) {
+            const particle = document.createElement('span');
+            particle.className = 'special-day-particle';
+            particle.style.setProperty('--sd-left', ((index * 37 + 8) % 100) + '%');
+            particle.style.setProperty('--sd-size', (3 + (index % 3) * 2) + 'px');
+            particle.style.setProperty('--sd-duration', (9 + (index % 6) * 2) + 's');
+            particle.style.setProperty('--sd-delay', (-((index % 9) * 1.2)) + 's');
+            particle.style.setProperty('--sd-drift', ((index % 2 ? 1 : -1) * (12 + (index % 5) * 7)) + 'px');
+            field.append(particle);
+        }
+        document.body.append(mark(field));
+    }
     function avuruduImage(file, className) {
         const node = document.createElement('img');
         node.src = AVURUDU_ASSET_PATH + file;
@@ -391,23 +460,26 @@
         );
         if (!safe.length) { removeEffects(); return; }
 
+        const featured = safe.find(event => EVENT_ARTWORK[event.id]) || safe[0];
         const isChristmas = safe.some(event => event.id === 'christmas-day');
         const isAvurudu = safe.some(event => event.id === 'sinhala-tamil-new-year');
         if (!(await loadStyles(isAvurudu))) return;
         removeEffects();
 
         root.dataset.specialDay = safe.map(event => event.id).join(' ');
-        if (isChristmas || isAvurudu) root.classList.toggle('festive-effects-off', effectsPaused());
+        root.classList.toggle('festive-effects-off', effectsPaused());
         if (isChristmas) {
             document.body.append(mark(markup(SPRITE)));
             showChristmasSnowfall(safe);
         }
         if (isAvurudu) showAvuruduEmbers(safe);
+        if (!isChristmas && !isAvurudu) showSpecialDayAtmosphere(featured);
 
         const banner = document.createElement('section');
         banner.className = 'special-day-banner' +
             (isChristmas ? ' is-christmas' : '') +
             (isAvurudu ? ' is-avurudu' : '');
+        banner.dataset.eventTheme = featured.id;
         banner.setAttribute('aria-label', isAvurudu ? 'Sinhala and Tamil New Year greeting' :
             isChristmas ? 'Christmas greeting' : 'Special-day greeting');
 
@@ -445,20 +517,26 @@
             const markEl = document.createElement('span');
             markEl.className = 'special-day-mark';
             markEl.setAttribute('aria-hidden', 'true');
+            const artwork = EVENT_ARTWORK[featured.id];
             if (isAvurudu) {
                 markEl.append(avuruduImage('pahana-oil-lamp.svg', 'avurudu-mark-icon'));
                 banner.prepend(avuruduImage('fairy-string-lights.svg', 'avurudu-ribbon-lights'));
+            } else if (artwork?.mark) {
+                const icon = specialDayImage(featured.id, artwork.mark, 'special-day-mark-art');
+                if (icon) markEl.append(icon);
+                else markEl.textContent = featured.icon;
             } else {
                 markEl.textContent = safe.slice(0, 3).map(event => event.icon).join(' ');
             }
-            inner.append(markEl, copy);
-            if (isAvurudu) inner.append(createEffectsToggle());
-            banner.append(inner);
+            inner.append(markEl, copy, createEffectsToggle());
+            if (isAvurudu) banner.append(inner);
+            else banner.append(inner);
         }
         placeBanner(banner);
 
         if (isChristmas) decorateHome();
         if (isAvurudu) decorateAvuruduHome();
+        if (!isChristmas && !isAvurudu) decorateEventHome(featured);
     }
 
     async function getEvents() {

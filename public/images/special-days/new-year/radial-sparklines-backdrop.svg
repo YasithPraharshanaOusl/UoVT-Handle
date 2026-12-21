@@ -1,0 +1,20 @@
+<svg class="ny-radial-backdrop" viewBox="0 0 360 360" width="360" height="360" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <circle cx="180" cy="180" r="116" fill="none" stroke="rgba(233,215,168,0.09)" stroke-width="1" stroke-dasharray="3 6"/>
+  <circle cx="180" cy="180" r="146" fill="none" stroke="rgba(233,215,168,0.06)" stroke-width="1"/>
+  <g stroke="rgba(233,215,168,0.16)" stroke-width="1" stroke-linecap="round">
+    <line x1="292" y1="180" x2="348" y2="180"/>
+    <line x1="277" y1="236" x2="325.5" y2="264"/>
+    <line x1="236" y1="277" x2="264" y2="325.5"/>
+    <line x1="180" y1="292" x2="180" y2="348"/>
+    <line x1="124" y1="277" x2="96" y2="325.5"/>
+    <line x1="83" y1="236" x2="34.5" y2="264"/>
+    <line x1="68" y1="180" x2="12" y2="180"/>
+    <line x1="83" y1="124" x2="34.5" y2="96"/>
+    <line x1="124" y1="83" x2="96" y2="34.5"/>
+    <line x1="180" y1="68" x2="180" y2="12"/>
+    <line x1="236" y1="83" x2="264" y2="34.5"/>
+    <line x1="277" y1="124" x2="325.5" y2="96"/>
+  </g>
+  <path d="M56 54 C56.6 58.2 58.8 60.4 63 61 C58.8 61.6 56.6 63.8 56 68 C55.4 63.8 53.2 61.6 49 61 C53.2 60.4 55.4 58.2 56 54 Z" fill="#e9d7a8" opacity="0.5"/>
+  <path d="M304 294 C304.6 297.8 306.6 299.8 310.4 300.4 C306.6 301 304.6 303 304 306.8 C303.4 303 301.4 301 297.6 300.4 C301.4 299.8 303.4 297.8 304 294 Z" fill="#e9d7a8" opacity="0.45"/>
+</svg>

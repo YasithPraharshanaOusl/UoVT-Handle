@@ -1,0 +1,55 @@
+<svg class="vesak-moon-backdrop" viewBox="0 0 360 380" width="360" height="380" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <defs>
+    <radialGradient id="moon-outer-aura" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#f7dfb0" stop-opacity="0.55"/>
+      <stop offset="36%" stop-color="#d9a45b" stop-opacity="0.18"/>
+      <stop offset="72%" stop-color="#3b4d7a" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#0b1120" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="moon-surface" cx="42%" cy="38%" r="58%">
+      <stop offset="0%" stop-color="#fff9e6"/>
+      <stop offset="48%" stop-color="#f3d8a3"/>
+      <stop offset="85%" stop-color="#cda464"/>
+      <stop offset="100%" stop-color="#9e7a44"/>
+    </radialGradient>
+    <radialGradient id="soft-lantern-bokeh" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffdfa0" stop-opacity="0.46"/>
+      <stop offset="100%" stop-color="#d98a36" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Serene full-moon aura -->
+  <circle class="moon-aura-pulse" cx="192" cy="108" r="120" fill="url(#moon-outer-aura)"/>
+  <circle cx="192" cy="108" r="68" fill="none" stroke="#f0d09c" stroke-width="0.8" opacity="0.24"/>
+
+  <!-- Vesak Poya full moon -->
+  <circle cx="192" cy="108" r="56" fill="url(#moon-surface)"/>
+  <!-- Subtle crater shadows -->
+  <g fill="#9e763e" opacity="0.16">
+    <circle cx="174" cy="94" r="10"/>
+    <circle cx="206" cy="116" r="14"/>
+    <circle cx="188" cy="132" r="7"/>
+    <circle cx="212" cy="86" r="5.5"/>
+    <circle cx="164" cy="118" r="5"/>
+  </g>
+
+  <!-- Soft blurred lantern silhouette peeking behind lower right of card -->
+  <circle cx="222" cy="238" r="78" fill="url(#soft-lantern-bokeh)"/>
+  <g opacity="0.26">
+    <line x1="222" y1="158" x2="222" y2="196" stroke="#f0d09c" stroke-width="1.4"/>
+    <polygon points="222,196 254,238 222,280 190,238" fill="#f3c677"/>
+    <polygon points="180,238 222,206 264,238 222,270" fill="#d9a45b" opacity="0.65"/>
+    <path d="M204 282 Q200 320 206 360 M216 282 Q212 325 218 368 M228 282 Q233 320 227 362 M240 282 Q245 316 239 354"
+          stroke="#f6efe2" stroke-width="5" stroke-linecap="round" fill="none" opacity="0.45"/>
+  </g>
+
+  <!-- Sparse gentle starlight motes -->
+  <g fill="#f7e3bb">
+    <path d="M96 64 L98 70 L104 72 L98 74 L96 80 L94 74 L88 72 L94 70 Z" opacity="0.65"/>
+    <path d="M286 78 L287.5 82 L291.5 83.5 L287.5 85 L286 89 L284.5 85 L280.5 83.5 L284.5 82 Z" opacity="0.5"/>
+    <circle cx="118" cy="146" r="1.8" opacity="0.45"/>
+    <circle cx="296" cy="168" r="2" opacity="0.4"/>
+    <circle cx="72" cy="246" r="1.6" opacity="0.38"/>
+    <circle cx="318" cy="264" r="1.4" opacity="0.35"/>
+  </g>
+</svg>

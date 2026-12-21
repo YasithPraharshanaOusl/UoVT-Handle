@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 260" fill="none" aria-hidden="true">
+  <defs>
+    <radialGradient id="posonMoonAura" cx="50%" cy="42%" r="48%">
+      <stop offset="0%" stop-color="#e6edf9" stop-opacity="0.42"/>
+      <stop offset="45%" stop-color="#cfdcf2" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#0d1524" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="posonMoonDisc" cx="42%" cy="38%" r="65%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="68%" stop-color="#e6edf9"/>
+      <stop offset="100%" stop-color="#c3d0e6"/>
+    </radialGradient>
+    <linearGradient id="mihintaleHill" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#17243b"/>
+      <stop offset="100%" stop-color="#070b14"/>
+    </linearGradient>
+  </defs>
+
+  <ellipse class="moon-aura-pulse" cx="210" cy="108" rx="168" ry="118" fill="url(#posonMoonAura)"/>
+  <circle cx="210" cy="104" r="54" fill="url(#posonMoonDisc)" opacity="0.92"/>
+  <circle cx="210" cy="104" r="66" stroke="#e6edf9" stroke-opacity="0.16" stroke-width="1"/>
+
+  <!-- Minimal distant Mihintale rock ridge -->
+  <path d="M0 242 C58 212, 118 188, 174 176 C192 172, 200 166, 210 166 C220 166, 228 172, 246 176 C302 188, 362 212, 420 242 L420 260 L0 260 Z" fill="url(#mihintaleHill)"/>
+
+  <!-- Respectful Mihintale stupa / dagoba silhouette -->
+  <g fill="#0c1422" stroke="#e6edf9" stroke-opacity="0.28" stroke-width="0.9">
+    <rect x="190" y="160" width="40" height="8" rx="1"/>
+    <path d="M194 160 C194 146, 226 146, 226 160 Z"/>
+    <rect x="205" y="142" width="10" height="5" rx="0.5"/>
+    <path d="M207 142 L210 124 L213 142 Z"/>
+    <line x1="210" y1="124" x2="210" y2="117" stroke="#f2d59b" stroke-width="1.2"/>
+    <circle cx="210" cy="116" r="1.6" fill="#f2d59b" stroke="none"/>
+  </g>
+
+  <!-- Subtle moonlit stars -->
+  <circle cx="92" cy="54" r="1.4" fill="#e6edf9" opacity="0.55"/>
+  <circle cx="332" cy="68" r="1.2" fill="#f2d59b" opacity="0.5"/>
+  <circle cx="128" cy="122" r="1" fill="#e6edf9" opacity="0.35"/>
+  <circle cx="302" cy="114" r="1.3" fill="#e6edf9" opacity="0.4"/>
+</svg>

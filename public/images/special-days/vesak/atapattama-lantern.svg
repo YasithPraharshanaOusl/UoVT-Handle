@@ -1,0 +1,85 @@
+<svg class="vesak-lantern" viewBox="0 0 180 340" width="180" height="340" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <defs>
+    <radialGradient id="atapattama-halo" cx="50%" cy="46%" r="52%">
+      <stop offset="0%" stop-color="#fff4c4" stop-opacity="0.78"/>
+      <stop offset="38%" stop-color="#f0b85c" stop-opacity="0.32"/>
+      <stop offset="72%" stop-color="#d98c36" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#d98c36" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="atapattama-core" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fffbe6"/>
+      <stop offset="48%" stop-color="#f7ce7c"/>
+      <stop offset="100%" stop-color="#c97b32"/>
+    </radialGradient>
+    <linearGradient id="paper-side-light" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff2cc" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#e3ad59" stop-opacity="0.82"/>
+    </linearGradient>
+    <linearGradient id="paper-side-warm" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f0c272" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#b8732d" stop-opacity="0.85"/>
+    </linearGradient>
+    <linearGradient id="streamer-cream" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#f6efe2" stop-opacity="0.95"/>
+      <stop offset="65%" stop-color="#e9d2a4" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#e9d2a4" stop-opacity="0.1"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Ambient warm candle aura -->
+  <circle class="lantern-halo" cx="90" cy="112" r="82" fill="url(#atapattama-halo)"/>
+
+  <!-- Hanging cord from top edge -->
+  <line x1="90" y1="0" x2="90" y2="54" stroke="#f0d09c" stroke-width="1.4" stroke-linecap="round" opacity="0.72"/>
+  <circle cx="90" cy="54" r="3.2" fill="#d9a45b"/>
+
+  <!-- Flowing paper streamers (wrapped at attach point for gentle sway) -->
+  <g transform="translate(90, 168)">
+    <g class="lantern-streamers">
+      <path d="M-28 0 Q-36 38 -25 76 T-31 142" fill="none" stroke="url(#streamer-cream)" stroke-width="7.5" stroke-linecap="round"/>
+      <path d="M-16 0 Q-21 44 -14 86 T-19 156" fill="none" stroke="#f6efe2" stroke-width="6.5" stroke-linecap="round" opacity="0.78"/>
+      <path d="M-4 0 Q-9 36 -2 80 T-6 146" fill="none" stroke="url(#streamer-cream)" stroke-width="8" stroke-linecap="round"/>
+      <path d="M8 0 Q14 40 7 88 T12 162" fill="none" stroke="#f0d09c" stroke-width="6.5" stroke-linecap="round" opacity="0.72"/>
+      <path d="M20 0 Q27 36 19 78 T26 144" fill="none" stroke="url(#streamer-cream)" stroke-width="7.2" stroke-linecap="round"/>
+      <path d="M31 0 Q37 32 29 70 T34 132" fill="none" stroke="#f6efe2" stroke-width="5.5" stroke-linecap="round" opacity="0.65"/>
+      <!-- Frill ring cap -->
+      <path d="M-32 -2 L32 -2 L28 12 Q0 20 -28 12 Z" fill="#f0d09c" opacity="0.9"/>
+      <path d="M-26 12 Q-13 6 0 12 Q13 6 26 12" fill="none" stroke="#8f5b22" stroke-width="1" opacity="0.55"/>
+    </g>
+  </g>
+
+  <!-- Traditional 8-point octagonal Atapattama bamboo & parchment body -->
+  <!-- Side pointed star cones -->
+  <polygon points="90,34 114,74 90,82 66,74" fill="url(#paper-side-light)" stroke="#8c5a26" stroke-width="1.4" stroke-linejoin="round"/>
+  <polygon points="90,190 114,150 90,142 66,150" fill="url(#paper-side-warm)" stroke="#8c5a26" stroke-width="1.4" stroke-linejoin="round"/>
+  <polygon points="22,112 62,88 68,112 62,136" fill="url(#paper-side-warm)" stroke="#8c5a26" stroke-width="1.4" stroke-linejoin="round"/>
+  <polygon points="158,112 118,88 112,112 118,136" fill="url(#paper-side-light)" stroke="#8c5a26" stroke-width="1.4" stroke-linejoin="round"/>
+
+  <!-- Diagonal diamond panels -->
+  <polygon points="44,64 82,70 72,96 50,90" fill="url(#paper-side-warm)" stroke="#8c5a26" stroke-width="1.3" stroke-linejoin="round"/>
+  <polygon points="136,64 130,90 108,96 98,70" fill="url(#paper-side-light)" stroke="#8c5a26" stroke-width="1.3" stroke-linejoin="round"/>
+  <polygon points="44,160 50,134 72,128 82,154" fill="url(#paper-side-light)" stroke="#8c5a26" stroke-width="1.3" stroke-linejoin="round"/>
+  <polygon points="136,160 98,154 108,128 130,134" fill="url(#paper-side-warm)" stroke="#8c5a26" stroke-width="1.3" stroke-linejoin="round"/>
+
+  <!-- Central illuminated octagon -->
+  <polygon points="72,68 108,68 134,94 134,130 108,156 72,156 46,130 46,94"
+           fill="url(#atapattama-core)" stroke="#7a4c1d" stroke-width="1.8" stroke-linejoin="round"/>
+
+  <!-- Inner bamboo cross ribs & concentric octagon -->
+  <g stroke="#7a4c1d" stroke-width="1.15" fill="none" opacity="0.65">
+    <polygon points="79,82 101,82 118,99 118,125 101,142 79,142 62,125 62,99"/>
+    <line x1="72" y1="68" x2="108" y2="156"/>
+    <line x1="108" y1="68" x2="72" y2="156"/>
+    <line x1="46" y1="94" x2="134" y2="130"/>
+    <line x1="46" y1="130" x2="134" y2="94"/>
+  </g>
+
+  <!-- Inner glowing core highlight -->
+  <circle cx="90" cy="112" r="14" fill="#fffdf2" opacity="0.72"/>
+  <circle cx="90" cy="112" r="6" fill="#ffffff" opacity="0.92"/>
+
+  <!-- Decorative gold paper corner tassels -->
+  <circle cx="22" cy="112" r="2.2" fill="#f0d09c"/>
+  <circle cx="158" cy="112" r="2.2" fill="#f0d09c"/>
+  <circle cx="90" cy="34" r="2.4" fill="#f0d09c"/>
+</svg>
