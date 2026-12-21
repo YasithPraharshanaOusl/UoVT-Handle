@@ -91,14 +91,16 @@ Defined in `tokens.css`, one block each: Light (`:root`, the base), Dark (`html[
 
 The five templates define their own `--st-*` and `--rep-*` variables. They are palette definitions, like `tokens.css`, and are intentionally not moved onto theme tokens: a template must not depend on a theme.
 
-## 9. Christmas edition (special-day palette, `pages/css/special-day-effects.css`)
+## 9. Special-day editions are decorative layers, not alternate layouts
 
-During the seven Christmas days the special-day layer paints a festive edition of the public pages. It is a second palette on top of the tokens, not a theme of its own: it never sets `data-theme` or `data-tone` and never writes `--t-*` tokens.
+Special-day effects may add event-specific colour accents, a greeting ribbon, artwork, illustrations, background overlays, garlands, lights, or bounded animation. They must preserve the current Standard Theme and the active user theme.
 
-- **Functional UI follows the theme.** Buttons, links, surfaces, ink and glows read `--t-accent`, `--t-text`, `--t-surface`, `--t-glow` and so on, so a theme switch recolours them with no extra code. The primary button is `--t-accent` into a slightly darker mix, so `--t-on-accent` text keeps its contrast in all 10 themes.
-- **Festive colours are mixed from the theme.** `--xm-gold`, `--xm-red` and `--xm-green` start from `--t-warning`, `--t-danger` and `--t-success` and are nudged toward `--t-accent`, so Light, Dark, Ocean, Rose and the others each get their own Christmas. `--xm-deep` (the ribbon and info banners) is a deep green with a fixed cream ink (`--xm-on-deep`). `--xm-muted` is `--t-muted` mixed toward `--t-text` for copy that sits over the festive washes.
-- **No raw hex.** Only `color-mix()`, `hsl()`, named colours and `var(--t-x, #fallback)`. The colour ratchet baseline for this file is 0.
-- **Artwork is inline SVG** built in `pages/js/special-day-effects.js` and painted by the `xm-fill-*` / `xm-stroke-*` classes plus one hidden gradient sprite, so every colour is a palette variable. No images, no emoji art, no external fonts, no utility-class framework.
-- **Scale.** Sizes are `rem`, so the text-size preference scales them. The hero headline is `clamp(3rem, 5.7vw, 5.75rem)`, body copy 1.0625-1.3125rem, buttons 3.5rem high.
-- **Motion** is bounded, paused under `prefers-reduced-motion`, and can be paused by the visitor with the toggle in the ribbon (`html.festive-effects-off`).
-- **Check** after any change: open the home page in all 10 themes at about 1440, 820 and 390 px and check text and background contrast of every text element (4.5:1, 3:1 for large text).
+- Never override the site's existing typography, font scale, line height, content widths, gutters, section spacing, grid/flex structure, card dimensions, button dimensions, header/footer dimensions, or responsive breakpoints.
+- Never redesign a page for a special occasion or copy a standalone UI kit's page layout into ULLMS. Use supplied kits as sources of artwork and visual direction only.
+- Decorative images, SVGs, glows, and particles must be absolutely/fixed positioned within existing containers or otherwise removed from normal document flow. They must use `pointer-events:none` and be hidden from assistive technology.
+- Use `--t-*` tokens as read-only inputs. Event-specific accent variables may be defined under the event's `data-special-day` selector, but never overwrite `--t-*` or the user's `data-theme`, `data-tone`, `data-style`, or `data-text-size`.
+- Keep text colours readable against the active theme's surfaces. Do not change text sizes or text weights to make an event feel more festive.
+- Do not add navigation items, sign-in/login buttons, theme selectors, or other controls merely because they appear in a reference mockup. Keep existing application navigation and account flows unchanged.
+- Preserve the shared event engine and scope its CSS to the special-day component or decorative artwork. Do not modify staff workspaces or authentication behavior.
+
+Christmas and Sinhala & Tamil New Year are examples of decorative event layers: their artwork and accent treatments may differ, but every existing page component keeps the same dimensions and responsive behavior as the Standard Theme. All visual layers must respect `prefers-reduced-motion: reduce` and any existing effects pause control.

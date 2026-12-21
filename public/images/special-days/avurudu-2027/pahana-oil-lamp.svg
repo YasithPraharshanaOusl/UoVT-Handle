@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" fill="none" role="img" aria-label="Traditional brass oil lamp Pahana">
+  <defs>
+    <radialGradient id="flameGlow" cx="50%" cy="32%" r="36%">
+      <stop offset="0%" stop-color="#fff4c4" stop-opacity="0.9"/>
+      <stop offset="38%" stop-color="#f3b14a" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#d46b4c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lampBrass" x1="25" y1="45" x2="95" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f8dc9b"/>
+      <stop offset="50%" stop-color="#db9340"/>
+      <stop offset="100%" stop-color="#8c5420"/>
+    </linearGradient>
+    <linearGradient id="flameCore" x1="60" y1="16" x2="60" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fffbe0"/>
+      <stop offset="55%" stop-color="#ffbf59"/>
+      <stop offset="100%" stop-color="#e36d3c"/>
+    </linearGradient>
+  </defs>
+  <circle cx="60" cy="36" r="34" fill="url(#flameGlow)"/>
+  <path d="M60 15C56 26 48 33.5 48 42C48 49 53.5 53.5 60 53.5C66.5 53.5 72 49 72 42C72 33.5 64 26 60 15Z" fill="url(#flameCore)"/>
+  <path d="M60 28C57.5 34.5 54 38.5 54 43C54 46.8 56.7 49.5 60 49.5C63.3 49.5 66 46.8 66 43C66 38.5 62.5 34.5 60 28Z" fill="#fff9db"/>
+  <path d="M22 57C29 66 42 70 60 70C78 70 91 66 98 57C93 53.5 84 52 74 52H46C36 52 27 53.5 22 57Z" fill="url(#lampBrass)"/>
+  <path d="M26 57.5H94" stroke="#fff0c9" stroke-opacity="0.55" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M51 70H69L66 78H54L51 70Z" fill="#b7742e"/>
+  <path d="M56 78H64L66 94H54L56 78Z" fill="url(#lampBrass)"/>
+  <ellipse cx="60" cy="94" rx="18" ry="4.5" fill="#d9923d"/>
+  <path d="M37 101C37 97.5 47.3 94.5 60 94.5C72.7 94.5 83 97.5 83 101C83 104 72.7 106.5 60 106.5C47.3 106.5 37 104 37 101Z" fill="url(#lampBrass)"/>
+  <ellipse cx="60" cy="100.5" rx="15" ry="2.2" fill="#fce4a6" fill-opacity="0.4"/>
+</svg>

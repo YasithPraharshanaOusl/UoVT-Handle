@@ -1,7 +1,6 @@
 // Public/student special-day banner and seasonal effects.
 // Calendar dates come from the public API; decorative effects are rendered locally and never alter the saved theme.
-// The Christmas edition is inline SVG + pure CSS (pages/css/special-day-effects.css). Every colour is a CSS variable
-// mixed from the active theme, so the artwork follows Light, Dark, Night and the tone themes.
+// Christmas and Avurudu artwork use separate, lazy-loaded visual layers. Neither replaces the site's theme or layout.
 (() => {
     const KEY = 'ullms-special-days-v7';
     const FX_KEY = 'ullms-festive-effects';
@@ -17,19 +16,26 @@
     const effectsPaused = () => { try { return localStorage.getItem(FX_KEY) === 'off'; } catch { return false; } };
 
     let stylesReady = null;
-    // The decorations are added only after the stylesheet has loaded, so an unstyled drawing is never visible.
-    function loadStyles() {
-        if (stylesReady) return stylesReady;
-        stylesReady = new Promise(resolve => {
+    let avuruduStylesReady = null;
+    function loadStylesheet(path, marker) {
+        return new Promise(resolve => {
+            const existing = document.querySelector('link[data-special-day-styles="' + marker + '"]');
+            if (existing) { resolve(true); return; }
             const link = document.createElement('link');
             link.rel = 'stylesheet';
-            link.href = '/css/special-day-effects.css?v=' + encodeURIComponent(root.dataset.appVersion || 'dev') + '&r=6';
-            link.dataset.specialDayStyles = '1';
+            link.href = path + '?v=' + encodeURIComponent(root.dataset.appVersion || 'dev') + '&r=7';
+            link.dataset.specialDayStyles = marker;
             link.onload = () => resolve(true);
             link.onerror = () => resolve(false);
             document.head.append(link);
         });
-        return stylesReady;
+    }
+    // Wait for the relevant visual layer before appending any decoration.
+    function loadStyles(includeAvurudu = false) {
+        if (!stylesReady) stylesReady = loadStylesheet('/css/special-day-effects.css', 'base');
+        if (!includeAvurudu) return stylesReady;
+        if (!avuruduStylesReady) avuruduStylesReady = loadStylesheet('/css/avurudu-special-effects.css', 'avurudu');
+        return Promise.all([stylesReady, avuruduStylesReady]).then(results => results.every(Boolean));
     }
 
     function markup(html) {
@@ -38,9 +44,9 @@
         return template.content.firstElementChild;
     }
 
-    // Everything the script adds to a page carries data-xm-deco, so one query removes it again.
+    // Every injected decoration carries one removable marker so event changes clean up consistently.
     function mark(node) {
-        node.setAttribute('data-xm-deco', '');
+        node.setAttribute('data-special-day-deco', '');
         return node;
     }
 
@@ -49,7 +55,7 @@
         root.classList.remove('festive-effects-off');
         document.querySelector('.special-day-banner')?.remove();
         document.querySelector('.special-day-atmosphere')?.remove();
-        document.querySelectorAll('[data-xm-deco]').forEach(node => node.remove());
+        document.querySelectorAll('[data-special-day-deco]').forEach(node => node.remove());
     }
 
     /* ---------- inline artwork (static, trusted markup; no page data is ever put into it) ---------- */
@@ -287,23 +293,7 @@
         document.body.append(atmosphere);
     }
 
-    // Public navigation: a snowflake in front of the name and a log-in button (the same route as the hero's "Log in").
-    function decorateNavigation() {
-        const logo = document.querySelector('.navbar .logo');
-        if (logo && !logo.querySelector('.xm-logo-mark')) logo.prepend(mark(markup(LOGO_FLAKE)));
-        const links = document.querySelector('.navbar .nav-links');
-        if (links && !links.querySelector('.xm-login')) {
-            const item = document.createElement('li');
-            item.className = 'xm-login';
-            const link = document.createElement('a');
-            link.href = '/account/login';
-            link.textContent = 'Log in';
-            item.append(link);
-            links.append(mark(item));
-        }
-    }
-
-    // Home page only: tree behind the study card, festive icons, holly, a few sparkles. Nothing here changes the copy or the links.
+    // Christmas accents are attached only to existing decorative layers and never insert copy or controls.
     function decorateHome() {
         if (!document.body.classList.contains('public-home-page')) return;
         const visual = document.querySelector('.home-hero-visual');
@@ -323,29 +313,73 @@
             landing.append(mark(layer));
         }
 
-        const eyebrow = document.querySelector('.home-eyebrow');
-        if (eyebrow) {
-            const tag = document.createElement('span');
-            tag.className = 'xm-eyebrow-tag';
-            tag.textContent = '\u00b7 FESTIVE EDITION';
-            eyebrow.append(mark(tag));
-        }
-
         document.querySelectorAll('.home-preview-row-icon').forEach((icon, index) => {
             if (ROW_ICONS[index]) icon.prepend(mark(markup(ROW_ICONS[index])));
         });
 
-        const trust = document.querySelector('.home-trust-note');
-        if (trust) {
-            const bow = document.createElement('span');
-            bow.className = 'xm-holly-bow';
-            bow.setAttribute('aria-hidden', 'true');
-            bow.append(markup(HOLLY_BOW));
-            trust.append(mark(bow));
-        }
-
         const startShell = document.querySelector('.home-start-section .home-shell');
         if (startShell) startShell.append(mark(markup(HOLLY_CORNER)));
+    }
+
+    const AVURUDU_ASSET_PATH = '/images/special-days/avurudu-2027/';
+    function avuruduImage(file, className) {
+        const node = document.createElement('img');
+        node.src = AVURUDU_ASSET_PATH + file;
+        node.alt = '';
+        node.className = className;
+        node.decoding = 'async';
+        node.setAttribute('aria-hidden', 'true');
+        return mark(node);
+    }
+
+    // The supplied Avurudu kit contributes artwork only; existing ULLMS containers determine every measurement.
+    function decorateAvuruduHome() {
+        if (!document.body.classList.contains('public-home-page')) return;
+
+        const landing = document.querySelector('.home-landing');
+        if (landing) {
+            const layer = document.createElement('div');
+            layer.className = 'avurudu-home-ornaments';
+            layer.setAttribute('aria-hidden', 'true');
+            layer.append(
+                avuruduImage('fairy-string-lights.svg', 'avurudu-fairy-lights'),
+                avuruduImage('erabadu-blossom-left.svg', 'avurudu-erabadu avurudu-erabadu--left'),
+                avuruduImage('erabadu-blossom-right.svg', 'avurudu-erabadu avurudu-erabadu--right')
+            );
+            landing.prepend(mark(layer));
+        }
+
+        const visual = document.querySelector('.home-hero-visual');
+        if (visual) {
+            visual.prepend(avuruduImage('surya-sun-emblem.svg', 'avurudu-surya-halo'));
+            visual.append(avuruduImage('pahana-oil-lamp.svg', 'avurudu-pahana-lamp'));
+        }
+
+        const intro = document.querySelector('.home-intro-section');
+        if (intro) intro.prepend(avuruduImage('kolam-divider.svg', 'avurudu-kolam-divider'));
+
+        const cta = document.querySelector('.home-start-card');
+        if (cta) cta.append(avuruduImage('erabadu-blossom-right.svg', 'avurudu-cta-erabadu'));
+    }
+
+    function showAvuruduEmbers(events) {
+        document.querySelector('.avurudu-atmosphere')?.remove();
+        if (!events.some(event => event.id === 'sinhala-tamil-new-year') ||
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+        const atmosphere = document.createElement('div');
+        atmosphere.className = 'avurudu-atmosphere';
+        atmosphere.setAttribute('aria-hidden', 'true');
+        for (let index = 0; index < 14; index += 1) {
+            const ember = document.createElement('span');
+            ember.className = 'avurudu-ember';
+            ember.style.setProperty('--av-left', ((index * 37 + 7) % 100) + '%');
+            ember.style.setProperty('--av-duration', (13 + (index % 6) * 1.4) + 's');
+            ember.style.setProperty('--av-delay', (-((index % 10) * 1.35)) + 's');
+            ember.style.setProperty('--av-drift', ((index % 2 ? 1 : -1) * (12 + (index % 5) * 7)) + 'px');
+            atmosphere.append(ember);
+        }
+        document.body.append(mark(atmosphere));
     }
 
     async function showEffects(events) {
@@ -356,34 +390,41 @@
             typeof event.message === 'string'
         );
         if (!safe.length) { removeEffects(); return; }
-        if (!(await loadStyles())) return;
-        removeEffects();
 
         const isChristmas = safe.some(event => event.id === 'christmas-day');
+        const isAvurudu = safe.some(event => event.id === 'sinhala-tamil-new-year');
+        if (!(await loadStyles(isAvurudu))) return;
+        removeEffects();
+
         root.dataset.specialDay = safe.map(event => event.id).join(' ');
+        if (isChristmas || isAvurudu) root.classList.toggle('festive-effects-off', effectsPaused());
         if (isChristmas) {
             document.body.append(mark(markup(SPRITE)));
-            root.classList.toggle('festive-effects-off', effectsPaused());
             showChristmasSnowfall(safe);
         }
+        if (isAvurudu) showAvuruduEmbers(safe);
 
-        const banner = document.createElement('section'); // a named region; a bare <aside> picks up the sidebar rules in theme.css and global.css
-        banner.className = 'special-day-banner' + (isChristmas ? ' is-christmas' : '');
-        banner.setAttribute('aria-label', isChristmas ? 'Christmas greeting' : 'Special-day greeting');
+        const banner = document.createElement('section');
+        banner.className = 'special-day-banner' +
+            (isChristmas ? ' is-christmas' : '') +
+            (isAvurudu ? ' is-avurudu' : '');
+        banner.setAttribute('aria-label', isAvurudu ? 'Sinhala and Tamil New Year greeting' :
+            isChristmas ? 'Christmas greeting' : 'Special-day greeting');
 
         const inner = document.createElement('div');
         inner.className = 'special-day-banner__inner';
-
         const copy = document.createElement('span');
         copy.className = 'special-day-copy';
         const heading = document.createElement('strong');
         heading.className = 'special-day-title';
         heading.textContent = safe.map(event =>
             event.id === 'christmas-day' ? 'Merry Christmas' : event.label
-        ).join(' \u00b7 ');
+        ).join(' · ');
         const message = document.createElement('span');
         message.className = 'special-day-message';
-        message.textContent = safe.map(event => event.message).join(' ');
+        message.textContent = isAvurudu
+            ? 'සුභ අලුත් අවුරුද්දක් වේවා! · இனிய புத்தாண்டு நல்வாழ்த்துக்கள்!'
+            : safe.map(event => event.message).join(' ');
         copy.append(heading, message);
 
         if (isChristmas) {
@@ -404,16 +445,20 @@
             const markEl = document.createElement('span');
             markEl.className = 'special-day-mark';
             markEl.setAttribute('aria-hidden', 'true');
-            markEl.textContent = safe.slice(0, 3).map(event => event.icon).join(' ');
+            if (isAvurudu) {
+                markEl.append(avuruduImage('pahana-oil-lamp.svg', 'avurudu-mark-icon'));
+                banner.prepend(avuruduImage('fairy-string-lights.svg', 'avurudu-ribbon-lights'));
+            } else {
+                markEl.textContent = safe.slice(0, 3).map(event => event.icon).join(' ');
+            }
             inner.append(markEl, copy);
+            if (isAvurudu) inner.append(createEffectsToggle());
             banner.append(inner);
         }
         placeBanner(banner);
 
-        if (isChristmas) {
-            decorateNavigation();
-            decorateHome();
-        }
+        if (isChristmas) decorateHome();
+        if (isAvurudu) decorateAvuruduHome();
     }
 
     async function getEvents() {
