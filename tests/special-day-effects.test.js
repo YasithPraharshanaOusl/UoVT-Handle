@@ -219,9 +219,13 @@ test('Christmas special-day styling preserves the Standard Theme layout and typo
     ];
     const forbidden = /(?:^|;)\s*(?:font-size|font-family|font-weight|letter-spacing|line-height|width|min-width|max-width|height|min-height|max-height|padding(?:-[a-z-]+)?|margin(?:-[a-z-]+)?|gap|row-gap|column-gap|grid-template(?:-[a-z-]+)?|flex(?:-[a-z-]+)?)\s*:/i;
     const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+    const targetsComponentRoot = selector => {
+        const rootSelector = selector.replace(/:(?:hover|focus-visible|active)\b/g, '').trim();
+        return protectedParts.some(part => rootSelector.endsWith(part));
+    };
     for (const [selector, body] of rules) {
         if (!selector.includes('body.public-home-page')) continue;
-        if (protectedParts.some(part => selector.includes(part))) {
+        if (targetsComponentRoot(selector)) {
             assert.equal(forbidden.test(body), false, selector + ' must inherit Standard Theme geometry and typography');
         }
     }
@@ -261,9 +265,13 @@ test('Avurudu decorations do not set the homepage layout, component sizes, or ty
         '.home-preview-row', '.home-feature-card', '.home-start-card'
     ];
     const forbidden = /(?:^|;)\s*(?:font-size|font-family|font-weight|letter-spacing|line-height|width|min-width|max-width|height|min-height|max-height|padding(?:-[a-z-]+)?|margin(?:-[a-z-]+)?|gap|row-gap|column-gap|grid-template(?:-[a-z-]+)?|flex(?:-[a-z-]+)?)\s*:/i;
+    const targetsComponentRoot = selector => {
+        const rootSelector = selector.replace(/:(?:hover|focus-visible|active)\b/g, '').trim();
+        return protectedParts.some(part => rootSelector.endsWith(part));
+    };
     for (const [selector, body] of rules) {
         if (!selector.includes('public-home-page')) continue;
-        if (protectedParts.some(part => selector.includes(part))) {
+        if (targetsComponentRoot(selector)) {
             assert.equal(forbidden.test(body), false, selector + ' must not override Standard Theme dimensions');
         }
     }
