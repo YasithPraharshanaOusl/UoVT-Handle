@@ -1,3 +1,19 @@
+## Christmas edition: a new festive theme that follows all 10 site themes, larger type and layout
+
+Special days (`pages/css/special-day-effects.css`, `pages/js/special-day-effects.js`, `lib/special-day-effects.js`)
+
+- **Replaced the old Christmas look** (an emoji banner above the navigation, tiny type, one fixed palette) with a festive edition drawn as inline SVG: a deep-green ribbon under the navigation with a flying sleigh and reindeer, fairy-light garlands, soft snowfall, a glass study-space card with stacked paper layers and a tree, a holly corner on the call to action, and Christmas banners on the About / Services / Contact heroes. Plain CSS only: no Tailwind or any utility framework, no CDN, no new fonts.
+- **Colours follow the theme.** Functional UI reads the `--t-*` tokens; the festive gold, red and green are mixed from `--t-warning`, `--t-danger` and `--t-success` and nudged toward `--t-accent`, so switching Light, Dark, Night, Rose, Lavender, Eye care, Sepia, Ocean, Forest or Sunset recolours the whole edition. The layer never writes `data-theme`, `data-tone` or any `--t-*` token.
+- **Bigger type and components** (the old page read as if the browser were zoomed out): hero headline up to 5.75rem, body copy 1.06-1.31rem, buttons 3.5rem high, preview rows 4.5rem, section headings up to 3.5rem. All `rem`, so the text-size preference still scales them. The larger scale applies to the Christmas edition only; the normal home page is unchanged.
+- **Contrast checked on the real page** in all 10 themes at 1440 px and 390 px (about 760 text-and-background pairs, glyphs hidden, worst background pixel including gradients and glows): 0 below 4.5:1 (3:1 for large text). The primary button is now `--t-accent` into a darker mix instead of the token gradient, whose light end put white text at about 2:1 in Ocean, Forest and Eye care; the ribbon is a deeper green so its cream text passes in Dark.
+- The ribbon is now a named `<section>` landmark (was `<aside>`: the global `aside` rules in `global.css` and `theme.css` gave it a 760px minimum height and a white background in Rose and Lavender). It adds a "Log in" link to the navigation and a pause-animations toggle (remembered in `localStorage` as `ullms-festive-effects`; also paused by `prefers-reduced-motion`).
+- Christmas message in `lib/special-day-effects.js` is now "Wishing our university community peace, warmth and learning this holiday season." The cache key is `ullms-special-days-v7` and the stylesheet link is `r=6`, so visitors pick up the new look.
+
+Tests and docs
+
+- `tests/special-day-effects.test.js`: the old test that asserted the emoji implementation (`v6`, `christmas-lights`, `.christmas-light`, `christmas-banner-snowflake`, `index < 26` ...) is rewritten for the new one, and two tests are added: plain CSS with no utility framework, no raw hex, no theme-token writes, no emoji art, section landmark; and a readable, bounded type scale. `tests/homepage-redesign.test.js` follows.
+- `docs/DESIGN-SYSTEM.md` section 9 documents the Christmas palette.
+
 ## Support chat: the panel fits every screen, one rating per answer, ratings visible to staff, safer staff screens
 
 Panel (`pages/js/support-widget.js`, `pages/css/support-widget.css`, `pages/js/site-preferences.js`, `pages/css/theme.css`)

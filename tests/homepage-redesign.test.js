@@ -55,7 +55,7 @@ test('the site-wide special-day banner and snowfall remain the single seasonal e
     const effects = read('pages/js/special-day-effects.js');
     assert.match(server, /<script src="\/js\/special-day-effects\.js" defer><\/script>/);
     assert.match(effects, /showChristmasSnowfall\(safe\)/);
-    assert.match(effects, /christmas-banner-snow/);
+    assert.match(effects, /special-day-atmosphere/);
     assert.match(effects, /christmas-sleigh-flight/);
     assert.match(effects, /prefers-reduced-motion/);
     assert.doesNotMatch(read('pages/index.jsx'), /snowCanvas|seasonal\.js/);

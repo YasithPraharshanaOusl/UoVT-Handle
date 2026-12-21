@@ -157,35 +157,67 @@ test('a database error returns an empty public calendar without private details'
     assert.equal(response.headers['cache-control'], 'no-store');
 });
 
-test('Christmas banner has a premium theme-aware scene and keeps both snowfall layers', () => {
+test('Christmas edition draws a theme-aware scene, garlands and both snowfall layers', () => {
     const script = readFileSync(new URL('../pages/js/special-day-effects.js', import.meta.url), 'utf8');
     const css = readFileSync(new URL('../pages/css/special-day-effects.css', import.meta.url), 'utf8');
 
-    assert.ok(script.includes("const KEY = 'ullms-special-days-v6';"));
+    assert.ok(script.includes("const KEY = 'ullms-special-days-v7';"));
     assert.ok(script.includes('showChristmasSnowfall(safe)'));
     assert.ok(script.includes('document.body.append(atmosphere)'));
     assert.ok(script.includes('christmas-scene'));
     assert.ok(script.includes('christmas-sleigh-flight'));
-    assert.ok(script.includes('christmas-lights'));
-    assert.ok(script.includes('--light-left'));
-    assert.ok(script.includes('christmas-banner-snow'));
-    assert.ok(script.includes('index < 26'));
     assert.ok(script.includes('christmas-sparkles'));
+    assert.ok(script.includes('fairy-garland'));
+    assert.ok(script.includes('data-xm-deco'));
 
     assert.ok(css.includes('var(--t-surface'));
     assert.ok(css.includes('var(--t-text'));
     assert.ok(css.includes('var(--t-muted'));
+    assert.ok(css.includes('var(--t-accent'));
     assert.ok(css.includes('.special-day-banner.is-christmas'));
     assert.ok(css.includes('.christmas-sleigh-flight'));
-    assert.ok(css.includes('@keyframes christmas-sleigh-travel'));
-    assert.ok(css.includes('.christmas-light'));
-    assert.ok(css.includes('@keyframes christmas-light-glow'));
-    assert.ok(css.includes('.christmas-banner-snowflake'));
-    assert.ok(css.includes('@keyframes christmas-banner-flurry'));
+    assert.ok(css.includes('@keyframes xm-fly'));
+    assert.ok(css.includes('.fairy-garland'));
     assert.ok(css.includes('.special-day-atmosphere'));
     assert.ok(css.includes('@keyframes special-day-snowfall'));
     assert.ok(css.includes('pointer-events:none'));
     assert.ok(css.includes('prefers-reduced-motion:reduce'));
+    assert.ok(css.includes('festive-effects-off'));
+});
+test('Christmas edition stays plain CSS, follows the theme tokens and never draws emoji art', () => {
+    const script = readFileSync(new URL('../pages/js/special-day-effects.js', import.meta.url), 'utf8');
+    const css = readFileSync(new URL('../pages/css/special-day-effects.css', import.meta.url), 'utf8');
+
+    // no utility-class framework, CDN or build step
+    for (const source of [script, css]) {
+        assert.equal(/tailwind|@apply|@tailwind|cdn\.tailwindcss/i.test(source), false);
+    }
+    // every colour is a palette variable mixed from the active theme: no raw hex outside var() fallbacks
+    const withoutFallbacks = css.replace(/var\([^()]*(?:\([^()]*\)[^()]*)*\)/g, '');
+    assert.equal(/#[0-9a-fA-F]{3,8}\b/.test(withoutFallbacks), false);
+    assert.ok(css.includes('--xm-gold:color-mix('));
+    assert.ok(css.includes('--xm-red:color-mix('));
+    assert.ok(css.includes('--xm-green:color-mix('));
+    // the layer reads the theme and never overwrites its tokens
+    assert.equal(/--t-(bg|text|muted|surface|accent)\s*:/.test(css), false);
+    // art is inline SVG, not emoji reindeer or sleighs
+    assert.equal(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(script.replace(/'icon'/g, '')), false);
+    // the ribbon is a named landmark built with textContent
+    assert.ok(script.includes("createElement('section')"));
+    assert.ok(script.includes('aria-label'));
+    assert.equal(script.includes('role="status"'), false);
+    assert.equal(/\.innerHTML\s*=\s*[^'"`;\n]*(event|message|label)/.test(script), false);
+});
+test('Christmas edition type scale is readable and bounded', () => {
+    const css = readFileSync(new URL('../pages/css/special-day-effects.css', import.meta.url), 'utf8');
+    // sizes are rem so the text-size preference scales them; nothing under .75rem on the home page copy
+    const sizes = [...css.matchAll(/font-size:\s*([\d.]+)rem/g)].map((match) => Number(match[1]));
+    assert.ok(sizes.length > 30);
+    assert.ok(Math.min(...sizes) >= 0.6875);
+    assert.equal(/font-size:\s*\d+px/.test(css), false);
+    assert.ok(/body\.public-home-page \.home-hero-copy h1\{[^}]*font-size:clamp\(3rem/.test(css));
+    // animations are bounded and paused for reduced motion
+    assert.equal(/animation[^;{}]*\sinfinite/.test(css) && !css.includes('prefers-reduced-motion:reduce'), false);
 });
 test('special-day script is loaded for public/student pages only and receives content-hash cache versioning', () => {
     const server = readFileSync(new URL('../server.js', import.meta.url), 'utf8');

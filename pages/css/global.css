@@ -54,7 +54,9 @@ button:disabled { cursor: wait; opacity: .7; }
     top: 0;
     z-index: 1000;
     background: var(--t-surface, #fff);
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    border-bottom: 1px solid var(--t-border, #cbd5e1);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, .035);
+    backdrop-filter: blur(16px);
 }
 
 .public-announcement-banner {
@@ -93,24 +95,26 @@ button:disabled { cursor: wait; opacity: .7; }
 
 .nav-container {
     display: flex;
-    max-width: 1200px;
-    height: 70px;
+    max-width: 1264px;
+    height: 76px;
     margin: 0 auto;
-    padding: 0 20px;
+    padding: 0 32px;
     align-items: center;
     justify-content: space-between;
 }
 
 .logo {
     color: var(--t-text, #333);
-    font-size: 24px;
-    font-weight: bold;
+    font-size: 23px;
+    font-weight: 850;
+    letter-spacing: -.045em;
     text-decoration: none;
 }
 
 .nav-links {
     display: flex;
-    gap: 30px;
+    gap: 27px;
+    align-items: center;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -118,7 +122,8 @@ button:disabled { cursor: wait; opacity: .7; }
 
 .nav-links li a {
     color: var(--t-muted, #555);
-    font-weight: 500;
+    font-size: 13px;
+    font-weight: 650;
     text-decoration: none;
     transition: color 0.3s;
 }
@@ -140,7 +145,7 @@ button:disabled { cursor: wait; opacity: .7; }
 .menu-toggle span {
     width: 25px;
     height: 3px;
-    background: #333;
+    background: var(--t-text, #333);
     transition: 0.3s;
 }
 
@@ -271,15 +276,21 @@ aside ul li a.active {
 }
 
 @media (max-width: 768px) {
+    .nav-container {
+        height: 68px;
+        padding: 0 22px;
+    }
+
     .nav-links {
         position: absolute;
-        top: 70px;
+        top: 100%;
         left: 0;
         display: none;
         width: 100%;
         padding: 20px 0;
         flex-direction: column;
-        background: #fff;
+        background: var(--t-surface, #fff);
+        border-bottom: 1px solid var(--t-border, #cbd5e1);
         box-shadow: 0 5px 10px rgba(0, 0, 0, 0.1);
         text-align: center;
     }
@@ -290,6 +301,12 @@ aside ul li a.active {
 
     .menu-toggle {
         display: flex;
+    }
+}
+
+@media (max-width: 420px) {
+    .nav-container {
+        padding: 0 16px;
     }
 }
 

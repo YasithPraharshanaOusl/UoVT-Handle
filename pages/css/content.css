@@ -9,7 +9,7 @@
     grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
     gap: 48px;
     align-items: center;
-    padding: clamp(36px, 7vw, 88px) max(24px, calc((100vw - 1180px) / 2));
+    padding: clamp(36px, 7vw, 88px) max(24px, calc((100% - 1200px) / 2));
     overflow: hidden;
     background:
         radial-gradient(circle at 82% 20%, rgba(96, 165, 250, 0.28), transparent 28%),
@@ -163,7 +163,7 @@ html[data-tone="sepia"] .home-button.secondary {
 }
 
 .home-features {
-    max-width: 1180px;
+    max-width: 1248px;
     margin: 0 auto;
     padding: 76px 24px 88px;
 }
@@ -224,7 +224,7 @@ html[data-tone="sepia"] .home-button.secondary {
 }
 
 .services-hero {
-    padding: clamp(58px, 9vw, 104px) max(24px, calc((100vw - 1180px) / 2));
+    padding: clamp(58px, 9vw, 104px) max(24px, calc((100% - 1200px) / 2));
     background:
         radial-gradient(circle at 84% 16%, rgba(96, 165, 250, 0.24), transparent 25%),
         linear-gradient(120deg, #102a43, #173f70 60%, #1d4ed8);
@@ -297,7 +297,7 @@ html[data-tone="sepia"] .home-button.secondary {
 
 .services-resources,
 .services-how {
-    max-width: 1180px;
+    max-width: 1248px;
     margin: 0 auto;
     padding: 76px 24px;
 }
@@ -446,7 +446,7 @@ html[data-tone="sepia"] .home-button.secondary {
 
 .services-cta {
     display: flex;
-    max-width: 1132px;
+    max-width: 1200px;
     gap: 24px;
     align-items: center;
     justify-content: space-between;
@@ -478,7 +478,7 @@ html[data-tone="sepia"] .home-button.secondary {
 }
 
 .info-hero {
-    padding: clamp(58px, 9vw, 96px) max(24px, calc((100vw - 1180px) / 2));
+    padding: clamp(58px, 9vw, 96px) max(24px, calc((100% - 1200px) / 2));
     background:
         radial-gradient(circle at 84% 16%, rgba(96, 165, 250, 0.22), transparent 25%),
         linear-gradient(120deg, #102a43, #173f70 60%, #1d4ed8);
@@ -544,7 +544,7 @@ html[data-tone="sepia"] .home-button.secondary {
 }
 
 .info-content {
-    max-width: 1180px;
+    max-width: 1248px;
     margin: 0 auto;
     padding: 56px 24px 76px;
 }
