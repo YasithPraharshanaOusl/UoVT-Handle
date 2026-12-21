@@ -22,8 +22,12 @@ test('Avurudu sunrise reveal and koha glide are deliberately slow and transform-
     assert.ok(css.includes('@keyframes avurudu-sunrise-emerge'));
     assert.ok(css.includes('@keyframes avurudu-sunrise-glow'));
     assert.ok(css.includes('@keyframes avurudu-koha-glide'));
-    assert.match(css, /avurudu-sunrise-emerge 10s/);
-    assert.match(css, /avurudu-koha-glide 24s/);
+    assert.match(css, /avurudu-sunrise-emerge 7s/);
+    assert.match(css, /avurudu-hero-art__sunrise\{[^}]*opacity:\.68/);
+    assert.match(css, /mix-blend-mode:screen/);
+    assert.match(css, /avurudu-koha-glide 34s/);
+    assert.match(css, /cubic-bezier\(\.42,0,\.28,1\)/);
+    assert.match(css, /translate3d\(27vw,-2px,0\)/);
     assert.ok(js.includes("kit-avurudu-sunrise.svg"));
     assert.ok(js.includes("kit-koha-bird.svg"));
 });
