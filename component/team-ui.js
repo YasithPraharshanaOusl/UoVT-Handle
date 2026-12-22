@@ -54,6 +54,7 @@ export const ActionForm = ({ action, label, confirm = '', variant = 'secondary',
 // Page = <html>, top bar with the menu, and the main area. Pass staff = null for sign-in style pages (no menu).
 export function Page({ title, staff = null, active = '', body, head = '', afterMain = '', csrfToken = staff?.csrfToken || '' }) {
     const links = [['/team/support', 'inbox', 'Inbox'], ['/team/support/dashboard', 'dashboard', 'Dashboard'], ['/team/support/bot', 'bot', 'Bot & replies']];
+    if (staff && (staff.role === 'admin' || (staff.role === 'support' && staff.approval === 'approved')) && !staff.mustChange && can(staff.role, 'support.group.use')) links.push(['/team/support/room', 'room', 'Team chat']);
     if (staff && can(staff.role, 'support.handoffs.review')) links.push(['/team/support/handoffs', 'handoffs', 'Escalations'], ['/team/support/staff', 'staff', 'Staff']);
     else links.push(['/team/support/handoffs', 'handoffs', 'Escalations']);
     if (staff?.id) links.push(['/team/support/password', 'password', 'Password']);
@@ -65,10 +66,10 @@ export function Page({ title, staff = null, active = '', body, head = '', afterM
     const sessionWarning = sessionExpiry ? '<p class="team-session-warning" id="teamSessionWarning" role="status" hidden></p>' : '';
     return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow"><title>${e(pageTitle(title, { space: 'support' }))}</title>
-<link href="/css/global.css" rel="stylesheet"><link href="/css/admin.css" rel="stylesheet"><link href="/css/admin-polish.css" rel="stylesheet"><link href="/css/team.css" rel="stylesheet"><link href="/css/support-workspace.css" rel="stylesheet"><link href="/css/admin-a11y.css" rel="stylesheet">${head}<script src="/js/team-ui.js" defer></script></head>
+<link href="/css/global.css" rel="stylesheet"><link href="/css/admin.css" rel="stylesheet"><link href="/css/admin-polish.css" rel="stylesheet"><link href="/css/team.css" rel="stylesheet"><link href="/css/support-workspace.css" rel="stylesheet"><link href="/css/admin-a11y.css" rel="stylesheet">${head}<script src="/js/team-ui.js" defer></script><link href="/css/support-group.css" rel="stylesheet"><script src="/js/support-group.js" defer></script></head>
 <body${sessionExpiry ? ` data-support-session-expires="${sessionExpiry}"` : ''}><a class="team-skip" href="#main">Skip to content</a>${sessionWarning}<header class="admin-topbar"><div class="admin-topbar-inner">
 <a class="admin-brand" href="/team/support"><span class="admin-brand-mark" aria-hidden="true">U</span><span>ULLMS <small>Support Team</small></span></a>
-${staff ? `<nav class="admin-topnav" aria-label="Support pages">${links.map(([href, id, label]) => `<a href="${href}"${id === active ? ' class="active" aria-current="page"' : ''}>${label}</a>`).join('')}</nav>
+${staff ? `<nav class="admin-topnav" aria-label="Support pages">${links.map(([href, id, label]) => `<a href="${href}"${id === active ? ' class="active" aria-current="page"' : ''}>${label}${id === 'room' ? '<span class="sg-nav-count" data-support-group-url="/team/support/room" hidden></span>' : ''}</a>`).join('')}</nav>
 <div class="admin-topbar-actions"><span class="team-who">${staff.name === staff.role ? e(staff.role) : e(staff.name) + ' · ' + e(staff.role)}</span>
 ${can(staff.role, 'admin.dashboard.use') ? '<a class="admin-view-site" href="/team/admin/dashboard">Admin</a>' : ''}
 <form action="/team/support/logout" method="POST">${tokenField}<button class="admin-logout-button" type="submit">Log out</button></form></div>` : ''}

@@ -20,7 +20,7 @@ test('five groups in a fixed order, and every link belongs to exactly one of the
 
 test('every old page is still in the menu, once, with its address', () => {
     const html = navigation('dashboard');
-    for (const href of ['/team/admin/dashboard', '/team/admin/users', '/team/admin/representatives', '/team/admin/storage', '/team/admin/sessions', '/team/admin/account', '/team/admin/submit', '/team/admin/organization', '/team/admin/announcements', '/team/admin/categories', '/team/admin/links', '/team/admin/site', '/team/admin/translator', '/team/admin/collaboration', '/team/admin/handoffs']) {
+    for (const href of ['/team/admin/dashboard', '/team/admin/users', '/team/admin/representatives', '/team/admin/storage', '/team/admin/sessions', '/team/admin/account', '/team/admin/submit', '/team/admin/organization', '/team/admin/announcements', '/team/admin/categories', '/team/admin/links', '/team/admin/site', '/team/translator/admin', '/team/support/room', '/team/admin/collaboration', '/team/admin/handoffs']) {
         assert.equal(html.split(`href="${href}"`).length - 1, 1, href);
     }
 });
