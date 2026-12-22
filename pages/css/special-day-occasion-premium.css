@@ -87,7 +87,7 @@ html[data-occasion-premium] .special-day-banner {
     --sd-glow: var(--oc-glow);
     border-color: var(--oc-line);
 }
-html[data-occasion-premium] .special-day-banner .special-day-title { color: var(--oc-accent); }
+html[data-occasion-premium] .special-day-banner .special-day-title { color: var(--t-text); }
 html[data-occasion-premium="new-year"] .special-day-banner {
     background-image: linear-gradient(90deg,var(--t-surface),color-mix(in srgb,var(--t-surface) 75%,transparent),var(--t-surface)),url('/images/special-days/new-year/fairy-lights-ribbon.svg');
     background-size: cover, auto 100%;

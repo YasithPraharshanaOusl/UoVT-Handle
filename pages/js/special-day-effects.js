@@ -28,7 +28,7 @@
             if (existing) { resolve(true); return; }
             const link = document.createElement('link');
             link.rel = 'stylesheet';
-            link.href = path + '?v=' + encodeURIComponent(root.dataset.appVersion || 'dev') + '&r=9';
+            link.href = path + '?v=' + encodeURIComponent(root.dataset.appVersion || 'dev') + '&r=10';
             link.dataset.specialDayStyles = marker;
             link.onload = () => resolve(true);
             link.onerror = () => resolve(false);
@@ -259,7 +259,17 @@
             sparkle.className = 'christmas-sparkle';
             sparkles.append(sparkle);
         }
-        scene.append(flight, sparkles);
+        const snow = document.createElement('div');
+        snow.className = 'christmas-ribbon-snow';
+        for (let index = 0; index < 8; index += 1) {
+            const flake = document.createElement('span');
+            flake.className = 'christmas-ribbon-flake';
+            flake.style.setProperty('--flake-x', (5 + index * 13) + '%');
+            flake.style.setProperty('--flake-size', (2 + index % 3) + 'px');
+            flake.style.setProperty('--flake-delay', (-index * .8) + 's');
+            snow.append(flake);
+        }
+        scene.append(flight, sparkles, snow);
         return scene;
     }
 
@@ -275,7 +285,7 @@
             button.setAttribute('aria-label', label);
             button.title = label;
         };
-        button.append(markup(SPARK));
+        button.append(markup('<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path class="fx-pause" d="M9 5v14M15 5v14"/><path class="fx-play" d="m9 5 11 7-11 7z"/></svg>'));
         button.addEventListener('click', () => {
             const paused = root.classList.toggle('festive-effects-off');
             try { localStorage.setItem(FX_KEY, paused ? 'off' : 'on'); } catch { /* the choice just is not remembered */ }
@@ -588,19 +598,72 @@
         node.className = 'special-day-countdown';
         node.setAttribute('role', 'timer');
         const year = Number(new Intl.DateTimeFormat('en', { timeZone: 'Asia/Colombo', year: 'numeric' }).format(new Date(target)));
-        function update() {
-            if (document.visibilityState === 'hidden') return;
+        function update(initial = false) {
+            if (!initial && document.visibilityState === 'hidden') return;
             const remaining = Math.max(0, Math.ceil((target - Date.now() - serverOffset) / 1000));
             const days = Math.floor(remaining / 86400), hours = Math.floor(remaining / 3600) % 24, mins = Math.floor(remaining / 60) % 60, secs = remaining % 60;
             const pad = n => String(n).padStart(2, '0');
             node.textContent = remaining ? (days ? days + 'd ' : '') + pad(hours) + ':' + pad(mins) + ':' + pad(secs) : 'Welcome ' + year;
             node.setAttribute('aria-label', remaining ? days + ' days, ' + hours + ' hours, ' + mins + ' minutes, ' + secs + ' seconds until New Year ' + year : 'Happy New Year ' + year);
             if (!remaining) clearInterval(countdownTimer);
+            return remaining > 0;
         }
-        update();
-        countdownTimer = setInterval(update, 1000);
+        if (update(true)) countdownTimer = setInterval(update, 1000);
         return node;
     }
+    function buildBanner(safe, featured, isChristmas, isAvurudu) {
+        const banner = document.createElement('section');
+        banner.className = 'special-day-banner' +
+            (isChristmas ? ' is-christmas' : '') +
+            (isAvurudu ? ' is-avurudu' : '');
+        banner.dataset.eventTheme = featured.id;
+        banner.setAttribute('aria-label', isAvurudu ? 'Sinhala and Tamil New Year greeting' :
+            isChristmas ? 'Christmas greeting' : 'Special-day greeting');
+
+        const inner = document.createElement('div');
+        inner.className = 'special-day-banner__inner';
+        const copy = document.createElement('span');
+        copy.className = 'special-day-copy';
+        const heading = document.createElement('strong');
+        heading.className = 'special-day-title';
+        heading.textContent = safe.map(event =>
+            event.id === 'christmas-day' ? 'Merry Christmas' : event.id === 'new-year' ? 'Happy New Year ' + (Number.isFinite(event.countdownAt) ? new Intl.DateTimeFormat('en', {timeZone: 'Asia/Colombo', year: 'numeric'}).format(new Date(event.countdownAt)) : today.slice(0,4)) : event.label
+        ).join(' · ');
+        const message = document.createElement('span');
+        message.className = 'special-day-message';
+        message.textContent = isAvurudu
+            ? 'සුභ අලුත් අවුරුද්දක් වේවා! · இனிய புத்தாண்டு நல்வாழ்த்துக்கள்!'
+            : safe.map(event => event.message).join(' ');
+        copy.append(heading, message);
+
+        const markEl = document.createElement('span');
+        markEl.className = 'special-day-mark';
+        markEl.setAttribute('aria-hidden', 'true');
+        const artwork = EVENT_ARTWORK[featured.id];
+        if (isChristmas) {
+            markEl.append(markup(MINI_TREE));
+            banner.append(createChristmasScene(), garland('left'), garland('right'));
+        } else if (isAvurudu) {
+            markEl.append(avuruduPahana('avurudu-mark-icon'));
+            banner.prepend(avuruduImage('fairy-string-lights.svg', 'avurudu-ribbon-lights'));
+        } else if (artwork?.mark) {
+            const icon = specialDayImage(featured.id, artwork.mark, 'special-day-mark-art');
+            if (icon) markEl.append(icon);
+            else markEl.textContent = featured.icon;
+        } else {
+            markEl.textContent = featured.icon;
+        }
+        inner.append(markEl, copy);
+        const newYearEvent = safe.find(event => event.id === 'new-year' && Number.isFinite(event.countdownAt));
+        if (newYearEvent) {
+            inner.classList.add('has-countdown');
+            inner.append(newYearCountdown(newYearEvent.countdownAt));
+        }
+        inner.append(createEffectsToggle());
+        banner.append(inner);
+        return banner;
+    }
+
     async function showEffects(events) {
         if (!Array.isArray(events) || !events.length) { removeEffects(); return; }
         const safe = events.filter(event =>
@@ -640,66 +703,7 @@
             decorateAvuruduHome(studio, enabledAvuruduEffects);
         }
 
-        const banner = document.createElement('section');
-        banner.className = 'special-day-banner' +
-            (isChristmas ? ' is-christmas' : '') +
-            (isAvurudu ? ' is-avurudu' : '');
-        banner.dataset.eventTheme = featured.id;
-        banner.setAttribute('aria-label', isAvurudu ? 'Sinhala and Tamil New Year greeting' :
-            isChristmas ? 'Christmas greeting' : 'Special-day greeting');
-
-        const inner = document.createElement('div');
-        inner.className = 'special-day-banner__inner';
-        const copy = document.createElement('span');
-        copy.className = 'special-day-copy';
-        const heading = document.createElement('strong');
-        heading.className = 'special-day-title';
-        heading.textContent = safe.map(event =>
-            event.id === 'christmas-day' ? 'Merry Christmas' : event.id === 'new-year' ? 'Happy New Year ' + (Number.isFinite(event.countdownAt) ? new Intl.DateTimeFormat('en', {timeZone: 'Asia/Colombo', year: 'numeric'}).format(new Date(event.countdownAt)) : today.slice(0,4)) : event.label
-        ).join(' · ');
-        const message = document.createElement('span');
-        message.className = 'special-day-message';
-        message.textContent = isAvurudu
-            ? 'සුභ අලුත් අවුරුද්දක් වේවා! · இனிய புத்தாண்டு நல்வாழ்த்துக்கள்!'
-            : safe.map(event => event.message).join(' ');
-        copy.append(heading, message);
-
-        if (isChristmas) {
-            const spark = document.createElement('span');
-            spark.className = 'xm-spark';
-            spark.setAttribute('aria-hidden', 'true');
-            spark.append(markup(SPARK));
-            const kicker = document.createElement('span');
-            kicker.className = 'special-day-kicker';
-            kicker.textContent = 'THE SEASON OF JOY';
-            const tree = document.createElement('span');
-            tree.className = 'xm-ribbon-tree';
-            tree.setAttribute('aria-hidden', 'true');
-            tree.append(markup(MINI_TREE));
-            inner.append(spark, kicker, copy, tree, createEffectsToggle());
-            banner.append(createChristmasScene(), inner, garland('left'), garland('right'));
-        } else {
-            const markEl = document.createElement('span');
-            markEl.className = 'special-day-mark';
-            markEl.setAttribute('aria-hidden', 'true');
-            const artwork = EVENT_ARTWORK[featured.id];
-            if (isAvurudu) {
-                markEl.append(avuruduPahana('avurudu-mark-icon'));
-                banner.prepend(avuruduImage('fairy-string-lights.svg', 'avurudu-ribbon-lights'));
-            } else if (artwork?.mark) {
-                const icon = specialDayImage(featured.id, artwork.mark, 'special-day-mark-art');
-                if (icon) markEl.append(icon);
-                else markEl.textContent = featured.icon;
-            } else {
-                markEl.textContent = safe.slice(0, 3).map(event => event.icon).join(' ');
-            }
-            inner.append(markEl, copy);
-            const newYearEvent = safe.find(event => event.id === 'new-year' && Number.isFinite(event.countdownAt));
-            if (newYearEvent) inner.append(newYearCountdown(newYearEvent.countdownAt));
-            inner.append(createEffectsToggle());
-            if (isAvurudu) banner.append(inner);
-            else banner.append(inner);
-        }
+        const banner = buildBanner(safe, featured, isChristmas, isAvurudu);
         placeBanner(banner);
 
         if (isChristmas) decorateHome();

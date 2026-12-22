@@ -6,75 +6,81 @@
    inert when the attribute is absent. Sizes use rem, so the visitor's text-size setting scales everything. */
 
 /* ---------- 1. Shared special-day banner (every event) ---------- */
+/* Shared announcement: one flow-based layout, whatever the occasion. */
 .special-day-banner{
-    --sd-mark-bg:var(--t-soft,#edf2f7);
-    --sd-mark-ink:var(--t-accent-dark,#334155);
+    --sd-ribbon-accent:var(--sd-accent,var(--t-accent));
+    --sd-ribbon-line:color-mix(in srgb,var(--sd-ribbon-accent) 28%,var(--t-border));
+    --sd-ribbon-surface:var(--t-surface);
     position:relative;
     z-index:38;
     width:100%;
     box-sizing:border-box;
-    /* a named <section> (region landmark), not an <aside>: theme.css and global.css style every bare aside as the sidebar */
     overflow:hidden;
     isolation:isolate;
-    border-bottom:1px solid var(--t-border,#d8e0e8);
-    background:var(--t-surface,#fff);
-    color:var(--t-text,#18324d);
-    box-shadow:var(--elev-1,0 1px 2px rgba(15,23,42,.08));
+    border-block:1px solid var(--sd-ribbon-line);
+    background:linear-gradient(110deg,color-mix(in srgb,var(--sd-ribbon-accent) 7%,var(--sd-ribbon-surface)),var(--sd-ribbon-surface) 42%,color-mix(in srgb,var(--sd-ribbon-accent) 6%,var(--sd-ribbon-surface)));
+    color:var(--t-text);
 }
 .special-day-banner::before{
     position:absolute;
-    z-index:4;
+    z-index:3;
     inset:0 0 auto;
-    height:2px;
+    height:1px;
     content:"";
-    background:linear-gradient(90deg,transparent,var(--t-accent,#2563eb),transparent);
-    opacity:.9;
+    background:linear-gradient(90deg,transparent,var(--sd-ribbon-accent),transparent);
+    opacity:.75;
+    pointer-events:none;
 }
 .special-day-banner__inner{
     position:relative;
     z-index:2;
-    display:flex;
+    display:grid;
+    grid-template-columns:auto minmax(0,1fr) auto;
     align-items:center;
-    justify-content:center;
-    gap:1rem;
+    gap:.85rem;
     width:min(calc(100% - 2.5rem),74rem);
     min-height:4.5rem;
     box-sizing:border-box;
     margin-inline:auto;
     padding:.65rem 0;
 }
+.special-day-banner__inner.has-countdown{
+    grid-template-columns:auto minmax(0,1fr) auto auto;
+}
 .special-day-mark{
     display:grid;
-    width:3rem;
-    height:3rem;
-    flex:0 0 3rem;
+    width:2.85rem;
+    height:2.85rem;
+    flex:none;
     place-items:center;
-    border:1px solid var(--t-border,#d8e0e8);
-    border-radius:14px;
-    background:linear-gradient(145deg,var(--sd-mark-bg),var(--t-surface,#fff));
-    color:var(--sd-mark-ink);
+    border:1px solid var(--sd-ribbon-line);
+    border-radius:.85rem;
+    background:linear-gradient(145deg,color-mix(in srgb,var(--sd-ribbon-accent) 13%,var(--sd-ribbon-surface)),var(--sd-ribbon-surface));
+    color:var(--t-accent-dark);
     font-size:1.375rem;
     line-height:1;
-    box-shadow:var(--elev-1,0 1px 2px rgba(15,23,42,.08));
+    box-shadow:inset 0 1px 0 color-mix(in srgb,var(--t-text) 8%,transparent);
 }
+.special-day-mark svg{display:block;width:1.65rem;height:1.65rem}
 .special-day-copy{
     display:grid;
     min-width:0;
-    gap:.2rem;
+    gap:.15rem;
     align-content:center;
     justify-items:start;
     text-align:left;
+    overflow-wrap:anywhere;
     line-height:1.4;
 }
 .special-day-title{
-    color:var(--t-accent-dark,#1d4ed8);
+    color:var(--t-text);
     font-size:1.0625rem;
     font-weight:800;
     letter-spacing:-.02em;
 }
 .special-day-message{
-    color:var(--t-muted,#586579);
-    font-size:.9375rem;
+    color:var(--t-muted);
+    font-size:.875rem;
     font-weight:500;
     line-height:1.5;
 }
@@ -170,20 +176,16 @@ html[data-special-day~="christmas-day"]{
 #xm-halo-star stop:nth-child(n+2){stop-color:var(--xm-gold)}
 
 /* ---------- 3. The ribbon under the navigation ---------- */
+/* Christmas uses the site's active surface instead of a disconnected dark-green strip. */
 .special-day-banner.is-christmas{
-    overflow:visible;
-    border-block:1px solid var(--xm-line);
-    border-bottom-color:var(--xm-line);
+    --sd-ribbon-accent:var(--xm-gold);
     background:
-        radial-gradient(ellipse at 50% 0,color-mix(in srgb,var(--xm-gold) 16%,transparent),transparent 62%),
-        linear-gradient(180deg,var(--xm-deep-hi),var(--xm-deep));
-    color:var(--xm-on-deep);
-    box-shadow:0 12px 30px color-mix(in srgb,var(--xm-deep) 30%,transparent);
+        radial-gradient(ellipse at 6% 0,color-mix(in srgb,var(--xm-green) 15%,transparent),transparent 55%),
+        radial-gradient(ellipse at 95% 100%,color-mix(in srgb,var(--xm-gold) 17%,transparent),transparent 52%),
+        var(--sd-ribbon-surface);
 }
 .special-day-banner.is-christmas::before{
-    height:1px;
-    background:linear-gradient(90deg,transparent,var(--xm-gold-hi) 50%,transparent);
-    opacity:.75;
+    background:linear-gradient(90deg,transparent,var(--xm-green),var(--xm-gold),transparent);
 }
 .christmas-scene{
     position:absolute;
@@ -193,79 +195,35 @@ html[data-special-day~="christmas-day"]{
     pointer-events:none;
     contain:layout paint;
 }
-.special-day-banner.is-christmas .special-day-banner__inner{
-    flex-wrap:wrap;
-    gap:.35rem 1.1rem;
-    width:min(calc(100% - 2rem),80rem);
-    min-height:4.25rem;
-    padding:.7rem 3.75rem;
-}
-.xm-spark{display:inline-flex;flex:0 0 auto}
-.xm-spark svg,.xm-ribbon-tree svg{display:block}
-.xm-ribbon-tree{display:inline-flex;flex:0 0 auto;margin-left:-.25rem}
-.special-day-kicker{
-    padding:.3rem .8rem;
-    border:1px solid var(--xm-line);
-    border-radius:var(--r-pill,999px);
-    background:color-mix(in srgb,var(--xm-gold) 14%,transparent);
-    color:color-mix(in srgb,var(--xm-gold-hi) 55%,hsl(46 100% 93%));
-    font-size:.75rem;
-    font-weight:800;
-    letter-spacing:.14em;
-    line-height:1.2;
-    white-space:nowrap;
-}
+/* Keep the animated trail visible at the edges, not directly on the greeting. */
 .special-day-banner.is-christmas .special-day-copy{
-    display:flex;
-    flex-wrap:wrap;
-    align-items:baseline;
-    justify-content:center;
-    gap:.2rem 1.1rem;
-    text-align:center;
-}
-.special-day-banner.is-christmas .special-day-copy{text-shadow:0 0 .6rem var(--xm-deep),0 0 .15rem var(--xm-deep)}
-.special-day-banner.is-christmas .special-day-title{
-    color:var(--xm-on-deep);
-    font-size:1.1875rem;
-    font-weight:800;
-    letter-spacing:-.015em;
-}
-.special-day-banner.is-christmas .special-day-message{
-    position:relative;
-    color:var(--xm-on-deep-soft);
-    font-size:1rem;
-}
-.special-day-banner.is-christmas .special-day-message::before{
-    display:inline-block;
-    width:1px;
-    height:1.1em;
-    margin-right:1.1rem;
-    vertical-align:-.2em;
-    background:var(--xm-line);
-    content:"";
+    background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--sd-ribbon-surface) 95%,transparent) .65rem,color-mix(in srgb,var(--sd-ribbon-surface) 95%,transparent) calc(100% - .65rem),transparent);
+    padding:.25rem .65rem;
+    margin-inline:-.65rem;
 }
 .christmas-fx-toggle{
-    position:absolute;
-    top:50%;
-    right:1rem;
+    position:static;
     display:grid;
-    width:2.5rem;
-    height:2.5rem;
+    width:2.75rem;
+    height:2.75rem;
+    min-width:44px;
+    min-height:44px;
     margin:0;
     padding:0;
     place-items:center;
-    transform:translateY(-50%);
-    border:1px solid var(--xm-line);
-    border-radius:50%;
-    background:transparent;
-    color:var(--xm-gold-hi);
+    border:1px solid var(--sd-ribbon-line);
+    border-radius:.85rem;
+    background:var(--sd-ribbon-surface);
+    color:var(--t-text);
     cursor:pointer;
     transition:background-color var(--dur-base,200ms) var(--ease,ease),border-color var(--dur-base,200ms) var(--ease,ease);
 }
-.christmas-fx-toggle:hover{background:color-mix(in srgb,var(--xm-gold) 18%,transparent);border-color:var(--xm-gold-hi)}
-.christmas-fx-toggle:focus-visible{outline:3px solid var(--xm-gold-hi);outline-offset:2px}
-.christmas-fx-toggle[aria-pressed="true"]{background:color-mix(in srgb,var(--xm-gold) 22%,transparent)}
-.christmas-fx-toggle[aria-pressed="true"] svg{opacity:.55}
+.christmas-fx-toggle:hover{background:color-mix(in srgb,var(--sd-ribbon-accent) 10%,var(--sd-ribbon-surface));border-color:var(--sd-ribbon-accent)}
+.christmas-fx-toggle:focus-visible{outline:2px solid var(--t-focus);outline-offset:3px}
+.christmas-fx-toggle[aria-pressed="true"]{background:color-mix(in srgb,var(--sd-ribbon-accent) 10%,var(--sd-ribbon-surface))}
+.christmas-fx-toggle .fx-play{display:none}
+.christmas-fx-toggle[aria-pressed="true"] .fx-pause{display:none}
+.christmas-fx-toggle[aria-pressed="true"] .fx-play{display:block}
 
 .christmas-sleigh-flight{
     position:absolute;
@@ -274,7 +232,7 @@ html[data-special-day~="christmas-day"]{
     width:clamp(12rem,17vw,16rem);
     transform:translate3d(-18rem,-50%,0);
     animation:xm-fly 30s linear -11s infinite;
-    opacity:.62;
+    opacity:.37;
     will-change:transform;
 }
 .christmas-sleigh-flight svg{display:block;width:100%;height:auto;overflow:visible}
@@ -320,12 +278,38 @@ html[data-special-day~="christmas-day"]{
 .christmas-sparkle:nth-child(6){top:62%;left:93%;animation-delay:2.1s}
 @keyframes xm-twinkle{0%,100%{opacity:0}40%,60%{opacity:.85}}
 
-/* ---------- 4. Fairy-light garlands hanging from the ribbon ---------- */
+/* Fine snow confined to the announcement, independent of the existing page snowfall. */
+.christmas-ribbon-snow{
+    position:absolute;
+    inset:0;
+    overflow:hidden;
+    pointer-events:none;
+}
+.christmas-ribbon-flake{
+    position:absolute;
+    top:-.5rem;
+    left:var(--flake-x);
+    width:var(--flake-size);
+    height:var(--flake-size);
+    border-radius:50%;
+    background:var(--xm-snow);
+    opacity:0;
+    animation:xm-ribbon-snow 6s linear var(--flake-delay) infinite;
+}
+@keyframes xm-ribbon-snow{
+    0%{transform:translate3d(-1.5rem,-.4rem,0);opacity:0}
+    20%{opacity:.65}
+    80%{opacity:.45}
+    100%{transform:translate3d(2.5rem,8rem,0);opacity:0}
+}
+
+/* ---------- 4. Fairy-light garlands contained within the ribbon ---------- */
 .fairy-garland{
     position:absolute;
-    z-index:2;
-    top:100%;
-    width:clamp(14rem,34vw,26.25rem);
+    z-index:1;
+    top:0;
+    width:clamp(9rem,22vw,17rem);
+    opacity:.48;
     height:auto;
     margin-top:-1px;
     pointer-events:none;
@@ -367,8 +351,8 @@ html[data-special-day~="christmas-day"]{
 /* ---------- 6. Public-page accents: decoration and colour only ---------- */
 html[data-special-day~="christmas-day"] body.public-home-page .home-landing{
     background:
-        radial-gradient(ellipse at 88% 16%,color-mix(in srgb,var(--xm-gold) 14%,transparent),transparent 42%),
-        radial-gradient(ellipse at 4% 100%,color-mix(in srgb,var(--xm-green) 16%,transparent),transparent 46%),
+        radial-gradient(ellipse at 88% 16%,color-mix(in srgb,var(--xm-gold) 11%,transparent),transparent 48%),
+        radial-gradient(ellipse at 4% 100%,color-mix(in srgb,var(--xm-green) 9%,transparent),transparent 46%),
         radial-gradient(ellipse at 86% 30%,var(--t-glow,rgba(37,99,235,.18)),transparent 40%),
         linear-gradient(180deg,color-mix(in srgb,var(--xm-green) 5%,var(--t-bg,#f8fafc)),color-mix(in srgb,var(--xm-green) 3%,var(--t-surface,#fff)) 60%,var(--t-bg,#f8fafc));
 }
@@ -402,8 +386,8 @@ html[data-special-day~="christmas-day"] body.public-home-page .home-preview-row 
 html[data-special-day~="christmas-day"] body.public-home-page .home-start-actions > p{color:color-mix(in srgb,var(--xm-muted) 70%,var(--t-text,#18324d))}
 html[data-special-day~="christmas-day"] body.public-home-page .home-preview-card{
     border-color:color-mix(in srgb,var(--xm-gold) 38%,var(--t-border,#cbd5e1));
-    background:var(--xm-card);
-    box-shadow:0 30px 80px color-mix(in srgb,var(--xm-deep) 26%,transparent),0 0 0 1px color-mix(in srgb,var(--xm-gold) 14%,transparent),inset 0 1px 0 color-mix(in srgb,white 28%,transparent);
+    background:linear-gradient(145deg,color-mix(in srgb,var(--xm-gold) 5%,var(--t-surface)),color-mix(in srgb,var(--t-surface) 94%,transparent));
+    box-shadow:0 20px 54px color-mix(in srgb,var(--xm-deep) 15%,transparent),inset 0 1px 0 color-mix(in srgb,var(--t-text) 10%,transparent);
 }
 html[data-special-day~="christmas-day"] body.public-home-page .home-preview-row{
     border-color:color-mix(in srgb,var(--xm-gold) 24%,var(--t-border,#cbd5e1));
@@ -414,9 +398,9 @@ html[data-special-day~="christmas-day"] body.public-home-page .home-preview-row-
 html[data-special-day~="christmas-day"] body.public-home-page .home-preview-row-icon.home-icon-violet{color:var(--t-accent-dark,#1d4ed8)}
 html[data-special-day~="christmas-day"] body.public-home-page .home-feature-card{
     border-color:color-mix(in srgb,var(--xm-gold) 22%,var(--t-border,#cbd5e1));
-    box-shadow:inset 0 3px 0 color-mix(in srgb,var(--xm-gold) 55%,transparent),0 12px 30px color-mix(in srgb,var(--xm-deep) 8%,transparent);
+    box-shadow:inset 0 1px 0 color-mix(in srgb,var(--xm-gold) 35%,transparent),0 12px 30px color-mix(in srgb,var(--xm-deep) 8%,transparent);
 }
-html[data-special-day~="christmas-day"] body.public-home-page .home-feature-card:hover{border-color:var(--xm-gold);box-shadow:inset 0 3px 0 var(--xm-gold),0 20px 40px color-mix(in srgb,var(--xm-deep) 14%,transparent)}
+html[data-special-day~="christmas-day"] body.public-home-page .home-feature-card:hover{border-color:var(--xm-gold);box-shadow:inset 0 1px 0 var(--xm-gold),0 20px 40px color-mix(in srgb,var(--xm-deep) 14%,transparent)}
 html[data-special-day~="christmas-day"] body.public-home-page .home-start-card{
     border-color:color-mix(in srgb,var(--xm-gold) 42%,var(--t-border,#cbd5e1));
     background:
@@ -431,9 +415,10 @@ html[data-special-day~="christmas-day"] body.public-home-page .home-start-card{
 html[data-special-day~="christmas-day"] body.public-home-page .home-holly-corner{
     position:absolute;
     z-index:2;
-    top:-1.9rem;
-    right:-.9rem;
-    width:clamp(6.5rem,11vw,9.5rem);
+    top:0;
+    right:0;
+    width:clamp(4rem,7vw,6rem);
+    opacity:.55;
     height:auto;
     pointer-events:none;
 }
@@ -444,6 +429,7 @@ html[data-special-day~="christmas-day"] body.public-home-page .home-hero-tree{
     top:-2.5rem;
     left:50%;
     width:min(84%,25rem);
+    opacity:.45;
     height:auto;
     transform:translateX(-50%);
     pointer-events:none;
@@ -513,44 +499,56 @@ html[data-special-day~="christmas-day"][data-theme][data-tone] body :is(.service
 
 /* ---------- 11. Responsive: banner and artwork only ---------- */
 @media(max-width:768px){
-    .special-day-banner.is-christmas .special-day-banner__inner{padding:.75rem 3.5rem .75rem 1rem;gap:.3rem .75rem}
-    .special-day-banner.is-christmas .special-day-copy{gap:.15rem .75rem}
-    .special-day-banner.is-christmas .special-day-title{font-size:1.0625rem}
-    .special-day-banner.is-christmas .special-day-message{font-size:.9375rem}
-    .special-day-banner.is-christmas .special-day-message::before{display:none}
-    .christmas-fx-toggle{right:.6rem}
-    .xm-ribbon-tree{display:none}
-    .christmas-sleigh-flight{width:8.5rem;opacity:.7}
-    .fairy-garland{width:clamp(9rem,40vw,13rem)}
+    .special-day-banner__inner{
+        width:calc(100% - 1.5rem);
+        gap:.6rem;
+    }
+    .special-day-banner__inner.has-countdown{
+        grid-template-columns:auto minmax(0,1fr) auto;
+    }
+    .special-day-banner__inner.has-countdown .special-day-countdown{
+        grid-column:2;
+        grid-row:2;
+        justify-self:start;
+    }
+    .special-day-banner__inner.has-countdown .christmas-fx-toggle{
+        grid-column:3;
+        grid-row:1 / span 2;
+    }
+    .special-day-mark{width:2.5rem;height:2.5rem;border-radius:.7rem}
+    .special-day-title{font-size:1rem}
+    .christmas-sleigh-flight{width:8.5rem;opacity:.30}
+    .fairy-garland{width:clamp(7rem,28vw,11rem);opacity:.30}
 }
 @media(max-width:480px){
-    .special-day-banner.is-christmas .special-day-banner__inner{padding-left:.9rem}
     .christmas-sleigh-flight{width:7rem}
-    .fairy-garland{width:8.5rem}
+    html[data-special-day~="christmas-day"] body.public-home-page .home-holly-corner{width:3.5rem;opacity:.35}
 }
 
 /* ---------- 12. Reduced motion, and the visitor's own "pause effects" switch ---------- */
 @media(prefers-reduced-motion:reduce){
     .christmas-sleigh-flight,
     .christmas-sparkle,
+    .christmas-ribbon-flake,
     .bulb-group--a,.bulb-group--b,.bulb-group--c,
     .sleigh-suspension,.santa-hat-tip,.santa-arm,
     .reindeer-dasher,.reindeer-hind-a,.reindeer-front-a,
     .reindeer-rudolph,.reindeer-hind-b,.reindeer-front-b,
     .rudolph-nose-glow,.dust-spark{animation:none!important}
-    .special-day-atmosphere{display:none}
+    .special-day-atmosphere,.christmas-ribbon-snow{display:none}
     .christmas-sleigh-flight{left:auto;right:5%;transform:translate3d(0,-50%,0)}
     .christmas-sparkle{opacity:.45}
 }
 html.festive-effects-off .christmas-sleigh-flight,
 html.festive-effects-off .christmas-sparkle,
+html.festive-effects-off .christmas-ribbon-flake,
 html.festive-effects-off .bulb-group--a,html.festive-effects-off .bulb-group--b,html.festive-effects-off .bulb-group--c,
 html.festive-effects-off .sleigh-suspension,html.festive-effects-off .santa-hat-tip,html.festive-effects-off .santa-arm,
 html.festive-effects-off .reindeer-dasher,html.festive-effects-off .reindeer-hind-a,html.festive-effects-off .reindeer-front-a,
 html.festive-effects-off .reindeer-rudolph,html.festive-effects-off .reindeer-hind-b,html.festive-effects-off .reindeer-front-b,
 html.festive-effects-off .rudolph-nose-glow,html.festive-effects-off .dust-spark,
 html.festive-effects-off .home-floating-note{animation:none!important}
-html.festive-effects-off .special-day-atmosphere{display:none}
+html.festive-effects-off .special-day-atmosphere,html.festive-effects-off .christmas-ribbon-snow{display:none}
 html.festive-effects-off .christmas-sleigh-flight{left:auto;right:5%;transform:translate3d(0,-50%,0)}
 html.festive-effects-off .christmas-sparkle{opacity:.45}
 

@@ -58,7 +58,7 @@ html[data-special-day~="sinhala-tamil-new-year"] {
     background: linear-gradient(90deg, transparent, var(--sd-accent, var(--t-accent)) 35%, var(--t-accent) 50%, var(--sd-accent, var(--t-accent)) 65%, transparent);
 }
 .special-day-banner[data-event-theme]:not(.is-christmas):not(.is-avurudu) .special-day-title {
-    color: var(--t-accent-dark);
+    color: var(--t-text);
 }
 .special-day-mark-art {
     display: block;
@@ -66,29 +66,7 @@ html[data-special-day~="sinhala-tamil-new-year"] {
     height: 2.1rem;
     object-fit: contain;
 }
-.special-day-banner .christmas-fx-toggle {
-    display: grid;
-    width: 2.35rem;
-    height: 2.35rem;
-    flex: 0 0 2.35rem;
-    place-items: center;
-    border: 1px solid color-mix(in srgb, var(--sd-accent, var(--t-accent)) 48%, var(--t-border));
-    border-radius: 50%;
-    background: color-mix(in srgb, var(--t-surface) 92%, transparent);
-    color: var(--t-accent-dark);
-    cursor: pointer;
-    transition: background var(--dur-fast, 120ms) var(--ease, ease), border-color var(--dur-fast, 120ms) var(--ease, ease);
-}
-.special-day-banner .christmas-fx-toggle:hover {
-    border-color: var(--sd-accent, var(--t-accent));
-    background: color-mix(in srgb, var(--sd-accent, var(--t-accent)) 10%, var(--t-surface));
-}
-.special-day-banner .christmas-fx-toggle:focus-visible {
-    outline: 3px solid var(--t-focus);
-    outline-offset: 3px;
-}
-.special-day-banner .christmas-fx-toggle svg { width: 1.05rem; height: 1.05rem; }
-.special-day-banner .christmas-fx-toggle .xm-fill-gold-hi { fill: var(--sd-accent, var(--t-accent)); }
+.special-day-banner .christmas-fx-toggle svg { width: 1.1rem; height: 1.1rem; }
 
 /* Artwork never joins document flow or changes the existing hero's dimensions. */
 .public-home-page .home-hero-visual { isolation: isolate; }
@@ -330,7 +308,6 @@ html.avurudu-document-hidden .special-day-particle { animation-play-state: pause
     .public-home-page .special-day-hero-art__asset--1 { opacity: .14; }
     .public-home-page .special-day-hero-art__asset--2 { width: clamp(3.8rem, 15vw, 5.5rem); opacity: .44; }
     .public-home-page .special-day-hero-art__asset--3 { width: clamp(3rem, 12vw, 4.8rem); opacity: .42; }
-    .special-day-banner .christmas-fx-toggle { width: 2.1rem; height: 2.1rem; flex-basis: 2.1rem; }
 }
 @media (prefers-reduced-motion: reduce) {
     .special-day-particle-field { display: none; }
@@ -340,8 +317,8 @@ html.avurudu-document-hidden .special-day-particle { animation-play-state: pause
 }
 
 /* Occasion-specific movement on existing decoration only. No layout mutation. */
-.special-day-countdown{flex:none;min-width:8ch;font:700 clamp(.84rem,1.6vw,1.12rem)/1.25 system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.06em;color:var(--sd-accent,var(--t-text));padding:.55rem .7rem;border:1px solid var(--t-border);border-radius:9px;background:var(--t-surface);text-align:center}
-@media(max-width:560px){.special-day-banner[data-event-theme="new-year"] .special-day-banner__inner{flex-wrap:wrap;gap:.45rem .65rem}.special-day-countdown{margin-inline:auto}}
+.special-day-countdown{flex:none;min-width:8ch;font:700 clamp(.84rem,1.6vw,1.12rem)/1.25 system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.06em;color:var(--t-text);padding:.55rem .7rem;border:1px solid var(--sd-ribbon-line);border-radius:.7rem;background:var(--sd-ribbon-surface);text-align:center}
+
 @keyframes sd-firework-burst{0%,100%{opacity:.36;transform:scale(.76)}45%,65%{opacity:.96;transform:scale(1.05)}}
 @keyframes sd-gentle-pulse{0%,100%{opacity:.72;transform:scale(.96)}50%{opacity:.98;transform:scale(1.025)}}
 @keyframes sd-sacred-glow{0%,100%{opacity:.75}50%{opacity:1}}

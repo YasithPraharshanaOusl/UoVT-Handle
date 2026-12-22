@@ -20,7 +20,7 @@ html[data-special-day~="sinhala-tamil-new-year"]{
 .special-day-banner.is-avurudu::before{
     background:linear-gradient(90deg,transparent,var(--av-gold) 28%,var(--av-terracotta) 50%,var(--av-leaf) 72%,transparent);
 }
-.special-day-banner.is-avurudu .special-day-title{color:var(--t-accent-dark,#1d4ed8)}
+.special-day-banner.is-avurudu .special-day-title{color:var(--t-text)}
 .special-day-banner.is-avurudu .special-day-message{color:var(--t-muted,#586579)}
 .special-day-banner.is-avurudu .special-day-mark{
     border-color:var(--av-line);
@@ -29,7 +29,7 @@ html[data-special-day~="sinhala-tamil-new-year"]{
 }
 .special-day-banner.is-avurudu .christmas-fx-toggle{
     border-color:var(--av-line);
-    color:var(--av-gold);
+    color:var(--t-text);
 }
 .avurudu-ribbon-lights{
     position:absolute;
@@ -38,7 +38,7 @@ html[data-special-day~="sinhala-tamil-new-year"]{
     width:100%;
     height:100%;
     object-fit:cover;
-    opacity:.62;
+    opacity:.26;
     pointer-events:none;
 }
 .avurudu-mark-icon{display:block;width:2rem;height:2rem;object-fit:contain}
