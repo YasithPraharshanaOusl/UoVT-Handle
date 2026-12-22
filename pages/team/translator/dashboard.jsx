@@ -14,11 +14,11 @@ export default async function translatorDashboard(req, res) {
             : Number(task.returned_count || 0) ? 'Changes requested'
                 : Number(task.submitted_count || 0) ? 'Under review' : 'In progress';
         const tone = label === 'Under review' ? 'is-pending' : label === 'Changes requested' ? 'is-warning' : label === 'Closed' ? 'is-muted' : 'is-active';
-        return `<article class="trn-task-row"><span class="trn-task-icon">文</span><span class="trn-task-copy"><strong>${e(task.title)}</strong><small>${e(task.language_name)} · ${Number(task.phrase_count)} phrases · Due ${e(dateLabel(task.due_date))}</small></span><span class="trn-status ${tone}">${label}</span><a href="/translator/tasks/${Number(task.id)}">Open →</a></article>`;
+        return `<article class="trn-task-row"><span class="trn-task-icon">文</span><span class="trn-task-copy"><strong>${e(task.title)}</strong><small>${e(task.language_name)} · ${Number(task.phrase_count)} phrases · Due ${e(dateLabel(task.due_date))}</small></span><span class="trn-status ${tone}">${label}</span><a href="/team/translator/tasks/${Number(task.id)}">Open →</a></article>`;
     }).join('');
     const languageCards = languages.map(language => `<span class="trn-language-chip"><b>${e(language.code.toUpperCase())}</b>${e(language.name)}</span>`).join('');
     const body = `
-        <section class="trn-welcome"><div><p class="trn-eyebrow">YOUR TRANSLATION DESK</p><h2>Good day, ${e(user.name)}</h2><p>Work through your assigned phrases, save your drafts, and submit completed translations for Admin review.</p></div><a class="trn-primary" href="/translator/tasks">View my tasks <span>→</span></a></section>
+        <section class="trn-welcome"><div><p class="trn-eyebrow">YOUR TRANSLATION DESK</p><h2>Good day, ${e(user.name)}</h2><p>Work through your assigned phrases, save your drafts, and submit completed translations for Admin review.</p></div><a class="trn-primary" href="/team/translator/tasks">View my tasks <span>→</span></a></section>
         <section class="trn-metrics">
             <article><span>Assigned phrases</span><strong>${total}</strong><small>Across your task batches</small></article>
             <article><span>Submitted for review</span><strong>${submitted}</strong><small>Waiting for Admin</small></article>
@@ -26,7 +26,7 @@ export default async function translatorDashboard(req, res) {
             <article><span>Returned for changes</span><strong>${returned}</strong><small>Need another edit</small></article>
         </section>
         <div class="trn-dashboard-grid">
-            <section class="trn-panel"><div class="trn-panel-heading"><div><h2>Recent tasks</h2><p>Pick up where you left off.</p></div><a href="/translator/tasks">All tasks →</a></div>
+            <section class="trn-panel"><div class="trn-panel-heading"><div><h2>Recent tasks</h2><p>Pick up where you left off.</p></div><a href="/team/translator/tasks">All tasks →</a></div>
                 <div class="trn-task-list">${recent || '<div class="trn-empty"><strong>No tasks assigned yet</strong><p>When Admin assigns translation work to your account, it will appear here.</p></div>'}</div>
             </section>
             <aside class="trn-panel"><div class="trn-panel-heading"><div><h2>Your languages</h2><p>Only assigned languages are available.</p></div></div>

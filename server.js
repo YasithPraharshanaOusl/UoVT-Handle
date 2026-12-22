@@ -103,7 +103,7 @@ app.use((req, res, next) => {
         res.setHeader('Cache-Control', 'no-store');
     }
     // Private areas and data endpoints never belong in a search engine.
-    if (/^\/(team|account|api|status)(\/|$)|^\/healthz$/.test(req.path)) res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    if (/^\/(team|account|api|status)(\/|$)|^\/(?:translator|translate)(?:\/|$)|^\/healthz$/.test(req.path)) res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     next();
 });
 // The student CSV import posts a whole file (up to about 900 KB of text, more once it is form-encoded); every other form stays at 100 KB.
@@ -115,7 +115,7 @@ app.use(app.locals.security.sameOriginGuard);
 const THEME_BOOT_SCRIPT = `<script>${fs.readFileSync(path.join(__dirname, 'pages', 'js', 'theme-boot.js'), 'utf8').replace(/<\/script/gi, '<\\/script')}</script>`;
 // Staff pages (admin, developer, support, team hub, team chat) get the theme only. The student chat button,
 // the language list and the display-settings panel (site-preferences.js) are for student and public pages.
-const STAFF_PAGE = /^\/(?:translate|lecturer|translator)(?:\/|$)|^\/team(?:\/(?:admin|develop|support|management|moderator|collaboration)(?:\/|$)|\/?$)/;
+const STAFF_PAGE = /^\/(?:translate|lecturer|translator)(?:\/|$)|^\/team(?:\/(?:admin|develop|support|management|moderator|translator|collaboration)(?:\/|$)|\/?$)/;
 app.use((req, res, next) => {
     const send = res.send.bind(res);
     res.send = body => {
@@ -134,7 +134,7 @@ app.use((req, res, next) => {
         const staffPage = STAFF_PAGE.test(req.path);
         // styles.css = the Classic / Modern / Professional / Bold / Blossom looks. THEME_BOOT_SCRIPT applies the saved theme, size and style before the first paint (no flash).
         const earlyStyle = THEME_BOOT_SCRIPT;
-        const wantsBirthday = /(?:^|;\s*)sessionToken=/.test(req.headers.cookie || '') && !/^\/team(?:\/|$)/.test(req.path) && !/^\/(?:translate|lecturer)(?:\/|$)/.test(req.path);
+        const wantsBirthday = /(?:^|;\s*)sessionToken=/.test(req.headers.cookie || '') && !/^\/team(?:\/|$)/.test(req.path) && !/^\/(?:translate|lecturer|translator)(?:\/|$)/.test(req.path);
         // A page the CDN may keep is the same for everybody, so it cannot know who is signed in. Instead a tiny script loads the
         // birthday files only in a browser that has already shown the birthday check (birthday.js leaves the 'ullms-birthday' key).
         const lazyBirthday = !wantsBirthday && res.locals && res.locals.edgeCached === true;
@@ -309,6 +309,7 @@ const AUTH_RATE_LIMITS = {
     '/team/support/login': ['staff-login', 30, 600],
     '/team/moderator/login': ['moderator-login', 25, 600],
     '/translator/login': ['translator-login', 20, 600],
+    '/team/translator/login': ['translator-login', 20, 600],
     '/team/develop/login': ['developer-login', 30, 600]
 };
 app.use(async (req, res, next) => {

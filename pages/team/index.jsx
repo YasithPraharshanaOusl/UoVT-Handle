@@ -41,7 +41,7 @@ const WORKSPACE_GROUPS = [
         layout: 'team-hub-row-translator',
         items: [
             {
-                href: '/translate',
+                href: '/team/translator',
                 title: 'Translator',
                 category: 'Admin reporting role',
                 text: 'Translate assigned phrases, save drafts and submit completed work for Admin review in a separate workspace.',
