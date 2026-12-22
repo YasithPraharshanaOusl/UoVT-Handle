@@ -38,4 +38,4 @@ logs
 Thumbs.db
 
 # Not uploaded Resouces files
-template/
+.specialday-theme-template/
