@@ -1,5 +1,6 @@
 import { escapeHtml as e } from '../../../lib/html.js';
 import { translatorShell } from '../../../lib/translator-layout.js';
+import { decodeReviewFeedback } from '../../../lib/translator-review-feedback.js';
 
 const editable = status => ['assigned', 'in_progress', 'changes_requested'].includes(status);
 const states = {
@@ -36,9 +37,10 @@ export default async function translatorTask(req, res) {
         const next = phrases.slice(index + 1).find(item => editable(item.status));
         const previous = phrases[index - 1], following = phrases[index + 1];
         const tokens = tokenList(phrase.source_text);
+        const feedback = decodeReviewFeedback(phrase.review_note);
         return `<article class="trn-phrase-card trn-studio-card" id="phrase-${id}" data-phrase-card data-phrase-id="${id}" data-status="${e(phrase.status)}" data-initial-dirty="${hasUnsaved && !isLocked ? 'true' : 'false'}">
             <header class="trn-studio-card-head"><div><small class="trn-phrase-number">Phrase ${index + 1} of ${phrases.length}</small><span class="trn-status ${tone}">${label}</span></div><nav class="trn-phrase-nav" aria-label="Phrase navigation">${previous ? `<a class="trn-secondary" href="#phrase-${Number(previous.id)}" data-phrase-link="${Number(previous.id)}">← Previous</a>` : ''}${following ? `<a class="trn-secondary" href="#phrase-${Number(following.id)}" data-phrase-link="${Number(following.id)}">Next →</a>` : ''}</nav></header>
-            ${phrase.review_note ? `<div class="trn-review-note"><strong>Admin feedback</strong><p>${e(phrase.review_note)}</p></div>` : ''}
+            ${feedback.note ? `<div class="trn-review-note"><strong>Admin correction request</strong>${feedback.excerpt ? `<p>Flagged excerpt from your submitted translation:</p><blockquote dir="auto"><mark>${e(feedback.excerpt)}</mark></blockquote>` : ''}<p>${e(feedback.note)}</p><small>Update the draft below, then resubmit it for review.</small></div>` : ''}
             ${hasUnsaved && conflict ? `<div class="trn-conflict"><strong>Saved version on the server</strong><p dir="auto">${e(phrase.draft_text || 'No draft saved.')}</p><strong>Your unsaved version</strong><p dir="auto">${e(unsavedDraft.translation)}</p><p>Compare both versions before retrying. Locked phrases cannot be changed.</p></div>` : ''}
             <form method="POST" action="/team/translator/tasks/${Number(task.id)}" class="trn-form trn-editor-form" data-draft-form>
                 <input type="hidden" name="action" value="save"><input type="hidden" name="workId" value="${id}"><input type="hidden" name="revision" value="${Number(phrase.revision_no || 0)}">

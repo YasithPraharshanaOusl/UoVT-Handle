@@ -1,7 +1,7 @@
 import { escapeHtml as e } from '../../../lib/html.js';
 import { translatorShell } from '../../../lib/translator-layout.js';
 
-const dateLabel = value => value ? new Date(value).toLocaleDateString('en-GB') : 'No deadline';
+const dateLabel = value => value ? new Date(value).toLocaleDateString('en-GB', { timeZone: 'Asia/Colombo' }) : 'No deadline';
 
 export default async function translatorDashboard(req, res) {
     const { user, languages = [], tasks = [] } = req.translator;
@@ -23,7 +23,12 @@ export default async function translatorDashboard(req, res) {
             <article><span>Assigned phrases</span><strong>${total}</strong><small>Across your task batches</small></article>
             <article><span>Submitted for review</span><strong>${submitted}</strong><small>Waiting for Admin</small></article>
             <article><span>Published</span><strong>${published}</strong><small>Approved translations</small></article>
-            <article><span>Returned for changes</span><strong>${returned}</strong><small>Need another edit</small></article>
+            <article><span>Returned for changes</span><strong>${returned}</strong><small><a href="/team/translator/corrections">Review corrections →</a></small></article>
+        </section>
+        <section class="trn-quick-tools" aria-label="Language workspace tools">
+            <a class="trn-panel" href="/team/translator/toolkit"><span class="trn-tool-symbol" aria-hidden="true">Aa</span><strong>Language toolkit</strong><span>Scratch editor, terminology and quality checks</span></a>
+            <a class="trn-panel" href="/team/translator/corrections"><span class="trn-tool-symbol" aria-hidden="true">↺</span><strong>Correction inbox</strong><span>${returned} phrase${returned === 1 ? '' : 's'} awaiting your update</span></a>
+            <a class="trn-panel" href="/team/translator/tasks?status=review"><span class="trn-tool-symbol" aria-hidden="true">✓</span><strong>Review status</strong><span>${submitted} phrase${submitted === 1 ? '' : 's'} awaiting approval</span></a>
         </section>
         <div class="trn-dashboard-grid">
             <section class="trn-panel"><div class="trn-panel-heading"><div><h2>Recent tasks</h2><p>Pick up where you left off.</p></div><a href="/team/translator/tasks">All tasks →</a></div>
@@ -34,5 +39,5 @@ export default async function translatorDashboard(req, res) {
                 <div class="trn-panel-note"><strong>Review process</strong><p>Saving a draft does not change the live website. Submitted work becomes public only after Admin approval.</p></div>
             </aside>
         </div>`;
-    return res.send(translatorShell({ title: 'Overview', user, active: 'overview', body, csrfToken: req.translator.csrfToken }));
+    return res.send(translatorShell({ title: 'Language management dashboard', user, active: 'overview', body, csrfToken: req.translator.csrfToken }));
 }

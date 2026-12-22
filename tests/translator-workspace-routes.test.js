@@ -67,7 +67,7 @@ test('Admin oversight uses Admin authentication without impersonating a Translat
     assert.equal((await request('/team/translator', { cookie })).location, '/team/translator/admin');
     assert.equal((await request('/team/translator/admin', { cookie })).page, 'team/translator/admin');
     assert.equal((await request('/team/translator/tasks', { cookie })).location, '/team/translator/login');
-    assert.equal((await request('/team/translator/admin', { cookie: 'translatorSessionToken=' + token })).location, '/team/admin/login');
+    assert.equal((await request('/team/translator/admin', { cookie: 'translatorSessionToken=' + token })).location, '/team/translator');
     assert.equal((await fixture({ adminMustChange:true }).request('/team/translator/admin', { cookie })).location, '/team/admin/login');
     assert.equal(calls.length, 0);
 });
@@ -242,4 +242,21 @@ test('studio server renderer escapes text, uses revision fields and includes acc
     assert.match(html,/src="\/js\/translator-studio.js" defer/);
     assert.match(html,/<progress max="3" value="2"/);
     assert.match(html,/data-memory-form/);
+});
+
+test('toolkit and correction workspace enforce translator auth and never route a translator into Admin', async () => {
+    const { request } = fixture();
+    const cookie = 'translatorSessionToken=' + token;
+    assert.equal((await request('/team/translator/toolkit')).location, '/team/translator/login');
+    assert.equal((await request('/team/translator/corrections')).location, '/team/translator/login');
+    assert.equal((await request('/team/translator/toolkit',{cookie})).page, 'team/translator/toolkit');
+    const correction = await request('/team/translator/corrections',{cookie});
+    assert.equal(correction.page, 'team/translator/tasks');
+    assert.equal(correction.translator.correctionsOnly, true);
+    assert.equal((await request('/team/translator/admin',{cookie})).location,'/team/translator');
+    const shell = translatorShell({title:'Language toolkit',user:{name:'Test'},active:'toolkit',body:''});
+    assert.doesNotMatch(shell,/href="\/team\/admin\//);
+    assert.doesNotMatch(shell,/href="\/css\/admin\.css"/);
+    assert.match(shell,/href="\/team\/translator\/corrections"/);
+    assert.match(shell,/href="\/team\/translator\/toolkit"/);
 });
