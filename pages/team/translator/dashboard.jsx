@@ -16,7 +16,7 @@ export default async function translatorDashboard(req, res) {
         const tone = label === 'Under review' ? 'is-pending' : label === 'Changes requested' ? 'is-warning' : label === 'Closed' ? 'is-muted' : 'is-active';
         return `<article class="trn-task-row"><span class="trn-task-icon">文</span><span class="trn-task-copy"><strong>${e(task.title)}</strong><small>${e(task.language_name)} · ${Number(task.phrase_count)} phrases · Due ${e(dateLabel(task.due_date))}</small></span><span class="trn-status ${tone}">${label}</span><a href="/team/translator/tasks/${Number(task.id)}">Open →</a></article>`;
     }).join('');
-    const languageCards = languages.map(language => `<span class="trn-language-chip"><b>${e(language.code.toUpperCase())}</b>${e(language.name)}</span>`).join('');
+    const languageCards = languages.map(language => `<a class="trn-language-chip" href="/team/translator/tasks?language=${encodeURIComponent(language.code)}"><b>${e(language.code.toUpperCase())}</b>${e(language.name)} →</a>`).join('');
     const body = `
         <section class="trn-welcome"><div><p class="trn-eyebrow">YOUR TRANSLATION DESK</p><h2>Good day, ${e(user.name)}</h2><p>Work through your assigned phrases, save your drafts, and submit completed translations for Admin review.</p></div><a class="trn-primary" href="/team/translator/tasks">View my tasks <span>→</span></a></section>
         <section class="trn-metrics">

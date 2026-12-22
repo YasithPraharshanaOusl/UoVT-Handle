@@ -11,7 +11,7 @@ const csrf = scope => 'csrf:' + scope;
 const activeRow = { id: 1, username: 'translator1', display_name: 'Test translator', status: 'active', password_salt: credentials.salt, password_hash: credentials.hash };
 const language = { code: 'si', name: 'Sinhala', enabled: true };
 
-function fixture({ row = activeRow, languages = [language], adminMustChange = false } = {}) {
+function fixture({ row = activeRow, languages = [language], adminMustChange = false, task = null, saved = true } = {}) {
     const calls = [];
     const handlers = [];
     const store = {
@@ -21,7 +21,9 @@ function fixture({ row = activeRow, languages = [language], adminMustChange = fa
         findTranslator: async username => username === row.username ? row : null,
         getTranslatorLanguages: async () => languages,
         listTranslatorTasks: async id => { calls.push(['tasks', id]); return []; },
-        getTranslationTaskForTranslator: async (owner, batch) => { calls.push(['task', owner, batch]); return null; },
+        getTranslationTaskForTranslator: async (owner, batch) => { calls.push(['task', owner, batch]); return task && Number(task.id) === batch ? task : null; },
+        searchTranslatorMemory: async args => { calls.push(['memory', args]); return [{ source:'Learning space', target:'අධ්‍යයන අවකාශය' }]; },
+        saveTranslationDraft: async args => { calls.push(['save', args]); return saved; },
         createSession: async (...args) => calls.push(['session', ...args]),
         touchTranslatorLogin: async () => {},
         recordSecurityEvent: async () => {},
@@ -38,12 +40,12 @@ function fixture({ row = activeRow, languages = [language], adminMustChange = fa
     };
     const app = { locals: { portalStore: store, security }, get: (path, handler) => handlers.push({ path, handler, method:'GET' }), all: (path, handler) => handlers.push({ path, handler }) };
     registerTranslatorTeam(app, { renderPage: (page, req, res) => { res.page = page; res.translator = req.translator; return res.send('<form method="POST"></form>'); } });
-    async function request(path, { method = 'GET', cookie = '', body = {} } = {}) {
+    async function request(path, { method = 'GET', cookie = '', body = {}, query = {} } = {}) {
         const route = handlers.find(item => (!item.method || item.method === method) && (typeof item.path === 'string' ? item.path === path : item.path.test(path)));
         assert.ok(route, 'route should exist');
         const match = typeof route.path === 'string' ? [] : route.path.exec(path);
-        const result = { code: 200, set(key, value) { this[key] = value; return this; }, status(code) { this.code = code; return this; }, redirect(code, location) { this.code = code; this.location = location; return this; }, send(body) { this.body = body; return this; } };
-        await route.handler({ method, params: { 0: match[1] }, headers: { cookie }, query: {}, body, app }, result, () => assert.fail('Unexpected fallthrough'));
+        const result = { code: 200, set(key, value) { this[key] = value; return this; }, status(code) { this.code = code; return this; }, redirect(code, location) { this.code = code; this.location = location; return this; }, send(body) { this.body = body; return this; }, json(body) { this.body = body; return this; } };
+        await route.handler({ method, params: { 0: match[1] }, headers: { cookie }, query, body, app }, result, () => assert.fail('Unexpected fallthrough'));
         return result;
     }
     return { request, calls };
@@ -137,4 +139,107 @@ test('submission aggregate has SELECT, checks enabled language and rolls back wh
     const store = createTranslatorStore({getPool:()=>({connect:async()=>client}), ensurePlatformSchema:async()=>{}});
     assert.equal((await store.submitTranslationBatch(1, 2, 'test')).ok, false);
     assert.equal(queries.at(-1), 'ROLLBACK');
+});
+
+test('memory endpoint is bounded, read-only and assigned-language scoped', async () => {
+    const { request, calls } = fixture();
+    const cookie = 'translatorSessionToken=' + token;
+    const query = { language:'si', q:' Learning ', kind:'glossary' };
+    assert.equal((await request('/team/translator/memory', { query })).code, 401);
+    assert.equal((await request('/team/translator/memory', { cookie, query:{ ...query, language:'ta' } })).code, 403);
+    assert.equal((await request('/team/translator/memory', { cookie, query:{ ...query, q:'x' } })).code, 400);
+    assert.equal((await request('/team/translator/memory', { cookie, query:{ ...query, q:'x'.repeat(121) } })).code, 400);
+    assert.equal((await request('/team/translator/memory', { method:'POST', cookie, query })).code, 405);
+    const response = await request('/team/translator/memory', { cookie, query });
+    assert.equal(response.code, 200);
+    assert.deepEqual(response.body.items,[{ source:'Learning space', target:'අධ්‍යයන අවකාශය' }]);
+    assert.deepEqual(calls.filter(call => call[0]==='memory'), [['memory',{translatorId:1,language:'si',query:'Learning',kind:'glossary'}]]);
+});
+
+const sampleTask = { id:4, batch_status:'open', language_code:'si', language_name:'Sinhala', phrases:[
+    { id:15, status:'in_progress', revision_no:3, source_text:'Hello {name}', draft_text:'ආයුබෝවන් {name}' },
+    { id:16, status:'assigned', revision_no:0, source_text:'Learn', draft_text:'' },
+    { id:17, status:'published', revision_no:2, source_text:'Study', draft_text:'අධ්‍යයනය' }
+] };
+test('Save & next uses an assigned editable phrase and rejects stale revisions or broken placeholders', async () => {
+    const cookie = 'translatorSessionToken=' + token;
+    const { request, calls } = fixture({ task:sampleTask });
+    const body = { action:'save', workId:'15', revision:'3', nextPhrase:'16', translation:'හෙලෝ {name}', _csrf:csrf('translator:translator1') };
+    const bad = await request('/team/translator/tasks/4',{method:'POST',cookie,body:{...body,translation:'හෙලෝ'}});
+    assert.equal(bad.code,400);
+    const stale = await request('/team/translator/tasks/4',{method:'POST',cookie,body:{...body,revision:'2'}});
+    assert.equal(stale.code,409);
+    assert.equal(stale.translator.conflict,true);
+    assert.equal(stale.translator.unsavedDraft.translation,body.translation);
+    assert.equal(calls.filter(call=>call[0]==='save').length,0);
+    const response = await request('/team/translator/tasks/4',{method:'POST',cookie,body});
+    assert.equal(response.location,'/team/translator/tasks/4?saved=1#phrase-16');
+    assert.equal(calls.find(call=>call[0]==='save')[1].expectedRevision,3);
+    const invalidNext = await request('/team/translator/tasks/4',{method:'POST',cookie,body:{...body,nextPhrase:'17'}});
+    assert.equal(invalidNext.location,'/team/translator/tasks/4?saved=1#phrase-15');
+});
+
+test('memory store returns only fixed fields from published corpus and limits lookup', async () => {
+    const calls = [];
+    const store = createTranslatorStore({ getPool:()=>({query:async (sql,params)=>{
+        calls.push({sql,params});return {rows:[{source_text:'Study',target_text:'අධ්‍යයනය',draft_text:'private'}]};
+    }}),ensurePlatformSchema:async()=>{} });
+    assert.deepEqual(await store.searchTranslatorMemory({translatorId:1,language:'si',query:'Study',kind:'glossary'}),[{source:'Study',target:'අධ්‍යයනය'}]);
+    assert.match(calls[0].sql,/portal_translator_languages/);
+    assert.match(calls[0].sql,/language\.enabled = TRUE/);
+    assert.match(calls[0].sql,/LIMIT 12/);
+    assert.doesNotMatch(calls[0].sql,/portal_translation_work/);
+    assert.deepEqual(calls[0].params,[1,'si','Study','glossary']);
+    assert.deepEqual(await store.searchTranslatorMemory({translatorId:1,language:'si',query:'a'}),[]);
+    assert.equal(calls.length,1);
+});
+
+test('draft and revision history commit atomically with optimistic revision guard', async () => {
+    const queries = [];
+    const client = {query:async (sql,params)=>{
+        queries.push({sql,params});
+        if (sql.includes('UPDATE portal_translation_work')) return {rowCount:1,rows:[{id:15,revision_no:4,draft_text:'draft'}]};
+        return {rows:[]};
+    },release(){}};
+    const store = createTranslatorStore({getPool:()=>({connect:async()=>client}),ensurePlatformSchema:async()=>{}});
+    assert.equal(await store.saveTranslationDraft({translatorId:1,batchId:4,workId:15,translation:'draft',actor:'translator1',expectedRevision:3}),true);
+    assert.equal(queries[0].sql,'BEGIN');
+    assert.match(queries[1].sql,/revision_no = \$5::int/);
+    assert.equal(queries[1].params[4],3);
+    assert.match(queries[2].sql,/INSERT INTO portal_translation_revisions/);
+    assert.equal(queries.at(-1).sql,'COMMIT');
+});
+
+test('revision insert error rolls back the draft update', async () => {
+    const queries = [];
+    const client = {query:async sql=>{
+        queries.push(sql);
+        if (sql.includes('UPDATE portal_translation_work')) return {rowCount:1,rows:[{id:15,revision_no:4,draft_text:'draft'}]};
+        if (sql.includes('INSERT INTO portal_translation_revisions')) throw new Error('test failure');
+        return {rows:[]};
+    },release(){}};
+    const store = createTranslatorStore({getPool:()=>({connect:async()=>client}),ensurePlatformSchema:async()=>{}});
+    await assert.rejects(store.saveTranslationDraft({translatorId:1,batchId:4,workId:15,translation:'draft',actor:'translator1',expectedRevision:3}),/test failure/);
+    assert.equal(queries.at(-1),'ROLLBACK');
+});
+
+test('studio server renderer escapes text, uses revision fields and includes accessible source/target controls', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const file = new URL('../pages/team/translator/task.jsx',import.meta.url);
+    const source = (await readFile(file,'utf8')).replace(/from '([^']+)'/g,(_,specifier)=> "from '"+new URL(specifier,file).href+"'");
+    // These server-rendered JSX files contain JS template strings, not JSX syntax.
+    const { default: render } = await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+    let html;
+    const task = { ...sampleTask, title:'<unsafe title>', phrases:[{...sampleTask.phrases[0],source_text:'A <script> {name}'}, ...sampleTask.phrases.slice(1)] };
+    await render({ translator:{user:{name:'Translator',languages:[language,{code:'ta',name:'Tamil'}]}, task, csrfToken:'test'}, query:{} }, {send:body=>{html=body;}});
+    assert.match(html,/&lt;unsafe title&gt;/);
+    assert.match(html,/A &lt;script&gt; \{name\}/);
+    assert.doesNotMatch(html,/<script> \{name\}/);
+    assert.match(html,/name="revision" value="3"/);
+    assert.match(html,/name="nextPhrase" value="16"/);
+    assert.match(html,/data-target[^>]*readonly/);
+    assert.match(html,/name="language"><option value="si" selected>Sinhala<\/option><option value="ta">Tamil/);
+    assert.match(html,/src="\/js\/translator-studio.js" defer/);
+    assert.match(html,/<progress max="3" value="2"/);
+    assert.match(html,/data-memory-form/);
 });
