@@ -136,6 +136,8 @@ test('Admin oversight uses Admin authentication without impersonating a Translat
     assert.equal((await request('/team/translator/tasks', { cookie })).location, '/team/translator/login');
     assert.equal((await request('/team/translator/admin', { cookie: 'translatorSessionToken=' + token })).location, '/team/translator');
     assert.equal((await fixture({ adminMustChange:true }).request('/team/translator/admin', { cookie })).location, '/team/admin/login');
+    assert.equal((await request('/team/translator/admin')).location, '/team/translator/login');
+    assert.equal((await request('/team/translator/admin', { cookie: 'adminSessionToken=invalid' })).location, '/team/translator/login');
     assert.equal(calls.length, 0);
 });
 

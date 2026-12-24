@@ -41,7 +41,7 @@ test('server never injects birthday assets on representative or staff team route
     const line = server.split('\n').find(l => l.includes('const wantsBirthday ='));
     assert.ok(line, 'expected wantsBirthday definition in server.js');
     assert.match(line, /!\/\^\\\/team\(\?:\\\/\|\$\)\/\.test\(req\.path\)/);
-    assert.match(line, /!\/\^\\\/\(\?:translate\|lecturer\)/);
+    assert.match(line, /!\/\^\\\/\(\?:translate\|lecturer\|translator\)\(\?:\\\/\|\$\)\/\.test\(req\.path\)/);
 
     // Test the regex directly on various paths
     const teamRegex = /^\/team(?:\/|$)/;
@@ -54,6 +54,9 @@ test('server never injects birthday assets on representative or staff team route
     assert.equal(teamRegex.test('/account'), false);
     assert.equal(teamRegex.test('/'), false);
     assert.equal(teamRegex.test('/about'), false);
+    const legacyStaffRegex = /^\/(?:translate|lecturer|translator)(?:\/|$)/;
+    for (const route of ['/translate', '/lecturer/login', '/translator/tasks']) assert.ok(legacyStaffRegex.test(route), route);
+    assert.equal(legacyStaffRegex.test('/translation'), false);
 });
 
 test('representative layout does not load admin.css (SPD-07 split)', () => {

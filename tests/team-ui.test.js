@@ -16,6 +16,16 @@ test('Page shows the staff menu, and the Staff link only for admins', () => {
     assert.ok(admin.includes('/team/support/staff') && admin.includes('aria-current="page"'));
 });
 
+test('Team Chat shortcut follows support permissions, approval, and credential readiness', () => {
+    const page = (staff) => Page({ title: 'T', staff: { name: 'Test', ...staff }, body: '' });
+    assert.match(page({ role: 'admin' }), /href="\/team\/admin\/chat"/);
+    assert.match(page({ role: 'support', approval: 'approved' }), /href="\/team\/support\/chat"/);
+    assert.doesNotMatch(page({ role: 'support', approval: 'pending' }), /href="\/team\/support\/chat"/);
+    assert.doesNotMatch(page({ role: 'support', approval: 'approved', mustChange: true }), /href="\/team\/support\/chat"/);
+    assert.doesNotMatch(page({ role: 'admin', mustChange: true }), /href="\/team\/admin\/chat"/);
+    assert.doesNotMatch(page({ role: 'developer', approval: 'approved' }), /href="\/team\/(?:admin|support)\/chat"/);
+});
+
 test('Flash and Notice escape messages', () => {
     assert.equal(Notice(''), '');
     assert.ok(Flash({ query: { ok: '<b>done</b>' } }).includes('&lt;b&gt;done'));

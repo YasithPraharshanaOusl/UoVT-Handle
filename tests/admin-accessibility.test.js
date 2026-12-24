@@ -67,7 +67,7 @@ test('every admin table has a caption and column headers with scope', () => {
             for (const th of heads) assert.match(th, /scope="col"/, `${file}: ${th}`);
         }
     }
-    assert.equal(tables, 5); // students, languages, retention, database, and resource import tables
+    assert.equal(tables, 6); // students, languages, retention, database, resource import, and saved holidays
 });
 
 test('the stylesheet is linked from the admin head and holds the skip link, the screen-reader class and tokens only', () => {

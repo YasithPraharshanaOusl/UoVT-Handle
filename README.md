@@ -135,7 +135,7 @@ Resources already in Supabase when the updated schema is run, and resources impo
 - [`pages/team/admin/dashboard.jsx`](./pages/team/admin/dashboard.jsx) — live admin enrollment dashboard and charts.
 - [`pages/team/admin/users.jsx`](./pages/team/admin/users.jsx) — student account search, filters and account controls.
 - [`pages/team/admin/settings.jsx`](./pages/team/admin/settings.jsx) — university, faculty, department and saved-link visibility management.
-- [`pages/team/admin/translator.jsx`](./pages/team/admin/translator.jsx) — admin phrase translation editor.
+- [`pages/team/admin/translations.jsx`](./pages/team/admin/translations.jsx) — admin phrase translation editor.
 - [`pages/js/site-preferences.js`](./pages/js/site-preferences.js) and [`pages/css/theme.css`](./pages/css/theme.css) — the display buttons and saved light/dark display preferences. [`pages/js/site-translator.js`](./pages/js/site-translator.js) — the translator, downloaded only for a non-English saved language or when the display panel is opened.
 - [`pages/css/tokens.css`](./pages/css/tokens.css) — every theme palette as `--t-*` tokens; `node scripts/check-theme-contrast.js` checks that text stays readable in all 10 themes.
 - `tests/load/poll-load.js` — a no-database model of 150 open chat panels (`node tests/load/poll-load.js`).
