@@ -29,7 +29,7 @@ function conversation(item, summary, endpoint, active) {
 export default function teamChat(req,res) {
     const {user,chosen,messages,csrf,viewer,endpoint,workspace,activeConversation,conversationTitle,conversationDescription,directory,conversationSummaries,hasOlder,canClear,pin,canPin}=req.teamChat;
     const group=kind=>directory.filter(item=>item.kind===kind).map(item=>conversation(item,conversationSummaries[item.key],endpoint,item.key===activeConversation)).join('');
-    return res.send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>${e(pageTitle('Team Chat'))}</title><link rel="stylesheet" href="/css/team-chat-workspace.css"></head>
+    return res.send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="robots" content="noindex, nofollow"><title>${e(pageTitle('Team Chat'))}</title><link rel="stylesheet" href="/css/team-chat-workspace.css"></head>
 <body class="team-chat-body"><div class="team-chat-shell" data-team-chat-shell data-endpoint="${e(endpoint)}" data-viewer="${e(viewer)}" data-can-pin="${!!canPin}">
     <aside class="team-chat-sidebar" aria-label="Conversations" id="tc-sidebar">
         <header class="tc-brand"><a href="${e(workspace)}" class="tc-back">${icon('back')} Back to workspace</a><div><span class="tc-brand-mark" aria-hidden="true">U</span><span><strong>ULLMS</strong><small>Team Chat</small></span></div></header>

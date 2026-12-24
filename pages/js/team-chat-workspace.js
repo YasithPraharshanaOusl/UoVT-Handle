@@ -11,6 +11,25 @@ function init(shell) {
     let active=list.dataset.teamChatConversation,generation=0,timer,controller,blocked=false,sending=false,editing=false,loadingOlder=false,working=false;
     let history=[],latest=[],lastSignature='',filterMode='all',query='',savedOnly=false,pin=null,browsingEarlier=false,searchTimer,reply=null,readPending=false;
     const drafts=new Map(),readCursors=new Map();
+    const mobile=window.matchMedia('(max-width: 760px)'),mobileButton=$('[data-team-chat-mobile]');
+    const composeHint=()=>mobile.matches?'Tap Send to post · Enter for a new line':'Enter to send · Shift + Enter for a new line';
+    function showConversations(focusSearch=false){
+        shell.classList.add('tc-show-list');mobileButton.setAttribute('aria-expanded','true');
+        if(focusSearch)search.focus();
+        else ($('.team-chat-conversation.is-active')||$('.team-chat-conversation')||search).focus({preventScroll:true});
+    }
+    function showThread(){
+        const wasOpen=shell.classList.contains('tc-show-list');shell.classList.remove('tc-show-list');mobileButton.setAttribute('aria-expanded','false');
+        if(wasOpen&&mobile.matches)mobileButton.focus({preventScroll:true});
+    }
+    // On browsers whose software keyboard overlays the layout viewport, keep the composer visible.
+    function fitViewport(){
+        if(mobile.matches&&window.visualViewport) shell.style.setProperty('--tc-visual-height',Math.round(window.visualViewport.height)+'px');
+        else shell.style.removeProperty('--tc-visual-height');
+    }
+    window.visualViewport?.addEventListener('resize',fitViewport,{passive:true});
+    mobile.addEventListener('change',()=>{fitViewport();if(!mobile.matches)showThread();});
+    fitViewport();composeStatus.textContent=composeHint();
     function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
     function paintText(node,value){
         node.replaceChildren(...messageParts(value).map(part=>{if(!part.href)return document.createTextNode(part.text);const a=el('a','',part.text);a.href=part.href;a.target='_blank';a.rel='noopener noreferrer';return a;}));
@@ -125,20 +144,20 @@ function init(shell) {
         list.replaceChildren(el('li','team-chat-empty','Loading messages…'));refresh(true);
     }
     function select(key,push=true){
-        if(!key||key===active){shell.classList.remove('tc-show-list');if(key&&filterMode==='saved'&&!savedOnly)setMode('',true);return;}
+        if(!key||key===active){showThread();if(key&&filterMode==='saved'&&!savedOnly)setMode('',true);return;}
         if(sending||editing||working){composeStatus.textContent='Finish the current message action before switching.';return;}
         drafts.set(active,{body:textarea.value,reply});resetView();active=key;query='';savedOnly=filterMode==='saved';queryInput.value='';threadSearch.hidden=true;savedButton.setAttribute('aria-pressed',String(savedOnly));$('[data-team-chat-search-open]').setAttribute('aria-expanded','false');paintPin(null);
         const draft=drafts.get(key);form.elements.conversation.value=key;list.dataset.teamChatConversation=key;textarea.value=draft?.body||'';setReply(draft?.reply||null);updateCounter();
-        shell.classList.remove('tc-show-list');$('[data-team-chat-mobile]').setAttribute('aria-expanded','false');
-        list.replaceChildren(el('li','team-chat-empty','Loading conversation…'));status.textContent='Updating…';composeStatus.textContent='Enter to send · Shift + Enter for a new line';
+        showThread();
+        list.replaceChildren(el('li','team-chat-empty','Loading conversation…'));status.textContent='Updating…';composeStatus.textContent=composeHint();
         const link=[...shell.querySelectorAll('[data-team-chat-conversation-key]')].find(a=>a.dataset.teamChatConversationKey===key);
         if(link){shell.querySelectorAll('[data-team-chat-conversation-key]').forEach(a=>{a.classList.toggle('is-active',a===link);if(a===link)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});$('[data-team-chat-title]').textContent=link.querySelector('strong').textContent;$('[data-team-chat-description]').textContent='';textarea.placeholder='Message '+link.querySelector('strong').textContent+'…';}
         if(push)window.history.pushState(null,'',endpoint+'?conversation='+encodeURIComponent(key));refresh(true);
     }
     search.addEventListener('input',filter);
     shell.querySelectorAll('[data-tc-filter]').forEach(b=>b.addEventListener('click',()=>{filterMode=b.dataset.tcFilter;shell.querySelectorAll('[data-tc-filter]').forEach(n=>n.setAttribute('aria-pressed',String(n===b)));filter();}));
-    document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();shell.classList.add('tc-show-list');search.focus();}});
-    $('[data-team-chat-mobile]').addEventListener('click',()=>{shell.classList.add('tc-show-list');$('[data-team-chat-mobile]').setAttribute('aria-expanded','true');search.focus();});
+    document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(mobile.matches)showConversations(true);else search.focus();}});
+    mobileButton.addEventListener('click',()=>showConversations());
     $('[data-team-chat-search-open]').addEventListener('click',()=>{threadSearch.hidden=!threadSearch.hidden;$('[data-team-chat-search-open]').setAttribute('aria-expanded',String(!threadSearch.hidden));if(!threadSearch.hidden)queryInput.focus();else{queryInput.value='';setMode('',savedOnly);}});
     $('[data-team-chat-search-close]').addEventListener('click',()=>{threadSearch.hidden=true;queryInput.value='';$('[data-team-chat-search-open]').setAttribute('aria-expanded','false');setMode('',savedOnly);});
     queryInput.addEventListener('input',()=>{clearTimeout(searchTimer);const g=generation;searchTimer=setTimeout(()=>{if(g===generation)setMode(queryInput.value.trim(),savedOnly);},300);});
@@ -193,7 +212,7 @@ function init(shell) {
     async function deleteMessage(row){if(!row||editing||sending||working||!confirm('Delete this message?'))return;working=true;try{await action({action:'delete',id:row.dataset.messageId});history=history.filter(m=>String(m.id)!==row.dataset.messageId);latest=latest.filter(m=>String(m.id)!==row.dataset.messageId);if(String(pin?.id)===row.dataset.messageId)paintPin(null);render();refresh(true);}catch(err){status.textContent=err.message;}finally{working=false;}}
     async function clearAll(){if(editing||sending||working||!confirm('Clear every Team Chat conversation, including private messages? This action cannot be undone in chat.'))return;working=true;try{await action({action:'clear'});history=[];latest=[];paintPin(null);render(true);refresh(true);}catch(err){status.textContent=err.message;}finally{working=false;}}
     textarea.addEventListener('input',updateCounter);
-    textarea.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();form.requestSubmit();}});
+    textarea.addEventListener('keydown',event=>{if(!mobile.matches&&event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();form.requestSubmit();}});
     form.addEventListener('submit',async event=>{
         event.preventDefault();if(sending||blocked||working||!textarea.value.trim())return;
         sending=true;send.disabled=true;const snapshot=textarea.value;composeStatus.textContent='Sending…';
