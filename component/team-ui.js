@@ -56,7 +56,10 @@ export function Page({ title, staff = null, active = '', body, head = '', afterM
     const links = [['/team/support', 'inbox', 'Inbox'], ['/team/support/dashboard', 'dashboard', 'Dashboard'], ['/team/support/bot', 'bot', 'Bot & replies']];
     if (staff && can(staff.role, 'support.handoffs.review')) links.push(['/team/support/handoffs', 'handoffs', 'Escalations'], ['/team/support/staff', 'staff', 'Staff']);
     else links.push(['/team/support/handoffs', 'handoffs', 'Escalations']);
-    if (staff && !staff.mustChange && (staff.role === 'admin' || (staff.role === 'support' && staff.approval === 'approved'))) links.push([staff.role === 'admin' ? '/team/admin/chat' : '/team/support/chat', 'team-chat', 'Team Chat']);
+    if (staff && !staff.mustChange) {
+        if (can(staff.role, 'admin.dashboard.use')) links.push(['/team/admin/chat', 'team-chat', 'Team Chat']);
+        else if (can(staff.role, 'support.inbox.view') && staff.approval === 'approved') links.push(['/team/support/chat', 'team-chat', 'Team Chat']);
+    }
     if (staff?.id) links.push(['/team/support/password', 'password', 'Password']);
     const tokenField = csrfToken ? `<input type="hidden" name="_csrf" value="${e(csrfToken)}">` : '';
     const protectPostForms = markup => tokenField ? String(markup || '').replace(/<form\b[^>]*\bmethod=(?:"POST"|'POST'|POST)[^>]*>/gi, form => form + tokenField) : (markup || '');

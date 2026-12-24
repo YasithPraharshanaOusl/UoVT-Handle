@@ -192,7 +192,7 @@ test('language preferences populate the language selector, not the support topic
 test('site language translation is disabled only on the Admin Translator route', () => {
     const script = fs.readFileSync(path.join(root, 'pages/js/site-preferences.js'), 'utf8');
     const translator = fs.readFileSync(path.join(root, 'pages/js/site-translator.js'), 'utf8');
-    assert.match(script, /window\.location\.pathname === '\/team\/admin\/translator'/);
+    assert.match(script, /window\.location\.pathname === '\/team\/admin\/translations'/);
     assert.match(script, /disabledOnPage: translationDisabledOnPage/);
     assert.match(translator, /if \(options\.disabledOnPage\) \{\s+document\.documentElement\.lang = 'en';\s+activeTranslations = \{\};\s+if \(observer\) observer\.disconnect\(\);\s+return;/);
     assert.match(script, /language\.addEventListener\('change', \(\) => applyLanguage\(language\.value\)\)/);

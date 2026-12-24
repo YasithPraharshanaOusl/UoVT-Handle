@@ -1530,7 +1530,6 @@ class content {
         let html = '<section class="semester-tabs">';
         html += '<div class="semester-tabs-heading"><div><p class="control-eyebrow">YOUR STUDY PLAN</p><h3>Choose a period:</h3></div><p>Switch instantly without reloading the library.</p></div>';
         html += '<div class="semester-tabs-list">';
-        
         // Pre-academic and Common come first, then the periods in this student's configured degree plan.
         const periods = [PERIOD_PRE, PERIOD_COMMON, ...Array.from({ length: lastSemester }, (_, index) => semesterCode(index + 1))];
         for (const i of periods) {
@@ -1573,7 +1572,6 @@ class content {
                 <p>No resources have been added for this semester yet.</p>
             </div>`;
         }
-
 
         let html = `<h2 class="subject-list-title">${escapeHtml(periodLabel(semNumber))} subjects</h2><section class="subject-grid" aria-label="Learning resources">`;
         subjects.forEach(sub => {
