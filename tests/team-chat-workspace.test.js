@@ -8,16 +8,27 @@ const supportToken='s'.repeat(43), support2Token='t'.repeat(43), adminToken='a'.
 const privateKey=directConversationKey('support:12');
 const routes=new Map(), queries=[], rows=[];
 let supportActive=true, actorScope;
+const bookmarks=new Map(), cursors=new Map(), pins=new Map();
 const tokens=new Map([[supportToken,['staff','support1']],[support2Token,['staff','support2']],[adminToken,['admin','admin1']],[managerToken,['manager','manager1']],[modToken,['moderator','moderator1']]]);
 const pool={query:async(sql,params=[])=>{
     queries.push({sql,params});
     if(sql.includes('portal_migrations'))return {rows:[{migration_id:params[0]}]};
     if(sql.includes('MAX(sender_name)'))return {rows:rows.filter(r=>r.conversation_key.startsWith('d:')&&r.sender_role!=='admin').map(r=>({...r}))};
-    if(sql.includes('INSERT INTO portal_team_chat')){
-        rows.push({id:rows.length+1,sender_name:params[0],sender_role:params[1],sender_key:params[2],conversation_key:params[3],body:params[4],created_at:new Date().toISOString()});return {rows:[]};
+    if(sql.includes('INSERT INTO portal_team_chat_reads')){const k=params[0]+':'+params[1];cursors.set(k,Math.max(cursors.get(k)||0,Number(params[2])));return {rows:[]};}
+    if(sql.includes('INSERT INTO portal_team_chat_bookmarks')){const v=bookmarks.get(params[0])||new Set();v.add(String(params[1]));bookmarks.set(params[0],v);return {rows:[]};}
+    if(sql.includes('DELETE FROM portal_team_chat_bookmarks')){bookmarks.get(params[0])?.delete(String(params[1]));return {rows:[]};}
+    if(sql.includes('INSERT INTO portal_team_chat_pins')){pins.set(params[0],params[1]);return {rows:[]};}
+    if(sql.includes('DELETE FROM portal_team_chat_pins')){if(pins.get(params[0])===params[1])pins.delete(params[0]);return {rows:[]};}
+    if(sql.includes('INSERT INTO portal_team_chat (')){
+        rows.push({id:rows.length+1,sender_name:params[0],sender_role:params[1],sender_key:params[2],conversation_key:params[3],body:params[4],reply_to:params[5],created_at:new Date().toISOString()});return {rows:[]};
     }
+    if(sql.includes('SELECT id FROM portal_team_chat'))return {rows:rows.filter(r=>Number(r.id)===Number(params[0])&&r.conversation_key===params[1])};
+    if(sql.startsWith('SELECT message_id FROM portal_team_chat_bookmarks'))return {rows:params[1].filter(id=>bookmarks.get(params[0])?.has(String(id))).map(message_id=>({message_id}))};
+    if(sql.includes('SELECT id, sender_name, body'))return {rows:rows.filter(r=>r.conversation_key===params[0]&&params[1].includes(r.id))};
+    if(sql.includes('FROM portal_team_chat_pins p'))return {rows:rows.filter(r=>r.conversation_key===params[0]&&r.id===pins.get(params[0]))};
     if(sql.includes('SELECT id, sender_key'))return {rows:rows.filter(r=>r.conversation_key===params[0]).slice().reverse()};
-    if(sql.includes('counts.total'))return {rows:rows.filter(r=>params[0].includes(r.conversation_key)).map(r=>({...r,total:1}))};
+    if(sql.includes('SELECT DISTINCT ON'))return {rows:[...new Map(rows.filter(r=>params[0].includes(r.conversation_key)).map(r=>[r.conversation_key,r])).values()]};
+    if(sql.includes('FROM unnest'))return {rows:params[0].map(conversation_key=>({conversation_key,unread:rows.filter(r=>r.conversation_key===conversation_key&&r.id>(cursors.get(params[1]+':'+conversation_key)||0)&&r.sender_key!==params[2]).length,saved:rows.filter(r=>r.conversation_key===conversation_key&&bookmarks.get(params[1])?.has(String(r.id))).length}))};
     if(sql.includes('RETURNING id'))return {rows:[{id:1,updated_at:new Date()}]};
     return {rows:[],rowCount:0};
 }};
@@ -102,4 +113,39 @@ test('chat markup escapes body, links safely and has no account switching UI',as
     assert.match(html,/href="https:\/\/example.edu\/?\?q=1&amp;b=2" target="_blank" rel="noopener noreferrer"/);
     assert.doesNotMatch(html,/Switch team account|team-chat-account-menu|\/team\/admin\/chat/);
     assert.match(html,/type="module" src="\/js\/team-chat-workspace.js"/);
+});
+
+test('read cursors, pins, bookmarks and replies remain account and conversation scoped',async()=>{
+    const post=(cookies,body)=>visit('/team/support/chat',cookies,'POST',{conversation:'support',_csrf:'team-chat:support:support1',...body});
+    await post(sc,{action:'send',body:'Support update'});
+    const id=rows.at(-1).id;
+    const before=await visit('/team/support/chat',sc2,'GET',{}, {view:'messages',conversation:'support'});
+    assert.equal(before.body.conversations.support.unread,1);
+    const read=await visit('/team/support/chat',sc2,'POST',{action:'read',conversation:'support',id:String(id),_csrf:'team-chat:support:support2'});
+    assert.equal(read.code,200);
+    assert.equal((await visit('/team/support/chat',sc2,'GET',{}, {view:'messages',conversation:'support'})).body.conversations.support.unread,0);
+    assert.equal((await post(sc,{action:'bookmark',id:String(id),enabled:'true'})).code,200);
+    assert.equal((await visit('/team/support/chat',sc,'GET',{}, {view:'messages',conversation:'support'})).body.messages.find(m=>m.id===id).saved,true);
+    assert.equal((await visit('/team/support/chat',sc2,'GET',{}, {view:'messages',conversation:'support'})).body.messages.find(m=>m.id===id).saved,false);
+    assert.equal((await post(sc,{action:'bookmark',id:'1',enabled:'true'})).code,404);
+    assert.equal((await post(sc,{action:'pin',id:String(id),enabled:'true'})).code,403);
+    assert.equal((await visit('/team/admin/chat',ac,'POST',{action:'pin',conversation:'support',id:String(id),enabled:'true',_csrf:'team-chat:admin:admin1'})).code,200);
+    assert.equal((await visit('/team/support/chat',sc,'GET',{}, {view:'messages',conversation:'support'})).body.pin.id,id);
+    assert.equal((await post(sc,{action:'send',body:'Followup',reply_to:String(id)})).code,200);
+    assert.equal((await visit('/team/support/chat',sc,'GET',{}, {view:'messages',conversation:'support'})).body.messages.at(-1).reply.body,'Support update');
+    assert.equal((await post(sc,{action:'send',body:'No leak',reply_to:'1'})).code,400);
+    assert.equal((await visit('/team/management/chat',mc,'POST',{action:'bookmark',conversation:privateKey,id:'1',enabled:'true',_csrf:'team-chat:manager:manager1'})).code,403);
+    assert.equal((await visit('/team/support/chat',sc,'GET',{}, {view:'messages',conversation:'support',q:'x%_y',saved:'1'})).code,200);
+    const search=queries.findLast(q=>q.sql.includes('SELECT id, sender_key'));
+    assert.match(search.sql,/body ILIKE \$2/);assert.match(search.sql,/account_key=\$3/);
+    assert.equal(search.params[1],'%x\\%\\_y%');
+});
+test('standalone chat preserves the shared theme boot without global layout styles',()=>{
+    const server=readFileSync(new URL('../server.js',import.meta.url),'utf8');
+    const isolate=server.split('\n').find(l=>l.includes('data-team-chat-shell'));
+    assert.match(isolate,/THEME_BOOT_SCRIPT/);assert.match(isolate,/tokens\.css/);
+    const css=readFileSync(new URL('../pages/css/team-chat-workspace.css',import.meta.url),'utf8');
+    assert.match(css,/system-ui/);assert.match(css,/--tc-surface:var\(--t-surface/);assert.match(css,/data-theme="dark"/);
+    const raw=css.replace(/\/\*[\s\S]*?\*\//g,'').replace(/var\(--[a-z-]+,\s*#[0-9a-fA-F]{3,8}\)/g,'var(--x)');
+    assert.equal((raw.match(/#[0-9a-fA-F]{3,8}\b(?![\w-])/g)||[]).length,0);
 });

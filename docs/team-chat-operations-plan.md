@@ -26,3 +26,17 @@
 ## Release process
 
 Use a development branch, targeted tests, full GitHub Actions checks, PR to main, then Vercel deployment verification. Do not merge if a required check fails or is unavailable. Production multi-account QA is separate from automated mock-data coverage.
+
+## Chat workspace redesign
+
+The chat page keeps the shared theme boot and palette, with its own typography and layout styles.
+The conversation list, compact message rows, reply, bookmark, unread cursor, pinned message and
+message search are operational. Read markers and bookmarks are per account and pins are per room;
+only Admin and Manager may pin in rooms they are authorized to access. The additive PostgreSQL
+workflow migration runs with the existing advisory lock and retains historical messages.
+Avatar initials are shown from actual account names. The mockup's photographs and example messages
+are not part of the application.
+
+Follow-up: attachments need a private, quota-limited storage policy; mentions need permission-scoped
+recipient lookup and notification delivery; and request cards need links to the real approval or
+support workflow. Keep these controls out of the composer until their backing functionality is ready.
