@@ -15,7 +15,7 @@ export default async function collaboration(req, res) {
             return res.status(404).send('Conversation page not found.');
         }
 
-        return res.redirect(303, '/team/chat');
+        return res.redirect(303, adminRoute ? '/team/admin/chat' : '/team/develop/chat');
     } catch (error) {
         console.error('Team Chat redirect error:', error);
         return res.status(503).send('Team Chat is temporarily unavailable.');

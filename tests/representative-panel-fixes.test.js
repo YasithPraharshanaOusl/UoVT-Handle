@@ -178,7 +178,7 @@ test('old messages that carry the old product name are shown with the current on
 
 test('the representative pages use the Team Chat link and keep the current ULLMS name', () => {
     const html = RepresentativeScreens({ rep: { name: 'Riya Perera', department: 'IT' }, request: { status: 'approved' }, dashboard: { unread_count: 3 } });
-    assert.match(html, /href="\/team\/chat"/);
+    assert.match(html, /href="\/team\/representative\/chat"/);
     assert.match(html, /data-unread-count/);
     assert.doesNotMatch(html, /Student Hub/);
     // only the one line that maps the old stored name may keep the old words
@@ -205,3 +205,4 @@ test('the request-access page is kept out of search results like the rest of the
     assert.match(res.html, /data-request-access/);
     assert.match(res.html, /<meta name="robots" content="noindex, nofollow">/);
 });
+

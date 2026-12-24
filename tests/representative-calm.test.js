@@ -60,7 +60,7 @@ test('both forms are three clear steps and keep every field name the script and 
 test('the dashboard starts with what needs the representative, and says so when nothing does', () => {
     const busy = render({ dashboard: { pending_count: 2, unread_count: 1 }, submissions: [submission('rejected'), submission('pending', { id: 2 })] });
     assert.match(busy, /<section class="rep-focus" aria-labelledby="rep-focus-title"><h2 id="rep-focus-title">What needs you today<\/h2><ul class="rep-focus-list">/);
-    assert.match(busy, /href="\/team\/chat"><b>1<\/b><span>New message from the admin/);
+    assert.match(busy, /href="\/team\/representative\/chat"><b>1<\/b><span>New message from the admin/);
     assert.match(busy, /data-view="send" data-send-open="mine" data-mine-start="rejected"><b>1<\/b><span>Link needs changes/);
     assert.match(busy, /<b>2<\/b><span>Links are under review<small>Nothing to do/);
     assert.match(busy, /id="rep-recent" tabindex="-1"/);
@@ -101,3 +101,4 @@ test('the submissions table lets the status column keep its room', () => {
     const html = render({ submissions: [submission('pending')] });
     assert.equal((html.match(/<table\b/g) || []).length, 1, 'still one table (the accessibility test counts it)');
 });
+

@@ -11,7 +11,7 @@ const icon = {
 const navItems = [
     { id: 'dashboard', label: 'Dashboard', href: '#dashboard' },
     { id: 'send', label: 'Add resources', href: '#send' },
-    { id: 'chat', label: 'Team Chat', href: '/team/chat' }
+    { id: 'chat', label: 'Team Chat', href: '/team/representative/chat' }
 ];
 
 export default function RepresentativeLayout({
@@ -45,7 +45,7 @@ export default function RepresentativeLayout({
         const externalChat = update.view === 'chat';
         const target = update.view === 'send' ? ` data-send-open="mine" data-mine-start="${update.filter}"` : '';
         const viewAttribute = externalChat ? '' : ` data-view="${update.view}"`;
-        return `<a class="rep-update${update.unread ? ' is-unread' : ''}" href="${externalChat ? '/team/chat' : '#' + update.view}"${viewAttribute}${target}><span class="rep-notice-icon ${tone}">${glyph}</span><span class="rep-update-text"><strong>${escapeHtml(update.title)}</strong><small>${escapeHtml(update.detail)}</small><time datetime="${update.at}">${updateDate.format(new Date(update.at))}</time></span>${update.unread ? '<i class="rep-update-dot" aria-hidden="true"></i><span class="sr-only">Unread</span>' : ''}</a>`;
+        return `<a class="rep-update${update.unread ? ' is-unread' : ''}" href="${externalChat ? '/team/representative/chat' : '#' + update.view}"${viewAttribute}${target}><span class="rep-notice-icon ${tone}">${glyph}</span><span class="rep-update-text"><strong>${escapeHtml(update.title)}</strong><small>${escapeHtml(update.detail)}</small><time datetime="${update.at}">${updateDate.format(new Date(update.at))}</time></span>${update.unread ? '<i class="rep-update-dot" aria-hidden="true"></i><span class="sr-only">Unread</span>' : ''}</a>`;
     }).join('');
     const bellLabel = updates.unreadCount ? `Notifications, ${updates.unreadCount} unread` : 'Notifications';
 

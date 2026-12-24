@@ -94,7 +94,7 @@ test('admin dashboard links representative totals to the consolidated workflow',
     assert.match(response.body, /id="unreadRepresentativeMessages"/);
     assert.match(response.body, /href="\/team\/admin\/representatives#representative-requests"/);
     assert.match(response.body, /href="\/team\/admin\/representatives#representative-submissions"/);
-    assert.match(response.body, /href="\/team\/chat"/);
+    assert.match(response.body, /href="\/team\/admin\/chat"/);
 });
 
 test('representative management keeps its workflows addressable from dashboard links', async () => {
@@ -142,3 +142,4 @@ test('representative management keeps its workflows addressable from dashboard l
     assert.match(response.body, /Team Chat/);
     assert.doesNotMatch(response.body, /data-admin-chat-form|data-admin-thread|Your conversations, all in one place/);
 });
+

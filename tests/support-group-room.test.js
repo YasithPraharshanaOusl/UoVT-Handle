@@ -166,10 +166,10 @@ test('old Support and Management team-chat routes redirect to the central chat w
     const support = response();
     await supportRoom({ team: { rest: [], staff: { role: 'support', approval: 'approved' } } }, support);
     assert.equal(support.statusCode, 303);
-    assert.equal(support.url, '/team/chat');
+    assert.equal(support.url, '/team/support/chat?conversation=support');
 
     const management = response();
     await managementRoom({ management: { rest: [] } }, management);
     assert.equal(management.statusCode, 303);
-    assert.equal(management.url, '/team/chat');
+    assert.equal(management.url, '/team/management/chat?conversation=support');
 });

@@ -133,7 +133,7 @@ export default async function representativeManagementPage(req, res) {
                     <a href="#representative-requests" class="rep-admin-metric"><span class="rep-admin-metric-icon request" aria-hidden="true">↗</span><span><small>Waiting for approval</small><strong>${pendingRequests.toLocaleString()}</strong></span></a>
                     <a href="#representative-requests" class="rep-admin-metric"><span class="rep-admin-metric-icon approved" aria-hidden="true">✓</span><span><small>Access granted</small><strong>${approvedRequests.toLocaleString()}</strong></span></a>
                     <a href="#representative-submissions" class="rep-admin-metric"><span class="rep-admin-metric-icon videos" aria-hidden="true">▶</span><span><small>Links to review</small><strong>${submissions.length.toLocaleString()}</strong></span></a>
-                    <a href="/team/chat" class="rep-admin-metric"><span class="rep-admin-metric-icon messages" aria-hidden="true">✉</span><span><small>Team Chat</small><strong>Open</strong></span></a>
+                    <a href="/team/admin/chat" class="rep-admin-metric"><span class="rep-admin-metric-icon messages" aria-hidden="true">✉</span><span><small>Team Chat</small><strong>Open</strong></span></a>
                 </div>
                 <nav class="rep-admin-section-nav" role="tablist" aria-label="Representative management sections">
                     <a id="rep-tab-requests" role="tab" aria-controls="representative-requests" aria-selected="true" tabindex="0" data-rep-admin-tab href="#representative-requests">Access &amp; permissions <b>${pendingRequests.toLocaleString()}</b></a>

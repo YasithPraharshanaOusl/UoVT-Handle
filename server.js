@@ -117,7 +117,7 @@ app.use(app.locals.security.sameOriginGuard);
 const THEME_BOOT_SCRIPT = `<script>${fs.readFileSync(path.join(__dirname, 'pages', 'js', 'theme-boot.js'), 'utf8').replace(/<\/script/gi, '<\\/script')}</script>`;
 // Staff pages (admin, developer, support, team hub, team chat) get the theme only. The student chat button,
 // the language list and the display-settings panel (site-preferences.js) are for student and public pages.
-const STAFF_PAGE = /^\/(?:translate|lecturer|translator)(?:\/|$)|^\/team(?:\/(?:admin|develop|support|management|moderator|translator|lecturer|collaboration|chat)(?:\/|$)|\/?$)/;
+const STAFF_PAGE = /^\/(?:translate|lecturer|translator)(?:\/|$)|^\/team(?:\/(?:admin|develop|support|management|moderator|translator|lecturer|collaboration|chat|representative\/chat)(?:\/|$)|\/?$)/;
 app.use((req, res, next) => {
     const send = res.send.bind(res);
     res.send = body => {

@@ -5,5 +5,5 @@ export default async function supportRoom(req, res) {
     if (!staff || !['admin','support'].includes(staff.role) || (staff.role === 'support' && staff.approval !== 'approved')) {
         return res.status(403).send('Approved Support or Admin access is required.');
     }
-    return res.redirect(303, '/team/chat');
+    return res.redirect(303, (staff.role === 'admin' ? '/team/admin/chat' : '/team/support/chat') + '?conversation=support');
 }

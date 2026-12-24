@@ -69,7 +69,7 @@ ${adminHead('Overview')}
             <a class="admin-stat-card admin-stat-card-link" href="/team/admin/campus-requests"><span>Campus verification</span><strong id="pendingOrganizationUsers">—</strong><small>Student accounts awaiting campus approval</small></a>
             <a class="admin-stat-card admin-stat-card-link" href="/team/admin/representatives#representative-requests"><span>Access requests waiting</span><strong id="pendingRepresentativeRequests">—</strong><small>Review representative approvals</small></a>
             <a class="admin-stat-card admin-stat-card-link" href="/team/admin/representatives#representative-submissions"><span>Videos awaiting review</span><strong id="pendingRepresentativeVideos">—</strong><small>Review and publish lecture videos</small></a>
-            <a class="admin-stat-card admin-stat-card-link" href="/team/chat"><span>Team Chat</span><strong id="unreadRepresentativeMessages">—</strong><small>Open the shared team conversation</small></a>
+            <a class="admin-stat-card admin-stat-card-link" href="/team/admin/chat"><span>Team Chat</span><strong id="unreadRepresentativeMessages">—</strong><small>Open the shared team conversation</small></a>
         </section>
         <details class="admin-fold">
             <summary>Student &amp; representative totals <small>Registered, active, recent sign-ups &amp; approved representatives</small></summary>
