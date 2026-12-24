@@ -55,7 +55,7 @@ test('Admin and Developer team-chat URLs redirect to the central chat workspace'
         app
     }, admin);
     assert.equal(admin.statusCode, 303);
-    assert.equal(admin.location, '/team/chat');
+    assert.equal(admin.location, '/team/admin/chat');
 
     const developer = response();
     await handler({
@@ -65,7 +65,7 @@ test('Admin and Developer team-chat URLs redirect to the central chat workspace'
         app
     }, developer);
     assert.equal(developer.statusCode, 303);
-    assert.equal(developer.location, '/team/chat');
+    assert.equal(developer.location, '/team/develop/chat');
 });
 
 test('old team-chat URLs keep their authentication checks', async () => {

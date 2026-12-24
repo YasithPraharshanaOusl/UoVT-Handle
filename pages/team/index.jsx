@@ -132,7 +132,6 @@ export default async function (req, res) {
         <div class="team-hub-header-actions">
             <a class="team-hub-home" href="/">Back to student site <span aria-hidden="true">↗</span></a>
             <a class="team-hub-home" href="${adminWorkspace.href}">${adminWorkspace.title} workspace</a>
-            <a class="team-hub-home" href="/team/chat">Team Chat</a>
         </div>
     </header>
     <section class="team-hub-hero" aria-labelledby="team-hub-title">

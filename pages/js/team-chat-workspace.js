@@ -1,345 +1,163 @@
-(() => {
-    const list = document.querySelector('[data-team-chat-messages]');
-    if (!list) return;
-    const status = document.querySelector('[data-team-chat-status]');
-    const count = document.querySelector('[data-team-chat-count]');
-    const textarea = document.querySelector('#teamMessage');
-    const counter = document.querySelector('[data-team-chat-counter]');
-    const csrfToken = document.querySelector('[name="_csrf"]')?.value || '';
-    const activeConversation = list.dataset.teamChatConversation || 'general';
-    let previous;
-    let timer;
+import { messageParts } from './team-chat-links.js';
 
-    function formatTime(value) {
-        const date = new Date(value);
-        return Number.isNaN(date.getTime())
-            ? ''
-            : date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+const shell = document.querySelector('[data-team-chat-shell]');
+if (shell) init(shell);
+function init(shell) {
+    const $ = selector => shell.querySelector(selector);
+    const endpoint = shell.dataset.endpoint, list = $('[data-team-chat-messages]');
+    const form = $('.team-chat-composer'), textarea = form.elements.body, send = form.querySelector('button[type=submit]');
+    const status = $('[data-team-chat-status]'), composeStatus = $('[data-team-chat-compose-status]');
+    const search = $('#tc-search'), jump = $('[data-team-chat-jump]'), older = $('[data-team-chat-older]');
+    let active = list.dataset.teamChatConversation, generation = 0, timer, controller, blocked = false, sending = false;
+    let history = [], latest = [], lastSignature = '', editing = false, loadingOlder = false;
+    const drafts = new Map();
+    const time = value => { const date = new Date(value);return !value||Number.isNaN(date.getTime())?'':date.toLocaleString('en-GB',{timeZone:'Asia/Colombo',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); };
+    function el(tag, cls, text) {const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
+    function paintText(node, value) {
+        node.replaceChildren(...messageParts(value).map(part=>{
+            if(!part.href)return document.createTextNode(part.text);
+            const a=el('a','',part.text);a.href=part.href;a.target='_blank';a.rel='noopener noreferrer';return a;
+        }));
     }
-
-    function resizeComposer() {
-        if (!textarea) return;
-        textarea.style.height = 'auto';
-        textarea.style.height = Math.min(120, Math.max(44, textarea.scrollHeight)) + 'px';
+    const nearBottom = () => list.scrollHeight-list.scrollTop-list.clientHeight<65;
+    const bottom = () => {list.scrollTop=list.scrollHeight;jump.hidden=true;};
+    function updateCounter(){ $('[data-team-chat-counter]').textContent=String(textarea.value.length); }
+    function paintMessage(message) {
+        const item=el('li','team-chat-message'+(message.mine?' is-mine':''));
+        item.dataset.teamChatMessage='';item.dataset.messageId=message.id;item.dataset.messageConversation=message.conversation_key;item.dataset.messageBody=message.body;
+        const avatar=el('span','tc-avatar',String(message.sender_name||'?').slice(0,1).toUpperCase());avatar.setAttribute('aria-hidden','true');
+        const content=el('div','tc-message-content'), head=el('header');
+        head.append(el('strong','',message.mine?'You':message.sender_name),el('span','tc-role',message.sender_role),el('time','',time(message.created_at)));
+        if(message.updated_at)head.append(el('span','tc-edited','Edited'));
+        const card=el('article','team-chat-message-card'), p=el('p');p.dir='auto';paintText(p,message.body);card.append(p);
+        if(message.can_edit||message.can_delete){
+            const menu=el('details','team-chat-message-menu'), summary=el('summary','','•••');summary.setAttribute('aria-label','Message actions');const actions=el('div');
+            for(const [type,label,allowed] of [['edit','Edit message',message.can_edit],['delete','Delete message',message.can_delete]])if(allowed){const button=el('button','',label);button.type='button';button.dataset['teamChat'+type[0].toUpperCase()+type.slice(1)]='';actions.append(button);}
+            menu.append(summary,actions);card.append(menu);
+        }
+        content.append(head,card);item.append(avatar,content);return item;
     }
-
-    function updateCounter() {
-        if (counter && textarea) counter.textContent = String(textarea.value.length);
-        resizeComposer();
+    const empty = () => {const n=el('li','team-chat-empty');n.dataset.teamChatEmpty='';n.append(el('strong','','No messages yet'),el('p','','Start with an update, question or useful link.'));return n;};
+    function render(force=false){
+        if(editing&&!force)return;
+        const known=new Set(latest.map(m=>String(m.id)));
+        const all=[...history.filter(m=>!known.has(String(m.id))),...latest];
+        const signature=JSON.stringify(all);
+        if(!force&&signature===lastSignature)return;
+        lastSignature=signature;
+        const stick=nearBottom(), was=list.scrollTop;
+        list.replaceChildren(...(all.length?all.map(paintMessage):[empty()]));
+        $('[data-team-chat-count]').textContent=all.length+' loaded messages';
+        if(stick||force)bottom();else{list.scrollTop=was;jump.hidden=false;}
     }
-
-    textarea?.addEventListener('input', updateCounter);
-    textarea?.addEventListener('keydown', event => {
-        if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
-            event.preventDefault();
-            textarea.form?.requestSubmit();
-        }
-    });
-    updateCounter();
-    list.scrollTop = list.scrollHeight;
-
-    function roleClass(role) {
-        return String(role).toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    function filter(){
+        const q=search.value.trim().toLocaleLowerCase();
+        shell.querySelectorAll('[data-team-chat-conversation-key]').forEach(a=>a.parentElement.hidden=!a.textContent.toLocaleLowerCase().includes(q));
     }
-
-    function createMessageActions(message) {
-        if (!message.can_edit && !message.can_delete) return null;
-        const details = document.createElement('details');
-        details.className = 'team-chat-message-menu';
-        const summary = document.createElement('summary');
-        summary.setAttribute('aria-label', 'Message actions');
-        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        svg.setAttribute('viewBox', '0 0 24 24');
-        svg.setAttribute('aria-hidden', 'true');
-        for (const cx of ['5', '12', '19']) {
-            const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-            circle.setAttribute('cx', cx);
-            circle.setAttribute('cy', '12');
-            circle.setAttribute('r', '1');
-            svg.append(circle);
+    function paintDirectory(data) {
+        const existing=new Map([...shell.querySelectorAll('[data-team-chat-conversation-key]')].map(a=>[a.dataset.teamChatConversationKey,a]));
+        const keep=new Set(data.directory.map(item=>item.key));
+        for(const [key,a] of existing)if(!keep.has(key))a.parentElement.remove();
+        for(const item of data.directory){
+            let a=existing.get(item.key);
+            if(!a){
+                const li=el('li');a=el('a','team-chat-conversation');a.dataset.teamChatConversationKey=item.key;a.dataset.conversationKind=item.kind;
+                const glyph=el('span','tc-conversation-icon',item.kind==='direct'?'↗':'#');glyph.setAttribute('aria-hidden','true');
+                const copy=el('span','tc-conversation-copy'), preview=el('small');preview.dataset.teamChatPreview='';copy.append(el('strong','',item.label),preview);
+                const meta=el('span','tc-conversation-meta'), stamp=el('time'), count=el('span');stamp.dataset.teamChatPreviewTime='';count.dataset.teamChatConversationCount='';meta.append(stamp,count);
+                a.append(glyph,copy,meta);li.append(a);$('[data-team-chat-directory="'+item.kind+'"]').append(li);
+            }
+            a.href=endpoint+'?conversation='+encodeURIComponent(item.key);
+            a.querySelector('strong').textContent=item.label;
+            a.classList.toggle('is-active',item.key===active);
+            if(item.key===active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
+            const summary=data.conversations[item.key], preview=a.querySelector('[data-team-chat-preview]'), stamp=a.querySelector('[data-team-chat-preview-time]');
+            preview.textContent=summary?.latest?.body.replace(/\s+/g,' ').slice(0,65)||'No messages yet';
+            stamp.textContent=time(summary?.latest?.created_at);
+            a.querySelector('[data-team-chat-conversation-count]').textContent=summary?.count||'';
         }
-        summary.append(svg);
-        const actions = document.createElement('div');
-        if (message.can_edit) {
-            const edit = document.createElement('button');
-            edit.type = 'button';
-            edit.dataset.teamChatEdit = '';
-            edit.textContent = 'Edit';
-            actions.append(edit);
-        }
-        if (message.can_delete) {
-            const remove = document.createElement('button');
-            remove.type = 'button';
-            remove.dataset.teamChatDelete = '';
-            remove.textContent = 'Delete';
-            actions.append(remove);
-        }
-        details.append(summary, actions);
-        return details;
+        $('.tc-directory-empty').hidden=data.directory.some(item=>item.kind==='direct');
+        filter();
     }
-
-    function appendMessage(message) {
-        const roleKey = message.sender_role_key || message.sender_role;
-        const row = document.createElement('li');
-        row.className = 'team-chat-message ' + (message.mine ? 'is-mine ' : '') + 'is-' + roleClass(roleKey);
-        row.dataset.teamChatMessage = '';
-        row.dataset.messageId = String(message.id);
-        row.dataset.messageConversation = message.conversation_key || activeConversation;
-        row.dataset.messageBody = message.body;
-        row.dataset.messageUpdated = message.updated_at || '';
-
-        if (!message.mine) {
-            const avatar = document.createElement('span');
-            avatar.className = 'team-chat-avatar';
-            avatar.setAttribute('aria-hidden', 'true');
-            avatar.textContent = String(roleKey || '?').charAt(0).toUpperCase();
-            row.append(avatar);
-        }
-
-        const card = document.createElement('article');
-        card.className = 'team-chat-message-card';
-        const header = document.createElement('header');
-        const author = document.createElement('span');
-        const name = document.createElement('strong');
-        name.textContent = message.mine ? 'You' : message.sender_name;
-        const role = document.createElement('small');
-        role.textContent = message.sender_role;
-        author.append(name, role);
-        header.append(author);
-
-        const date = new Date(message.created_at);
-        if (!Number.isNaN(date.getTime())) {
-            const time = document.createElement('time');
-            time.dateTime = date.toISOString();
-            time.textContent = formatTime(message.created_at);
-            header.append(time);
-        }
-
-        const body = document.createElement('p');
-        body.textContent = message.body;
-        card.append(header, body);
-
-        if (message.updated_at) {
-            const edited = document.createElement('span');
-            edited.className = 'team-chat-message-edited';
-            edited.textContent = 'edited';
-            card.append(edited);
-        }
-
-        const actions = createMessageActions(message);
-        if (actions) card.append(actions);
-        row.append(card);
-        return row;
-    }
-
-    function emptyState() {
-        const empty = document.createElement('li');
-        empty.className = 'team-chat-empty';
-        empty.dataset.teamChatEmpty = '';
-        const icon = document.createElement('span');
-        icon.setAttribute('aria-hidden', 'true');
-        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        svg.setAttribute('viewBox', '0 0 24 24');
-        svg.setAttribute('aria-hidden', 'true');
-        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-        path.setAttribute('d', 'M21 11.5a8.5 8.5 0 0 1-9 8.5 9.6 9.6 0 0 1-4-.8L3 21l1.8-4A8.4 8.4 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.5 8.5 0 0 1 9 8.5Z');
-        const dots = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-        dots.setAttribute('d', 'M8 12h.01M12 12h.01M16 12h.01');
-        svg.append(path, dots);
-        icon.append(svg);
-        const title = document.createElement('strong');
-        title.textContent = 'No messages yet';
-        const copy = document.createElement('p');
-        copy.textContent = 'Start the conversation with an update or question.';
-        empty.append(icon, title, copy);
-        return empty;
-    }
-
-    function showMessageError(card, error) {
-        let alert = card.querySelector('[data-team-chat-message-error]');
-        if (!alert) {
-            alert = document.createElement('p');
-            alert.className = 'team-chat-message-error';
-            alert.dataset.teamChatMessageError = '';
-            alert.setAttribute('role', 'alert');
-            card.append(alert);
-        }
-        alert.textContent = error.message;
-    }
-
-    async function fetchAction(payload) {
-        const params = new URLSearchParams({ _csrf: csrfToken, conversation: activeConversation, ...payload });
-        const response = await fetch('/team/chat', {
-            method: 'POST',
-            credentials: 'same-origin',
-            cache: 'no-store',
-            headers: { Accept: 'application/json' },
-            body: params
-        });
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.error || 'The message action could not be completed.');
+    function schedule(delay=15000){clearTimeout(timer);if(!document.hidden&&!blocked)timer=setTimeout(refresh,delay);}
+    async function request(url,opts={}){
+        const res=await fetch(url,{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'},...opts});
+        if(res.status===401||res.redirected){blocked=true;clearTimeout(timer);throw new Error('Session expired. Return to your workspace to sign in.');}
+        const data=await res.json().catch(()=>null);
+        if(!res.ok||!data)throw new Error(data?.error||'Unable to complete the request. Try again.');
         return data;
     }
-
-    function startEdit(row) {
-        const card = row.querySelector('.team-chat-message-card');
-        if (!card) return;
-        const messageText = card.querySelector('p');
-        if (!messageText) return;
-        const original = messageText.textContent;
-        const form = document.createElement('form');
-        form.className = 'team-chat-edit-form';
-        form.dataset.teamChatEditForm = '';
-        const textarea = document.createElement('textarea');
-        textarea.name = 'body';
-        textarea.maxLength = 2000;
-        textarea.value = original;
-        textarea.setAttribute('aria-label', 'Edit message');
-        const actions = document.createElement('div');
-        actions.className = 'team-chat-edit-form-actions';
-        const cancel = document.createElement('button');
-        cancel.type = 'button';
-        cancel.textContent = 'Cancel';
-        const save = document.createElement('button');
-        save.type = 'submit';
-        save.textContent = 'Save';
-        actions.append(cancel, save);
-        form.append(textarea, actions);
-        messageText.replaceWith(form);
-        textarea.focus();
-        textarea.setSelectionRange(textarea.value.length, textarea.value.length);
-
-        cancel.addEventListener('click', () => form.replaceWith(messageText));
-        textarea.addEventListener('keydown', event => {
-            if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
-                event.preventDefault();
-                form.requestSubmit();
-            }
-        });
-        form.addEventListener('submit', async event => {
-            event.preventDefault();
-            const body = textarea.value.trim();
-            if (!body) return;
-            save.disabled = true;
-            try {
-                const data = await fetchAction({
-                    action: 'edit',
-                    id: row.dataset.messageId,
-                    body
-                });
-                messageText.textContent = data.body;
-                row.dataset.messageBody = data.body;
-                row.dataset.messageUpdated = data.updated_at || '';
-                form.replaceWith(messageText);
-                let edited = card.querySelector('.team-chat-message-edited');
-                if (!edited) {
-                    edited = document.createElement('span');
-                    edited.className = 'team-chat-message-edited';
-                    edited.textContent = 'edited';
-                    card.insertBefore(edited, card.querySelector('.team-chat-message-menu'));
-                }
-            } catch (error) {
-                showMessageError(card, error);
-            } finally {
-                save.disabled = false;
-            }
-        });
+    async function refresh(force=false){
+        if(document.hidden||blocked)return;
+        clearTimeout(timer);
+        if(controller){if(!force)return;controller.abort();}
+        const ctl=new AbortController();controller=ctl;const g=generation;
+        try{
+            const data=await request(endpoint+'?view=messages&conversation='+encodeURIComponent(active),{signal:ctl.signal});
+            if(g!==generation||ctl.signal.aborted)return;
+            if (shell.dataset.viewer && data.viewer !== shell.dataset.viewer) { blocked=true;list.replaceChildren(el('li','team-chat-empty','Account changed. Return to your workspace.'));shell.querySelectorAll('[data-team-chat-directory]').forEach(n=>n.replaceChildren());textarea.value='';drafts.clear();send.disabled=true;status.textContent='Account changed';return; }
+            latest=data.messages;
+            if(!history.length)older.hidden=!data.hasOlder;
+            paintDirectory(data);
+            $('[data-team-chat-title]').textContent=data.active.label;
+            $('[data-team-chat-description]').textContent=data.active.description;
+            $('[data-team-chat-compose-recipient]').textContent=data.active.label;
+            render();status.textContent='Connected';
+        }catch(err){if(!ctl.signal.aborted&&g===generation)status.textContent=err.message;}
+        finally{if(controller===ctl){controller=null;schedule();}}
     }
-
-    async function deleteMessage(row) {
-        if (!window.confirm('Delete this message?')) return;
-        const card = row.querySelector('.team-chat-message-card');
-        try {
-            await fetchAction({ action: 'delete', id: row.dataset.messageId });
-            await refresh();
-        } catch (error) {
-            showMessageError(card, error);
-        }
+    function select(key,push=true){
+        if(!key||key===active){shell.classList.remove('tc-show-list');return;}
+        if(sending||editing){composeStatus.textContent='Finish the current message action before switching.';return;}
+        drafts.set(active,textarea.value);generation++;controller?.abort();controller=null;clearTimeout(timer);active=key;history=[];latest=[];lastSignature='';loadingOlder=false;
+        form.elements.conversation.value=key;list.dataset.teamChatConversation=key;textarea.value=drafts.get(key)||'';updateCounter();
+        shell.classList.remove('tc-show-list');$('[data-team-chat-mobile]').setAttribute('aria-expanded','false');older.hidden=true;
+        list.replaceChildren(el('li','team-chat-empty','Loading conversation…'));status.textContent='Updating…';composeStatus.textContent='Enter to send · Shift + Enter for a new line';
+        const link=[...shell.querySelectorAll('[data-team-chat-conversation-key]')].find(a=>a.dataset.teamChatConversationKey===key);
+        if(link){$('[data-team-chat-title]').textContent=link.querySelector('strong').textContent;$('[data-team-chat-description]').textContent='Loading…';}
+        if(push)window.history.pushState(null,'',endpoint+'?conversation='+encodeURIComponent(key));
+        refresh(true);
     }
-
-    async function clearAll() {
-        if (!window.confirm('Clear every Team Chat message? This cannot be undone.')) return;
-        try {
-            await fetchAction({ action: 'clear' });
-            await refresh();
-        } catch (error) {
-            if (status) status.textContent = error.message;
-        }
-    }
-
-    function updateConversationSummaries(conversations) {
-        document.querySelectorAll('[data-team-chat-conversation-key]').forEach(node => {
-            const summary = conversations[node.dataset.teamChatConversationKey] || {};
-            const preview = node.querySelector('[data-team-chat-preview]');
-            const time = node.querySelector('[data-team-chat-preview-time]');
-            const conversationCount = node.querySelector('[data-team-chat-conversation-count]');
-            if (preview) preview.textContent = summary.latest ? summary.latest.body.replace(/\s+/g, ' ').slice(0, 72) : 'Start the conversation';
-            if (time) time.textContent = summary.latest ? formatTime(summary.latest.created_at) : '';
-            if (conversationCount) conversationCount.textContent = String(Number(summary.count) || 0);
-        });
-    }
-
-    async function refresh() {
-        if (document.hidden) return;
-        try {
-            const response = await fetch('/team/chat?view=messages&conversation=' + encodeURIComponent(activeConversation), {
-                credentials: 'same-origin',
-                cache: 'no-store',
-                signal: AbortSignal.timeout(7000)
-            });
-            if (response.status === 401) {
-                clearInterval(timer);
-                if (status) status.textContent = 'Sign in again to continue.';
-                return;
-            }
-            if (!response.ok) {
-                if (status) status.textContent = 'Unable to refresh. Retrying…';
-                return;
-            }
-
-            const { messages, conversations } = await response.json();
-            const snapshot = JSON.stringify({ messages, conversations });
-            if (snapshot === previous) return;
-            previous = snapshot;
-            const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
-            const rows = messages.map(appendMessage);
-            list.replaceChildren(...(rows.length ? rows : [emptyState()]));
-
-            if (count) {
-                const label = messages.length + (messages.length === 1 ? ' message' : ' messages');
-                count.textContent = label;
-                count.setAttribute('aria-label', label);
-            }
-            if (status) status.textContent = 'Live updates on';
-            updateConversationSummaries(conversations || {});
-            if (atBottom) list.scrollTop = list.scrollHeight;
-        } catch {
-            if (status) status.textContent = 'Connection interrupted. Retrying…';
-        }
-    }
-
-    document.addEventListener('click', event => {
-        const edit = event.target.closest('[data-team-chat-edit]');
-        if (edit) {
-            event.preventDefault();
-            const row = edit.closest('[data-team-chat-message]');
-            if (row) startEdit(row);
-            return;
-        }
-        const remove = event.target.closest('[data-team-chat-delete]');
-        if (remove) {
-            event.preventDefault();
-            const row = remove.closest('[data-team-chat-message]');
-            if (row) deleteMessage(row);
-            return;
-        }
-        const clear = event.target.closest('[data-team-chat-clear]');
-        if (clear) {
-            event.preventDefault();
-            clearAll();
-        }
+    search.addEventListener('input',filter);
+    $('[data-team-chat-mobile]').addEventListener('click',()=>{shell.classList.add('tc-show-list');$('[data-team-chat-mobile]').setAttribute('aria-expanded','true');search.focus();});
+    shell.addEventListener('click',event=>{
+        const link=event.target.closest('[data-team-chat-conversation-key]');
+        if(link&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){event.preventDefault();select(link.dataset.teamChatConversationKey);return;}
+        const edit=event.target.closest('[data-team-chat-edit]'),remove=event.target.closest('[data-team-chat-delete]');
+        if(edit)startEdit(edit.closest('[data-team-chat-message]'));
+        if(remove)deleteMessage(remove.closest('[data-team-chat-message]'));
+        if(event.target.closest('[data-team-chat-clear]'))clearAll();
     });
-
-    refresh();
-    timer = setInterval(refresh, 8000);
-})();
+    window.addEventListener('popstate',()=>{const key=new URL(location.href).searchParams.get('conversation');if(key)select(key,false);else location.reload();});
+    jump.addEventListener('click',bottom);list.addEventListener('scroll',()=>{if(nearBottom())jump.hidden=true;},{passive:true});
+    older.addEventListener('click',async()=>{
+        if(loadingOlder||editing)return;
+        const id=list.querySelector('[data-message-id]')?.dataset.messageId;if(!id)return;
+        loadingOlder=true;older.disabled=true;const g=generation;
+        try{const d=await request(endpoint+'?view=messages&conversation='+encodeURIComponent(active)+'&before='+encodeURIComponent(id));if(g!==generation)return;
+            const height=list.scrollHeight;history=[...d.messages,...history];older.hidden=!d.hasOlder;render();list.scrollTop+=list.scrollHeight-height;
+        }catch(err){if(g===generation)status.textContent=err.message;}
+        finally{if(g===generation){loadingOlder=false;older.disabled=false;}}
+    });
+    async function action(payload){return request(endpoint,{method:'POST',body:new URLSearchParams({_csrf:form.elements._csrf.value,conversation:active,...payload})});}
+    function startEdit(row){
+        if(sending||editing||!row)return;editing=true;
+        const card=row.querySelector('.team-chat-message-card'), p=card.querySelector('p'), editor=el('form','tc-edit'), input=el('textarea');input.value=row.dataset.messageBody;input.maxLength=2000;input.required=true;
+        const actions=el('div'),cancel=el('button','','Cancel'),save=el('button','','Save');cancel.type='button';save.type='submit';actions.append(cancel,save);editor.append(input,actions);p.replaceWith(editor);row.querySelector('details')?.removeAttribute('open');input.focus();
+        cancel.addEventListener('click',()=>{editing=false;editor.replaceWith(p);render(true);});
+        editor.addEventListener('submit',async e=>{e.preventDefault();save.disabled=true;try{const d=await action({action:'edit',id:row.dataset.messageId,body:input.value});editing=false;for(const m of [...latest,...history])if(String(m.id)===row.dataset.messageId){m.body=d.body;m.updated_at=d.updated_at;} render(true);refresh(true);}catch(err){status.textContent=err.message;save.disabled=false;}});
+    }
+    async function deleteMessage(row){if(!row||editing||sending||!confirm('Delete this message?'))return;try{await action({action:'delete',id:row.dataset.messageId});history=history.filter(m=>String(m.id)!==row.dataset.messageId);latest=latest.filter(m=>String(m.id)!==row.dataset.messageId);render();refresh(true);}catch(err){status.textContent=err.message;}}
+    async function clearAll(){if(editing||sending||!confirm('Clear every Team Chat conversation, including private messages? This action cannot be undone in chat.'))return;try{await action({action:'clear'});history=[];latest=[];render(true);refresh(true);}catch(err){status.textContent=err.message;}}
+    textarea.addEventListener('input',updateCounter);
+    textarea.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();form.requestSubmit();}});
+    form.addEventListener('submit',async event=>{
+        event.preventDefault();if(sending||blocked||!textarea.value.trim())return;
+        sending=true;send.disabled=true;const snapshot=textarea.value;composeStatus.textContent='Sending…';
+        try{await action({action:'send',body:snapshot});if(textarea.value===snapshot)textarea.value='';updateCounter();composeStatus.textContent='Message sent.';bottom();await refresh(true);}
+        catch(err){composeStatus.textContent=err.message+' Your draft is kept.';}
+        finally{sending=false;send.disabled=false;}
+    });
+    document.addEventListener('visibilitychange',()=>{clearTimeout(timer);if(document.hidden){controller?.abort();controller=null;}else refresh(true);});
+    updateCounter();bottom();refresh();
+}

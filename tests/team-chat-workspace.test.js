@@ -1,224 +1,105 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
-import { registerTeamChat } from '../lib/team-chat.js';
-import { createPageRenderer } from '../lib/page-renderer.js';
+import { registerTeamChat, visibleConversationKeys, directConversationKey } from '../lib/team-chat.js';
+import { messageParts } from '../pages/js/team-chat-links.js';
 
-const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-
-test('Team Chat verifies membership, hierarchy access and message actions', async () => {
-    const routes = new Map(), queries = [];
-    const token = 's'.repeat(43);
-    const adminToken = 'a'.repeat(43);
-    let active = true;
-    const store = {
-        initialize: async () => {},
-        getSession: async (value, type) => value === token && type === 'staff'
-            ? 'staff-user'
-            : value === adminToken && type === 'admin' ? 'admin-user' : null,
-        getPool: () => ({
-            query: async (sql, params) => {
-                queries.push({ sql, params });
-                if (sql.includes('portal_migrations')) {
-                    return { rows: sql.includes('team-chat-actions-v1') ? [] : [{ migration_id: 'team-chat-v1' }] };
-                }
-                if (sql.includes('SELECT id, sender_key') && sql.includes('FROM portal_team_chat')) {
-                    return { rows: [{
-                        id: 1, sender_key: 'team-chat:support:staff-user', sender_name: 'Support member',
-                        sender_role: 'support', conversation_key: 'general', body: 'hello',
-                        created_at: '2026-12-22T10:00:00Z', updated_at: null
-                    }] };
-                }
-                if (sql.includes('SET body = $1')) {
-                    return { rows: [{ id: 1, updated_at: '2026-12-22T10:10:00Z' }] };
-                }
-                if (sql.includes('SET deleted_at = NOW()') && sql.includes('RETURNING id')) {
-                    return { rows: [{ id: 1 }] };
-                }
-                if (sql.includes('SET deleted_at = NOW()') && sql.includes('WHERE deleted_at IS NULL')) {
-                    return { rowCount: 2, rows: [] };
-                }
-                return { rows: [] };
-            },
-            connect: async () => ({
-                query: async (sql, params) => {
-                    queries.push({ sql, params });
-                    if (sql.includes('portal_migrations')) {
-                        return { rows: sql.includes('team-chat-actions-v1') ? [] : [{ migration_id: 'team-chat-v1' }] };
-                    }
-                    return { rows: [] };
-                },
-                release() {}
-            })
-        }),
-        staffCredentials: {
-            async currentUsername(role) { return role === 'admin' ? 'admin-user' : null; },
-            async mustChange(role) { return role === 'admin' ? false : true; }
-        }
-    };
-    const security = {
-        parseCookies: req => req.headers.cookies || {},
-        appendCookie: (res, cookie) => { res.cookie = cookie; }, isSecureRequest: () => true,
-        createCsrfToken: scope => scope, verifyCsrfToken: (value, scope) => value === scope,
-        rateLimit: async () => true
-    };
-    const app = {
-        locals: {
-            portalStore: store,
-            security,
-            supportStore: {
-                findStaff: async () => ({
-                    active, role: 'support', approval: 'approved', display_name: 'Support member'
-                })
-            }
-        },
-        get: (path, handler) => routes.set(path, handler),
-        all: (path, handler) => routes.set(path, handler)
-    };
-    registerTeamChat(app, {
-        renderPage: (page, req, res) => {
-            res.rendered = req.teamChat;
-            assert.equal(page, 'team/chat/index');
-        }
-    });
-
-    async function visit(path, cookies = {}, method = 'GET', body = {}, query = {}) {
-        const res = {
-            set() {},
-            status(code) { this.code = code; return this; },
-            send() {},
-            json(value) { if (!this.code) this.code = 200; this.body = value; return this; },
-            redirect(code, location) { this.code = code; this.location = location; }
-        };
-        await routes.get(path)({ headers: { cookies }, method, body, query }, res, error => { throw error; });
-        return res;
+const supportToken='s'.repeat(43), support2Token='t'.repeat(43), adminToken='a'.repeat(43), managerToken='m'.repeat(43), modToken='o'.repeat(43);
+const privateKey=directConversationKey('support:12');
+const routes=new Map(), queries=[], rows=[];
+let supportActive=true, actorScope;
+const tokens=new Map([[supportToken,['staff','support1']],[support2Token,['staff','support2']],[adminToken,['admin','admin1']],[managerToken,['manager','manager1']],[modToken,['moderator','moderator1']]]);
+const pool={query:async(sql,params=[])=>{
+    queries.push({sql,params});
+    if(sql.includes('portal_migrations'))return {rows:[{migration_id:params[0]}]};
+    if(sql.includes('MAX(sender_name)'))return {rows:rows.filter(r=>r.conversation_key.startsWith('d:')&&r.sender_role!=='admin').map(r=>({...r}))};
+    if(sql.includes('INSERT INTO portal_team_chat')){
+        rows.push({id:rows.length+1,sender_name:params[0],sender_role:params[1],sender_key:params[2],conversation_key:params[3],body:params[4],created_at:new Date().toISOString()});return {rows:[]};
     }
-
-    assert.equal((await visit('/team/chat')).rendered.user, undefined);
-    assert.equal(queries.length, 0);
-    const entry = await visit('/team/support/chat-entry', { staffSessionToken: token });
-    assert.equal(entry.location, '/team/chat');
-    assert.match(entry.cookie, /HttpOnly; SameSite=Strict; Path=\/team\/chat/);
-
-    const cookies = { teamChatSession: 'support.' + token };
-    const page = await visit('/team/chat', cookies);
-    assert.equal(page.rendered.chosen[0], 'support');
-    assert.equal(page.rendered.activeConversation, 'general');
-    assert.ok(page.rendered.visibleConversationKeys.has('support'));
-    assert.ok(!page.rendered.visibleConversationKeys.has('manager'));
-
-    const feed = await visit('/team/chat', cookies, 'GET', {}, { view: 'messages' });
-    assert.equal(feed.body.messages[0].sender_role, 'Support');
-    assert.equal(feed.body.messages[0].sender_role_key, 'support');
-    assert.equal(feed.body.messages[0].mine, true);
-    assert.ok(feed.body.conversations.general);
-    const denied = await visit('/team/chat', cookies, 'GET', {}, { view: 'messages', conversation: 'manager' });
-    assert.equal(denied.code, 403);
-
-    assert.equal((await visit('/team/chat', cookies, 'POST', { body: 'hello' })).code, 403);
-    assert.equal((await visit('/team/chat', cookies, 'POST', { body: 'hello', _csrf: page.rendered.csrf })).code, 303);
-    assert.deepEqual(queries.at(-1).params, ['Support member', 'support', 'team-chat:support:staff-user', 'general', 'hello']);
-    assert.match(queries.at(-1).sql, /INSERT INTO portal_team_chat/);
-
-    const edit = await visit('/team/chat', cookies, 'POST', {
-        action: 'edit', id: '1', body: 'edited', conversation: 'general', _csrf: page.rendered.csrf
-    });
-    assert.equal(edit.code, 200);
-    assert.equal(edit.body.body, 'edited');
-    assert.match(queries.at(-1).sql, /created_at >= NOW\(\) - INTERVAL '1 hour'/);
-
-    const remove = await visit('/team/chat', cookies, 'POST', {
-        action: 'delete', id: '1', conversation: 'general', _csrf: page.rendered.csrf
-    });
-    assert.equal(remove.code, 200);
-    assert.match(queries.at(-1).sql, /sender_key = \$3/);
-
-    const clearDenied = await visit('/team/chat', cookies, 'POST', {
-        action: 'clear', _csrf: page.rendered.csrf
-    });
-    assert.equal(clearDenied.code, 403);
-
-    const adminCookies = { teamChatSession: 'admin.' + adminToken, adminSessionToken: adminToken };
-    const adminPage = await visit('/team/chat', adminCookies);
-    assert.equal(adminPage.rendered.canClear, true);
-    const clear = await visit('/team/chat', adminCookies, 'POST', {
-        action: 'clear', _csrf: adminPage.rendered.csrf
-    });
-    assert.equal(clear.code, 200);
-    assert.equal(clear.body.removed, 2);
-    const adminDelete = await visit('/team/chat', adminCookies, 'POST', {
-        action: 'delete', id: '1', conversation: 'general', _csrf: adminPage.rendered.csrf
-    });
-    assert.equal(adminDelete.code, 200);
-    assert.doesNotMatch(queries.at(-1).sql, /sender_key = \$3/);
-
-    active = false;
-    assert.equal((await visit('/team/chat', cookies, 'POST', { body: 'hello', _csrf: page.rendered.csrf })).code, 403);
+    if(sql.includes('SELECT id, sender_key'))return {rows:rows.filter(r=>r.conversation_key===params[0]).slice().reverse()};
+    if(sql.includes('counts.total'))return {rows:rows.filter(r=>params[0].includes(r.conversation_key)).map(r=>({...r,total:1}))};
+    if(sql.includes('RETURNING id'))return {rows:[{id:1,updated_at:new Date()}]};
+    return {rows:[],rowCount:0};
+}};
+const store={initialize:async()=>{},getSession:async(token,type)=>tokens.get(token)?.[0]===type?tokens.get(token)[1]:null,getPool:()=>pool,
+    staffCredentials:{currentUsername:async()=> 'admin1',mustChange:async()=>false},
+    findModerator:async()=>({id:34,username:'moderator1',display_name:'Mod',status:'active'}),
+    getModeratorAccess:async()=>({permissions:[{capability:'support.view',scope:{}}],responsibilities:[{workstream:'support',scope:{},active:true}]}),
+};
+const security={parseCookies:req=>Object.fromEntries(String(req.headers.cookie||'').split(';').map(x=>x.trim().split('=')).filter(a=>a.length===2)),
+    verifyCsrfToken:(value,scope)=>value===scope,createCsrfToken:scope=>scope,rateLimit:async()=>true};
+const app={locals:{portalStore:store,security,supportStore:{findStaff:async username=>({id:username==='support1'?12:username==='support2'?13:22,username,role:username.startsWith('support')?'support':'manager',active:supportActive,approval:'approved',display_name:username})}},get:(p,h)=>routes.set(p,h),all:(p,h)=>routes.set(p,h)};
+registerTeamChat(app,{renderPage:(page,req,res)=>{assert.equal(page,'team/chat/index');res.rendered=req.teamChat;}});
+async function visit(path,cookies={},method='GET',body={},query={}){
+    const res={code:200,set(){},status(code){this.code=code;return this;},send(body){this.body=body;return this;},json(body){this.body=body;return this;},redirect(code,location){this.code=code;this.location=location;return this;}};
+    await routes.get(path)({headers:{cookie:Object.entries(cookies).map(([k,v])=>k+'='+v).join('; '),accept:'application/json'},method,body,query},res,e=>{throw e;});return res;
+}
+const sc={staffSessionToken:supportToken},sc2={staffSessionToken:support2Token},ac={adminSessionToken:adminToken},mc={managerSessionToken:managerToken};
+test('role hierarchy is least privileged; access requires real moderator workstream and global scope',()=>{
+    assert.deepEqual([...visibleConversationKeys('support')],['general','support']);
+    assert.ok(visibleConversationKeys('admin').has('translator'));
+    assert.ok(!visibleConversationKeys('manager').has('developer'));
+    assert.ok(!visibleConversationKeys('manager').has('translator'));
+    assert.ok(!visibleConversationKeys('moderator').has('support'));
+    const user={responsibilities:[{workstream:'support',active:true,scope:{}}],permissions:[{capability:'support.view',scope:{}}]};
+    assert.ok(visibleConversationKeys('moderator',user).has('support'));
+    assert.ok(!visibleConversationKeys('moderator',user).has('lecturer'));
+    user.responsibilities[0].scope={departmentIds:[1]};
+    assert.ok(!visibleConversationKeys('moderator',user).has('support'));
 });
-
-test('Team Chat renders hierarchy, message actions and admin clear', async () => {
-    const handler = await createPageRenderer({ rootDir: root, watchFiles: false }).load('team/chat/index');
-    let html = '';
-    await handler({
-        teamChat: {
-            user: { username: 'admin-user', name: 'Admin User' },
-            chosen: ['admin', 'Admin'],
-            roles: [['admin', 'Admin', '/team/admin'], ['representative', 'Representative', '/team/representative']],
-            messages: [{
-                id: 1, sender_name: 'Admin User', sender_role: 'admin', sender_role_key: 'admin',
-                conversation_key: 'admin', body: 'Hello team', created_at: '2026-12-22T10:00:00Z',
-                updated_at: '2026-12-22T10:05:00Z', mine: true, can_edit: true, can_delete: true
-            }],
-            csrf: 'csrf-token',
-            scope: 'team-chat:admin:admin-user',
-            activeConversation: 'admin',
-            conversationTitle: 'Admin',
-            conversationDescription: 'Private conversation for Admin',
-            conversationHierarchy: [
-                { key: 'general', label: 'General conversation', children: [] },
-                { key: 'admin', label: 'Admin', children: [
-                    { key: 'developer', label: 'Developer', children: [] },
-                    { key: 'manager', label: 'Manager', children: [
-                        { key: 'moderator', label: 'Moderator', children: [
-                            { key: 'support', label: 'Support', children: [] }
-                        ] }
-                    ] }
-                ] }
-            ],
-            visibleConversationKeys: new Set(['general', 'admin', 'developer', 'manager', 'moderator', 'support']),
-            conversationSummaries: {
-                admin: { count: 1, latest: { body: 'Hello team', created_at: '2026-12-22T10:00:00Z' } }
-            },
-            canClear: true
-        }
-    }, {
-        send(body) { html = body; return this; }
-    });
-
-    assert.match(html, /team-chat-sidebar/);
-    assert.match(html, /team-chat-pane/);
-    assert.match(html, /team-chat-conversation is-active/);
-    assert.match(html, /team-chat-message is-mine is-admin/);
-    assert.match(html, /data-team-chat-current-role="admin"/);
-    assert.match(html, /data-team-chat-conversation="admin"/);
-    assert.match(html, /team-chat-account-menu/);
-    assert.match(html, /team-chat-hierarchy/);
-    assert.match(html, /team-chat-hierarchy-children/);
-    assert.match(html, /href="\/team\/chat\?conversation=manager"/);
-    assert.match(html, /team-chat-clear-all/);
-    assert.match(html, /data-team-chat-edit/);
-    assert.match(html, /data-team-chat-delete/);
-    assert.match(html, /team-chat-message-edited/);
-    assert.doesNotMatch(html, /workspace-chat-panel/);
+test('role routes never fall through to another signed-in role, and legacy route never guesses roles',async()=>{
+    assert.equal((await visit('/team/support/chat',ac)).location,'/team/support/login');
+    assert.equal((await visit('/team/chat',ac)).location,'/team');
+    const page=await visit('/team/support/chat',{...sc,...ac});
+    assert.equal(page.rendered.chosen[0],'support');
+    assert.equal(page.rendered.activeConversation,'support');
+    actorScope=page.rendered.csrf;
+    assert.equal((await visit('/team/support/chat',{...sc,...ac},'GET',{}, {view:'messages',conversation:'developer'})).code,403);
+    assert.equal((await visit('/team/support/chat-entry',sc)).location,'/team/support/chat');
+    assert.equal((await visit('/team/chat',{teamChatSession:'support.'+supportToken})).location,'/team/support/chat');
 });
-
-test('Team Chat migration adds hierarchy, ownership and message action columns', () => {
-    const sql = readFileSync(path.join(root, 'database/install/postgres/007-team-chat-actions.sql'), 'utf8');
-    assert.match(sql, /ADD COLUMN IF NOT EXISTS sender_key/);
-    assert.match(sql, /ADD COLUMN IF NOT EXISTS conversation_key/);
-    assert.match(sql, /ADD COLUMN IF NOT EXISTS updated_at/);
-    assert.match(sql, /ADD COLUMN IF NOT EXISTS deleted_at/);
-    assert.match(sql, /team-chat-actions-v1/);
+test('direct contact is private per account; Admin can see and reply, Manager cannot',async()=>{
+    const page=await visit('/team/support/chat',sc);
+    assert.ok(page.rendered.directory.some(r=>r.key===privateKey&&r.kind==='direct'));
+    const sent=await visit('/team/support/chat',sc,'POST',{action:'send',conversation:privateKey,body:'Confidential https://example.edu',_csrf:actorScope});
+    assert.equal(sent.code,200);
+    assert.equal(rows[0].conversation_key,privateKey);
+    for(const [path,cookies] of [['/team/support/chat',sc2],['/team/management/chat',mc],['/team/moderator/chat',{moderatorSessionToken:modToken}]]){
+        const denied=await visit(path,cookies,'GET',{}, {view:'messages',conversation:privateKey});
+        assert.equal(denied.code,403);
+    }
+    const admin=await visit('/team/admin/chat',ac,'GET',{}, {view:'messages',conversation:privateKey});
+    assert.equal(admin.code,200);assert.equal(admin.body.messages[0].body,'Confidential https://example.edu');
+    const reply=await visit('/team/admin/chat',ac,'POST',{action:'send',conversation:privateKey,body:'I will review',_csrf:'team-chat:admin:admin1'});
+    assert.equal(reply.code,200);
+    const owner=await visit('/team/support/chat',sc,'GET',{}, {view:'messages',conversation:privateKey});
+    assert.deepEqual(owner.body.messages.map(m=>m.body),['Confidential https://example.edu','I will review']);
+    assert.equal(owner.body.messages[0].mine,true);assert.equal(owner.body.messages[1].mine,false);
+    assert.ok(!('sender_key' in owner.body.messages[0]));
+    assert.equal((await visit('/team/admin/chat',ac,'GET',{}, {view:'messages',conversation:directConversationKey('missing')})).code,404);
+});
+test('CSRF, unauthorized clear and revoked support account cannot write; reads are bounded',async()=>{
+    assert.equal((await visit('/team/support/chat',sc,'POST',{action:'send',conversation:'support',body:'hello'})).code,403);
+    assert.equal((await visit('/team/support/chat',sc,'POST',{action:'clear',_csrf:actorScope})).code,403);
+    await visit('/team/support/chat',sc,'GET',{}, {view:'messages',conversation:'support',before:'12'});
+    const q=queries.findLast(q=>q.sql.includes('SELECT id, sender_key'));
+    assert.match(q.sql,/id < \$2/);assert.match(q.sql,/LIMIT 101/);assert.deepEqual(q.params,['support',12]);
+    supportActive=false;
+    assert.equal((await visit('/team/support/chat',sc,'POST',{action:'send',body:'hello',_csrf:actorScope})).code,401);
+    supportActive=true;
+});
+test('linkification keeps punctuation/text, excludes dangerous schemes and credentials',()=>{
+    const parts=messageParts('Open https://example.edu/course?q=1&x=2, then http://example.org. javascript:alert(1) https://user:pass@example.com <script>');
+    assert.deepEqual(parts.filter(p=>p.href).map(p=>p.href),['https://example.edu/course?q=1&x=2','http://example.org/']);
+    assert.equal(parts.map(p=>p.text).join(''),'Open https://example.edu/course?q=1&x=2, then http://example.org. javascript:alert(1) https://user:pass@example.com <script>');
+});
+test('chat markup escapes body, links safely and has no account switching UI',async()=>{
+    const url=new URL('../pages/team/chat/index.jsx',import.meta.url);
+    const source=readFileSync(url,'utf8').replace(/from '(\.{1,2}\/[^']+)'/g,(_,p)=>"from '"+new URL(p,url).href+"'");
+    const {default:render}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+    let html;render({teamChat:{user:{name:'Example'},chosen:['support','Support'],messages:[{id:1,sender_name:'<img>',sender_role:'Support',conversation_key:'support',body:'<script> https://example.edu?q=1&b=2',created_at:'2026-12-24T03:00:00Z'}],csrf:'token',endpoint:'/team/support/chat',workspace:'/team/support',activeConversation:'support',conversationTitle:'Support team',conversationDescription:'Role channel',directory:[{key:'support',kind:'channel',label:'Support team'}],conversationSummaries:{},canClear:false}},{send(s){html=s;}});
+    assert.match(html,/&lt;script&gt;/);assert.doesNotMatch(html,/<img>/);
+    assert.match(html,/href="https:\/\/example.edu\/?\?q=1&amp;b=2" target="_blank" rel="noopener noreferrer"/);
+    assert.doesNotMatch(html,/Switch team account|team-chat-account-menu|\/team\/admin\/chat/);
+    assert.match(html,/type="module" src="\/js\/team-chat-workspace.js"/);
 });

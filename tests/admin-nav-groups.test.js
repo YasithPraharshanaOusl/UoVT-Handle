@@ -18,9 +18,9 @@ test('five groups in a fixed order, and every link belongs to exactly one of the
     assert.equal(new Set(ADMIN_LINKS.map((l) => l.id)).size, ADMIN_LINKS.length, 'no duplicate link');
 });
 
-test('workspace pages remain in the menu and team chat routes are absent', () => {
+test('workspace pages remain in the menu with a single scoped chat link', () => {
     const html = navigation('dashboard');
-    for (const href of ['/team/admin/dashboard', '/team/admin/users', '/team/admin/representatives', '/team/admin/storage', '/team/admin/sessions', '/team/admin/account', '/team/admin/submit', '/team/admin/organization', '/team/admin/announcements', '/team/admin/categories', '/team/admin/links', '/team/admin/site', '/team/admin/translations', '/team/admin/chat-control', '/team/admin/handoffs']) {
+    for (const href of ['/team/admin/dashboard', '/team/admin/users', '/team/admin/representatives', '/team/admin/storage', '/team/admin/sessions', '/team/admin/account', '/team/admin/submit', '/team/admin/organization', '/team/admin/announcements', '/team/admin/categories', '/team/admin/links', '/team/admin/site', '/team/admin/translations', '/team/admin/chat-control', '/team/admin/handoffs', '/team/admin/chat']) {
         assert.equal(html.split(`href="${href}"`).length - 1, 1, href);
     }
     assert.ok(!html.includes('/team/support/room'));
