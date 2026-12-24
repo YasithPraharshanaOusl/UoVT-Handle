@@ -133,6 +133,7 @@ app.use((req, res, next) => {
             : body.replace('</head>', '<link rel="icon" type="image/png" href="/fevicon.png"></head>')
         ).replace('</head>', touchIcon + metaTags + '</head>');
         if (withFavicon.includes('/js/site-preferences.js')) return send(withFavicon);
+        if (withFavicon.includes('data-team-chat-shell') && /^\/team(?:\/(?:admin|develop|management|moderator|support|lecturer|translator|representative))?\/chat\/?$/.test(req.path)) return send(versionAssets(withFavicon.replace('</head>', THEME_BOOT_SCRIPT + '<link rel="stylesheet" href="/css/tokens.css"></head>')));
         const staffPage = STAFF_PAGE.test(req.path);
         // styles.css = the Classic / Modern / Professional / Bold / Blossom looks. THEME_BOOT_SCRIPT applies the saved theme, size and style before the first paint (no flash).
         const earlyStyle = THEME_BOOT_SCRIPT;
