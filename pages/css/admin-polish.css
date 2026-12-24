@@ -546,16 +546,6 @@ html[data-theme="dark"] .rep-admin-compose textarea { color: #f0e9f6; }
     .admin-limit-form .admin-button { width: 100%; }
 }
 
-/* ---- Dark mode (the site toggle sets data-theme) ---- */
-[data-theme="dark"] body:has(.admin-topbar) { background: #0b1220; }
-[data-theme="dark"] .admin-topbar { background: #111a2e; border-color: #223152; }
-[data-theme="dark"] .admin-brand, [data-theme="dark"] .admin-logout-button { color: #e6edf7; }
-[data-theme="dark"] .admin-logout-button { background: #111a2e; border-color: #2b3c63; }
-[data-theme="dark"] .admin-sidebar { background: #111a2e; border-color: #223152; }
-[data-theme="dark"] .admin-sidebar-nav a { color: #b6c4dc; }
-[data-theme="dark"] .admin-sidebar-nav a:hover { background: #1a2745; }
-[data-theme="dark"] .admin-sidebar-nav a.active, [data-theme="dark"] .admin-brand small { background: #1e3a8a; color: #dbe8ff; }
-[data-theme="dark"] .admin-subnav a { border-color: #2b3c63; color: #b6c4dc; }
 /* Bulk resource imports, student notices and usage analytics. */
 .admin-bulk-import {
     display: grid;

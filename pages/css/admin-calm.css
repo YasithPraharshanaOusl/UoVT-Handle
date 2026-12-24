@@ -291,9 +291,7 @@ body.dev-body .dev-card, body.dev-body .dev-stat, body.dev-body .dev-info-card {
 
 @media (max-width: 480px) { .admin-secondary-button { max-width: 100%; white-space: normal; } }
 
-/* A single canvas for the Admin workspace. Legacy global theme rules must not
-   paint a second sheet behind the content. Warm and sepia palettes already contain
-   their warmth, so avoid multiplying that tint a second time. */
+/* One Admin canvas; avoid double warmth tint on warm and sepia palettes. */
 body:has(> #admin-main) {
     background: var(--t-bg);
     color: var(--t-text);
@@ -310,20 +308,4 @@ body:has(> #admin-main) :is(.admin-topbar, .admin-sidebar) {
     background: var(--t-surface);
     border-color: var(--t-border);
     box-shadow: none;
-}
-body:has(> #admin-main) :is(.admin-brand, .admin-sidebar-nav a, .admin-logout-button) {
-    color: var(--t-text);
-}
-body:has(> #admin-main) :is(.admin-sidebar-header, .admin-view-site) { color: var(--t-muted); }
-body:has(> #admin-main) .admin-logout-button {
-    background: var(--t-surface-muted);
-    border-color: var(--t-border);
-}
-body:has(> #admin-main) .admin-sidebar-nav a:hover {
-    background: var(--t-surface-muted);
-    color: var(--t-text);
-}
-body:has(> #admin-main) :is(.admin-sidebar-nav a.active, .admin-brand small) {
-    background: var(--t-soft);
-    color: var(--t-accent-dark);
 }
