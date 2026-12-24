@@ -26,21 +26,20 @@ test('representative workspace keeps workspace screens while authentication live
         rep: { status: 'approved', name: 'Riya Example', department: 'Information Technology' },
         request: { status: 'approved' }
     });
-    for (const screen of ['dashboard', 'send', 'chat']) {
+    for (const screen of ['dashboard', 'send']) {
         assert.match(markup, new RegExp(`data-screen="${screen}"`));
     }
+    assert.doesNotMatch(markup, /data-screen="chat"|data-chat-form/);
     assert.doesNotMatch(markup, /data-screen="(?:login|signup)"|data-form="(?:login|signup)"/);
     for (const selector of [
         'data-send-mode="single"',
         'data-send-mode="bulk"',
         'data-form="single"',
         'data-form="bulk"',
-        'data-chat-form',
         'data-bulk-input',
         'data-bulk-count',
         'name="url"',
-        'name="links"',
-        'name="message"'
+        'name="links"'
     ]) {
         assert.ok(markup.includes(selector), `missing ${selector}`);
     }
@@ -256,7 +255,7 @@ test('representative layout renders an accessible full document with selected th
     assert.ok(!html.includes('rep-theme-toggle'), 'theme is chosen from the gear panel only');
     assert.match(html, /href="#rep-main">Skip to content/);
     assert.match(html, /aria-label="Main navigation"/);
-    assert.match(html, /data-view="chat" aria-current="page"/);
+    assert.match(html, /href="\/team\/chat"[^>]*>.*Team Chat/);
     assert.match(html, /Riya Example/);
     assert.match(html, /Information Technology/);
     assert.match(html, /<section data-screen="dashboard">Dashboard<\/section>/);

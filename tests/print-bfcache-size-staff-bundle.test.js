@@ -59,14 +59,15 @@ test('no page script listens for unload (it switches off the back/forward cache)
     assert.deepEqual(hits, []);
 });
 
-test('beforeunload is used once, only to warn about unsaved translations, and does nothing when nothing is unsaved', () => {
+test('beforeunload is limited to translation editors and guards unsaved text', () => {
     const hits = [];
     for (const file of sourceFiles.filter((f) => /\.(js|jsx)$/.test(f))) {
         if (/beforeunload/.test(read(file))) hits.push(file);
     }
-    assert.deepEqual(hits, [path.join('pages', 'team', 'admin', 'translator.jsx')]);
-    const source = read('pages/team/admin/translator.jsx');
-    assert.match(source, /const warnUnsaved = event => \{\s*if \(!hasDirtyForms\(\)\) return;/);
+    assert.deepEqual(hits.sort(), ['translator-phrases.js', 'translator-studio.js'].map(name => path.join('pages', 'js', name)));
+    const source = read('pages/js/translator-phrases.js');
+    assert.match(source, /const warnUnsaved = event => \{\s*if \(!dirty\(\)\) return;/);
+    assert.match(read('pages/js/translator-studio.js'), /if \(dirty\.size && !submitting\)/);
 });
 
 test('the loader script handles a page that comes back from the cache (pageshow persisted)', () => {

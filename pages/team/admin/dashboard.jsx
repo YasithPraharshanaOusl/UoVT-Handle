@@ -62,14 +62,14 @@ ${adminHead('Overview')}
                 <h1>Overview</h1>
                 <p>Items needing your attention sit first; detailed figures and charts fold away below.</p>
             </div>
-            <div class="admin-live-status"><span class="admin-live-dot"></span><span id="refreshStatus" aria-live="polite">Loading live statistics…</span><a class="admin-secondary-button" href="/team/admin/collaboration">Message Developer</a></div>
+            <div class="admin-live-status"><span class="admin-live-dot"></span><span id="refreshStatus" aria-live="polite">Loading live statistics…</span></div>
         </header>
         <div id="dashboardError" class="admin-alert" role="alert" hidden></div>
         <section class="admin-stat-grid admin-action-row" aria-label="Items needing action">
             <a class="admin-stat-card admin-stat-card-link" href="/team/admin/campus-requests"><span>Campus verification</span><strong id="pendingOrganizationUsers">—</strong><small>Student accounts awaiting campus approval</small></a>
             <a class="admin-stat-card admin-stat-card-link" href="/team/admin/representatives#representative-requests"><span>Access requests waiting</span><strong id="pendingRepresentativeRequests">—</strong><small>Review representative approvals</small></a>
             <a class="admin-stat-card admin-stat-card-link" href="/team/admin/representatives#representative-submissions"><span>Videos awaiting review</span><strong id="pendingRepresentativeVideos">—</strong><small>Review and publish lecture videos</small></a>
-            <a class="admin-stat-card admin-stat-card-link" href="/team/admin/representatives#representative-conversations"><span>Unread representative messages</span><strong id="unreadRepresentativeMessages">—</strong><small>Reply to representatives</small></a>
+            <a class="admin-stat-card admin-stat-card-link" href="/team/chat"><span>Team Chat</span><strong id="unreadRepresentativeMessages">—</strong><small>Open the shared team conversation</small></a>
         </section>
         <details class="admin-fold">
             <summary>Student &amp; representative totals <small>Registered, active, recent sign-ups &amp; approved representatives</small></summary>
@@ -80,7 +80,7 @@ ${adminHead('Overview')}
                 <article class="admin-stat-card"><span>Active accounts</span><strong id="activeUsers">—</strong><small id="disabledSummary">Disabled: —</small></article>
                 <article class="admin-stat-card"><span>Joined in 7 days</span><strong id="newUsersWeek">—</strong><small>New student accounts</small></article>
                 <article class="admin-stat-card"><span>Joined in 30 days</span><strong id="newUsersMonth">—</strong><small>New student accounts</small></article>
-                <a class="admin-stat-card admin-stat-card-link" href="/team/admin/representatives#representative-conversations"><span>Approved representatives</span><strong id="approvedRepresentatives">—</strong><small>Open the representative conversations</small></a>
+                <a class="admin-stat-card admin-stat-card-link" href="/team/admin/representatives#representative-requests"><span>Approved representatives</span><strong id="approvedRepresentatives">—</strong><small>Review representative access</small></a>
             </section>
         </details>
         <details class="admin-fold">

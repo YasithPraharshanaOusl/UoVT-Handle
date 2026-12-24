@@ -38,6 +38,14 @@ test('invalid placeholders and stale review revision never publish', async () =>
     assert.equal(await b.store.reviewTranslationWork({...input,expectedRevision:2,decision:'approve',translation:'Other {name}'}),false);
     assert.equal(b.queries.at(-1).sql,'ROLLBACK');
 });
+
+test('approval asks the reviewer to recheck a live translation that changed after opening review', async () => {
+    const { store, queries } = setup({ row: { ...item, published_text: 'A newer live translation' } });
+    await assert.rejects(store.reviewTranslationWork({ ...input, decision: 'approve', expectedPublished: 'Earlier wording' }),
+        /currently published translation changed/);
+    assert.equal(queries.at(-1).sql, 'ROLLBACK');
+    assert.ok(!queries.some(query => query.sql.includes('INSERT INTO portal_translations')));
+});
 test('returning feedback preserves original draft and published site and records the selected excerpt', async () => {
     const {store,queries,cleared}=setup();
     assert.equal(await store.reviewTranslationWork({...input,decision:'changes_requested',note:'Please correct the verb.',excerpt:'படி',translation:'ignored'}),true);

@@ -37,7 +37,7 @@
     font-weight: 850;
 }
 .team-hub-group .team-hub-grid { gap: 14px; }
-.team-hub-row-leadership .team-hub-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.team-hub-row-leadership .team-hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .team-hub-row-moderators .team-hub-grid { grid-template-columns: minmax(0, 1fr); max-width: 520px; margin-inline: auto; }
 .team-hub-row-frontline .team-hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .team-hub-row-moderators .team-hub-card { min-height: 190px; }
@@ -61,7 +61,6 @@ html[data-theme="dark"] .team-hub-group + .team-hub-group::before { background: 
 
 @media (max-width: 820px) {
     .team-hub-row-leadership .team-hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .team-hub-row-leadership .team-hub-card:last-child { grid-column: 1 / -1; }
 }
 @media (max-width: 520px) {
     .team-hub-directory { gap: 21px; }

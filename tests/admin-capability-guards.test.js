@@ -23,7 +23,7 @@ const GUARDS = {
     'pages/team/admin/submit.jsx': ['admin.resources.add'],
     'pages/team/admin/settings.jsx': ['admin.settings.manage', 'admin.handbooks.manage'],
     'pages/team/admin/site.jsx': ['admin.site.edit'],
-    'pages/team/admin/translator.jsx': ['admin.translator.manage'],
+    'pages/team/admin/translations.jsx': ['admin.translator.manage'],
     'pages/team/admin/system.jsx': ['admin.system.control'],
     'pages/team/admin/handoffs.jsx': ['support.handoffs.review'],
     'pages/team/collaboration.jsx': ['team.chat.use'],

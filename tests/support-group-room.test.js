@@ -1,11 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createSupportGroupStore, supportGroupActor } from '../lib/support-group-store.js';
 import { createSupportGroupSchema } from '../lib/support-group-schema.js';
 import { handleSupportGroup, renderSupportGroup } from '../lib/support-group-page.js';
 import { can } from '../lib/permissions.js';
+import { createPageRenderer } from '../lib/page-renderer.js';
 
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const admin = supportGroupActor({ role:'admin', name:'Admin' });
 const manager = supportGroupActor({ role:'manager', id:2, name:'Same name' });
 const support = supportGroupActor({ role:'support', id:2, name:'Same name' });
@@ -137,15 +141,35 @@ test('handler rejects non-members before database access and all roles share the
     await invoke({role:'manager',id:2,name:'M'},'POST',{}, {action:'read',through:'7'});assert.deepEqual(calls[2],['manager:2',7]);
 });
 
-test('Support, Manager and Admin navigation expose one group route per permitted workspace', async () => {
+test('Support, Manager and Admin navigation no longer expose team group chat routes', async () => {
     const { Page }=await import('../component/team-ui.js');
     const { managementTopbar }=await import('../lib/management-layout.js');
     const { navigation }=await import('../lib/admin-ui.js');
     const page=staff=>Page({title:'Team',staff,body:''});
-    assert.match(page({role:'support',id:2,name:'S',approval:'approved'}),/data-support-group-url="\/team\/support\/room"/);
-    assert.ok(!page({role:'support',id:2,name:'S',approval:'pending'}).includes('data-support-group-url'));
-    assert.ok(!page({role:'developer',id:2,name:'D'}).includes('data-support-group-url'));
-    assert.match(page({role:'admin',name:'A'}),/data-support-group-url="\/team\/support\/room"/);
-    assert.match(managementTopbar('support-room',{role:'manager',name:'M'}),/data-support-group-url="\/team\/management\/support-room"/);
-    assert.match(navigation('dashboard'),/data-support-group-url="\/team\/support\/room"/);
+    assert.ok(!page({role:'support',id:2,name:'S',approval:'approved'}).includes('data-support-group-url'));
+    assert.ok(!page({role:'admin',name:'A'}).includes('data-support-group-url'));
+    assert.ok(!managementTopbar('dashboard',{role:'manager',name:'M'}).includes('data-support-group-url'));
+    assert.ok(!navigation('dashboard').includes('data-support-group-url'));
+});
+
+test('old Support and Management team-chat routes redirect to the central chat workspace', async () => {
+    const renderer = createPageRenderer({ rootDir: root, watchFiles: false });
+    const supportRoom = await renderer.load('team/support/room');
+    const managementRoom = await renderer.load('team/management/support-room');
+    const response = () => ({
+        statusCode: 200,
+        status(code) { this.statusCode = code; return this; },
+        send(body) { this.body = body; return this; },
+        redirect(code, url) { this.statusCode = code; this.url = url; return this; }
+    });
+
+    const support = response();
+    await supportRoom({ team: { rest: [], staff: { role: 'support', approval: 'approved' } } }, support);
+    assert.equal(support.statusCode, 303);
+    assert.equal(support.url, '/team/chat');
+
+    const management = response();
+    await managementRoom({ management: { rest: [] } }, management);
+    assert.equal(management.statusCode, 303);
+    assert.equal(management.url, '/team/chat');
 });

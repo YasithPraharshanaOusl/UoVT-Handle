@@ -175,7 +175,7 @@ test('admin translator renders configurable languages and long translation field
     process.env.ADMIN_USERNAME = 'admin';
     try {
         const renderer = createPageRenderer({ rootDir: root, watchFiles: false });
-        const handler = await renderer.load('team/admin/translator');
+        const handler = await renderer.load('team/admin/translations');
         const store = {
             async getSession(token) { return token === 'valid-token' ? 'admin' : null; },
             async initialize() {},
@@ -205,9 +205,9 @@ test('admin translator renders configurable languages and long translation field
         };
         await handler({
             method: 'GET',
-            query: { language: 'si', status: 'missing', page: '1' },
+            query: { language: 'si', q: 'home', status: 'missing', page: '1', pageSize: '100', sort: 'recent' },
             headers: { cookie: 'adminSessionToken=valid-token' },
-            app: { locals: { portalStore: store } }
+            app: { locals: { portalStore: store, security: { createCsrfToken: () => 'test-csrf', verifyCsrfToken: value => value === 'test-csrf' } } }
         }, response);
 
         assert.match(response.body, /English.*\(default\)/);
@@ -215,20 +215,18 @@ test('admin translator renders configurable languages and long translation field
         assert.match(response.body, /name="language"/);
         assert.match(response.body, /name="translation"/);
         assert.match(response.body, /Needs translation/);
-        assert.match(response.body, /Showing 1–25 of 570 phrases/);
+        assert.match(response.body, /Page 1 of 23/);
         assert.match(response.body, /name="status"/);
         assert.equal(store.translationQuery.language, 'si');
         assert.equal(store.translationQuery.status, 'missing');
         assert.equal(store.translationQuery.limit, 25);
         assert.equal(store.translationQuery.sort, 'alphabetical');
         assert.match(response.body, /maxlength="4000"/);
-        assert.match(response.body, /data-stat-translated/);
-        assert.match(response.body, /data-completion-progress/);
-        assert.match(response.body, /data-phrase-card/);
-        assert.match(response.body, /Recently updated/);
-        assert.match(response.body, /class="admin-translation-page-controls"/);
-        assert.match(response.body, /class="admin-translation-page-indicator" aria-current="page">Page 1 of 23/);
-        assert.match(response.body, /Previous<\/span>/);
+        assert.match(response.body, /<progress max="100" value="61">/);
+        assert.equal(store.translationQuery.combinedSearch, 'home');
+        assert.doesNotMatch(response.body, /Recently updated|Delete selected|name="sort"|name="pageSize"/);
+        assert.match(response.body, /Advanced: open in translator workspace/);
+        assert.equal((response.body.match(/aria-label="Phrase pages"/g) || []).length, 1);
     } finally {
         if (previousAdmin === undefined) delete process.env.ADMIN_USERNAME;
         else process.env.ADMIN_USERNAME = previousAdmin;
@@ -240,7 +238,7 @@ test('translator saves only the selected locale without submitting other languag
     process.env.ADMIN_USERNAME = 'admin';
     try {
         const renderer = createPageRenderer({ rootDir: root, watchFiles: false });
-        const handler = await renderer.load('team/admin/translator');
+        const handler = await renderer.load('team/admin/translations');
         const store = {
             saved: null,
             async getSession() { return 'admin'; },
@@ -255,7 +253,8 @@ test('translator saves only the selected locale without submitting other languag
             async getTranslationStats() {
                 return { total: 0, translated: 0, pending: 0, percentage: 0 };
             },
-            async saveTranslation(input) { this.saved = input; return true; },
+            async getTranslationSource() { return 'About us'; },
+            async publishExistingTranslation(input) { this.saved = input; return true; },
             async getTranslations() { return { total: 0, items: [] }; }
         };
         const response = {
@@ -266,35 +265,36 @@ test('translator saves only the selected locale without submitting other languag
         };
         await handler({
             method: 'POST',
+            query: { language: 'si', phrase: '1' },
             body: {
                 action: 'save-phrase',
-                sourceText: 'About us',
-                targetLanguage: 'si',
+                _csrf: 'test-csrf',
                 translation: 'අපි ගැන',
                 status: 'missing',
                 page: '1'
             },
             headers: { cookie: 'adminSessionToken=valid-token' },
-            app: { locals: { portalStore: store } }
+            app: { locals: { portalStore: store, security: { createCsrfToken: () => 'test-csrf', verifyCsrfToken: value => value === 'test-csrf' } } }
         }, response);
 
         assert.deepEqual(store.saved, {
-            sourceText: 'About us',
-            translations: { si: 'අපි ගැන' }
+            id: 1,
+            language: 'si',
+            translation: 'අපි ගැන'
         });
-        assert.match(response.body, /Translation saved\./);
+        assert.equal(response.redirectTo, '/team/admin/translations?language=si&phrase=1&saved=published');
     } finally {
         if (previousAdmin === undefined) delete process.env.ADMIN_USERNAME;
         else process.env.ADMIN_USERNAME = previousAdmin;
     }
 });
 
-test('translator JSON save and bounded bulk delete return explicit results', async () => {
+test('simple admin translation endpoint accepts JSON saves and rejects phrase deletion', async () => {
     const previousAdmin = process.env.ADMIN_USERNAME;
     process.env.ADMIN_USERNAME = 'admin';
     try {
         const renderer = createPageRenderer({ rootDir: root, watchFiles: false });
-        const handler = await renderer.load('team/admin/translator');
+        const handler = await renderer.load('team/admin/translations');
         const store = {
             deletedIds: null,
             async getSession() { return 'admin'; },
@@ -305,7 +305,8 @@ test('translator JSON save and bounded bulk delete return explicit results', asy
                     { code: 'si', name: 'Sinhala', enabled: true }
                 ];
             },
-            async saveTranslation() { return true; },
+            async getTranslationSource() { return 'Home'; },
+            async publishExistingTranslation() { return true; },
             async deleteTranslations(ids) {
                 this.deletedIds = ids;
                 return ids.length;
@@ -320,9 +321,10 @@ test('translator JSON save and bounded bulk delete return explicit results', asy
         });
         const request = body => ({
             method: 'POST',
-            body,
+            query: { language: 'si', phrase: '1' },
+            body: { _csrf: 'test-csrf', ...body },
             headers: { cookie: 'adminSessionToken=valid-token', accept: 'application/json' },
-            app: { locals: { portalStore: store } }
+            app: { locals: { portalStore: store, security: { createCsrfToken: () => 'test-csrf', verifyCsrfToken: value => value === 'test-csrf' } } }
         });
         const saveResponse = makeResponse();
         await handler(request({
@@ -332,7 +334,7 @@ test('translator JSON save and bounded bulk delete return explicit results', asy
             translation: 'මුල් පිටුව'
         }), saveResponse);
         assert.equal(saveResponse.statusCode, 200);
-        assert.deepEqual(saveResponse.body, { ok: true, message: 'Translation saved.' });
+        assert.deepEqual(saveResponse.body, { ok: true, message: 'Translation published.' });
 
         const deleteResponse = makeResponse();
         await handler(request({
@@ -340,9 +342,9 @@ test('translator JSON save and bounded bulk delete return explicit results', asy
             targetLanguage: 'si',
             phraseIds: ['1', '2', '3']
         }), deleteResponse);
-        assert.equal(deleteResponse.statusCode, 200);
-        assert.deepEqual(deleteResponse.body, { ok: true, message: '3 phrases deleted.' });
-        assert.deepEqual(store.deletedIds, [1, 2, 3]);
+        assert.equal(deleteResponse.statusCode, 400);
+        assert.deepEqual(deleteResponse.body, { ok: false, message: 'Unknown translation action.' });
+        assert.equal(store.deletedIds, null);
 
         const tooManyResponse = makeResponse();
         await handler(request({
@@ -352,7 +354,7 @@ test('translator JSON save and bounded bulk delete return explicit results', asy
         }), tooManyResponse);
         assert.equal(tooManyResponse.statusCode, 400);
         assert.equal(tooManyResponse.body.ok, false);
-        assert.deepEqual(store.deletedIds, [1, 2, 3]);
+        assert.equal(store.deletedIds, null);
     } finally {
         if (previousAdmin === undefined) delete process.env.ADMIN_USERNAME;
         else process.env.ADMIN_USERNAME = previousAdmin;

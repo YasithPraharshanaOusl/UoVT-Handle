@@ -195,7 +195,7 @@ export default async function translatorAccountsPage(req, res) {
                         <footer><label><input type="checkbox" id="selectAllTranslationPhrases"> Select all shown phrases</label><button class="admin-button" type="submit" ${!phraseRows || !translators.length ? 'disabled' : ''}>Assign selected phrases →</button></footer>
                     </form>
                 </section>
-                <p class="trn-admin-footnote">The existing Admin → Translator page remains the full language and phrase administration tool. Translator drafts are not public until approved in Translation review.</p>
+                <p class="trn-admin-footnote">Use Translations for website languages and Translation review to review drafts.</p>
             </main>
             <script>
                 (() => {

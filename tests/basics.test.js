@@ -94,14 +94,14 @@ test('every page compiles, and compiled pages are reused', async () => {
     assert.equal(await renderer.load('index'), first, 'second load must come from the cache');
     assert.equal(await renderer.load('does-not-exist'), null);
     assert.equal(await renderer.load('../server'), null, 'paths outside pages/ are refused');
-    for (const page of ['team/index', 'team/admin/dashboard', 'team/admin/users', 'team/admin/settings', 'team/admin/submit', 'team/admin/translator',
+    for (const page of ['team/index', 'team/admin/dashboard', 'team/admin/users', 'team/admin/settings', 'team/admin/submit', 'team/admin/translations',
         'team/admin/login', 'team/admin/support', 'team/collaboration', 'team/translator/dashboard', 'team/translator/tasks', 'team/translator/task', 'team/translator/account', 'team/translator/login',
         'account', 'team/develop/dashboard', 'team/develop/console']) {
         assert.equal(typeof await renderer.load(page), 'function', page);
     }
 });
 
-test('team workspace landing page keeps all workspace destinations in the redesigned directory', async () => {
+test('team workspace directory lists public workspaces and links Admin separately', async () => {
     const renderer = createPageRenderer({ rootDir: root, watchFiles: false });
     const handler = await renderer.load('team/index');
     let html = '';
@@ -109,7 +109,10 @@ test('team workspace landing page keeps all workspace destinations in the redesi
 
     assert.match(html, /Welcome to your<br><span>workspace\.<\/span>/);
     assert.match(html, /Skip to workspaces/);
-    for (const href of ['/team/admin/login', '/team/develop/login', '/team/support/login', '/team/representative']) {
+    assert.match(html, /href="\/team\/admin\/login">Admin workspace</);
+    assert.doesNotMatch(html, /team-hub-card is-admin/);
+    assert.match(html, /07 workspaces/);
+    for (const href of ['/team/translator', '/team/develop/login', '/team/support/login', '/team/representative']) {
         assert.ok(html.includes(`href="${href}"`), `missing workspace destination ${href}`);
     }
 });

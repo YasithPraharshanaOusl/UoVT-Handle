@@ -1,0 +1,169 @@
+import { escapeHtml as e } from '../../../lib/html.js';
+import { translatorShell } from '../../../lib/translator-layout.js';
+import { decodeReviewFeedback } from '../../../lib/translator-review-feedback.js';
+import { toolkitDictionary, toolkitInputTools, toolkitLookup, toolkitQuality } from '../../../lib/translator-toolkit-view.js';
+import { loadPhraseLibrary, phraseEditor, phraseFilters, phraseId, phraseLibraryUrl, phrasePagination, phraseQueue, publishPhrase } from '../../../lib/phrase-library.js';
+import { parsePhraseCsv, phraseCsv, similarNumberedPhrases } from '../../../lib/translator-phrase-batch.js';
+
+const path = '/team/translator/phrases';
+const workStatus = { assigned: 'Assigned', draft: 'Draft', in_progress: 'Draft saved', submitted: 'Under review', changes_requested: 'Correction requested', published: 'Published' };
+const notices = { draft: 'Draft saved.', submitted: 'Submitted for review.', published: 'Translation saved.', deleted: 'Selected phrases removed.' };
+
+export default async function translatorPhrases(req, res) {
+    const { user, languages, csrfToken, store } = req.translator;
+    const canPublish = user.role === 'admin';
+    const query = req.query || {};
+    let message = typeof query.saved === 'string' && Object.hasOwn(notices, query.saved) ? notices[query.saved] : '';
+    let failed = false;
+    let unsaved;
+    let batchErrors = [];
+    let library;
+    if (req.method === 'POST') {
+        if (!languages.some(language => language.code === query.language && language.code !== 'en')) {
+            return res.status(403).send('Choose an available translation language.');
+        }
+        const { action, translation, workId, revision, phraseIds, csv } = req.body || {};
+        const id = phraseId(query.phrase);
+        let result;
+        let saved;
+        if (canPublish && (action === 'delete-phrase' || action === 'bulk-delete')) {
+            const values = action === 'delete-phrase' ? [id] : Array.isArray(phraseIds) ? phraseIds : [phraseIds];
+            const ids = values.map(phraseId);
+            if (!ids.length || ids.length > 100 || ids.some(value => !value)) return res.status(400).send('Select between 1 and 100 valid phrases to delete.');
+            const count = await store.deleteTranslations(ids);
+            result = count ? { status: 200 } : { status: 404, message: 'The selected phrases no longer exist.' };
+            saved = 'deleted';
+        } else if (canPublish && action === 'publish') {
+            result = await publishPhrase(store, { id, language: query.language, translation, actor: user.username, checkPlaceholders: true });
+            saved = 'published';
+        } else if (!canPublish && ['import-csv', 'apply-similar'].includes(action)) {
+            let rows;
+            try {
+                if (action === 'import-csv') rows = parsePhraseCsv(csv, query.language);
+                else {
+                    library = await loadPhraseLibrary(store, languages, query, true);
+                    const selected = library.selected;
+                    const work = selected && Number(selected.id) === id ? await store.getTranslatorPhraseWork(user.id, query.language, id) : null;
+                    if (!work?.draft_text || !['in_progress', 'changes_requested'].includes(work.status)) throw new TypeError('Save a draft for the source phrase first.');
+                    const ids = new Set((Array.isArray(phraseIds) ? phraseIds : [phraseIds]).map(phraseId));
+                    rows = similarNumberedPhrases(library.result.items, selected).filter(item => ids.has(item.id)).map(item => {
+                        const number = new RegExp('\\b' + item.original + '\\b', 'g');
+                        if (work.draft_text.match(number)?.length !== 1) throw new TypeError('The saved draft must contain the source number once.');
+                        return { phraseId: item.id, expectedSource: item.source, expectedRevision: 0, translation: work.draft_text.replace(number, item.number) };
+                    });
+                }
+                if (!rows.length) throw new TypeError('Choose at least one phrase with a translation.');
+            } catch (error) {
+                if (!(error instanceof TypeError)) throw error;
+                return res.status(400).send(e(error.message));
+            }
+            for (const row of rows) {
+                const outcome = await store.writeTranslatorPhrase({ ...row, translatorId: user.id, language: query.language, actor: user.username });
+                if (outcome.status !== 200) batchErrors.push(`Phrase ${row.phraseId}: ${outcome.message}`);
+            }
+            result = { status: batchErrors.length === rows.length ? 409 : 200,
+                message: `${rows.length - batchErrors.length} drafts saved${batchErrors.length ? `, ${batchErrors.length} skipped` : ''}.` };
+        } else if (!canPublish && ['save-draft', 'submit-draft'].includes(action)) {
+            const submit = action === 'submit-draft';
+            result = await store.writeTranslatorPhrase({ translatorId: user.id, language: query.language, phraseId: id,
+                workId, expectedRevision: typeof revision === 'string' && /^\d+$/.test(revision) ? Number(revision) : NaN,
+                translation, submit, actor: user.username });
+            saved = submit ? 'submitted' : 'draft';
+            if (submit && result.status === 200) await store.recordSecurityEvent({
+                eventType: 'translator_work_submitted', actor: user.username, subject: String(id), detail: 'Translator submitted a phrase for review.'
+            });
+        } else {
+            return res.status(403).send('This action is unavailable in your workspace.');
+        }
+        if (result.status === 200 && saved) return res.redirect(303, phraseLibraryUrl(path, {
+            language: query.language, q: query.q, status: query.status, sort: query.sort, pageSize: query.pageSize, page: query.page,
+            workspace: canPublish ? 'reviewer' : '', phrase: saved === 'deleted' ? null : phraseId(req.body?.nextPhrase) || id, saved
+        }));
+        res.status(result.status);
+        message = result.message;
+        failed = result.status >= 400;
+        if (typeof translation === 'string') unsaved = { id, value: translation.slice(0, 4000) };
+    }
+
+    library ||= await loadPhraseLibrary(store, languages, { ...query, workspace: canPublish ? 'reviewer' : '' }, true);
+    const { selected, state, result } = library;
+    if (query.export === 'csv' && req.method !== 'POST') {
+        const rows = await Promise.all(result.items.map(async item => {
+            const found = canPublish ? null : await store.getTranslatorPhraseWork(user.id, state.language, item.id);
+            return [item.id, state.language, item.source_text, found?.draft_text || item.translations?.[state.language] || '', found?.id || '', found?.revision_no || 0];
+        }));
+        res.set('Content-Disposition', `attachment; filename="translations-${state.language || 'phrases'}.csv"`);
+        return res.type('text/csv; charset=utf-8').send(Buffer.from(phraseCsv(rows), 'utf8'));
+    }
+    const work = selected && !canPublish ? await store.getTranslatorPhraseWork(user.id, state.language, selected.id) : null;
+    const feedback = decodeReviewFeedback(work?.review_note);
+    const history = selected ? await store.getTranslatorPhraseHistory({ translatorId: user.id, language: state.language,
+        phraseId: selected.id, admin: canPublish }) : [];
+    const approval = history.find(version => version.state === 'published');
+    const reviewed = approval && history.find(version => version.state === 'submitted' && version.work_id === approval.work_id
+        && Number(version.revision_no) < Number(approval.revision_no));
+    const locked = work?.status === 'submitted';
+    const published = selected?.translations?.[state.language] || '';
+    const draft = work && !['assigned', 'published'].includes(work.status) ? work.draft_text : published;
+    const target = !locked && selected && unsaved?.id === Number(selected.id) ? unsaved.value : draft;
+    const action = selected ? e(phraseLibraryUrl(path, state, { phrase: selected.id })) : '';
+    const notice = message ? `<p class="trn-notice ${failed ? 'is-error' : 'is-success'}" role="${failed ? 'alert' : 'status'}">${e(message)}</p>` : '';
+    const similar = !canPublish && ['in_progress', 'changes_requested'].includes(work?.status) ? similarNumberedPhrases(result.items, selected) : [];
+    const editor = selected ? `<div data-toolkit data-phrase-toolkit data-workspace="${canPublish ? 'reviewer' : ''}">
+        <section class="trn-panel phrase-editor">
+            <header class="trn-panel-heading"><h2>Phrase editor</h2>${work ? `<span class="trn-count">${workStatus[work.status]}</span>` : ''}
+                <button type="button" class="trn-secondary" data-bookmark-phrase data-bookmark-id="${e(selected.id)}" data-bookmark-language="${e(state.language)}" data-bookmark-label="${e(selected.source_text)}" hidden aria-pressed="false">Bookmark</button></header>
+            ${feedback.note ? `<div class="trn-review-note"><strong>Reviewer correction request</strong>${feedback.excerpt ? `<blockquote dir="auto"><mark>${e(feedback.excerpt)}</mark></blockquote>` : ''}<p>${e(feedback.note)}</p></div>` : ''}
+            <form class="trn-form" method="POST" action="${action}" data-phrase-edit data-original="${e(draft)}" data-phrase="${e(selected.id)}"
+                data-owner="${e((canPublish ? 'reviewer:' : 'translator:') + user.username)}" data-revision="${work?.revision_no || 0}">
+                <input type="hidden" name="workId" value="${e(work?.id || '')}"><input type="hidden" name="revision" value="${work?.revision_no || 0}">
+                <input type="hidden" data-toolkit-language value="${e(state.language)}">
+                ${phraseEditor({ source: selected.source_text, target, published: canPublish ? '' : published, language: state.language, readOnly: locked, advanced: true })}
+                ${toolkitQuality()}
+                ${toolkitInputTools()}
+                <details data-phrase-preview class="trn-toolkit-quality"><summary>Phone-width preview</summary>
+                    <div class="phrase-phone"><h3 data-preview-text dir="auto"></h3><article class="trn-panel" data-preview-text dir="auto"></article>
+                    <span class="trn-primary" data-preview-text dir="auto"></span></div></details>
+                <div data-draft-recovery hidden><p data-recovery-status role="status"></p>
+                    <button type="button" class="trn-secondary" data-restore-recovery>Restore browser copy</button>
+                    <button type="button" class="trn-secondary" data-discard-recovery>Discard browser copy</button></div>
+                <div class="trn-editor-actions">${locked ? '<p>This draft is waiting for review.</p>' : `
+                    <button class="trn-primary" type="submit" name="action" value="${canPublish ? 'publish' : 'save-draft'}" data-save-phrase>${canPublish ? 'Save and publish' : 'Save draft'}</button>
+                    ${!canPublish && work?.draft_text && ['in_progress', 'changes_requested'].includes(work.status) ? '<button class="trn-secondary" type="submit" name="action" value="submit-draft" data-submit-phrase>Submit for review</button>' : ''}`}</div>
+            </form>
+            ${canPublish ? `<form method="POST" action="${action}" data-confirm="Delete this phrase and all of its translations?"><button class="trn-secondary" type="submit" name="action" value="delete-phrase">Delete phrase</button></form>` : ''}
+            ${canPublish ? '' : `<a class="trn-secondary" href="/team/translator/messages?language=${encodeURIComponent(state.language)}&amp;phrase=${e(selected.id)}">Ask Reviewer</a>`}
+            ${canPublish ? '' : `<details class="phrase-history" data-private-note data-note-url="/team/translator/notes?language=${encodeURIComponent(state.language)}&amp;phrase=${e(selected.id)}">
+                <summary>Private note</summary><form class="trn-form" data-note-form>
+                    <label>Note<textarea name="note" dir="auto" maxlength="2000" rows="3" disabled></textarea></label>
+                    <button type="submit" class="trn-secondary" disabled>Save note</button><p data-note-status role="status"></p></form></details>`}
+            ${similar.length ? `<details class="phrase-history"><summary>Apply saved draft to similar phrases</summary>
+                <form class="trn-form" method="POST" action="${action}"><p>Replace the number for each selected phrase. Existing work stays in place.</p>
+                    ${similar.map(item => `<label><input type="checkbox" name="phraseIds" value="${item.id}"> ${e(item.source)}</label>`).join('')}
+                    <button class="trn-secondary" name="action" value="apply-similar" type="submit">Create drafts</button></form></details>` : ''}
+        </section>
+        ${toolkitLookup({ suggestions: true })}
+        ${toolkitDictionary()}
+        ${reviewed && approval.translation_text !== reviewed.translation_text ? `<details class="trn-panel phrase-history"><summary>Reviewer changes</summary>
+            <div class="trn-editor-columns"><div><strong>You submitted</strong><p dir="auto">${e(reviewed.translation_text)}</p></div><div><strong>Reviewer published</strong><p dir="auto">${e(approval.translation_text)}</p></div></div></details>` : ''}
+        <details class="trn-panel phrase-history"><summary>Version history</summary>
+            ${history.length ? history.map(version => `<details><summary>${e(workStatus[version.state] || version.state)} · ${e(new Date(version.created_at).toLocaleString('en-GB'))}</summary>
+                <div class="trn-editor-columns"><div><strong>Earlier version</strong><p dir="auto" data-history-text>${e(version.translation_text)}</p></div>
+                <div><strong>Current saved text</strong><p dir="auto">${e(draft)}</p></div></div>
+                ${locked ? '' : `<button class="trn-secondary" type="button" data-use-history>${canPublish ? 'Load into editor' : 'Load as draft'}</button>`}</details>`).join('') : '<p>No review or draft revisions yet.</p>'}
+        </details>
+    </div>` : '';
+    const body = `${notice}${batchErrors.length ? `<ul>${batchErrors.map(error => `<li>${e(error)}</li>`).join('')}</ul>` : ''}
+        ${phraseFilters(path, library, true)}
+        <details class="trn-panel phrase-editor" data-phrase-bookmarks hidden><summary>Bookmarked phrases</summary><ul></ul></details>
+        ${canPublish ? '' : '<p><a href="/team/translator/drafts">Find and replace draft text</a></p>'}
+        ${state.language ? `<details class="trn-panel phrase-editor"><summary>Offline CSV</summary>
+            <a class="trn-secondary" href="${e(phraseLibraryUrl(path, state, { export: 'csv' }))}">Export visible phrases</a>
+            ${canPublish ? '' : `<form class="trn-form" method="POST" action="${e(phraseLibraryUrl(path, state))}" data-csv-import>
+                <label>Choose CSV file<input type="file" accept=".csv,text/csv" data-csv-file></label>
+                <label>CSV contents<textarea name="csv" rows="5" maxlength="9000" required></textarea></label>
+                <button type="submit" class="trn-secondary" name="action" value="import-csv">Import drafts</button><p data-csv-status role="status"></p></form>`}</details>` : ''}
+        ${phrasePagination(path, library)}
+        <div class="phrase-workspace">${phraseQueue(path, library, canPublish)}${editor}</div>${result.items.length ? phrasePagination(path, library) : ''}`;
+    return res.send(translatorShell({ title: 'Phrase library', user, active: 'phrases', body, csrfToken, scripts: ['/js/translator-toolkit.js', '/js/translator-phrases.js', '/js/translator-input-tools.js'] }));
+}

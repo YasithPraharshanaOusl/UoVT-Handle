@@ -11,7 +11,7 @@ export default async function (req, res) {
     await store.initialize();
     const forced = await store.staffCredentials.mustChange('developer');
     const render = (status, messages = []) => res.status(status).send(devUi.layout({
-        title: forced ? 'Choose your own sign-in details' : 'My sign-in details', subtitle: 'Developer account', active: 'account', username, pollCounts: !forced,
+        title: forced ? 'Choose your own sign-in details' : 'My sign-in details', subtitle: 'Developer account', active: 'account', username, 
         body: (req.query?.reset === '1' ? '<p class="dev-alert" role="status">The admin details were reset to the server defaults. The admin must choose new ones at the next sign-in.</p>' : '')
             + staffAccountForm({ action: '/team/develop/account', username, forced, messages, withToken: true, cls }) + (forced ? '' : resetForm())
     }));

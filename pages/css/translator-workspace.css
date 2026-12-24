@@ -150,3 +150,47 @@
 .trn-review-note blockquote{margin:.65rem 0;padding:.5rem .75rem;border-inline-start:3px solid var(--t-warning);white-space:pre-wrap}
 .trn-review-note mark{background:var(--t-warning-soft);color:var(--t-warning-text);text-decoration:underline .12em var(--t-warning);font-weight:700}
 @media(max-width:760px){.trn-quick-tools,.trn-toolkit .trn-memory-form{grid-template-columns:1fr}.trn-toolkit .trn-panel-heading{flex-wrap:wrap}.trn-toolkit .trn-editor-columns{grid-template-columns:1fr}}
+
+.phrase-filters{display:flex;flex-wrap:wrap;align-items:end;gap:.75rem;margin-bottom:1rem}
+.phrase-filters label{display:grid;gap:.35rem}
+.phrase-filters input,.phrase-filters select,.phrase-editor textarea{box-sizing:border-box;min-width:0;padding:.65rem;border:1px solid var(--t-border);border-radius:8px;background:var(--t-surface);color:var(--t-text);font:inherit}
+.phrase-editor textarea{width:100%;min-height:11rem;resize:vertical}
+.phrase-progress,.phrase-pagination{display:flex;flex-wrap:wrap;align-items:center;gap:.9rem;margin:1rem 0}
+.phrase-progress label{display:flex;align-items:center;gap:.5rem}
+.phrase-progress progress{max-width:40vw;accent-color:var(--t-accent)}
+.phrase-workspace{display:grid;grid-template-columns:minmax(12rem,1fr) minmax(0,3fr);align-items:start;gap:1rem;margin-bottom:1rem}
+.phrase-queue .trn-queue-list{max-height:35rem}
+.phrase-queue li{display:flex;align-items:center;gap:.3rem}
+.phrase-queue li a{flex:1;min-width:0;overflow-wrap:anywhere}
+.phrase-queue li a[aria-current]{background:var(--t-soft);border-color:var(--t-border)}
+.phrase-queue form{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-bottom:.5rem}
+.phrase-editor{margin-bottom:1rem}
+.phrase-editor form + form{margin-top:.75rem}
+@media(max-width:900px){.phrase-workspace{grid-template-columns:1fr}.phrase-queue .trn-queue-list{max-height:13rem}}
+.phrase-phone{display:grid;gap:.75rem;width:min(100%,22rem);margin-top:.75rem;padding:1rem;border:1px solid var(--t-border);border-radius:16px;overflow-wrap:anywhere;background:var(--t-surface)}
+.phrase-phone .trn-primary{white-space:normal;text-align:center}
+.phrase-history{margin-top:1rem}
+.phrase-history details{margin:.75rem 0}
+.phrase-history p,.phrase-phone [data-preview-text]{white-space:pre-wrap}
+.trn-progress-table{border-collapse:collapse;width:100%;text-align:left}
+.trn-progress-table th,.trn-progress-table td{padding:.5rem;border-bottom:1px solid var(--t-border)}
+.trn-shell[data-panel-size="large"]{zoom:1.125}
+.trn-shell[data-panel-size="xlarge"]{zoom:1.25}
+.trn-shell[data-editor-layout="stack"] .trn-editor-columns{grid-template-columns:1fr}
+.trn-shell[data-editor-font="sinhala"] .trn-target-editor textarea{font-family:"Noto Sans Sinhala","Iskoola Pota",sans-serif}
+.trn-shell[data-editor-font="tamil"] .trn-target-editor textarea{font-family:"Noto Sans Tamil",Latha,sans-serif}
+.trn-shell[data-editor-size="large"] .trn-target-editor textarea{font-size:1.2rem!important}
+.trn-shell[data-editor-size="xlarge"] .trn-target-editor textarea{font-size:1.4rem!important}
+.trn-shell[data-focus="true"] :is(.trn-sidebar,.phrase-queue,.trn-studio-queue){display:none}
+.trn-shell[data-focus="true"] :is(.trn-grid,.phrase-workspace,.trn-studio-layout){grid-template-columns:1fr}
+.trn-settings{grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr))}
+.trn-settings fieldset{display:grid;gap:.5rem;border:1px solid var(--t-border);min-width:0;border-radius:8px;padding:.75rem}
+.trn-settings fieldset input[type="checkbox"],.trn-settings fieldset input[type="number"]{width:auto}
+.trn-notifications{position:relative;font-size:.8rem}
+.trn-notifications summary{cursor:pointer}
+.trn-notifications > div{position:absolute;right:0;top:1.75rem;width:min(22rem,74vw);max-height:60vh;overflow:auto;box-shadow:var(--elev-2)}
+.trn-notifications li{margin:.5rem 0}
+.trn-notifications .is-unread{font-weight:800}
+.trn-task-sort{display:flex;gap:.6rem;align-items:center;margin-bottom:1rem}
+.trn-task-sort[hidden],.trn-shell [hidden]{display:none!important}
+.trn-guide-text,.trn-review-note p{white-space:pre-wrap;overflow-wrap:anywhere}

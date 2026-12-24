@@ -28,7 +28,6 @@
             try { history.replaceState(null, '', name === 'dashboard' ? location.pathname + location.search : '#' + name); } catch { /* a locked-down browser: the screen still changes */ }
             const bell = document.querySelector('.rep-notification-button'), panel = document.querySelector('.rep-notifications');
             if (bell && panel) { bell.setAttribute('aria-expanded', 'false'); panel.hidden = true; }
-            if (name === 'chat') markChatRead();
             if (focus) announceScreen(target, name);
             document.querySelectorAll('[data-view]').forEach(link => {
                 if (link.matches('.rep-nav a, .rep-mobile-tabs a')) {
@@ -109,34 +108,6 @@
             const links = bulkInput.value.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
             document.querySelector('[data-bulk-count]').textContent = String(links.length);
         });
-        document.querySelector('[data-chat-form]')?.addEventListener('submit', async event => {
-            event.preventDefault();
-            const input = event.currentTarget.elements.message, text = input.value.trim();
-            if (!text) return;
-            const submit = event.currentTarget.querySelector('[type="submit"]');
-            const typing = document.querySelector('[data-typing]');
-            submit.disabled = true;
-            if (typing) typing.hidden = false;
-            try {
-                const data = await apiRequest('/api/representative/messages', {
-                    method: 'POST',
-                    body: JSON.stringify({ message: text })
-                });
-                appendMessage(data.message);
-                input.value = '';
-            } catch (error) {
-                const notice = document.querySelector('[data-chat-notice]');
-                notice.textContent = error.message;
-                notice.classList.add('visible');
-            } finally {
-                submit.disabled = false;
-                if (typing) typing.hidden = true;
-            }
-        });
-        document.querySelectorAll('[data-chat-form] textarea').forEach(input => input.addEventListener('keydown', event => {
-            if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); input.form.requestSubmit(); }
-        }));
-
         async function apiRequest(url, options = {}) {
             const response = await fetch(url, {
                 credentials: 'same-origin',
@@ -460,52 +431,6 @@
             setTimeout(() => layer.classList.remove('is-celebrating'), 2200);
         }
 
-        function appendMessage(messageData) {
-            const messages = document.querySelector('[data-messages]');
-            messages.querySelector('.rep-empty-state')?.remove();
-            const row = document.createElement('div'), bubble = document.createElement('div');
-            const mine = messageData.sender_role === 'representative';
-            row.className = 'rep-message-row' + (mine ? ' mine' : '');
-            if (messageData.id) row.dataset.messageId = String(messageData.id);
-            if (!mine) {
-                const avatar = document.createElement('span');
-                avatar.className = 'rep-chat-avatar tiny';
-                avatar.textContent = 'U';
-                row.append(avatar);
-            }
-            bubble.className = 'rep-message ' + (mine ? 'sent' : 'received');
-            const meta = document.createElement('small'), message = document.createElement('p');
-            meta.textContent = (mine ? 'You' : messageData.sender_name) + ' ';
-            const time = document.createElement('time');
-            time.textContent = new Intl.DateTimeFormat('en', { hour: 'numeric', minute: '2-digit' }).format(new Date(messageData.created_at));
-            meta.append(time);
-            message.textContent = messageData.body;
-            bubble.append(meta, message);
-            row.append(bubble);
-            if (mine) {
-                const seen = document.createElement('span');
-                seen.className = 'rep-message-seen';
-                const checks = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-                checks.setAttribute('viewBox', '0 0 24 24');
-                checks.setAttribute('aria-hidden', 'true');
-                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-                path.setAttribute('d', 'm3 12 4 4L17 6m-7 4 4 4 7-8');
-                checks.append(path);
-                seen.append(checks, document.createTextNode(messageData.admin_read_at ? 'Seen by admin' : 'Sent'));
-                row.append(seen);
-            }
-            // Older messages that arrive late (a long conversation) are placed by their number, so the order always stays right.
-            const id = Number(messageData.id) || 0;
-            const later = id ? [...messages.querySelectorAll('.rep-message-row[data-message-id]')].find(item => Number(item.dataset.messageId) > id) : null;
-            if (later) later.before(row); else messages.append(row);
-            messages.scrollTop = messages.scrollHeight;
-        }
-        document.querySelectorAll('[data-quick-reply]').forEach(button => button.addEventListener('click', () => {
-            const form = document.querySelector('[data-chat-form]');
-            form.elements.message.value = button.dataset.quickReply;
-            form.requestSubmit();
-        }));
-
         const submissionTable = document.querySelector('.rep-table');
         const emptySubmissions = document.querySelector('.rep-empty-state');
         if (submissionTable && emptySubmissions) {
@@ -514,48 +439,7 @@
             emptySubmissions.hidden = hasSubmissions;
             document.querySelector('.rep-mobile-viewall').hidden = !hasSubmissions;
         }
-        const chatMessages = document.querySelector('[data-messages]');
-        const chatOnScreen = () => document.querySelector('[data-screen="chat"]')?.classList.contains('is-active') === true;
-        // Add the messages that are not on the page yet and refresh the "Seen by admin" line of the ones that are.
-        function syncMessages(list) {
-            (Array.isArray(list) ? list : []).forEach(message => {
-                const existing = chatMessages.querySelector(`[data-message-id="${Number(message.id)}"]`);
-                if (!existing) return appendMessage(message);
-                const seen = existing.querySelector('.rep-message-seen');
-                if (seen) seen.lastChild.textContent = message.admin_read_at ? 'Seen by admin' : 'Sent';
-            });
-        }
-        // Admin messages count as read only when the chat is really open (not while the representative is on another screen).
-        let markingRead = false;
-        async function markChatRead() {
-            if (markingRead || !chatMessages) return;
-            markingRead = true;
-            try {
-                syncMessages((await apiRequest('/api/representative/messages?after=0&read=1')).messages);
-                document.querySelectorAll('.rep-nav a[data-view="chat"] > i').forEach(dot => dot.remove());
-                document.querySelectorAll('[data-unread-count]').forEach(count => { count.dataset.count = '0'; count.textContent = '0'; });
-            } catch (error) {
-                console.error('Could not mark the admin messages as read:', error);
-            } finally {
-                markingRead = false;
-            }
-        }
-        if (chatMessages) {
-            const pollMessages = async () => {
-                if (document.hidden) return;
-                try {
-                    if (chatOnScreen()) await markChatRead();
-                    else syncMessages((await apiRequest('/api/representative/messages?after=0')).messages);
-                } catch (error) {
-                    console.error('Could not refresh representative chat:', error);
-                    const notice = document.querySelector('[data-chat-notice]');
-                    notice.textContent = error.message;
-                    notice.classList.add('visible');
-                }
-            };
-            window.setInterval(pollMessages, 15000);
-        }
-        // A reload, or a link ending in #send or #chat, opens that screen.
+        // A reload, or a link ending in #send, opens that screen.
         const startScreen = decodeURIComponent(location.hash.slice(1));
         if (startScreen && startScreen !== 'dashboard') show(startScreen, { scroll: false });
         try {

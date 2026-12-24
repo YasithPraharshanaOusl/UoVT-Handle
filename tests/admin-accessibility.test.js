@@ -18,7 +18,8 @@ const rawHexCount = (css) => (css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/var\
 const shellPages = ['pages/team/collaboration.jsx', ...fs.readdirSync(path.join(root, 'pages/team/admin')).map((f) => `pages/team/admin/${f}`)]
     .filter((file) => file.endsWith('.jsx') && file !== 'pages/team/admin/login.jsx' && read(file).includes('adminTopbar('));
 
-test('the admin shell is used by twenty-six pages (the list this test checks is not empty by accident)', () => {
+test('the admin shell covers the expected pages, including Reviewer messages', () => {
+    assert.ok(shellPages.includes('pages/team/admin/translator-messages.jsx'));
     assert.equal(shellPages.length, 26, shellPages.join(', '));
 });
 

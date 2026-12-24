@@ -138,6 +138,8 @@ html[data-theme="dark"] .team-ticket-details { background: #172338; border-color
     gap: 20px;
 }
 
+.team-hub-header-actions { display: flex; align-items: center; justify-content: flex-end; gap: 18px; }
+
 .team-hub-brand {
     display: inline-flex;
     align-items: center;
@@ -281,6 +283,9 @@ html[data-theme="dark"] .team-hub-orbit-ring::before { border-color: rgba(155, 1
 
 @media (max-width: 520px) {
     .team-hub-page { width: calc(100% - 28px); padding-top: 14px; }
+    .team-hub-header { align-items: flex-start; flex-direction: column; gap: 12px; }
+    .team-hub-header-actions { width: 100%; justify-content: flex-start; gap: 14px; overflow-x: auto; padding-bottom: 3px; }
+    .team-hub-header-actions .team-hub-home { flex: 0 0 auto; }
     .team-hub-brand { font-size: 9px; }
     .team-hub-brand-mark { width: 32px; height: 32px; }
     .team-hub-home { font-size: 11px; }

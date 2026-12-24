@@ -4,6 +4,9 @@ import { registerTranslatorTeam } from '../lib/translator-team.js';
 import { hashPassword } from '../lib/password-hash.js';
 import { createTranslatorStore } from '../lib/translator-store.js';
 import { translatorShell } from '../lib/translator-layout.js';
+import { createPageRenderer } from '../lib/page-renderer.js';
+import { fileURLToPath } from 'node:url';
+import { parsePhraseCsv, phraseCsv, similarNumberedPhrases } from '../lib/translator-phrase-batch.js';
 
 const credentials = await hashPassword('TranslatorTest123!');
 const token = 'a'.repeat(43);
@@ -11,7 +14,7 @@ const csrf = scope => 'csrf:' + scope;
 const activeRow = { id: 1, username: 'translator1', display_name: 'Test translator', status: 'active', password_salt: credentials.salt, password_hash: credentials.hash };
 const language = { code: 'si', name: 'Sinhala', enabled: true };
 
-function fixture({ row = activeRow, languages = [language], adminMustChange = false, task = null, saved = true } = {}) {
+function fixture({ row = activeRow, languages = [language], adminMustChange = false, task = null, saved = true, renderPhrases = false } = {}) {
     const calls = [];
     const handlers = [];
     const store = {
@@ -21,8 +24,18 @@ function fixture({ row = activeRow, languages = [language], adminMustChange = fa
         findTranslator: async username => username === row.username ? row : null,
         getTranslatorLanguages: async () => languages,
         listTranslatorTasks: async id => { calls.push(['tasks', id]); return []; },
+        getPanelSessions: async () => [],
         getTranslationTaskForTranslator: async (owner, batch) => { calls.push(['task', owner, batch]); return task && Number(task.id) === batch ? task : null; },
         searchTranslatorMemory: async args => { calls.push(['memory', args]); return [{ source:'Learning space', target:'අධ්‍යයන අවකාශය' }]; },
+        getSiteLanguages: async () => [language, { code: 'ta', name: 'Tamil', enabled: true }],
+        getTranslations: async () => ({ items: [{ id: 9, source_text: 'Learning space', translations: {} }], total: 1 }),
+        getTranslationStats: async () => ({ total: 1, translated: 0, pending: 1, percentage: 0 }),
+        getTranslatorPhraseWork: async () => null,
+        getTranslatorPhraseHistory: async () => [],
+        getTranslationSource: async () => 'Learning space',
+        writeTranslatorPhrase: async args => { calls.push(['phrase', args]); return { status: 200 }; },
+        publishExistingTranslation: async args => { calls.push(['publish', args]); return true; },
+        deleteTranslations: async ids => { calls.push(['delete', ids]); return ids.length; },
         saveTranslationDraft: async args => { calls.push(['save', args]); return saved; },
         createSession: async (...args) => calls.push(['session', ...args]),
         touchTranslatorLogin: async () => {},
@@ -39,7 +52,12 @@ function fixture({ row = activeRow, languages = [language], adminMustChange = fa
         isSecureRequest: () => true
     };
     const app = { locals: { portalStore: store, security }, get: (path, handler) => handlers.push({ path, handler, method:'GET' }), all: (path, handler) => handlers.push({ path, handler }) };
-    registerTranslatorTeam(app, { renderPage: (page, req, res) => { res.page = page; res.translator = req.translator; return res.send('<form method="POST"></form>'); } });
+    const renderer = createPageRenderer({ rootDir: fileURLToPath(new URL('..', import.meta.url)) });
+    registerTranslatorTeam(app, { renderPage: async (page, req, res) => {
+        res.page = page; res.translator = req.translator;
+        if (renderPhrases && page === 'team/translator/phrases') return (await renderer.load(page))(req, res);
+        return res.send('<form method="POST"></form>');
+    } });
     async function request(path, { method = 'GET', cookie = '', body = {}, query = {} } = {}) {
         const route = handlers.find(item => (!item.method || item.method === method) && (typeof item.path === 'string' ? item.path === path : item.path.test(path)));
         assert.ok(route, 'route should exist');
@@ -59,6 +77,55 @@ test('legacy entry and unauthenticated workspace link lead to independent login'
     assert.equal(login.page, 'team/translator/login');
     assert.match(login.body, /csrf:translator-public/);
     assert.equal((await request('/translator/login')).page, 'team/translator/login');
+});
+
+test('phrase toolkit renders role-appropriate forms and rejects translator publish, delete, approvals and other languages', async () => {
+    const { request, calls } = fixture({ renderPhrases: true });
+    const path = '/team/translator/phrases';
+    const cookie = 'translatorSessionToken=' + token;
+    const query = { language: 'si', phrase: '9' };
+    const page = await request(path, { cookie, query });
+    assert.match(page.body, /Save draft/);
+    assert.match(page.body, /Translation memory and glossary/);
+    assert.doesNotMatch(page.body, /\bAdmin\b|\/team\/admin\/|Delete phrase|Tamil|Save and publish/);
+    const body = { _csrf: csrf('translator:translator1'), translation: 'ඉගෙනුම් අවකාශය', revision: '0' };
+    for (const action of ['publish', 'delete-phrase', 'bulk-delete', 'approve']) {
+        assert.equal((await request(path, { method: 'POST', cookie, query, body: { ...body, action } })).code, 403);
+    }
+    assert.equal((await request(path, { method: 'POST', cookie, query: { ...query, language: 'ta' }, body: { ...body, action: 'save-draft' } })).code, 403);
+    assert.equal((await request('/team/admin/translation-review', { cookie })).location, '/team/translator');
+    assert.equal(calls.length, 0);
+    assert.equal((await request(path, { method: 'POST', cookie, query, body: { ...body, action: 'save-draft' } })).code, 303);
+    assert.equal(calls[0][1].translatorId, 1);
+});
+
+test('admin phrase tools publish and delete using an admin session, without a translator account', async () => {
+    const { request, calls } = fixture({ renderPhrases: true });
+    const path = '/team/translator/phrases';
+    const cookie = 'adminSessionToken=admin-token';
+    const query = { language: 'ta', phrase: '9' };
+    const page = await request(path, { cookie, query });
+    assert.match(page.body, /Save and publish/);
+    assert.match(page.body, /Delete selected/);
+    assert.match(page.body, /csrf:translator-workspace-reviewer:site-admin/);
+    assert.equal((await request('/team/translator/toolkit', { cookie })).page, 'team/translator/toolkit');
+    assert.equal((await request('/team/translator/memory', { cookie, query: { ...query, q: 'Learn' } })).code, 200);
+    assert.equal(calls[0][1].admin, true);
+    const body = { _csrf: csrf('translator-workspace-reviewer:site-admin'), translation: 'கற்றல் இடம்' };
+    assert.equal((await request(path, { method: 'POST', cookie, query, body: { ...body, action: 'publish' } })).code, 303);
+    assert.equal((await request(path, { method: 'POST', cookie, query, body: { ...body, action: 'delete-phrase' } })).code, 303);
+    assert.deepEqual(calls.slice(1), [['publish', { id: 9, language: 'ta', translation: 'கற்றல் இடம்' }], ['delete', [9]]]);
+});
+
+test('personal phrase CSV round-trips quoted drafts and rejects mixed languages or duplicate phrases', () => {
+    const rows = [[9, 'si', 'Go to "Overview"', '=\nසටහන', 3, 2]];
+    const csv = phraseCsv(rows);
+    assert.match(csv, /"'=/);
+    assert.deepEqual(parsePhraseCsv(csv, 'si'), [{ phraseId: 9, expectedSource: 'Go to "Overview"', translation: '=\nසටහන', workId: '3', expectedRevision: 2 }]);
+    assert.throws(() => parsePhraseCsv(csv, 'ta'), /selected language/);
+    assert.throws(() => parsePhraseCsv(phraseCsv([...rows, ...rows]), 'si'), /appear once/);
+    const items = [{ id: 1, source_text: 'Semester 1' }, { id: 2, source_text: 'Semester 2' }, { id: 3, source_text: 'Week 1' }];
+    assert.deepEqual(similarNumberedPhrases(items, items[0]), [{ id: 2, source: 'Semester 2', number: '2', original: '1' }]);
 });
 
 test('Admin oversight uses Admin authentication without impersonating a Translator', async () => {

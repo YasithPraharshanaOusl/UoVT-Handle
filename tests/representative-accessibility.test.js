@@ -57,7 +57,7 @@ test('the submissions table has a screen-reader caption and column headings with
 
 test('every heading level in the workspace views stays in order (one h1 per screen, h2 below it)', () => {
     const screens = ui.split('<section class="rep-screen').slice(1);
-    assert.ok(screens.length >= 3, 'dashboard, send and chat screens');
+    assert.ok(screens.length >= 2, 'dashboard and send screens');
     for (const screen of screens) {
         const levels = (screen.match(/<h[1-6]\b/g) || []).map(tag => Number(tag[2]));
         assert.ok(levels.length > 0);

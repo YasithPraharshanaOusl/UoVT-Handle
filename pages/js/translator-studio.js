@@ -13,6 +13,10 @@
     let requestId = 0;
     const dirty = new Set();
     const targets = new Map();
+    const owner = studio.closest('[data-translator-owner]').dataset.translatorOwner;
+    const resumeKey = 'ullms-translator-resume:' + owner + ':' + studio.dataset.taskId;
+    let resumed;
+    try { resumed = sessionStorage.getItem(resumeKey) || localStorage.getItem(resumeKey); } catch { /* History still works without storage. */ }
     const safeLower = value => String(value || '').toLocaleLowerCase();
     const tokens = value => {
         const map = new Map();
@@ -91,6 +95,7 @@
             else link.removeAttribute('aria-current');
         });
         history.replaceState(history.state, '', '#phrase-' + card.dataset.phraseId);
+        try { localStorage.setItem(resumeKey, card.dataset.phraseId); } catch { /* History still works without storage. */ }
         if (focus) {
             targets.get(card)?.focus({ preventScroll:true });
             card.scrollIntoView({ block:'nearest', behavior:'instant' });
@@ -142,6 +147,13 @@
         }
         card.querySelector('[data-draft-form]')?.addEventListener('submit', event => {
             if (!validate(card)) { event.preventDefault(); targets.get(card)?.focus(); return; }
+            if (window.ullmsTranslatorSettings?.advance && !event.submitter?.name) {
+                const next = card.querySelector('button[name="nextPhrase"]');
+                if (next) {
+                    const hidden = document.createElement('input');
+                    hidden.type = 'hidden'; hidden.name = 'nextPhrase'; hidden.value = next.value; event.currentTarget.append(hidden);
+                }
+            }
             submitting = true;
         });
     });
@@ -160,7 +172,13 @@
         if (dirty.size && !submitting) { event.preventDefault(); event.returnValue = ''; }
     });
     document.addEventListener('keydown', event => {
-        if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 's') return;
+        if (window.ullmsTranslatorSettings?.shortcuts === false) return;
+        if (event.altKey && ['ArrowUp', 'ArrowDown'].includes(event.key)) {
+            const next = cards[cards.indexOf(current) + (event.key === 'ArrowDown' ? 1 : -1)];
+            if (next) { event.preventDefault(); select(next.dataset.phraseId, { focus: true }); }
+            return;
+        }
+        if (!(event.ctrlKey || event.metaKey) || !['s', 'enter'].includes(event.key.toLowerCase())) return;
         const target = current && targets.get(current);
         if (!target || target.readOnly) return;
         event.preventDefault();
@@ -222,7 +240,8 @@
         });
     }
     const hash = location.hash.match(/^#phrase-(\d+)$/);
+    const remembered = cards.some(card => card.dataset.phraseId === resumed) ? resumed : studio.dataset.initialPhrase;
     const initial = cards.find(card => card.dataset.initialDirty === 'true')?.dataset.phraseId
-        || (hash && cards.some(card => card.dataset.phraseId === hash[1]) ? hash[1] : studio.dataset.initialPhrase);
+        || (hash && cards.some(card => card.dataset.phraseId === hash[1]) ? hash[1] : remembered);
     select(initial || cards[0].dataset.phraseId, { force:true });
 })();

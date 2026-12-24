@@ -1,5 +1,5 @@
-import { escapeHtml as e } from '../../lib/html.js';
-import { lecturerHead } from '../../lib/lecturer-layout.js';
+import { escapeHtml as e } from '../../../lib/html.js';
+import { lecturerHead } from '../../../lib/lecturer-layout.js';
 
 export default function lecturerCollection(req, res) {
     const set = req.lecturer.collection;

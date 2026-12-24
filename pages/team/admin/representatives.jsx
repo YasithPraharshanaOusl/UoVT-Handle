@@ -48,10 +48,9 @@ export default async function representativeManagementPage(req, res) {
         }
         const okMsg = typeof req.query?.ok === 'string' ? req.query.ok.slice(0, 200) : '';
         const errMsg = typeof req.query?.err === 'string' ? req.query.err.slice(0, 200) : '';
-        const [requests, submissions, conversations, categories] = await Promise.all([
+        const [requests, submissions, categories] = await Promise.all([
             store.getAdminRepresentativeRequests(),
             store.listAdminRepresentativeSubmissions(),
-            store.listAdminRepresentativeMessages(),
             // Hidden categories too, so a link sent for one still shows its name here.
             typeof store.getResourceCategories === 'function' ? store.getResourceCategories({ includeInactive: true }) : []
         ]);
@@ -65,7 +64,6 @@ export default async function representativeManagementPage(req, res) {
         };
         const pendingRequests = requests.filter(request => request.status === 'pending').length;
         const approvedRequests = requests.filter(request => request.status === 'approved').length;
-        const unreadMessages = conversations.reduce((sum, conversation) => sum + Math.max(0, Number(conversation.unread_count) || 0), 0);
 
         const requestCards = requests.length ? requests.map(request => {
             const name = request.display_name || request.username;
@@ -124,15 +122,6 @@ export default async function representativeManagementPage(req, res) {
         </article>`;
         }).join('') : `<div class="rep-admin-empty"><span aria-hidden="true">✓</span><div><strong>All caught up on links</strong><p>New learning resources will appear here when representatives submit them.</p></div></div>`;
 
-        const conversationItems = conversations.map(conversation => {
-            const unread = Math.max(0, Number(conversation.unread_count) || 0);
-            return `<button type="button" class="rep-admin-conversation" data-conversation="${escapeHtml(conversation.username)}" aria-pressed="false">
-                <span class="rep-admin-avatar small" aria-hidden="true">${escapeHtml(initials(conversation.display_name))}</span>
-                <span class="rep-admin-conversation-copy"><strong>${escapeHtml(conversation.display_name)}</strong><small>${escapeHtml(conversation.department)}${conversation.degree_course ? ` · ${escapeHtml(conversation.degree_course)}` : ''} · @${escapeHtml(conversation.username)}</small></span>
-                ${unread ? `<b aria-label="${unread} unread messages">${unread > 99 ? '99+' : unread}</b>` : ''}
-            </button>`;
-        }).join('');
-
         return res.send(`<!DOCTYPE html><html lang="en"><head>${adminHead('Department representatives')}</head><body>${adminTopbar('representatives')}
             <main id="admin-main" tabindex="-1" class="admin-container admin-representatives-page">
                 <header class="rep-admin-hero">
@@ -144,12 +133,11 @@ export default async function representativeManagementPage(req, res) {
                     <a href="#representative-requests" class="rep-admin-metric"><span class="rep-admin-metric-icon request" aria-hidden="true">↗</span><span><small>Waiting for approval</small><strong>${pendingRequests.toLocaleString()}</strong></span></a>
                     <a href="#representative-requests" class="rep-admin-metric"><span class="rep-admin-metric-icon approved" aria-hidden="true">✓</span><span><small>Access granted</small><strong>${approvedRequests.toLocaleString()}</strong></span></a>
                     <a href="#representative-submissions" class="rep-admin-metric"><span class="rep-admin-metric-icon videos" aria-hidden="true">▶</span><span><small>Links to review</small><strong>${submissions.length.toLocaleString()}</strong></span></a>
-                    <a href="#representative-conversations" class="rep-admin-metric"><span class="rep-admin-metric-icon messages" aria-hidden="true">✉</span><span><small>Unread messages</small><strong>${unreadMessages.toLocaleString()}</strong></span></a>
+                    <a href="/team/chat" class="rep-admin-metric"><span class="rep-admin-metric-icon messages" aria-hidden="true">✉</span><span><small>Team Chat</small><strong>Open</strong></span></a>
                 </div>
                 <nav class="rep-admin-section-nav" role="tablist" aria-label="Representative management sections">
                     <a id="rep-tab-requests" role="tab" aria-controls="representative-requests" aria-selected="true" tabindex="0" data-rep-admin-tab href="#representative-requests">Access &amp; permissions <b>${pendingRequests.toLocaleString()}</b></a>
                     <a id="rep-tab-submissions" role="tab" aria-controls="representative-submissions" aria-selected="false" tabindex="-1" data-rep-admin-tab href="#representative-submissions">Lecture videos <b>${submissions.length.toLocaleString()}</b></a>
-                    <a id="rep-tab-conversations" role="tab" aria-controls="representative-conversations" aria-selected="false" tabindex="-1" data-rep-admin-tab href="#representative-conversations">Admin conversations <b>${unreadMessages.toLocaleString()}</b></a>
                 </nav>
                 <div class="admin-alert rep-admin-notice" data-admin-rep-notice role="status" aria-live="polite" hidden></div>
                 ${okMsg ? `<div class="admin-alert success" role="status">${escapeHtml(okMsg)}</div>` : ''}${errMsg ? `<div class="admin-alert error" role="alert">${escapeHtml(errMsg)}</div>` : ''}
@@ -160,16 +148,6 @@ export default async function representativeManagementPage(req, res) {
                 <section class="admin-settings-section rep-admin-section" id="representative-submissions" role="tabpanel" aria-labelledby="rep-tab-submissions" tabindex="0" hidden>
                     <div class="rep-admin-section-heading"><div><span class="rep-admin-eyebrow">PUBLISH DEPARTMENT RESOURCES</span><h2>Lecture videos</h2><p>Approve a link to publish it to the department learning library, or request changes with a note.</p></div><span class="rep-admin-section-count">${submissions.length} to review</span></div>
                     <div class="rep-admin-video-list">${submissionCards}</div>
-                </section>
-                <section class="admin-settings-section rep-admin-section" id="representative-conversations" role="tabpanel" aria-labelledby="rep-tab-conversations" tabindex="0" hidden>
-                    <div class="rep-admin-section-heading"><div><span class="rep-admin-eyebrow">DIRECT SUPPORT</span><h2>Admin conversations</h2><p>Choose a representative to view their messages and reply.</p></div><span class="rep-admin-section-count">${unreadMessages} unread</span></div>
-                    <div class="rep-admin-chat">
-                        <aside class="rep-admin-conversations" aria-label="Approved representatives"><div class="rep-admin-contacts-heading"><strong>Your representatives</strong><span>${conversations.length}</span></div>${conversationItems || '<div class="rep-admin-conversation-empty"><strong>No approved representatives yet</strong><small>Conversations appear after access is granted.</small></div>'}</aside>
-                        <div class="rep-admin-thread-wrap">
-                            <div class="rep-admin-thread-heading"><span class="rep-admin-thread-avatar" data-thread-avatar aria-hidden="true">?</span><div><strong data-thread-title>Choose a representative</strong><small data-thread-subtitle>Open a conversation to view messages</small></div><span class="rep-admin-thread-status"><i aria-hidden="true"></i> Private chat</span><button type="button" class="admin-danger-button rep-admin-clear-chat" data-clear-chat>Clear chat</button></div>
-                            <div class="rep-admin-thread" data-admin-thread aria-live="polite" aria-relevant="additions text"><div class="rep-admin-thread-welcome"><span aria-hidden="true">✦</span><strong>Your conversations, all in one place</strong><p>Select a representative to read their messages and send a reply.</p></div></div>
-                            <form class="rep-admin-compose" data-admin-chat-form><label class="sr-only" for="rep-admin-message">Reply to representative</label><div class="rep-admin-compose-box"><textarea id="rep-admin-message" name="message" maxlength="1000" required placeholder="Write a thoughtful reply…" disabled></textarea><button class="admin-button" type="submit" disabled><span>Send reply</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button></div><div class="rep-admin-compose-hint"><span>Replies are sent directly to the representative.</span><span data-message-length>0 / 1,000</span></div></form></div>
-                    </div>
                 </section>
             </main><script src="/js/representatives-admin.js" defer></script></body></html>`);
     } catch (error) {

@@ -1,0 +1,5 @@
+import { lecturerShell } from '../../../lib/lecturer-layout.js';
+export default function lecturerPassword(req, res) {
+    const body = `<section class="lec-panel lec-password-panel"><p class="lec-eyebrow">ACCOUNT SECURITY</p><h2>Choose your own password</h2><p>Your temporary password must be replaced before you can use the workspace.</p><form method="POST" action="/team/lecturer/password" class="lec-form"><label>Current password<input name="currentPassword" type="password" autocomplete="current-password" required></label><label>New password<input name="newPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password" required><small class="lec-field-help">At least 12 characters, including letters and numbers.</small></label><label>Confirm new password<input name="confirmPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></label><button class="lec-primary-button" type="submit">Update password →</button></form></section>`;
+    return res.send(lecturerShell({ title: 'Change password', user: req.lecturer.user, body, csrfToken: req.lecturer.csrfToken }));
+}

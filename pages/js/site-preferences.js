@@ -1,5 +1,5 @@
 (function initializeSitePreferences() {
-    const translationDisabledOnPage = window.location.pathname === '/team/admin/translator';
+    const translationDisabledOnPage = window.location.pathname === '/team/admin/translations';
     const storage = {
         locale: 'ullms-language',
         theme: 'ullms-theme',

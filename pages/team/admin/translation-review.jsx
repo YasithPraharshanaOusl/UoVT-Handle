@@ -34,6 +34,7 @@ export default async function translationReviewPage(req, res) {
             try {
                 changed = await store.reviewTranslationWork({ workId: id, decision, note, excerpt,
                     translation: decision === 'approve' ? body.translation : undefined,
+                    ...(typeof body.publishedText === 'string' ? { expectedPublished: body.publishedText } : {}),
                     expectedRevision: revision, reviewer: actor });
             } catch (error) {
                 if (error instanceof TypeError) return go(error.message, true);
@@ -69,6 +70,7 @@ export default async function translationReviewPage(req, res) {
                 <div class="is-submitted"><span>SUBMITTED TRANSLATION · ${e(languageName(item.language_code))}</span><textarea readonly rows="4" data-review-original aria-label="Original submitted translation" lang="${e(item.language_code)}" dir="auto">${e(item.draft_text)}</textarea><button class="trn-secondary" type="button" data-highlight-selection hidden>Flag selected text</button><p data-highlight-status role="status">Select a section of the submitted text to flag it, or enter the excerpt below.</p></div>
             </section>
             <form method="POST" action="${HERE}" class="trn-review-decision"><input type="hidden" name="id" value="${Number(item.id)}"><input type="hidden" name="revision" value="${Number(item.revision_no)}"><input type="hidden" name="_csrf" value="${e(csrfToken)}">
+                <input type="hidden" name="publishedText" value="${e(item.published_text || '')}">
                 <label>Final translation <small>Edit this text before approving. Requesting changes will keep the original submission unchanged.</small><textarea name="translation" maxlength="4000" rows="5" lang="${e(item.language_code)}" dir="auto">${e(item.draft_text)}</textarea></label>
                 <label>Highlighted excerpt <small>Optional for corrections; select or paste the exact wording (up to 240 characters).</small><textarea name="excerpt" maxlength="240" rows="2" dir="auto"></textarea></label>
                 <label>Review feedback <small>Required when requesting changes</small><textarea name="note" maxlength="1000" rows="3" placeholder="Explain what should be corrected or improved"></textarea></label>
@@ -79,7 +81,7 @@ export default async function translationReviewPage(req, res) {
         const body = `<!doctype html><html lang="en"><head>${adminHead('Translation review')}<link href="/css/management-workspace.css" rel="stylesheet"><link href="/css/translator-workspace.css" rel="stylesheet"><link href="/css/translator-admin.css" rel="stylesheet"></head><body>
             ${adminTopbar('translation-review')}
             <main id="admin-main" tabindex="-1" class="admin-container mgmt-page trn-review-page">
-                <header class="mgmt-page-head"><div><p class="mgmt-eyebrow">TRANSLATION QUALITY CONTROL</p><h1>Translation review</h1><p>Compare the source, current published wording and submitted draft. Edit and approve, or return a specific highlighted correction.</p></div><span class="trn-count">${pending.length} waiting</span></header>
+                <header class="mgmt-page-head"><div><p class="mgmt-eyebrow">TRANSLATION QUALITY CONTROL</p><h1>Translation review</h1><p>Compare the source, current published wording and submitted draft. Edit and approve, or return a specific highlighted correction.</p></div><span class="trn-count">${pending.length} waiting</span><a class="trn-secondary" href="/team/admin/translator-messages">Reviewer messages</a></header>
                 ${notice}
                 <section class="trn-review-guidance"><strong>Review before publishing</strong><p>Each phrase is reviewed independently. Approval publishes the final edited wording and preserves other languages. Returning a correction sends your note and flagged excerpt only to the assigned Translator; it never updates public text.</p></section>
                 <div class="trn-review-list">${cards || '<section class="mw-content-card trn-review-empty"><span>✓</span><h2>No translations waiting</h2><p>Submitted translation phrases will appear here for Admin review.</p></section>'}</div>

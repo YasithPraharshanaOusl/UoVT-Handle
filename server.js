@@ -1,4 +1,5 @@
 import { registerTeam } from './lib/team.js';
+import { registerTeamChat } from './lib/team-chat.js';
 import { registerManagementTeam } from './lib/management-team.js';
 import { registerModeratorTeam } from './lib/moderator-team.js';
 import { registerLecturerTeam } from './lib/lecturer-team.js';
@@ -95,7 +96,8 @@ app.use((req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Referrer-Policy', 'same-origin');
-    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+    const translatorVoice = /^\/(?:team\/)?translator\/(?:phrases|toolkit)\/?$/.test(req.path);
+    res.setHeader('Permissions-Policy', `camera=(), microphone=${translatorVoice ? '(self)' : '()'}, geolocation=(), payment=()`);
     // Report-only for now: it logs violations in the browser console without breaking any page. Tighten later.
     res.setHeader('Content-Security-Policy-Report-Only', "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' 'inline-speculation-rules' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
     if (req.secure || req.headers['x-forwarded-proto'] === 'https') res.setHeader('Strict-Transport-Security', 'max-age=15552000; includeSubDomains');
@@ -115,7 +117,7 @@ app.use(app.locals.security.sameOriginGuard);
 const THEME_BOOT_SCRIPT = `<script>${fs.readFileSync(path.join(__dirname, 'pages', 'js', 'theme-boot.js'), 'utf8').replace(/<\/script/gi, '<\\/script')}</script>`;
 // Staff pages (admin, developer, support, team hub, team chat) get the theme only. The student chat button,
 // the language list and the display-settings panel (site-preferences.js) are for student and public pages.
-const STAFF_PAGE = /^\/(?:translate|lecturer|translator)(?:\/|$)|^\/team(?:\/(?:admin|develop|support|management|moderator|translator|collaboration)(?:\/|$)|\/?$)/;
+const STAFF_PAGE = /^\/(?:translate|lecturer|translator)(?:\/|$)|^\/team(?:\/(?:admin|develop|support|management|moderator|translator|lecturer|collaboration|chat)(?:\/|$)|\/?$)/;
 app.use((req, res, next) => {
     const send = res.send.bind(res);
     res.send = body => {
@@ -350,13 +352,14 @@ app.all('/account/:action?', async (req, res, next) => {
 });
 
 // JSON API (api/). Registered before the pages so /api/... and /team/.../api/... never reach the page router.
+registerTeamChat(app, { renderPage: handleJsxPage });
+registerTranslatorTeam(app, { renderPage: handleJsxPage });
 registerApi(app, { renderPage: handleJsxPage });
 // Support team workspace pages: /team (lib/team.js)
 registerTeam(app, { renderPage: handleJsxPage });
 registerManagementTeam(app, { renderPage: handleJsxPage });
 registerModeratorTeam(app, { renderPage: handleJsxPage });
 registerLecturerTeam(app, { renderPage: handleJsxPage });
-registerTranslatorTeam(app, { renderPage: handleJsxPage });
 
 app.post('/team/admin/announcements', async (req, res) => {
     try {
@@ -507,6 +510,10 @@ app.get('/team/admin/link-check-status', async (req, res) => {
 
 app.all('/team/admin/:action?', async (req, res, next) => {
     const action = req.params.action || 'index';
+    if (action === 'translator') {
+        const query = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
+        return res.redirect(308, '/team/admin/translations' + query);
+    }
     const pages = {
         dashboard: 'team/admin/dashboard',
         users: 'team/admin/users',
@@ -520,6 +527,7 @@ app.all('/team/admin/:action?', async (req, res, next) => {
         representatives: 'team/admin/representatives',
         lecturers: 'team/admin/lecturers',
         translators: 'team/admin/translators',
+        'translator-messages': 'team/admin/translator-messages',
         'translation-review': 'team/admin/translation-review',
         'support-staff': 'team/admin/support-staff',
         managers: 'team/admin/managers',
@@ -528,7 +536,7 @@ app.all('/team/admin/:action?', async (req, res, next) => {
         system: 'team/admin/system',
         sessions: 'team/admin/sessions',
         account: 'team/admin/account',
-        translator: 'team/admin/translator',
+        translations: 'team/admin/translations',
         submit: 'team/admin/submit',
         import: 'team/admin/submit',
         settings: 'team/admin/settings',

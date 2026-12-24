@@ -37,6 +37,7 @@ const EXPECTED = {
     'management.lecturers.review': ['manager', 'admin'],
     'management.moderators.manage': ['manager', 'admin'],
     'support.export': ['admin'],
+    'support.group.use': ['support', 'manager', 'admin'],
     'team.chat.use': ['admin', 'developer'],
     'team.chat.clear': ['admin'],
     'admin.dashboard.use': ['admin'],
@@ -134,7 +135,7 @@ test('the pages guard with capability names, and no page still guards with a bar
         assert.ok(!source.includes("allow(res, ['admin'])"), `${file} has no bare role list`);
         assert.ok(CAPABILITIES.includes(capability));
     }
-    assert.match(read('pages/team/collaboration.jsx'), /!can\(role, 'team\.chat\.clear'\)/);
+    assert.match(read('pages/team/collaboration.jsx'), /adminMay\(req, store, 'team\.chat\.use'\)/);
 });
 
 test('isAllowed: a capability name asks the table, an array of role names is checked directly, nothing else passes', () => {

@@ -11,7 +11,7 @@ const icon = {
 const navItems = [
     { id: 'dashboard', label: 'Dashboard', href: '#dashboard' },
     { id: 'send', label: 'Add resources', href: '#send' },
-    { id: 'chat', label: 'Admin chat', href: '#chat' }
+    { id: 'chat', label: 'Team Chat', href: '/team/chat' }
 ];
 
 export default function RepresentativeLayout({
@@ -33,8 +33,8 @@ export default function RepresentativeLayout({
         return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="robots" content="noindex, nofollow"><title>${escapeHtml(pageTitle('Request access', { space: 'representative' }))}</title><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"><link href="/css/global.css" rel="stylesheet"><link href="/css/representative.css" rel="stylesheet"><link href="/css/representative-auth.css" rel="stylesheet"></head><body class="rep-body"><a class="rep-skip" href="#rep-main">Skip to content</a><main id="rep-main" tabindex="-1" class="rep-content rep-access-content">${children}</main><script src="/js/representative.js" defer></script></body></html>`;
     }
     const item = id => navItems.find(entry => entry.id === id);
-    const navigation = navItems.map(entry => `<a class="${entry.id === active ? 'active' : ''}" href="${entry.href}" data-view="${entry.id}"${entry.id === active ? ' aria-current="page"' : ''}>${icon[entry.id]}${entry.label}${entry.id === 'send' && dashboard.pending_count ? `<b>${dashboard.pending_count}</b>` : ''}${entry.id === 'chat' && dashboard.unread_count ? '<i aria-label="Unread message"></i>' : ''}</a>`).join('');
-    const mobileNavigation = navItems.map(entry => `<a href="${entry.href}" class="${entry.id === active ? 'active' : ''}" data-view="${entry.id}"${entry.id === active ? ' aria-current="page"' : ''}>${icon[entry.id]}<span>${entry.id === 'send' ? 'Add' : entry.id === 'chat' ? 'Chat' : 'Dashboard'}</span></a>`).join('');
+    const navigation = navItems.map(entry => `<a class="${entry.id === active ? 'active' : ''}" href="${entry.href}"${entry.id === 'chat' ? '' : ` data-view="${entry.id}"`}${entry.id === active ? ' aria-current="page"' : ''}>${icon[entry.id]}${entry.label}${entry.id === 'send' && dashboard.pending_count ? `<b>${dashboard.pending_count}</b>` : ''}${entry.id === 'chat' && dashboard.unread_count ? '<i aria-label="Unread message"></i>' : ''}</a>`).join('');
+    const mobileNavigation = navItems.map(entry => `<a href="${entry.href}" class="${entry.id === active ? 'active' : ''}"${entry.id === 'chat' ? '' : ` data-view="${entry.id}"`}${entry.id === active ? ' aria-current="page"' : ''}>${icon[entry.id]}<span>${entry.id === 'send' ? 'Add' : entry.id === 'chat' ? 'Chat' : 'Dashboard'}</span></a>`).join('');
     const activeItem = item(active) || item('dashboard');
     // The bell: newest first, unread ones marked, and a "Mark all read" that is saved on the account (/api/representative/updates/read).
     const updates = buildRepresentativeUpdates({ submissions, messages, readAt: updatesReadAt, unreadMessages: dashboard.unread_count });
@@ -42,8 +42,10 @@ export default function RepresentativeLayout({
     const updateIcons = { approved: ['mint', icon.dashboard], rejected: ['peach', icon.dashboard], message: ['peach', icon.chat] };
     const notificationItems = updates.items.map(update => {
         const [tone, glyph] = updateIcons[update.kind];
+        const externalChat = update.view === 'chat';
         const target = update.view === 'send' ? ` data-send-open="mine" data-mine-start="${update.filter}"` : '';
-        return `<a class="rep-update${update.unread ? ' is-unread' : ''}" href="#${update.view}" data-view="${update.view}"${target}><span class="rep-notice-icon ${tone}">${glyph}</span><span class="rep-update-text"><strong>${escapeHtml(update.title)}</strong><small>${escapeHtml(update.detail)}</small><time datetime="${update.at}">${updateDate.format(new Date(update.at))}</time></span>${update.unread ? '<i class="rep-update-dot" aria-hidden="true"></i><span class="sr-only">Unread</span>' : ''}</a>`;
+        const viewAttribute = externalChat ? '' : ` data-view="${update.view}"`;
+        return `<a class="rep-update${update.unread ? ' is-unread' : ''}" href="${externalChat ? '/team/chat' : '#' + update.view}"${viewAttribute}${target}><span class="rep-notice-icon ${tone}">${glyph}</span><span class="rep-update-text"><strong>${escapeHtml(update.title)}</strong><small>${escapeHtml(update.detail)}</small><time datetime="${update.at}">${updateDate.format(new Date(update.at))}</time></span>${update.unread ? '<i class="rep-update-dot" aria-hidden="true"></i><span class="sr-only">Unread</span>' : ''}</a>`;
     }).join('');
     const bellLabel = updates.unreadCount ? `Notifications, ${updates.unreadCount} unread` : 'Notifications';
 

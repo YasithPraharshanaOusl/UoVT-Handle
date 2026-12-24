@@ -94,7 +94,7 @@ test('admin dashboard links representative totals to the consolidated workflow',
     assert.match(response.body, /id="unreadRepresentativeMessages"/);
     assert.match(response.body, /href="\/team\/admin\/representatives#representative-requests"/);
     assert.match(response.body, /href="\/team\/admin\/representatives#representative-submissions"/);
-    assert.match(response.body, /href="\/team\/admin\/representatives#representative-conversations"/);
+    assert.match(response.body, /href="\/team\/chat"/);
 });
 
 test('representative management keeps its workflows addressable from dashboard links', async () => {
@@ -119,9 +119,6 @@ test('representative management keeps its workflows addressable from dashboard l
                 link_url: 'https://youtu.be/example', note: 'Updated version', status: 'pending'
             }];
         },
-        async listAdminRepresentativeMessages() {
-            return [{ username: 'nila', display_name: 'Nila Student', department: 'Information Technology', unread_count: 2 }];
-        }
     };
     const response = createResponse();
 
@@ -132,22 +129,16 @@ test('representative management keeps its workflows addressable from dashboard l
 
     assert.match(response.body, /id="representative-requests"/);
     assert.match(response.body, /id="representative-submissions"/);
-    assert.match(response.body, /id="representative-conversations"/);
+    assert.doesNotMatch(response.body, /id="representative-conversations"/);
     assert.match(response.body, /role="tablist" aria-label="Representative management sections"/);
     assert.match(response.body, /id="rep-tab-requests" role="tab" aria-controls="representative-requests" aria-selected="true"/);
     assert.match(response.body, /id="rep-tab-submissions" role="tab" aria-controls="representative-submissions" aria-selected="false"/);
-    assert.match(response.body, /id="rep-tab-conversations" role="tab" aria-controls="representative-conversations" aria-selected="false"/);
     assert.match(response.body, /role="tabpanel" aria-labelledby="rep-tab-requests"/);
     assert.match(response.body, /role="tabpanel" aria-labelledby="rep-tab-submissions" tabindex="0" hidden/);
-    assert.match(response.body, /role="tabpanel" aria-labelledby="rep-tab-conversations" tabindex="0" hidden/);
     assert.match(response.body, /Grant representative access/);
     assert.match(response.body, /Decline request/);
     assert.match(response.body, /Nila Student/);
     assert.match(response.body, /Network lecture 1/);
-    assert.match(response.body, /Unread messages/);
-    assert.match(response.body, /data-admin-chat-form/);
-    assert.match(response.body, /data-admin-thread/);
-    assert.match(response.body, /data-thread-avatar/);
-    assert.match(response.body, /data-message-length/);
-    assert.match(response.body, /Your conversations, all in one place/);
+    assert.match(response.body, /Team Chat/);
+    assert.doesNotMatch(response.body, /data-admin-chat-form|data-admin-thread|Your conversations, all in one place/);
 });

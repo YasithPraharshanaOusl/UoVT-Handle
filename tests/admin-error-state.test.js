@@ -44,7 +44,7 @@ test('the retry button reloads the page and is the only script the error page ad
 });
 
 test('every admin page that used to send a bare sentence now sends this page, with its own menu entry', () => {
-    const pages = [['pages/team/admin/dashboard.jsx', 'dashboard'], ['pages/team/admin/representatives.jsx', 'representatives'], ['pages/team/admin/settings.jsx', 'settings'], ['pages/team/admin/site.jsx', 'site'], ['pages/team/admin/storage.jsx', 'storage'], ['pages/team/admin/submit.jsx', 'submit'], ['pages/team/admin/translator.jsx', 'translator'], ['pages/team/admin/users.jsx', 'users'], ['pages/team/collaboration.jsx', 'collaboration']];
+    const pages = [['pages/team/admin/dashboard.jsx', 'dashboard'], ['pages/team/admin/representatives.jsx', 'representatives'], ['pages/team/admin/settings.jsx', 'settings'], ['pages/team/admin/site.jsx', 'site'], ['pages/team/admin/storage.jsx', 'storage'], ['pages/team/admin/submit.jsx', 'submit'], ['pages/team/admin/translations.jsx', 'translator'], ['pages/team/admin/users.jsx', 'users']];
     for (const [file, active] of pages) {
         const src = read(file);
         assert.match(src, file.endsWith('/settings.jsx') ? /import \{ adminErrorPage \} from/ : /import \{ adminHead, adminTopbar, adminErrorPage \} from/, file);

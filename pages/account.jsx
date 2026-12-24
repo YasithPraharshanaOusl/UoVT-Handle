@@ -196,7 +196,9 @@ async function handleLogin(req, res, store) {
             await security.recordSuccess(req, 'student');
             await startSession(username, req, res, store, req.body?.trustDevice === 'yes');
             try { await store.recordStudentLogin(username); } catch (error) { console.error('Could not record sign-in:', error.message); }
-            const returnTo = req.query?.next === '/team/representative' ? '/team/representative' : null;
+            const next = req.query?.next;
+            const returnTo = typeof next === 'string' && (next === '/team/representative'
+                || /^\/team\/lecturer\/sets\/[A-Za-z0-9_-]{1,64}$/.test(next)) ? next : null;
             return res.redirect(303, returnTo || (reactivated ? '/account/dashboard?welcome=back' : '/account'));
         }
 

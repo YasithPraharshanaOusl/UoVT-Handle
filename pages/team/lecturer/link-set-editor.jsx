@@ -1,5 +1,5 @@
-import { escapeHtml as e } from '../../lib/html.js';
-import { lecturerShell } from '../../lib/lecturer-layout.js';
+import { escapeHtml as e } from '../../../lib/html.js';
+import { lecturerShell } from '../../../lib/lecturer-layout.js';
 
 export default async function lecturerLinkSetEditor(req, res) {
     const { user, assignments = [], categories = [], linkSet = null } = req.lecturer;
@@ -23,7 +23,7 @@ export default async function lecturerLinkSetEditor(req, res) {
         ${notice}
         ${locked ? `<div class="lec-notice is-info">This Link Set is ${e(statusLabel)} and cannot be edited at the moment.</div>` : ''}
         ${current.review_note ? `<div class="lec-review-note"><strong>Reviewer feedback</strong><p>${e(current.review_note)}</p></div>` : ''}
-        <form method="POST" action="/lecturer/link-sets/${current.id ? Number(current.id) + '/edit' : 'new'}" class="lec-form lec-editor-form">
+        <form method="POST" action="/team/lecturer/link-sets/${current.id ? Number(current.id) + '/edit' : 'new'}" class="lec-form lec-editor-form">
             ${current.id ? `<input type="hidden" name="setId" value="${Number(current.id)}">` : ''}
             <div class="lec-form-section"><p class="lec-eyebrow">COLLECTION DETAILS</p><h2>Build your teaching collection</h2><p>Students will see one Resource entry. Opening it will show every link below, in the same order.</p>
                 <div class="lec-form-grid"><label>Link Set title<input name="title" value="${e(read('title'))}" maxlength="160" placeholder="e.g. Programming Fundamentals — Lecture Materials" required></label>
@@ -37,7 +37,7 @@ export default async function lecturerLinkSetEditor(req, res) {
             <div class="lec-form-section"><p class="lec-eyebrow">ORDERED CONTENT</p><h2>Links in this collection</h2><p>One link per line. Use <strong>Link title | https://address</strong>. The order here is the order students will see.</p>
                 <label>Link list<textarea name="links" rows="10" maxlength="100000" placeholder="Lecture 01 — Introduction | https://example.com/lecture-01&#10;Lecture notes — PDF | https://example.com/notes.pdf&#10;Practical examples | https://example.com/practical" required ${locked ? 'disabled' : ''}>${e(itemText)}</textarea><small class="lec-field-help">HTTPS links only · Up to 50 links · Each link needs a clear title.</small></label>
             </div>
-            <div class="lec-form-footer"><a class="lec-secondary-button" href="/lecturer/link-sets">Cancel</a>${locked ? '' : `<button class="lec-secondary-button" type="submit" name="action" value="save">Save draft</button><button class="lec-primary-button" type="submit" name="action" value="submit">${status === 'published' ? 'Submit update for review' : 'Submit for Resource review'} →</button>`}</div>
+            <div class="lec-form-footer"><a class="lec-secondary-button" href="/team/lecturer/link-sets">Cancel</a>${locked ? '' : `<button class="lec-secondary-button" type="submit" name="action" value="save">Save draft</button><button class="lec-primary-button" type="submit" name="action" value="submit">${status === 'published' ? 'Submit update for review' : 'Submit for Resource review'} →</button>`}</div>
         </form>`;
     const body = `<section class="lec-page-intro"><div><p class="lec-eyebrow">LINK SET BUILDER</p><h2>${current.id ? 'Edit Link Set' : 'Create a Link Set'}</h2><p>Organise learning links once and publish them through one Resource URL.</p></div>${current.status ? `<span class="lec-status is-${e(status === 'published' ? 'published' : status === 'pending' ? 'pending' : status === 'changes_requested' ? 'warning' : 'muted')}">${e(statusLabel)}</span>` : ''}</section>${form}`;
     return res.send(lecturerShell({ title: current.id ? 'Edit Link Set' : 'New Link Set', user, active: 'link-sets', body, csrfToken: req.lecturer.csrfToken }));

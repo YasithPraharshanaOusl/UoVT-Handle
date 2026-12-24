@@ -1,5 +1,5 @@
-// Tests for the representative panel fixes: the send that ended in "draftKey is not defined", a second tap sending twice,
-// admin messages being marked read by the page itself, long chats arriving out of order, and the old product name.
+// Tests for representative panel fixes: the send that ended in "draftKey is not defined", a second tap sending twice,
+// Team Chat migration, and the old product name.
 // Run with:  npm test      (no database, no browser: the page script runs in a small fake page)
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -32,7 +32,7 @@ function anything(overrides = {}) {
     });
 }
 
-// Runs pages/js/representative.js against a fake page that holds one "send one link" form and the chat box.
+// Runs pages/js/representative.js against a fake page that holds one "send one link" form.
 function runScript({ source = read('pages/js/representative.js'), respond = async () => ({ ok: true, status: 201, json: async () => ({}) }), hash = '' } = {}) {
     const listeners = {};
     const notice = { textContent: '', classList: { add() {}, remove() {} } };
@@ -114,28 +114,14 @@ test('a refused send shows the reason and turns the button back on', async () =>
     assert.equal(page.storage.has('rep-draft-single'), true, 'the draft stays so nothing typed is lost');
 });
 
-test('Enter sends the chat message, but not while an input method is still composing a word', () => {
-    const page = runScript();
-    const keydown = page.listeners['textarea:keydown'];
-    let prevented = 0;
-    keydown({ key: 'Enter', shiftKey: false, isComposing: true, preventDefault() { prevented++; } });
-    assert.equal(page.requested.length, 0);
-    keydown({ key: 'Enter', shiftKey: true, isComposing: false, preventDefault() { prevented++; } });
-    assert.equal(page.requested.length, 0);
-    keydown({ key: 'Enter', shiftKey: false, isComposing: false, preventDefault() { prevented++; } });
-    assert.deepEqual(page.requested, ['chat']);
-    assert.equal(prevented, 1);
-});
-
-test('the page script keeps the draft key in one place and shows messages by their number', () => {
+test('the page script keeps the draft key in one place and no longer owns embedded chat', () => {
     const script = read('pages/js/representative.js');
     assert.equal(script.match(/const draftKey\b/g).length, 1);
     // at the top level of the script (inside the one wrapping function), not inside a block the submit handler cannot reach
     const before = script.slice(0, script.indexOf('const draftKey'));
     const depth = [...before].reduce((level, char) => level + (char === '{' ? 1 : char === '}' ? -1 : 0), 0);
     assert.equal(depth, 1);
-    assert.match(script, /Number\(item\.dataset\.messageId\) > id/);
-    assert.match(script, /read=1/);
+    assert.doesNotMatch(script, /data-chat-form|markChatRead|data-messages/);
 });
 
 function apiApp(store) {
@@ -190,9 +176,9 @@ test('old messages that carry the old product name are shown with the current on
     assert.equal(queries.filter(sql => /THEN 'ULLMS Admin' ELSE sender_name END AS sender_name/.test(sql)).length, 2);
 });
 
-test('the representative pages use the name ULLMS, and the unread number can be cleared by the page script', () => {
+test('the representative pages use the Team Chat link and keep the current ULLMS name', () => {
     const html = RepresentativeScreens({ rep: { name: 'Riya Perera', department: 'IT' }, request: { status: 'approved' }, dashboard: { unread_count: 3 } });
-    assert.match(html, /ULLMS Admin/);
+    assert.match(html, /href="\/team\/chat"/);
     assert.match(html, /data-unread-count/);
     assert.doesNotMatch(html, /Student Hub/);
     // only the one line that maps the old stored name may keep the old words

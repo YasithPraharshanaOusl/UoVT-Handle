@@ -145,5 +145,5 @@ test('the admin Translator page adds the built-in phrases once, and a database t
     const originalError = console.error;
     console.error = () => { };
     try { await failing.addBuiltInPhrases(); } finally { console.error = originalError; }
-    assert.match(read('pages/team/admin/translator.jsx'), /await store\.addBuiltInPhrases\?\.\(\)/);
+    assert.match(read('lib/phrase-library.js'), /await store\.addBuiltInPhrases\?\.\(\)/);
 });

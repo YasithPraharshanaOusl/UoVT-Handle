@@ -5,7 +5,7 @@ import { LINK_TYPES, LINK_TYPE_LABELS } from '../lib/representative-form.js';
 
 export const escapeHTML = escapeHtml;
 
-export function RepresentativeScreens({ rep = {}, request = null, dashboard = null, submissions = [], messages = [], courses = [], categories = [], degreeCourses = [], termLabel = 'Semester', periodCount = 8 } = {}) {
+export function RepresentativeScreens({ rep = {}, request = null, dashboard = null, submissions = [], courses = [], categories = [], degreeCourses = [], termLabel = 'Semester', periodCount = 8 } = {}) {
     // The name of one study period for this representative's degree ("trimester"); several degrees with different names -> "period".
     const word = termWord(termLabel), Word = termTitle(termLabel);
     const fullName = typeof rep.name === 'string' && rep.name.trim() ? rep.name.trim() : 'Student representative';
@@ -47,11 +47,6 @@ export function RepresentativeScreens({ rep = {}, request = null, dashboard = nu
     const submissionRows = submissions.length
         ? submissions.slice(0, 10).map(submission => `<tr><td><span class="rep-course-icon c-blue">▶</span><span class="rep-course-name"><strong>${escapeHTML(submission.title)}</strong><small>${escapeHTML(submission.course)} · ${escapeHTML(periodLabel(submission.semester, Word))}${categoryLabel(submission.category) ? ` · ${escapeHTML(categoryLabel(submission.category))}` : ''}</small>${adminNote(submission)}</span></td><td>${escapeHTML(new Date(submission.created_at).toLocaleDateString())}</td><td><span class="rep-status ${statusClass(statusOf(submission))}"><i></i>${statusLabels[statusOf(submission)] || 'Under review'}</span></td></tr>`).join('')
         : '';
-    const chatHistory = messages.map(message => {
-        const mine = message.sender_role === 'representative';
-        const time = new Date(message.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-        return `<div class="rep-message-row${mine ? ' mine' : ''}" data-message-id="${Number(message.id) || 0}">${mine ? '' : '<span class="rep-chat-avatar tiny">U</span>'}<div class="rep-message ${mine ? 'sent' : 'received'}"><small>${escapeHTML(mine ? 'You' : message.sender_name)} <time>${escapeHTML(time)}</time></small><p>${escapeHTML(message.body)}</p></div>${mine ? `<span class="rep-message-seen"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 12 4 4L17 6m-7 4 4 4 7-8"/></svg>${message.admin_read_at ? 'Seen by admin' : 'Sent'}</span>` : ''}</div>`;
-    }).join('');
     const monthlyGoalPercent = Math.min(100, Math.round(monthlyVideos / 5 * 100));
     const badges = [
         { title: 'Top Contributor', detail: 'Published 25 lecture videos', unlocked: representativeVideoCount >= 25 },
@@ -61,7 +56,7 @@ export function RepresentativeScreens({ rep = {}, request = null, dashboard = nu
     const badgeRows = badges.map((badge, index) => `<article class="rep-badge ${badge.unlocked ? 'unlocked' : 'locked'}"><span class="rep-badge-art${index === 1 ? ' peach' : index === 2 ? ' muted' : ''}"><svg aria-hidden="true" viewBox="0 0 44 44"><path d="m22 4 5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1Z"/></svg></span><span><strong>${badge.title}</strong><small>${badge.detail}</small></span><span class="rep-badge-state">${badge.unlocked ? 'Earned' : 'Locked'}</span></article>`).join('');
     // One short list of what needs the representative today. A waiting review needs nothing from them, so it is only information.
     const focusItems = [
-        unreadCount ? `<li><button class="rep-focus-item is-action" type="button" data-view="chat"><b>${unreadCount}</b><span>${unreadCount === 1 ? 'New message from the admin' : 'New messages from the admin'}<small>Open the chat and reply</small></span><i aria-hidden="true">→</i></button></li>` : '',
+        unreadCount ? `<li><a class="rep-focus-item is-action" href="/team/chat"><b>${unreadCount}</b><span>${unreadCount === 1 ? 'New message from the admin' : 'New messages from the admin'}<small>Open Team Chat and reply</small></span><i aria-hidden="true">→</i></a></li>` : '',
         rejectedCount ? `<li><button class="rep-focus-item is-action" type="button" data-view="send" data-send-open="mine" data-mine-start="rejected"><b>${rejectedCount}</b><span>${rejectedCount === 1 ? 'Link needs changes' : 'Links need changes'}<small>Read the admin’s note, then send it again</small></span><i aria-hidden="true">→</i></button></li>` : '',
         pendingCount ? `<li><div class="rep-focus-item"><b>${pendingCount}</b><span>${pendingCount === 1 ? 'Link is' : 'Links are'} under review<small>Nothing to do. The admin will check ${pendingCount === 1 ? 'it' : 'them'}.</small></span></div></li>` : ''
     ].join('');
@@ -84,7 +79,7 @@ export function RepresentativeScreens({ rep = {}, request = null, dashboard = nu
                         <article class="rep-stat"><div class="rep-stat-top"><span class="rep-stat-icon blue"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0m2-10a3 3 0 1 0 0-6m1 9a5 5 0 0 1 3 4.5"/></svg></span><small>Department</small></div><span class="rep-stat-label">Total students</span><strong data-count="${studentCount}">${studentCount.toLocaleString()}</strong><small>Active approved accounts</small></article>
                         <article class="rep-stat"><div class="rep-stat-top"><span class="rep-stat-icon violet"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8m-8 4h8m-8 4h5"/></svg></span><small>Department library</small></div><span class="rep-stat-label">Lecture videos</span><strong data-count="${videoCount}">${videoCount.toLocaleString()}</strong><small>Currently available to students</small></article>
                         <article class="rep-stat"><div class="rep-stat-top"><span class="rep-stat-icon peach"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><small>Admin review</small></div><span class="rep-stat-label">Awaiting admin review</span><strong data-count="${pendingCount}">${pendingCount}</strong><small>Video link submissions</small><button class="rep-text-button" data-view="send" data-send-open="mine" data-mine-start="pending" type="button">View submissions <span>→</span></button></article>
-                        <article class="rep-stat"><div class="rep-stat-top"><span class="rep-stat-icon mint"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 18.5 3.8 21l4.1-1.3a9 9 0 1 0-2.9-1.2Z"/><path d="M8 10h8m-8 4h5"/></svg></span><small>Admin team</small></div><span class="rep-stat-label">Unread messages</span><strong data-count="${unreadCount}" data-unread-count>${unreadCount}</strong><small>Messages awaiting your reply</small><button class="rep-text-button" data-view="chat" type="button">Open conversation <span>→</span></button></article>
+                        <article class="rep-stat"><div class="rep-stat-top"><span class="rep-stat-icon mint"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 18.5 3.8 21l4.1-1.3a9 9 0 1 0-2.9-1.2Z"/><path d="M8 10h8m-8 4h5"/></svg></span><small>Team workspace</small></div><span class="rep-stat-label">Team Chat</span><strong data-count="${unreadCount}" data-unread-count>${unreadCount}</strong><small>Shared team conversations</small><a class="rep-text-button" href="/team/chat">Open Team Chat <span>→</span></a></article>
                     </div>
                     <div class="rep-dashboard-grid">
                         <section class="rep-panel rep-activity" id="rep-recent" tabindex="-1"><div class="rep-panel-heading"><div><h2>Recent submissions</h2><p>See how your lovely finds are coming along.</p></div><button class="rep-link-button" type="button" data-view="send" data-send-open="mine">View all <span>→</span></button></div>
@@ -92,7 +87,7 @@ export function RepresentativeScreens({ rep = {}, request = null, dashboard = nu
                         </section>
                         <section class="rep-panel rep-quick-panel"><div class="rep-panel-heading"><div><h2>Little things to do</h2><p>Pick up right where you left off.</p></div></div>
                             <button class="rep-quick-action" type="button" data-view="send"><span class="rep-quick-icon violet"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14"/></svg></span><span><strong>Add learning resources</strong><small>One link, or many at once</small></span><b>→</b></button>
-                            <button class="rep-quick-action" type="button" data-view="chat"><span class="rep-quick-icon blue"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 18.5 3.8 21l4.1-1.3a9 9 0 1 0-2.9-1.2Z"/><path d="M8 10h8m-8 4h5"/></svg></span><span><strong>Say hello to the admin</strong><small>We’re always happy to help</small></span><b>→</b></button>
+                            <a class="rep-quick-action" href="/team/chat"><span class="rep-quick-icon blue"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 18.5 3.8 21l4.1-1.3a9 9 0 1 0-2.9-1.2Z"/><path d="M8 10h8m-8 4h5"/></svg></span><span><strong>Open Team Chat</strong><small>Continue in the shared team workspace</small></span><b>→</b></a>
                             <div class="rep-tip"><span>♡</span><p><strong>A gentle reminder</strong><br>Links are checked by the admin before students see them.</p></div>
                         </section>
                     </div>
@@ -145,17 +140,6 @@ export function RepresentativeScreens({ rep = {}, request = null, dashboard = nu
                         </section>
                     </div><div class="rep-send-aside"><div class="rep-panel rep-review-panel"><span class="rep-side-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></span><h2>What happens next?</h2><ol><li><b>01</b><span><strong>We take a little look</strong><small>The admin checks each link is accessible and relevant.</small></span></li><li><b>02</b><span><strong>You can follow along</strong><small>See updates for all your submissions here.</small></span></li><li><b>03</b><span><strong>Learning gets shared</strong><small>Approved links appear in the library under the category and ${word} you chose.</small></span></li></ol></div><div class="rep-help-note"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg><span><strong>A tiny tip</strong><br>Make sure your link opens without asking for access.</span></div></div></div>
                     <footer class="rep-footer"><span>ULLMS <b>·</b> Representative workspace</span><a href="/team">Help &amp; support</a></footer>
-                </section>
-
-                <section class="rep-screen" data-screen="chat">
-                    <div class="rep-page-heading"><div><p class="rep-eyebrow">A FRIENDLY LINE TO YOUR ADMIN</p><h1>Admin chat</h1><p>A private little conversation with the ULLMS admin team.</p></div><span class="rep-chat-status">Private admin conversation</span></div>
-                    <div class="rep-chat-layout">
-                        <section class="rep-panel rep-chat-conversation" aria-label="Chat with ULLMS Admin"><header class="rep-conversation-head"><span class="rep-chat-avatar">U</span><span><strong>ULLMS Admin</strong><small><i></i> Here to help</small></span></header>
-                            <div class="rep-messages" data-messages aria-live="polite">${chatHistory || '<div class="rep-empty-state"><span>♡</span><strong>Your first hello is just a message away.</strong><p>Send a message to the admin team whenever you need help.</p></div>'}<div class="rep-typing" data-typing hidden><span></span><span></span><span></span><small>Sending your message</small></div></div>
-                            <div class="rep-quick-replies"><span>Say a little something</span><button type="button" data-quick-reply="Thank you!">Thank you</button><button type="button" data-quick-reply="Done, I’ve updated the link.">Done</button></div>
-                            <div class="rep-form-notice" data-chat-notice role="status" aria-live="polite"></div><form class="rep-chat-compose" data-chat-form><label class="sr-only" for="rep-chat-message">Write a message</label><textarea id="rep-chat-message" name="message" rows="1" maxlength="1000" placeholder="Write a message to the admin team…" required></textarea><button type="submit" class="rep-send-message" aria-label="Send message"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 12 16-8-6 16-3-7-7-1Zm7 1 9-9"/></svg></button><small>Enter to send · Shift + Enter for a new line</small></form>
-                        </section>
-                    </div><footer class="rep-footer"><span>ULLMS <b>·</b> Representative workspace</span><a href="/team">Help &amp; support</a></footer>
                 </section>
 
 `;

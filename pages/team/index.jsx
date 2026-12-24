@@ -11,10 +11,11 @@ const WORKSPACE_GROUPS = [
             {
                 href: '/team/admin/login',
                 title: 'Admin',
-                category: 'System authority',
-                text: 'Oversee the platform, manage core operations, and control system-wide access.',
-                icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg>',
-                theme: 'admin'
+                category: 'Platform administration',
+                text: 'Manage system configuration, users, and platform operations.',
+                icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 6v5c0 5-3.4 8.3-8 10-4.6-1.7-8-5-8-10V6l8-3Z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg>',
+                theme: 'admin',
+                headerOnly: true
             },
             {
                 href: '/team/management/login',
@@ -36,15 +37,15 @@ const WORKSPACE_GROUPS = [
     },
     {
         id: 'translation',
-        label: 'Administration support',
-        note: 'Translator reports directly to Admin',
+        label: 'Translation',
+        note: 'Language coverage and quality review',
         layout: 'team-hub-row-translator',
         items: [
             {
                 href: '/team/translator',
                 title: 'Translator',
-                category: 'Admin reporting role',
-                text: 'Translate assigned phrases, save drafts and submit completed work for Admin review in a separate workspace.',
+                category: 'Language team',
+                text: 'Translate phrases in your assigned languages, save drafts and submit completed work for review.',
                 icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 8 6 6m-7-6h8M7 4h1m9 2h3m-7 14 5-12 5 12m-8-4h6"/></svg>',
                 theme: 'translator'
             }
@@ -73,7 +74,7 @@ const WORKSPACE_GROUPS = [
         layout: 'team-hub-row-frontline',
         items: [
             {
-                href: '/lecturer',
+                href: '/team/lecturer',
                 title: 'Lecturer',
                 category: 'Academic operations',
                 text: 'Manage teaching and course tasks, with department-level task coverage at least equivalent to a Department Representative.',
@@ -102,14 +103,15 @@ const WORKSPACE_GROUPS = [
 
 export default async function (req, res) {
     let cardNumber = 0;
+    const adminWorkspace = WORKSPACE_GROUPS.flatMap(group => group.items).find(item => item.headerOnly);
     const groupsHtml = WORKSPACE_GROUPS.map(group => `
         <section class="team-hub-group ${group.layout}" aria-labelledby="team-hub-group-${group.id}">
             <div class="team-hub-group-heading">
                 <div><h3 id="team-hub-group-${group.id}">${group.label}</h3><p>${group.note}</p></div>
-                <span class="team-hub-group-count">${String(group.items.length).padStart(2, '0')}</span>
+                <span class="team-hub-group-count">${String(group.items.filter(item => !item.headerOnly).length).padStart(2, '0')}</span>
             </div>
             <div class="team-hub-grid">
-                ${group.items.map(({ href, title, category, text, icon, theme }) => {
+                ${group.items.filter(item => !item.headerOnly).map(({ href, title, category, text, icon, theme }) => {
                     cardNumber += 1;
                     return `<a class="team-hub-card is-${theme}" href="${href}">
                         <span class="team-hub-card-top"><span class="team-hub-icon">${icon}</span><span class="team-hub-number">${String(cardNumber).padStart(2, '0')}</span></span>
@@ -127,7 +129,11 @@ export default async function (req, res) {
 <main class="team-hub-page" id="team-workspaces">
     <header class="team-hub-header">
         <a class="team-hub-brand" href="/" aria-label="ULLMS home"><span class="team-hub-brand-mark">U</span><span>ULLMS<small>TEAM PORTAL</small></span></a>
-        <a class="team-hub-home" href="/">Back to student site <span aria-hidden="true">↗</span></a>
+        <div class="team-hub-header-actions">
+            <a class="team-hub-home" href="/">Back to student site <span aria-hidden="true">↗</span></a>
+            <a class="team-hub-home" href="${adminWorkspace.href}">${adminWorkspace.title} workspace</a>
+            <a class="team-hub-home" href="/team/chat">Team Chat</a>
+        </div>
     </header>
     <section class="team-hub-hero" aria-labelledby="team-hub-title">
         <div class="team-hub-hero-copy">
@@ -141,7 +147,7 @@ export default async function (req, res) {
         </div>
     </section>
     <section class="team-hub-directory" aria-labelledby="team-hub-directory-title">
-        <div class="team-hub-section-heading"><div><p>YOUR TEAM STRUCTURE</p><h2 id="team-hub-directory-title">Choose your workspace</h2></div><span>08 workspaces</span></div>
+        <div class="team-hub-section-heading"><div><p>YOUR TEAM STRUCTURE</p><h2 id="team-hub-directory-title">Choose your workspace</h2></div><span>07 workspaces</span></div>
         ${groupsHtml}
     </section>
     <footer class="team-hub-footer"><span>ULLMS <span aria-hidden="true">·</span> Team portal</span><span>Here to make learning better, together.</span></footer>

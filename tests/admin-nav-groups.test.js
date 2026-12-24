@@ -18,11 +18,13 @@ test('five groups in a fixed order, and every link belongs to exactly one of the
     assert.equal(new Set(ADMIN_LINKS.map((l) => l.id)).size, ADMIN_LINKS.length, 'no duplicate link');
 });
 
-test('every old page is still in the menu, once, with its address', () => {
+test('workspace pages remain in the menu and team chat routes are absent', () => {
     const html = navigation('dashboard');
-    for (const href of ['/team/admin/dashboard', '/team/admin/users', '/team/admin/representatives', '/team/admin/storage', '/team/admin/sessions', '/team/admin/account', '/team/admin/submit', '/team/admin/organization', '/team/admin/announcements', '/team/admin/categories', '/team/admin/links', '/team/admin/site', '/team/translator/admin', '/team/support/room', '/team/admin/collaboration', '/team/admin/handoffs']) {
+    for (const href of ['/team/admin/dashboard', '/team/admin/users', '/team/admin/representatives', '/team/admin/storage', '/team/admin/sessions', '/team/admin/account', '/team/admin/submit', '/team/admin/organization', '/team/admin/announcements', '/team/admin/categories', '/team/admin/links', '/team/admin/site', '/team/admin/translations', '/team/admin/chat-control', '/team/admin/handoffs']) {
         assert.equal(html.split(`href="${href}"`).length - 1, 1, href);
     }
+    assert.ok(!html.includes('/team/support/room'));
+    assert.ok(!html.includes('/team/admin/collaboration'));
 });
 
 test('links come out grouped: People, Content, Communication, System, in that order, with quiet labels', () => {
@@ -31,15 +33,15 @@ test('links come out grouped: People, Content, Communication, System, in that or
     assert.deepEqual(labels, ['People', 'Content', 'Communication', 'System']);
     assert.ok(html.indexOf('data-nav-group="overview"') < html.indexOf('data-nav-group="people"'));
     assert.ok(html.indexOf('/team/admin/users') < html.indexOf('/team/admin/submit'));
-    assert.ok(html.indexOf('/team/admin/submit') < html.indexOf('/team/admin/collaboration'));
-    assert.ok(html.indexOf('/team/admin/collaboration') < html.indexOf('/team/admin/storage'));
+    assert.ok(html.indexOf('/team/admin/submit') < html.indexOf('/team/admin/chat-control'));
+    assert.ok(html.indexOf('/team/admin/chat-control') < html.indexOf('/team/admin/storage'));
 });
 
 test('the open page is marked once, the badges and the menu landmark are kept', () => {
     const html = navigation('site');
     assert.equal((html.match(/aria-current="page"/g) || []).length, 1);
     assert.match(html, /href="\/team\/admin\/site" class="active" aria-current="page"/);
-    assert.equal((html.match(/data-nav-badge=/g) || []).length, 2);
+    assert.equal((html.match(/data-nav-badge=/g) || []).length, 1);
     assert.match(adminTopbar('site'), /<nav class="admin-sidebar-nav" aria-label="Admin sections">/);
 });
 

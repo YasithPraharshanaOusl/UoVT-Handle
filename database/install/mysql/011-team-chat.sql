@@ -1,0 +1,8 @@
+CREATE TABLE IF NOT EXISTS portal_team_chat (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    sender_name VARCHAR(120) NOT NULL,
+    sender_role VARCHAR(24) NOT NULL,
+    body VARCHAR(2000) NOT NULL,
+    created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+INSERT IGNORE INTO portal_migrations (migration_id) VALUES ('team-chat-v1');

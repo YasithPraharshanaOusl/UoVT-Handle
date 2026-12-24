@@ -39,7 +39,6 @@ export default async function representativePage(req, res) {
             request: workspace.request,
             dashboard: workspace.dashboard,
             submissions: workspace.submissions,
-            messages: workspace.messages,
             courses,
             categories,
             degreeCourses: departmentCourseChoices(courseRows, workspace.request?.department_id ?? profile.department_id)

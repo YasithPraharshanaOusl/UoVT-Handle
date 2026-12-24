@@ -85,11 +85,9 @@ test('the Developer dashboard shows its "unavailable" page when something fails,
     assert.doesNotMatch(response.body, /boom/, 'the error text itself is never shown');
 });
 
-test('the Developer layout asks for the unread badge, except on the first-sign-in page where every call is refused until new details are chosen', () => {
+test('the Developer layout has no old team-chat badge or navigation request', () => {
     const page = { title: 'Details', active: 'account', username: 'dev', body: '' };
-    assert.match(developerLayout(page), /\/team\/develop\/api\/navigation-counts/);
-    const forced = developerLayout({ ...page, pollCounts: false });
-    assert.doesNotMatch(forced, /navigation-counts/);
-    assert.match(forced, /data-nav-badge="collaboration"/, 'the menu itself is unchanged');
-    assert.match(readFileSync(path.join(root, 'pages', 'team', 'develop', 'account.jsx'), 'utf8'), /pollCounts: !forced/);
+    const html = developerLayout(page);
+    assert.doesNotMatch(html, /navigation-counts/);
+    assert.doesNotMatch(html, /collaboration/);
 });
