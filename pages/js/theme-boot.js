@@ -9,7 +9,7 @@
     var SIZES = ['normal', 'large', 'xlarge'];
     var STYLES = ['standard', 'classic', 'modern', 'professional', 'bold', 'blossom'];
     // Same pattern as STAFF_PAGE in server.js (a test keeps the two equal): staff pages have no translations and keep their own colours.
-    var STAFF_PAGE = /^\/(?:translate|lecturer|translator)(?:\/|$)|^\/team(?:\/(?:admin|develop|support|management|moderator|translator|lecturer|collaboration|chat)(?:\/|$)|\/?$)/;
+    var STAFF_PAGE = /^\/(?:translate|lecturer|translator)(?:\/|$)|^\/team(?:\/(?:admin|develop|support|management|moderator|translator|lecturer|collaboration|chat|representative\/chat)(?:\/|$)|\/?$)/;
     // Browser bar colour for the tone themes (the same page background each tone uses in theme.css).
     var TONE_COLORS = { rose: '#fff6f9', lavender: '#f9f6ff', eyecare: '#fffaf0', sepia: '#f4ecd8', ocean: '#f0f9ff', forest: '#f4fbf6', sunset: '#fffaf5' };
     var LOCALE = /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})?$/;
@@ -110,3 +110,4 @@
     applyStyle(read('ullms-style', 'standard'));
     applyLang(read('ullms-language', 'en'));
 })();
+

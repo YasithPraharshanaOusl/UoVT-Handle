@@ -255,9 +255,10 @@ test('representative layout renders an accessible full document with selected th
     assert.ok(!html.includes('rep-theme-toggle'), 'theme is chosen from the gear panel only');
     assert.match(html, /href="#rep-main">Skip to content/);
     assert.match(html, /aria-label="Main navigation"/);
-    assert.match(html, /href="\/team\/chat"[^>]*>.*Team Chat/);
+    assert.match(html, /href="\/team\/representative\/chat"[^>]*>.*Team Chat/);
     assert.match(html, /Riya Example/);
     assert.match(html, /Information Technology/);
     assert.match(html, /<section data-screen="dashboard">Dashboard<\/section>/);
     assert.match(html, /src="\/js\/representative\.js" defer/);
 });
+

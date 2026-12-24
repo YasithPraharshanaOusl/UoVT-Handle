@@ -1,6 +1,6 @@
 # ULLMS Team Chat — operational upgrade plan
 
-## Version 1 — scoped communication and desktop-first chat
+## Phase one — scoped communication and desktop-first chat
 
 - Keep the existing PostgreSQL team chat table and existing student-support ticket, reviewer, escalation and developer APIs. Do not merge their records into a staff channel implicitly.
 - All eight internal roles use their own authenticated workspace URL. No account chooser, role switch or fallback to another session.
@@ -10,14 +10,14 @@
 - Load only 100 latest messages per conversation and fetch earlier pages on demand. Visible-tab polling at 15 seconds; pause while hidden. No new package/service.
 - Test authorization, CSRF, cross-account isolation, message link safety, responsive visuals and regression suite before merging from the development branch.
 
-## Version 2 — operational workflow
+## Phase two — operational workflow
 
 - Separate database-backed unread cursors and notifications. Admin inbox for private contacts including new-conversation initiation using authorized staff directory, search, optional archive, prioritization and read status.
 - Add structured escalation/request cards linked to existing approval, support and resource records. Preserve workflow permissions, no duplicate approval data.
 - Consider attachment upload only after private storage, file type and size limits, retention and access policies are defined. No decorative non-functional attachment button.
 - Review legacy collaboration and representative/support-message histories before any explicitly approved migration; never mix student ticket contents with internal group chat.
 
-## Version 3 — responsive workspace navigation
+## Phase three — responsive workspace navigation
 
 - Audit ADMIN, manager and other workspace GET-only sidebar links. Use bounded on-demand fetch/partial content and history navigation where safe; don't preload every staff page.
 - Retain native link fallback, CSRF, form submission, focus restoration, URL and Back/Forward. Existing POST add/delete/approval flows can reload until deliberately converted.
