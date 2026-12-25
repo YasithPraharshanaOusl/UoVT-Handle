@@ -623,7 +623,7 @@ function renderStudentSidebar({ active = 'overview', semester = '1', shell = '' 
         <nav class="sidebar-nav-zone" aria-label="Student navigation"><ul>
             <li><a href="/account"${linkClass('overview')}><span aria-hidden="true">◈</span> Overview</a></li><li><a href="/account/public"${linkClass('public')}><span aria-hidden="true">◎</span> Public</a></li>
         </ul>
-        <details class="sidebar-library" open>
+        <details class="sidebar-library"${['overview', 'public', 'settings'].includes(active) ? '' : ' open'}>
             <summary><span aria-hidden="true">▤</span> Learning library</summary>
             <ul id="menuCategories" data-semester="${safeSemester}" data-cache-key="${escapeHtml('ullms-portal-v1-' + shell)}"></ul>
         </details></nav>
@@ -635,7 +635,7 @@ function renderStudentSidebar({ active = 'overview', semester = '1', shell = '' 
         <form class="account-logout" action="/account/logout" method="POST">
             <button type="submit">Log out</button>
         </form></div>
-    </details><nav class="sidebar-dot-rail" aria-label="Sidebar quick jump" hidden></nav></div></aside>`;
+    </details><nav class="sidebar-dot-rail" aria-label="Sidebar quick jump" aria-hidden="true" hidden></nav></div></aside>`;
 }
 
 // '' = no name; false = invalid; otherwise the cleaned name.
