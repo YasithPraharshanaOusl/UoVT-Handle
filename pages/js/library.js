@@ -35,6 +35,17 @@
 
     // Signing out (here or in another tab) clears every 'ullms-' key and goes to sign-in: app-runtime.js does that on every page.
 
+    function buildLibraryEmpty(message, title, key) {
+        const box = textNode('div', 'empty-state library-empty-state library-empty-enhanced', '');
+        const icons = globalThis.ULLMSCategoryIcons;
+        if (icons && icons.CATEGORY_ICON_REGISTRY[key]) {
+            const icon = icons.createCategoryIcon({ icon_type: 'library', icon_value: key }, { size: 28 });
+            if (icon) box.append(icon);
+        }
+        box.append(textNode('strong', '', title), textNode('p', '', message));
+        return box;
+    }
+
     function showMessage(text) {
         const message = document.createElement('div');
         message.className = 'empty-state library-empty-state';
@@ -581,9 +592,9 @@
                 : state.category === 'degreeHandbook' ? 'Your degree handbook has not been added yet.'
                 : state.semester === '0' ? 'No common resources have been added yet.'
                 : 'No resources have been added for this ' + (state.semester === '9' ? 'period' : termLabel.toLowerCase()) + ' yet.';
-            results.append(textNode('div', 'empty-state library-empty-state', msg));
+            results.append(buildLibraryEmpty(msg, state.category === 'timetable' ? 'No timetable yet' : 'No resources yet', state.category === 'timetable' ? 'calendar' : 'folder-open'));
         } else if (!matchingCount) {
-            results.append(textNode('div', 'empty-state library-empty-state', 'No subjects match your search. Try another word.'));
+            results.append(buildLibraryEmpty('No subjects match your search. Try another word.', 'No matching subjects', 'search'));
         } else {
             if (matchingSemester.length) results.append(buildSubjectGrid(matchingSemester));
             if (matchingYear.length) results.append(textNode('h2', 'subject-list-title', 'This year (Year ' + yearNum + ')'), buildSubjectGrid(matchingYear));
