@@ -149,6 +149,7 @@ html[data-style][data-theme="light"][data-tone="none"] nav.navbar[data-public-na
 .public-nav-icon { display: none; }
 nav.navbar[data-public-nav] .public-mobile-sheet:not([open]) { display: none; }
 .public-account-arrow { font-size: 1.15em; line-height: 1; }
+.public-account-arrow.is-portal-marker { display: inline-block; width: 1em; height: 1em; flex-shrink: 0; background: radial-gradient(circle, currentColor 0 2.5px, transparent 3px); opacity: .75; }
 @media (min-width: 901px) {
     nav.navbar[data-public-nav] .nav-links {
         flex: 1 1 auto;
