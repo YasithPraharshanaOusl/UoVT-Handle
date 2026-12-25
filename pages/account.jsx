@@ -618,23 +618,23 @@ function renderStudentSidebar({ active = 'overview', semester = '1', shell = '' 
     const safeSemester = String(readPeriod(String(semester)) ?? 1);
     const linkClass = value => active === value ? ' class="active" aria-current="page"' : '';
     return `<aside class="portal-sidebar"><details class="sidebar-fold" id="sidebarFold" open><summary class="sidebar-fold-toggle"><span aria-hidden="true">☰</span> Menu</summary>
-        <p class="sidebar-eyebrow">STUDENT PORTAL</p>
-        <h2 class="sidebar-title">My dashboard</h2>
-        <ul>
+        <header class="sidebar-heading-zone"><p class="sidebar-eyebrow">STUDENT PORTAL</p>
+        <h2 class="sidebar-title">My dashboard</h2></header>
+        <nav class="sidebar-nav-zone" aria-label="Student navigation"><ul>
             <li><a href="/account"${linkClass('overview')}><span aria-hidden="true">◈</span> Overview</a></li><li><a href="/account/public"${linkClass('public')}><span aria-hidden="true">◎</span> Public</a></li>
         </ul>
         <details class="sidebar-library" open>
             <summary><span aria-hidden="true">▤</span> Learning library</summary>
             <ul id="menuCategories" data-semester="${safeSemester}" data-cache-key="${escapeHtml('ullms-portal-v1-' + shell)}"></ul>
-        </details>
-        <section class="pin-board pin-board-compact" id="menuPins" data-pin-board></section>
+        </details></nav>
+        <div class="sidebar-account-zone"><section class="pin-board pin-board-compact" id="menuPins" data-pin-board></section>
         <p class="sidebar-eyebrow sidebar-eyebrow-spaced">MY ACCOUNT</p>
         <ul>
             <li><a href="/account/settings"${linkClass('settings')}><span aria-hidden="true">⚙</span> Profile &amp; settings</a></li>
         </ul>
         <form class="account-logout" action="/account/logout" method="POST">
             <button type="submit">Log out</button>
-        </form>
+        </form></div>
     </details></aside>`;
 }
 
