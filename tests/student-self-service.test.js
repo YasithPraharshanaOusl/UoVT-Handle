@@ -103,7 +103,7 @@ test('student login and signup render the separate campus-auth theme and keep th
     assert.match(signup.html, /name="termsAccepted"/);
     assert.doesNotMatch(signup.html, /\/css\/representative\.css/);
 
-    const sharedNavigation = html => html.match(/<nav class="navbar">[\s\S]*?<\/nav>/)[0];
+    const sharedNavigation = html => html.match(/<nav\b[^>]*\bclass="navbar"[^>]*\bdata-public-nav\b[^>]*>[\s\S]*?<\/nav>/)[0];
     assert.equal(sharedNavigation(login.html), sharedNavigation(signup.html));
     const accountCss = fs.readFileSync(path.join(root, 'pages/css/account.css'), 'utf8');
     assert.doesNotMatch(accountCss, /\.student-auth-page\s+\.(?:navbar|nav-container|logo|nav-links)\b/);
