@@ -1293,7 +1293,7 @@ html[data-theme="dark"] .organization-selectors small, html[data-theme="dark"] .
 html[data-theme="dark"] .forgot-password-link a, html[data-theme="dark"] .auth-switch a, html[data-theme="dark"] .terms-consent a { color: #8ebcff; }
 html[data-theme="dark"] .dash-stat-label, html[data-theme="dark"] .dash-stat small, html[data-theme="dark"] .dash-category-text small { color: #b6c2d4; }
 html[data-tone="sepia"] .auth-switch, html[data-tone="sepia"] .student-auth-privacy, html[data-tone="sepia"] .auth-intro { color: #4a4130; }
-html[data-theme="dark"] .dash-profile-card .dash-profile-label { color: #9fc5ff !important; } /* account.css sets this label with !important */
+html[data-theme="dark"] .dash-profile-card .dash-profile-label { color: var(--t-accent-dark); }
 html[data-theme="dark"] .pin-board-heading span { color: #b6c2d4; }
 html[data-theme="dark"] .auth-card .auth-intro { color: #b6c2d4; }
 html[data-tone="sepia"] .auth-card .auth-intro, html[data-tone="sepia"] .optional-label, html[data-tone="sepia"] .field-help { color: #4a4130; }

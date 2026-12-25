@@ -100,7 +100,7 @@ export default async function(req, res) {
     <footer.comp></footer.comp>
     <script src="/js/portal-menu.js" defer></script><script src="/js/student-kit.js" defer></script>
     <script src="/js/library-card.js" defer></script>
-    <script src="/js/library.js" defer></script><script src="/js/tv-keypad.js" defer></script>
+    <script src="/js/library.js" defer></script><script src="/js/overview-hero.js" defer></script><script src="/js/tv-keypad.js" defer></script>
 </body>
 </html>`);
     } catch (error) {

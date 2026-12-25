@@ -279,7 +279,9 @@ test('dark and night themes no longer leave white cards with light text', () => 
         assert.ok(theme.includes(`html[data-theme="dark"] ${selector}`), selector);
     }
     assert.match(theme, /html\[data-theme="dark"\] \.account-logout button/);
-    assert.match(theme, /\.dash-profile-label \{ color: #9fc5ff !important; \}/, 'account.css sets this label with !important');
+    assert.match(theme, /\.dash-profile-label \{ color: var\(--t-accent-dark\); \}/, 'the selected theme owns the label contrast');
+    assert.match(read('pages/css/account.css'), /\.dash-profile-label \{[^}]*color: var\(--t-accent-dark\);/);
+    assert.doesNotMatch(read('pages/css/dashboard-calm.css'), /\.dash-profile-label[^}]*color:[^;}]*!important/);
 });
 
 test('birthday CSS has no invalid font shorthand (a dropped declaration left the ribbon unstyled)', () => {
