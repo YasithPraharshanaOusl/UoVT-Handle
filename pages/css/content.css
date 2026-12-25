@@ -978,3 +978,37 @@ html[data-tone="sepia"] .home-button.secondary {
 .status-word { font-weight: 700; }
 .status-note { margin: 0; color: var(--t-muted); font-size: .92rem; }
 @media (max-width: 480px) { .status-row { grid-template-columns: auto 1fr; } .status-word { grid-column: 2; } }
+
+
+/* Secondary public pages: shared palette, unchanged geometry. */
+#siteMain:is([data-site-page="about"],[data-site-page="contact"],[data-site-page="services"]) :is(.info-page,.services-page){
+    background:var(--t-bg);
+    color:var(--t-text);
+}
+#siteMain:is([data-site-page="about"],[data-site-page="contact"],[data-site-page="services"]) :is(.info-hero,.services-hero){
+    background:radial-gradient(ellipse at 88% 12%,var(--t-soft),transparent 55%),linear-gradient(120deg,var(--t-surface),var(--t-bg));
+    color:var(--t-text);
+}
+#siteMain :is(.info-hero,.services-hero) :is(h1,p,.services-hero-note,.services-hero-note span){
+    color:var(--t-text);
+}
+#siteMain :is(.info-hero,.services-hero) :is(.info-eyebrow,.services-eyebrow){
+    color:var(--t-accent-dark);
+}
+#siteMain :is(.info-button,.services-button){
+    background:var(--t-accent);
+    color:var(--t-on-accent);
+}
+#siteMain :is(.info-highlight,.services-cta){
+    background:linear-gradient(120deg,var(--t-soft),var(--t-surface));
+}
+#siteMain[data-site-page="contact"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]),textarea,select){
+    background:var(--t-surface);
+    color:var(--t-text);
+    border-color:var(--t-border);
+}
+#siteMain[data-site-page="contact"] :is(input,textarea)::placeholder{color:var(--t-muted);opacity:1}
+#siteMain :is(.info-button,.services-button,input,textarea,select):focus-visible{
+    outline:2px solid var(--t-focus);
+    outline-offset:2px;
+}
