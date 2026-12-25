@@ -19,7 +19,7 @@ export default async function(req, res) {
     <nav.comp></nav.comp>
     <main id="siteMain" data-site-page="services" aria-busy="true"><p class="site-main-status" role="status">Loading…</p><noscript><p>This page needs JavaScript to show its text.</p></noscript></main>
     <footer.comp></footer.comp>
-    <script src="/js/site-main.js" defer></script>
+    <script src="/js/site-main.js" defer></script><script src="/js/overview-hero.js" defer></script>
 </body>
 </html>`);
 }

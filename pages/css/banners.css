@@ -32,16 +32,21 @@ html[data-style][data-theme="light"][data-tone="none"] :is(.home-hero, .services
 }
 
 
-/* Christmas artwork: seasonal only, preserve standard dimensions. */
-html[data-special-day~="christmas-day"] body #siteMain:is([data-site-page="about"],[data-site-page="contact"],[data-site-page="services"]) :is(.services-hero,.info-hero){
-    background: linear-gradient(90deg,color-mix(in srgb,var(--t-surface,#fff) 94%,transparent),color-mix(in srgb,var(--t-surface,#fff) 78%,transparent)),url('/images/special-days/christmas/christmas-hero.svg') center / cover no-repeat,var(--t-surface,#fff);
-    color:var(--t-text);
+/* Christmas changes the artwork and palette, never the existing hero dimensions. */
+html[data-student-hero-event="christmas-day"] body main:is(.info-page,.services-page) > :is(.services-hero,.info-hero) {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: linear-gradient(120deg,var(--t-surface),var(--t-bg));
+    color: var(--t-text);
 }
-html[data-special-day~="christmas-day"] body #siteMain:is([data-site-page="about"],[data-site-page="contact"],[data-site-page="services"]) :is(.services-hero,.info-hero) :is(h1,h2,p,.services-hero-note,.services-hero-note span){
-    color:var(--t-text);
-    text-shadow:none;
+html[data-student-hero-event="christmas-day"] body main:is(.info-page,.services-page) > :is(.services-hero,.info-hero) > .overview-winter-art {
+    mask-image: linear-gradient(90deg, transparent, transparent 28%, black 96%);
 }
-html[data-special-day~="christmas-day"] body #siteMain:is([data-site-page="about"],[data-site-page="contact"],[data-site-page="services"]) :is(.services-hero,.info-hero) :is(.services-button,.info-button){
-    background:var(--t-accent);
-    color:var(--t-on-accent);
+html[data-student-hero-event="christmas-day"] body main:is(.info-page,.services-page) > :is(.services-hero,.info-hero) :is(h1,h2,p,.services-hero-note,.services-hero-note span) {
+    color: var(--t-text);
+    text-shadow: none;
 }
+html[data-student-hero-event="christmas-day"] body main:is(.info-page,.services-page) > :is(.services-hero,.info-hero) :is(.services-eyebrow,.info-eyebrow) { color: var(--t-accent-dark); }
+html[data-student-hero-event="christmas-day"] body main:is(.info-page,.services-page) > :is(.services-hero,.info-hero) :is(.services-button,.info-button) { background: var(--t-accent); color: var(--t-on-accent); }
+@media (max-width: 768px) { html[data-student-hero-event="christmas-day"] body main:is(.info-page,.services-page) > :is(.services-hero,.info-hero) > .overview-winter-art { opacity: .30; } }

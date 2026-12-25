@@ -119,49 +119,6 @@ html #dashboard.portal-content > .account-hero {
     color: var(--t-text);
     box-shadow: none;
 }
-/* Normal theme tokens also drive all 33 inherited colour properties in the inline winter SVG. */
-#dashboard .overview-winter-art {
-    --wm-sky-top: var(--t-bg);
-    --wm-sky-mid: var(--t-surface);
-    --wm-sky-bot: color-mix(in srgb, var(--t-surface) 88%, var(--t-accent));
-    --wm-halo-core: color-mix(in srgb, var(--t-accent) 24%, transparent);
-    --wm-halo-mid: color-mix(in srgb, var(--t-accent) 13%, transparent);
-    --wm-halo-outer: color-mix(in srgb, var(--t-accent) 4%, transparent);
-    --wm-moon-base: color-mix(in srgb, white 88%, var(--t-accent));
-    --wm-moon-edge: color-mix(in srgb, white 66%, var(--t-accent));
-    --wm-moon-crater: color-mix(in srgb, var(--t-accent-dark) 28%, transparent);
-    --wm-constellation: color-mix(in srgb, var(--t-accent-dark) 22%, transparent);
-    --wm-star: var(--t-accent-dark);
-    --wm-pine-dark: color-mix(in srgb, var(--t-bg) 80%, var(--t-text));
-    --wm-pine-mid: color-mix(in srgb, var(--t-bg) 74%, var(--t-text));
-    --wm-pine-frost: color-mix(in srgb, var(--t-text) 56%, var(--t-accent));
-    --wm-wire: color-mix(in srgb, var(--t-accent-dark) 55%, transparent);
-    --wm-bulb-warm: color-mix(in srgb, white 65%, var(--t-accent));
-    --wm-bulb-gold: color-mix(in srgb, white 25%, var(--t-accent));
-    --wm-bulb-cool: color-mix(in srgb, white 78%, var(--t-accent-dark));
-    --wm-bulb-glow: color-mix(in srgb, var(--t-accent) 38%, transparent);
-    --wm-bauble-silver-1: color-mix(in srgb, white 90%, var(--t-accent));
-    --wm-bauble-silver-2: color-mix(in srgb, white 40%, var(--t-accent-dark));
-    --wm-bauble-gold-1: color-mix(in srgb, white 68%, var(--t-accent));
-    --wm-bauble-gold-2: var(--t-accent-dark);
-    --wm-bauble-cap: var(--t-accent-dark);
-    --wm-star-gold: color-mix(in srgb, white 30%, var(--t-accent));
-    --wm-star-silver: color-mix(in srgb, white 55%, var(--t-accent-dark));
-    --wm-ridge-far: color-mix(in srgb, var(--t-surface) 88%, var(--t-text));
-    --wm-ridge-mid: color-mix(in srgb, var(--t-surface) 80%, var(--t-text));
-    --wm-tree-body: color-mix(in srgb, var(--t-bg) 70%, var(--t-text));
-    --wm-tree-snow: color-mix(in srgb, var(--t-text) 56%, var(--t-accent));
-    --wm-snow-back: color-mix(in srgb, var(--t-text) 15%, transparent);
-    --wm-snow-front: color-mix(in srgb, var(--t-accent) 25%, transparent);
-    --wm-flake: color-mix(in srgb, var(--t-text) 70%, var(--t-accent));
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    display: block;
-    z-index: -2;
-    pointer-events: none;
-}
 /* Non-Christmas occasions keep their original illustrations over the adaptive surface.
    Christmas uses just one inline artwork, never the duplicate external image. */
 html #dashboard.portal-content > .account-hero::before {
