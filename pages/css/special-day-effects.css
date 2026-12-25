@@ -523,3 +523,10 @@ html.avurudu-document-hidden [data-special-day-deco],
 html.avurudu-document-hidden [data-special-day-deco] * {
     animation-play-state: paused !important;
 }
+
+/* Christmas secondary hero artwork; independent of siteMain page attributes. */
+html[data-special-day~="christmas-day"] body :is(.services-hero,.info-hero){
+ background:linear-gradient(90deg,var(--t-surface,#071122) 0%,color-mix(in srgb,var(--t-surface,#071122) 88%,transparent) 40%,transparent 85%),url('/images/special-days/christmas/christmas-hero.svg') center / cover no-repeat,var(--t-surface,#071122) !important;
+ color:var(--t-text);
+}
+html[data-special-day~="christmas-day"] body :is(.services-hero,.info-hero) :is(h1,h2,p){color:var(--t-text);}
