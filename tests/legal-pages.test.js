@@ -66,8 +66,8 @@ test('Privacy and Terms have the top bar and the footer: the component tags are 
         const handler = await renderer.load(page);
         let html = '';
         await handler({ method: 'GET', path: '/' + page, headers: {} }, { setHeader() {}, locals: {}, send: body => { html = body; } });
-        assert.match(html, /<nav class="navbar">/, `${page} has the top bar`);
-        assert.match(html, /<footer class="site-footer">/, `${page} has the footer`);
+        assert.match(html, /<nav class="navbar" data-public-nav\b/, `${page} has the top bar`);
+        assert.match(html, /<footer class="site-footer" data-public-footer\b/, `${page} has the footer`);
         assert.doesNotMatch(html, /\.comp\s*>/, `${page}: no component tag is left for the browser`);
     }
 });
