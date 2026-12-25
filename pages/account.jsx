@@ -742,7 +742,7 @@ function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, session
                     <small id="email-help" class="field-help">To change your email address, ask an administrator.</small></div>
             </div>
             </fieldset>
-            <div class="settings-save-bar"><button type="submit">Save details</button><a href="/account/settings?tab=profile" class="settings-cancel">Cancel changes</a></div>
+            <div class="settings-save-bar"><button type="submit">Save details</button><a href="/account/settings?tab=profile" class="dash-quick-btn settings-cancel">Cancel changes</a></div>
         </form>
         </section>
         <hr>
