@@ -29,8 +29,8 @@
 
 /* S-11: the same quiet look as an empty section on the dashboard. The text keeps its full colour (the themes were checked for it); only the
    icon steps back, and the active section never looks empty. */
-.sidebar-library > ul li a.is-empty:not(.active) > span { opacity: .55; }
-.sidebar-library > ul li a.is-empty:not(.active) { border-style: dashed; }
+
+
 
 /* Shared student sidebar: all routes and normal themes use the same tokens. */
 html body .main-layout > aside.portal-sidebar { background:var(--t-surface); border-color:var(--t-border); color:var(--t-text); }
@@ -68,12 +68,12 @@ html .main-layout .portal-sidebar .account-logout button:hover { background:var(
     .sidebar-scroll-shell > .sidebar-fold {
         height: 100%; box-sizing: border-box; min-width: 0;
         overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
-        padding: 0 36px 24px 0; scrollbar-width: thin;
+        padding: 0 34px 24px 0; scrollbar-width: thin;
     }
     .sidebar-scroll-shell.has-dot-rail > .sidebar-fold { scrollbar-width: none; }
     .sidebar-scroll-shell.has-dot-rail > .sidebar-fold::-webkit-scrollbar { display: none; }
     .sidebar-dot-rail:not([hidden]) {
-        position: absolute; inset-inline-end: 10px; top: 50%; transform: translateY(-50%);
+        position: absolute; inset-inline-end: 8px; top: 50%; transform: translateY(-50%);
         display: flex; flex-direction: column; align-items: center; gap: 10px; z-index: 5;
         opacity: 0; visibility: hidden; pointer-events: none;
         transition: opacity 180ms ease, visibility 180ms;
@@ -81,7 +81,7 @@ html .main-layout .portal-sidebar .account-logout button:hover { background:var(
     .sidebar-scroll-shell.has-dot-rail .sidebar-dot-rail { opacity: 1; visibility: visible; pointer-events: auto; }
     .sidebar-dot-rail::before {
         content: ""; position: absolute; inset-block: 12px; left: 50%; width: 1px;
-        background: color-mix(in srgb,var(--t-muted) 16%,transparent); pointer-events: none;
+        background: color-mix(in srgb,var(--t-muted) 18%,transparent); pointer-events: none;
     }
     .sidebar-dot-rail button:not([hidden]) {
         position: relative; display: grid; place-items: center; width: 24px; height: 24px;
@@ -98,8 +98,8 @@ html .main-layout .portal-sidebar .account-logout button:hover { background:var(
         background: color-mix(in srgb,var(--t-muted) 85%,var(--t-surface)); transform: scale(1.2);
     }
     .sidebar-dot-rail button.is-active .sidebar-dot-indicator {
-        height: 24px; background: var(--t-accent); transform: none;
-        box-shadow: 0 0 0 1px var(--t-surface),0 0 8px color-mix(in srgb,var(--t-accent) 38%,transparent);
+        width: 4px; height: 20px; background: color-mix(in srgb,var(--t-accent) 75%,var(--t-surface)); transform: none;
+        box-shadow: 0 0 0 1px var(--t-surface),0 0 5px color-mix(in srgb,var(--t-accent) 20%,transparent);
     }
     .sidebar-dot-rail .sidebar-dot-tooltip {
         position: absolute; right: calc(100% + 10px); top: 50%; transform: translateY(-50%);
@@ -113,13 +113,13 @@ html .main-layout .portal-sidebar .account-logout button:hover { background:var(
         .sidebar-dot-rail button:hover .sidebar-dot-tooltip { opacity: 1; visibility: visible; }
     }
     .sidebar-scroll-shell::before, .sidebar-scroll-shell::after {
-        content: ""; position: absolute; left: 0; right: 36px; height: 28px; z-index: 2;
+        content: ""; position: absolute; left: 0; right: 34px; height: 32px; z-index: 2;
         pointer-events: none; opacity: 0; transition: opacity 150ms ease;
     }
     .sidebar-scroll-shell::before { top: 0; background: linear-gradient(var(--t-surface),transparent); }
     .sidebar-scroll-shell::after { bottom: 0; background: linear-gradient(transparent,var(--t-surface)); }
     .sidebar-scroll-shell.can-scroll-top::before, .sidebar-scroll-shell.can-scroll-bottom::after { opacity: 1; }
-    .sidebar-scroll-shell:focus-within::before, .sidebar-scroll-shell:focus-within::after { opacity: 0; }
+    .sidebar-scroll-shell:has(.sidebar-fold :focus-visible)::before, .sidebar-scroll-shell:has(.sidebar-fold :focus-visible)::after { opacity: 0; }
     .sidebar-heading-zone .sidebar-title { margin-bottom: 12px; }
     .sidebar-nav-zone, .sidebar-account-zone { min-width: 0; }
     html .main-layout .portal-sidebar .sidebar-nav-zone > ul { gap: 3px; margin-block: 0 3px; }
@@ -131,16 +131,15 @@ html .main-layout .portal-sidebar .account-logout button:hover { background:var(
     html .main-layout .portal-sidebar .sidebar-nav-zone a:not(.active):not(:hover) { color: var(--t-muted); }
     html .main-layout .portal-sidebar .sidebar-nav-zone a.active { background: var(--t-soft); color: var(--t-accent-dark); border-inline-start: 3px solid var(--t-accent); padding-inline-start: 8px; }
     html .main-layout .portal-sidebar .sidebar-library > summary { white-space: nowrap; justify-content: space-between; padding-inline: 4px; gap: 4px; }
-    .portal-sidebar .sidebar-library > summary::after { content: '⌄'; flex-shrink: 0; transition: transform 160ms ease; }
-    .portal-sidebar .sidebar-library[open] > summary::after { transform: rotate(180deg); }
-    .portal-sidebar .sidebar-library > ul { border-inline-start: 1px solid color-mix(in srgb,var(--t-muted) 20%,transparent); margin-inline-start: 12px; padding-inline-start: 8px; gap: 3px; }
-    html .main-layout .portal-sidebar .sidebar-library > ul li a { align-items: flex-start; white-space: normal; overflow-wrap: anywhere; }
+
+    .portal-sidebar .sidebar-library > ul { border-inline-start: 1px solid color-mix(in srgb,var(--t-muted) 20%,transparent); margin-inline-start: 10px; padding-inline-start: 5px; gap: 3px; }
+    html .main-layout .portal-sidebar .sidebar-library > ul li a { align-items: center; white-space: nowrap; padding-inline: 4px; gap: 6px; font-size: 13px; }
     .sidebar-account-zone .pin-board { margin-block: 10px; padding: 10px; }
-    .sidebar-account-zone .pin-board:has(.pin-board-empty) { padding: 8px; border-color: color-mix(in srgb,var(--t-muted) 24%,transparent); }
+    .sidebar-account-zone .pin-board:has(.pin-board-empty) { padding: 8px; border-style: dashed; border-color: color-mix(in srgb,var(--t-muted) 24%,transparent); }
     .sidebar-account-zone .pin-board:has(.pin-board-empty) h2 { color: var(--t-muted); }
-    html .main-layout .portal-sidebar .sidebar-fold ul li a:not(.active) > span { color: var(--t-muted); opacity: 1; }
+    
     html .main-layout .portal-sidebar .sidebar-account-zone ul li a.active { border-inline-start: 3px solid var(--t-accent); }
-    .sidebar-account-zone .pin-board-empty { font-size: 12px; line-height: 1.4; margin-block: 4px 0; }
+    .sidebar-account-zone .pin-board-empty { font-size: 12px; line-height: 1.4; margin-block: 4px 0; text-wrap: balance; }
     .sidebar-account-zone .account-logout { margin-top: 12px; padding-top: 10px; }
     .portal-sidebar :is(a,summary,button):focus-visible { outline: 2px solid var(--t-focus,var(--t-accent)); outline-offset: -2px; }
     @media (forced-colors: active) {
@@ -156,3 +155,15 @@ html .main-layout .portal-sidebar .account-logout button:hover { background:var(
 
 .sidebar-dot-rail[hidden], .sidebar-dot-rail button[hidden] { display: none !important; }
 @media (max-width: 900px) { .sidebar-dot-rail { display: none !important; } .sidebar-scroll-shell { display: contents; } }
+
+/* Shared navigation icon rhythm; the route, not the scroll marker, owns emphasis. */
+html .main-layout .portal-sidebar .sidebar-library > summary::after { content: none; }
+html .main-layout .portal-sidebar .sidebar-library > summary { color: var(--t-muted); font-weight: 600; }
+html .main-layout .portal-sidebar .sidebar-library:has(a.active) > summary,
+html .main-layout .portal-sidebar .sidebar-library > summary:is(:hover,:focus-visible) { color: var(--t-text); }
+.portal-sidebar .sidebar-chevron { width: 14px; height: 14px; flex: 0 0 14px; margin-inline-start: auto; opacity: .78; transform-origin: center; transition: transform 160ms ease; }
+.portal-sidebar .sidebar-library[open] > summary .sidebar-chevron { transform: rotate(180deg); }
+.portal-sidebar .sidebar-icon { width: 16px; height: 16px; flex: 0 0 16px; color: var(--t-muted); opacity: .78; }
+.portal-sidebar :is(a.active,a:hover,summary:hover,button:hover,a:focus-visible,summary:focus-visible,button:focus-visible) > .sidebar-icon { color: currentColor; opacity: 1; }
+html .main-layout .portal-sidebar .account-logout button { display: flex; align-items: center; justify-content: flex-start; gap: 8px; text-align: start; padding-inline: 10px; transform: none; }
+@media (prefers-reduced-motion: reduce) { .portal-sidebar .sidebar-chevron { transition: none; } }
