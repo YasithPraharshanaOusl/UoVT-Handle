@@ -43,3 +43,16 @@ test('Mobile chat keeps the composer in the visible viewport, with horizontal ac
     assert.match(script,/function showConversations\(focusSearch=false\)/);
     assert.match(read('pages/team/chat/index.jsx'),/viewport-fit=cover,interactive-widget=resizes-content/);
 });
+
+test('Session cards and sign-in controls use paired theme colours instead of fixed white or navy',()=>{
+    const admin=css('admin'), theme=css('theme');
+    assert.match(admin,/\.admin-session-row\s*\{[^}]*border: 1px solid var\(--t-border\)[^}]*background: var\(--t-surface-muted\); color: var\(--t-text\)/);
+    assert.match(admin,/\.admin-session-row small\s*\{[^}]*color: var\(--t-muted\)/);
+    assert.match(admin,/\.admin-status\.is-active\s*\{[^}]*background: var\(--t-success-soft\);[^}]*color: var\(--t-success-text\)/);
+    assert.match(admin,/\.admin-form-group label\s*\{[^}]*color: var\(--t-text\)/);
+    assert.match(admin,/\.admin-form-group input,\s*\.admin-form-group select\s*\{[^}]*border: 1px solid color-mix\(in srgb, var\(--t-muted\) 75%, var\(--t-border\)\)[^}]*background: var\(--t-surface-muted\);[^}]*color: var\(--t-text\)/);
+    assert.match(admin,/\.admin-form-group input::placeholder\s*\{[^}]*color: var\(--t-muted\)/);
+    assert.match(admin,/\.admin-form-group select:focus\s*\{[^}]*border-color: var\(--t-accent\);[^}]*outline: 3px solid var\(--t-focus\)/);
+    assert.match(admin,/\.admin-secondary-button\s*\{[^}]*border: 1px solid var\(--t-border\)[^}]*background: var\(--t-surface\);[^}]*color: var\(--t-accent-dark\)/);
+    assert.doesNotMatch(theme,/html\[data-theme="dark"\]\s+\.(?:admin-form-group\s+(?:input|select|label)|admin-secondary-button)/);
+});

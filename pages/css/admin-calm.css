@@ -77,7 +77,7 @@ body:has(.admin-topbar) {
 
 /* Buttons and notices: pill buttons, soft notices. */
 .admin-button { border-radius: var(--r-pill); background: var(--t-accent-dark, #1d4ed8); color: var(--t-on-accent, #fff); }
-.admin-secondary-button { border-radius: var(--r-pill); background: var(--t-surface, #fff); color: var(--t-accent-dark, #1d4ed8); border-color: var(--t-border, #cbd5e1); }
+.admin-secondary-button { border-radius: var(--r-pill); }
 .admin-alert { border-radius: var(--r-md); }
 .admin-alert.success { background: var(--t-success-soft); color: var(--t-success-text); border-color: var(--t-success); }
 .admin-alert.error { background: var(--t-danger-soft); color: var(--t-danger-text); border-color: var(--t-danger); }

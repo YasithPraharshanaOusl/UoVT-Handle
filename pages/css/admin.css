@@ -65,7 +65,7 @@
 .admin-form-group label {
     display: block;
     margin-bottom: 9px;
-    color: #334e68;
+    color: var(--t-text);
     font-size: 14px;
     font-weight: 700;
 }
@@ -75,17 +75,17 @@
     width: 100%;
     min-height: 46px;
     padding: 11px 13px;
-    border: 1px solid #cbd5e1;
+    border: 1px solid color-mix(in srgb, var(--t-muted) 75%, var(--t-border));
     border-radius: 9px;
-    background: #fff;
-    color: #102a43;
+    background: var(--t-surface-muted);
+    color: var(--t-text);
     font: inherit;
 }
-
+.admin-form-group input::placeholder { color: var(--t-muted); opacity: 1; }
 .admin-form-group input:focus,
 .admin-form-group select:focus {
-    border-color: #2563eb;
-    outline: 3px solid rgba(37, 99, 235, 0.16);
+    border-color: var(--t-accent);
+    outline: 3px solid var(--t-focus);
 }
 
 .admin-visibility {
@@ -349,8 +349,8 @@
 }
 
 .admin-status.is-active {
-    background: #dcfce7;
-    color: #166534;
+    background: var(--t-success-soft);
+    color: var(--t-success-text);
 }
 
 .admin-status.is-inactive {
@@ -602,10 +602,10 @@
 .admin-secondary-button {
     min-height: 40px;
     padding: 9px 13px;
-    border: 1px solid #bfdbfe;
+    border: 1px solid var(--t-border);
     border-radius: 8px;
-    background: #eff6ff;
-    color: #1d4ed8;
+    background: var(--t-surface);
+    color: var(--t-accent-dark);
     font: inherit;
     font-size: 13px;
     font-weight: 800;
@@ -613,7 +613,7 @@
 }
 
 .admin-secondary-button:hover {
-    background: #dbeafe;
+    background: var(--t-soft);
 }
 
 .admin-empty-state {
@@ -2200,9 +2200,9 @@
     align-items: center;
     justify-content: space-between;
     padding: 14px 16px;
-    border: 1px solid #dbe4f0;
+    border: 1px solid var(--t-border);
     border-radius: 12px;
-    background: #f8fbff;
+    background: var(--t-surface-muted); color: var(--t-text);
 }
 
 .admin-session-row>div {
@@ -2213,7 +2213,7 @@
 
 .admin-session-row small {
     overflow-wrap: anywhere;
-    color: #627d98;
+    color: var(--t-muted);
 }
 
 .admin-password-row {
