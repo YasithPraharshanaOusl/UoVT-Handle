@@ -84,7 +84,13 @@ const extraAcademic = Object.freeze({
     'file-archive': '<path d="M14 2H4v20h16V8ZM14 2v6h6M9 3h2M11 6h2M9 9h2M11 12h2M9 15h4v4H9Z"/>',
     'external-link': '<path d="M12 3H3v18h18v-9M15 3h6v6M21 3L10 14"/>'
 });
-const paths = Object.freeze({...ICONS,...academic,...extraAcademic});
+const kuppiIcons = Object.freeze({
+    'kuppi-video-note': '<rect x="3" y="2.5" width="18" height="11" rx="2" fill="none" /><path d="M10.1 5l5.6 3-5.6 3V5z" fill="none" /><path d="M4.5 17.5h15" fill="none" /><path d="M4.5 21h9.5" fill="none" />',
+    'kuppi-explain': '<path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.7a8.5 8.5 0 0 1-.9-3.8A8.5 8.5 0 0 1 12.5 3a8.5 8.5 0 0 1 8.5 8.5Z" fill="none" /><path d="M10.3 7.75l6.5 3.75-6.5 3.75V7.75z" fill="none" />',
+    'peer-tutor': '<circle cx="6.2" cy="8.2" r="2.7" fill="none" /><path d="M2 20v-1.2a4.2 4.2 0 0 1 8.4 0V20" fill="none" /><rect x="12" y="3" width="9.5" height="10.5" rx="1.8" fill="none" /><path d="M14.7 6.8h4.1" fill="none" /><path d="M14.7 9.9h2.8" fill="none" /><path d="M16.75 13.5V20" fill="none" /><path d="M14 20h5.5" fill="none" />',
+    'video-notes-pencil': '<path d="M9.5 16H4.5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2.5" fill="none" /><path d="M7.5 7l5.2 3-5.2 3V7z" fill="none" /><path d="M19.2 11.2a1.7 1.7 0 0 1 2.4 2.4l-6.8 6.8-3 .6.6-3 6.8-6.8Z" fill="none" />'
+});
+const paths = Object.freeze({...ICONS,...academic,...extraAcademic,...kuppiIcons});
 const metadata = [
 ['users','Users','people class group kuppi'],['folder','Folder','documents resources'],['layers','Layers','sessions stack'],['cap','Graduation cap','education academic'],['link','Link','url resources'],['globe','Globe','public web'],['languages','Languages','translation'],['message','Message','chat discussion'],['database','Database','storage'],['building','Building','university organisation'],['inbox','Inbox','messages'],['key','Key','access'],['badge','Badge','identity'],['bell','Bell','notification'],['megaphone','Megaphone','announcement'],['search','Search','find'],['download','Download','files'],['history','History','recent'],['settings','Settings','preferences'],['activity','Activity','status'],['plus','Plus','add'],['check','Check','complete'],['sliders','Sliders','filters'],['dashboard','Dashboard','overview'],['calendar-clock','Calendar clock','timetable sessions schedule'],['square-play','Square play','lecture videos media'],['file-text','File text','lecture notes document'],['sticky-note','Sticky note','short notes'],['clipboard-check','Clipboard check','CA CAT assessment'],['files','Files','past papers archive'],['book-open','Book open','student handbook reading']
 ];
@@ -129,6 +135,12 @@ metadata.push(
 ["file-archive","ZIP archive","documents compressed download"],
 ["external-link","External link","documents web url"]
 );
+metadata.push(
+["kuppi-video-note","Kuppi video & notes","kuppi peer extra class video notes study revision exam"],
+["kuppi-explain","Explain video","kuppi explain discussion peer help video tutorial"],
+["peer-tutor","Peer tutor","kuppi tutor student teaching peer class support"],
+["video-notes-pencil","Video & notes","kuppi video notes written pencil study document"]
+);
 const CATEGORY_ICON_REGISTRY = Object.freeze(Object.fromEntries(metadata.map(([key,label,tags]) => [key,Object.freeze({key,label,tags:Object.freeze(tags.split(' '))})])));
 const fallback = () => ({icon_type:'library',icon_value:'folder'});
 const escape = value => value.replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]);
@@ -157,7 +169,7 @@ function iconSize(value) {
     return Number.isInteger(value) && value > 0 ? Math.min(128, value) : 16;
 }
 function svg(key, size = 16) {
-    return '<svg class="category-icon" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+paths[key]+'</svg>';
+    return '<svg class="category-icon" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(Object.prototype.hasOwnProperty.call(kuppiIcons,key)?'1.6':'2')+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+paths[key]+'</svg>';
 }
 function renderCategoryIcon(input, options = {}) {
     const size = iconSize(options?.size);
