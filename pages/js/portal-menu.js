@@ -94,7 +94,7 @@
             ul.append(...items);
             parts.push(ul);
         } else {
-            parts.push(make('p', 'pin-board-empty', 'Pin up to five resources from the learning library for instant access.'));
+            parts.push(make('p', 'pin-board-empty', 'Pin up to 5 resources for quick access.'));
         }
         board.replaceChildren(...parts);
     }
