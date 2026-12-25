@@ -701,3 +701,25 @@ html .site-preference-controls > .floating-tool-button svg {
     nav.navbar[data-public-nav] .public-mobile-sheet[open],
     nav.navbar[data-public-nav] .public-mobile-sheet::backdrop { animation: none; }
 }
+
+
+/* Year-round account route indicator. Preserve existing pill geometry. */
+nav.navbar[data-public-nav] .nav-links li a.public-account-link[aria-current],
+html[data-style][data-theme="light"][data-tone="none"] nav.navbar[data-public-nav] .nav-links li a.public-account-link[aria-current] {
+    background: var(--pub-nav-surface);
+    color: var(--pub-nav-text);
+    border-color: var(--pub-nav-accent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pub-nav-accent) 15%, transparent);
+}
+nav.navbar[data-public-nav] .nav-links li a.public-account-link[aria-current]:hover {
+    background: var(--pub-nav-soft);
+}
+nav.navbar[data-public-nav] .nav-links li a.public-account-link[aria-current]:focus-visible {
+    outline: 3px solid var(--pub-nav-focus);
+    outline-offset: 2px;
+}
+@media (max-width: 900px) {
+    nav.navbar[data-public-nav] .public-mobile-sheet[open] .nav-links li a.public-account-link[aria-current] {
+        border-color: var(--pub-nav-accent);
+    }
+}
