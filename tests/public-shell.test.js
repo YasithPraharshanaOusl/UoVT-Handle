@@ -79,6 +79,8 @@ test('public menu marks the current section, opens, dismisses, and resets on vie
 test('shared chrome uses paired palettes, preserves header height and is not included in staff CSS', () => {
     assert.match(css, /--pub-nav-surface: var\(--t-surface\)/);
     assert.match(css, /--pub-footer-muted: var\(--t-muted\)/);
+    assert.match(css, /\.nav-links \{[^}]*background: transparent/);
+    assert.match(css, /@media \(max-width: 900px\)[\s\S]*?\.nav-links \{[^}]*background: var\(--pub-nav-surface\)/);
     assert.match(css, /--pub-nav-accent: var\(--st-navhover\)/);
     assert.match(css, /--pub-footer-surface: var\(--st-card\)/);
     assert.match(css, /\.nav-container \{[^}]*height: 76px/);

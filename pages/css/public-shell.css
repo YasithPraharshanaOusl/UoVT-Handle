@@ -66,6 +66,9 @@ nav.navbar[data-public-nav] .nav-links {
     display: flex;
     align-items: center;
     gap: var(--sp-1);
+    background: transparent;
+    box-shadow: none;
+    border: 0;
 }
 nav.navbar[data-public-nav] .nav-links li { min-width: 0; }
 nav.navbar[data-public-nav] .nav-links li a {
