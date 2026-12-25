@@ -15,7 +15,7 @@ export default function Navbar() {
                     <li><a href="/about">About</a></li>
                     <li><a href="/services">Services</a></li>
                     <li><a href="/contact">Contact</a></li>
-                    <li><a href="/account" class="public-account-link">My account</a></li>
+                    <li><a href="/account" class="public-account-link">My account <span class="public-account-arrow" aria-hidden="true">→</span></a></li>
                 </ul>
             </div>
         </nav>
