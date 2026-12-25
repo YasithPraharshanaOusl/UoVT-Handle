@@ -101,7 +101,7 @@ html[data-student-hero-event="christmas-day"] .settings-profile-hero::before { b
 .settings-profile-copy p { margin:3px 0; font-size:13px; }
 .settings-profile-copy .settings-profile-name { font-size:17px; font-weight:800; }
 .settings-profile-meta { color:var(--t-muted); }
-html .settings-content .completion-card .settings-fieldset { background:var(--t-surface); color:var(--t-text); border-color:var(--t-border); }
+html .settings-content .completion-card :is(.settings-fieldset,.organization-selectors) { background:var(--t-surface); color:var(--t-text); border-color:var(--t-border); }
 html .settings-content .completion-card :is(legend,.form-group label) { color:var(--t-text); }
 html .settings-content .completion-card .form-group :is(input,select) { background:var(--t-surface-muted); color:var(--t-text); }
 html .settings-content .completion-card .form-group input:disabled { color:var(--t-muted); opacity:1; }
