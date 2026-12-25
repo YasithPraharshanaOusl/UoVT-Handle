@@ -4,7 +4,7 @@
     const publicPage = /^\/(?:about|services|contact)\/?$/.test(location.pathname);
     const findHero = () => document.querySelector(publicPage
         ? 'main:is(.info-page,.services-page) > :is(.info-hero,.services-hero)'
-        : '#dashboard > .account-hero, #library > .account-hero, .portal-content:has(.public-filters) > .account-hero');
+        : '#dashboard > .account-hero, #library > .account-hero, .portal-content:has(.public-filters) > .account-hero, .settings-content .settings-profile-hero');
     if (!publicPage && !findHero()) return;
     const root = document.documentElement;
     const asset = '/images/special-days/christmas/' + (publicPage ? 'christmas-hero.svg' : 'overview-winter.svg');

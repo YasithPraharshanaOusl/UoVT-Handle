@@ -81,3 +81,111 @@ html[data-style] .settings-tabs { --tab-accent: var(--st-primary); }
     .settings-tab-label { font-size: 13px; white-space: nowrap; }
     .settings-tab-panel { min-height: 0; }
 }
+
+/* Profile workspace: the mock's card hierarchy, using the permanent normal-theme palette. */
+html .settings-content.portal-content {
+    width: 100%; min-width: 0; max-width: none; flex: 1 1 0;
+    background: var(--t-bg); color: var(--t-text);
+}
+html .settings-content.portal-content > .completion-card {
+    max-width: 1184px; margin: 0 auto; padding: 0; border: 0; border-radius: 0;
+    background: transparent; box-shadow: none; color: var(--t-text);
+}
+.settings-content .settings-heading .auth-intro { margin: 0 0 12px; color: var(--t-muted); }
+.settings-content .settings-heading .auth-intro a { color: var(--t-accent-dark); }
+.settings-content .settings-heading .account-eyebrow { margin: 0 0 4px; color: var(--t-accent-dark); }
+.settings-content .settings-heading h2 { margin: 0; font-size: clamp(24px, 3vw, 28px); text-align: left; color: var(--t-text); }
+.settings-content .completion-card > hr { display: none; }
+.settings-content .settings-tabs { margin: 20px 0 18px; --tab-accent: var(--t-accent-dark); --tab-accent-soft: var(--t-soft); }
+html .settings-content .settings-tabs .settings-tab.is-active { background: var(--t-soft); color: var(--tab-accent); }
+.settings-content .settings-tabs .settings-tab { flex: 0 1 auto; min-width: fit-content; }
+.settings-profile-hero {
+    position: relative; isolation: isolate; overflow: hidden;
+    display: flex; gap: 16px; align-items: center; min-height: 108px;
+    margin: 0 0 18px; padding: 20px;
+    background: linear-gradient(115deg, var(--t-soft), var(--t-surface));
+    border: 1px solid var(--t-border); border-radius: 16px; color: var(--t-text);
+}
+.settings-profile-hero::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: var(--student-hero-art, none) right 20px center / auto 90% no-repeat;
+    mask-image: linear-gradient(90deg, transparent 50%, black 92%); opacity: .78;
+}
+html[data-student-hero-event="christmas-day"] .settings-profile-hero::before { background-image: none; }
+.settings-profile-hero > .overview-winter-art {
+    width: 50%; left: auto; right: 0; z-index: -1;
+    mask-image: linear-gradient(90deg, transparent, black 48%);
+}
+.settings-profile-avatar {
+    display: grid; place-items: center; flex: 0 0 52px; height: 52px;
+    border: 1px solid var(--t-accent); border-radius: 50%;
+    background: var(--t-surface); color: var(--t-accent-dark); font-size: 24px; font-weight: 800;
+}
+.settings-profile-copy { min-width: 0; max-width: 72%; overflow-wrap: anywhere; }
+.settings-profile-name { margin: 0 0 4px; color: var(--t-text); font-size: 17px; font-weight: 800; }
+.settings-profile-meta, .settings-profile-campus { margin: 0; color: var(--t-muted); font-size: 13px; line-height: 1.5; }
+.settings-profile-campus { color: var(--t-accent-dark); margin-top: 4px; font-weight: 600; }
+html .settings-content .completion-card .settings-fieldset {
+    padding: 20px; margin: 0 0 18px; border-radius: 14px;
+    background: var(--t-surface); color: var(--t-text); border-color: var(--t-border);
+}
+html .settings-content .completion-card .settings-fieldset > legend { color: var(--t-text); }
+html .settings-content .completion-card .danger-fieldset { border-color: var(--t-danger); }
+.settings-content .settings-section-help { margin-bottom: 14px; color: var(--t-muted); }
+html .settings-content .completion-card .form-group label { color: var(--t-text); font-size: 13px; }
+html .settings-content .completion-card .form-group :is(input,select,textarea) {
+    background: var(--t-surface-muted); border-color: var(--t-border); color: var(--t-text);
+}
+html .settings-content .completion-card .form-group :is(input,select,textarea):disabled {
+    color: var(--t-muted); background: var(--t-surface); opacity: 1;
+}
+html .settings-content .completion-card .form-group input::placeholder { color: var(--t-muted); opacity: 1; }
+html .settings-content .completion-card .form-group :is(input,select,textarea):focus-visible {
+    outline: 2px solid var(--t-focus); outline-offset: 2px; border-color: var(--t-accent);
+}
+html .settings-content .completion-card .form-group :is(input,select).is-invalid { border-color: var(--t-danger); }
+html .settings-content .completion-card .form-group :is(input,select).is-valid { border-color: var(--t-success); }
+.settings-content .completion-card .form-group small { color: var(--t-muted); opacity: 1; }
+html .settings-content .completion-card :is(.settings-kicker,.settings-tab-icon) { color: var(--t-accent-dark); }
+html .settings-content .completion-card .settings-status-badge { color: var(--t-success-text); background: var(--t-success-soft); border-color: var(--t-border); }
+#settings-panel-profile > form { display: grid; grid-template-columns: minmax(0,1.08fr) minmax(0,1fr); gap: 16px; align-items: start; }
+#settings-panel-profile > form > .settings-fieldset { margin: 0; }
+.settings-personal, .settings-save-bar { grid-column: 1 / -1; }
+.settings-personal .settings-form-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.settings-personal .form-group-wide { grid-column: auto; }
+.settings-contact .form-group:has(#telephone) { grid-column: 1 / -1; }
+.settings-save-bar {
+    position: sticky; bottom: 0; z-index: 4;
+    display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 14px 16px;
+    background: var(--t-surface); border: 1px solid var(--t-border); border-radius: 12px;
+}
+html .settings-content .completion-card .settings-save-bar button {
+    width: auto; min-height: 44px; padding: 10px 18px; border-radius: 9px;
+    background: var(--t-accent); color: var(--t-on-accent);
+}
+.settings-cancel {
+    display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 16px;
+    border: 1px solid var(--t-border); border-radius: 9px; color: var(--t-text); background: var(--t-surface-muted);
+    text-decoration: none; font-weight: 700; font-size: 14px;
+}
+.settings-cancel:hover { border-color: var(--t-accent); color: var(--t-accent-dark); }
+@media (min-width: 1100px) {
+    body:not(.is-tv-focus) .settings-content > .student-tools-bar {
+        position: absolute; top: calc(clamp(20px,4vw,48px) + 20px); right: max(clamp(20px,4vw,48px), calc((100% - 1184px)/2)); z-index: 31;
+    }
+    .settings-content .settings-heading { max-width: calc(100% - 320px); }
+}
+@media (max-width: 1099px) {
+    #settings-panel-profile > form { grid-template-columns: minmax(0,1fr); }
+    .settings-personal .settings-form-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .settings-personal .form-group-wide { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+    .settings-profile-hero { padding: 16px; gap: 12px; }
+    .settings-profile-copy { max-width: 100%; }
+    .settings-profile-hero > .overview-winter-art, .settings-profile-hero::before { opacity: .25; }
+    .settings-personal .settings-form-grid { grid-template-columns: minmax(0,1fr); }
+    html .settings-content .completion-card .settings-fieldset { padding: 14px; }
+    .settings-save-bar { position: static; }
+}
+@media (prefers-reduced-motion: reduce) { .settings-content .settings-tab-panel { animation: none; } }

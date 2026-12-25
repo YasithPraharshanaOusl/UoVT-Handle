@@ -12,12 +12,12 @@ const publicSvg = read('public/images/special-days/christmas/christmas-hero.svg'
 const bell = read('pages/css/account-bell.css');
 const banners = read('pages/css/banners.css');
 
-test('Overview retains its permanent layout; all six existing heroes share the artwork loader', () => {
+test('Overview retains its permanent layout; all existing student and public heroes share the artwork loader', () => {
     assert.match(css, /html body:not\(\.is-tv-focus\) #dashboard\.portal-content > \.account-hero \{[^}]*align-items: center;[^}]*min-height: 340px;[^}]*margin: 0 calc\(-1 \* var\(--overview-gutter\)\) 24px;[^}]*border-radius: 0;/);
     assert.match(css, /#dashboard \.account-hero \.dash-quick-bar \{[^}]*justify-content: center;/);
     assert.match(css, /#dashboard\.portal-content > :not\(\.account-hero, \.account-bell, \.student-tools-bar\)/);
     const page = read('pages/account.jsx');
-    assert.equal((page.match(/\/js\/overview-hero\.js/g) || []).length, 2);
+    assert.equal((page.match(/\/js\/overview-hero\.js/g) || []).length, 3);
     assert.match(page, /<script src="\/js\/dashboard\.js" defer><\/script><script src="\/js\/overview-hero\.js" defer>/);
     assert.match(page, /<script src="\/js\/library\.js" defer><\/script><script src="\/js\/overview-hero\.js" defer>/);
     assert.match(read('lib/public-resources.js'), /overview-hero\.js/);
@@ -99,4 +99,23 @@ test('public heroes wait for API content and mount the existing local public SVG
     ready(); observer(); assert.equal(mounted, 1); assert.equal(requested.length, 1);
     currentHero = makeHero(); ready(); assert.equal(mounted, 1); assert.equal(requested.length, 1);
     delete root.dataset.studentHeroEvent; observer(); assert.equal(mounted, 0);
+});
+
+test('profile settings use the same seasonal artwork system and keep one profile form', () => {
+    const page = read('pages/account.jsx');
+    const settings = page.slice(page.indexOf('function renderSettingsPage('), page.indexOf('async function handleVerifyEmail'));
+    const profile = settings.slice(settings.indexOf('id="settings-panel-profile"'), settings.indexOf('id="settings-panel-security"'));
+    assert.match(profile, /class="settings-profile-hero"/);
+    assert.match(profile, /class="settings-fieldset settings-personal"/);
+    assert.match(profile, /class="settings-fieldset settings-university"/);
+    assert.match(profile, /class="settings-fieldset settings-contact"/);
+    assert.equal((profile.match(/<form action="\/account\/settings" method="POST">/g) || []).length, 1);
+    for (const name of ['displayName','universityIndexNo','universityId','facultyId','departmentId','currentSemester','gender','dateOfBirth','telephone']) assert.ok(profile.includes('name="' + name + '"'), name);
+    assert.match(profile, /name="section" value="profile"/);
+    assert.match(profile, /<button type="submit">Save details<\/button>/);
+    assert.match(runtime, /\.settings-content \.settings-profile-hero/);
+    const style = read('pages/css/settings-tabs.css');
+    assert.match(style, /#settings-panel-profile > form \{ display: grid;/);
+    assert.match(style, /background: var\(--student-hero-art, none\)/);
+    assert.match(style, /settings-profile-hero::before \{ background-image: none; \}/);
 });
