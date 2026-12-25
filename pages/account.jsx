@@ -671,9 +671,9 @@ function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, session
     <div class="main-layout settings-layout">
         ${renderStudentSidebar({ active: 'settings', semester: profile.current_semester || 1, shell: String(res.req?.app?.locals?.appVersion || 'dev') + '-' + String(profile.username || '') })}
         <main class="content portal-content settings-content"><div class="account-bell" id="accountBell"></div><section class="auth-card signup-card completion-card">
+        <header class="settings-heading"><p class="auth-intro"><a href="/account/learn">← Learning library</a> · <a href="/account">My dashboard</a></p>
         <p class="account-eyebrow">MY ACCOUNT</p>
-        <h2 role="heading" aria-level="1">Profile &amp; settings</h2>
-        <p class="auth-intro"><a href="/account/learn">← Learning library</a> · <a href="/account">My dashboard</a></p>
+        <h2 role="heading" aria-level="1">Profile &amp; settings</h2></header>
         <nav class="settings-tabs" role="tablist" aria-label="Settings sections">
             <button type="button" class="settings-tab is-active" role="tab" id="settings-tab-profile" data-settings-tab="profile" aria-controls="settings-panel-profile" aria-selected="true" tabindex="0"><span class="settings-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.9-3.7 3.9-5.6 7.5-5.6s6.6 1.9 7.5 5.6"/></svg></span><span class="settings-tab-text"><span class="settings-tab-label">Profile details</span><span class="settings-tab-hint">Name, degree, contact</span></span></button>
             <button type="button" class="settings-tab" role="tab" id="settings-tab-security" data-settings-tab="security" aria-controls="settings-panel-security" aria-selected="false" tabindex="-1"><span class="settings-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2.4"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg></span><span class="settings-tab-text"><span class="settings-tab-label">Password &amp; security</span><span class="settings-tab-hint">Sign-in and devices</span></span></button>
@@ -682,10 +682,10 @@ function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, session
         ${saved === 'profile' ? notice('Your details were saved.', 'ok') : ''}
         ${departmentNotice ? notice(departmentNotice.text, departmentNotice.kind === 'declined' ? 'error' : 'ok') : ''}
         ${notice(error, 'error')}
-        <section class="settings-tab-panel is-active" id="settings-panel-profile" role="tabpanel" aria-labelledby="settings-tab-profile" data-settings-panel="profile">
+        <section class="settings-tab-panel is-active" id="settings-panel-profile" role="tabpanel" aria-labelledby="settings-tab-profile" data-settings-panel="profile"><section class="settings-profile-hero" aria-label="Your student profile"><span class="settings-profile-avatar" aria-hidden="true">${escapeHtml(Array.from(String(profile.display_name || profile.username || 'U').trim() || 'U')[0].toUpperCase())}</span><div class="settings-profile-copy"><p class="settings-profile-name">${escapeHtml(profile.display_name || profile.username || 'Student')}</p><p class="settings-profile-meta">${escapeHtml([profile.university_index_no ? 'Index: ' + profile.university_index_no : '', periodLabel(profile.current_semester, termLabelOfProfile(profile)), profile.department].filter(Boolean).join(' · '))}</p><p class="settings-profile-campus">${escapeHtml(profile.university_name || profile.university || '')}</p></div></section>
         <form action="/account/settings" method="POST">
             <input type="hidden" name="section" value="profile">
-            <fieldset class="settings-fieldset">
+            <fieldset class="settings-fieldset settings-personal">
                 <legend>Personal details</legend>
                 <p class="settings-section-help">Keep your identity details up to date so your learning profile stays accurate.</p>
             <div class="signup-grid settings-form-grid">
@@ -706,7 +706,7 @@ function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, session
                 </div>
             </div>
             </fieldset>
-            <fieldset class="settings-fieldset">
+            <fieldset class="settings-fieldset settings-university">
                 <legend>University details</legend>
                 <p class="settings-section-help">These details control which learning resources appear in your library.</p>
             <div class="signup-grid settings-form-grid">
@@ -727,8 +727,8 @@ function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, session
                 <div class="form-group"><label for="currentSemester">Current ${escapeHtml(termWord(termLabelOfProfile(profile)))}</label>
                     <select id="currentSemester" name="currentSemester" required aria-describedby="semester-help">${semesterOptions}</select>
                     <small id="semester-help" class="field-help">Choose the ${escapeHtml(termWord(termLabelOfProfile(profile)))} you are currently studying, or Pre-academic if you have not started ${escapeHtml(termLabelOfProfile(profile))} 1.</small></div>
-                ${campusRegistrationField(campusDate, text => text)}
-                <div class="form-group"><label for="gender">Gender</label>
+                ${campusRegistrationField(campusDate, text => text)}</div></fieldset>
+            <fieldset class="settings-fieldset settings-contact"><legend>Contact &amp; demographics</legend><p class="settings-section-help">Manage your contact and private profile information.</p><div class="signup-grid settings-form-grid"><div class="form-group"><label for="gender">Gender</label>
                     <select id="gender" name="gender" required aria-describedby="gender-help">${genderOptions}</select>
                     <small id="gender-help" class="field-help">This is used only for your profile information.</small></div>
                 <div class="form-group"><label for="dateOfBirth">Birthday</label>
@@ -742,7 +742,7 @@ function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, session
                     <small id="email-help" class="field-help">To change your email address, ask an administrator.</small></div>
             </div>
             </fieldset>
-            <button type="submit">Save details</button>
+            <div class="settings-save-bar"><button type="submit">Save details</button><a href="/account/settings?tab=profile" class="dash-quick-btn settings-cancel">Cancel changes</a></div>
         </form>
         </section>
         <hr>
@@ -898,7 +898,7 @@ function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, session
             });
         });
     </script>
-    <script src="/js/portal-menu.js" defer></script>
+    <script src="/js/portal-menu.js" defer></script><script src="/js/overview-hero.js" defer></script>
 </body>
 </html>`);
 }
