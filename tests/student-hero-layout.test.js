@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
-const account = read('pages/css/account.css');
+const account = read('pages/css/student-kit.css');
 const nav = read('pages/css/public-shell.css');
 const effects = read('pages/css/special-day-effects.css');
 const runtime = read('pages/js/special-day-effects.js');
