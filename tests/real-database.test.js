@@ -191,9 +191,12 @@ for (const serverUrl of servers) {
 
         // categories: add, order, delete (one that is in use cannot be deleted)
         const extra = await store.addResourceCategory('Extra things');
-        const slugs = (await store.getResourceCategories()).map(item => item.slug);
+        const slugs = (await store.getResourceCategories({ includeInactive:true })).map(item => item.slug);
+        assert.equal(await store.reorderResourceCategories(slugs.slice(1)), false);
+        assert.equal(await store.reorderResourceCategories([...slugs.slice(1),'unknown-slug']), false);
+        assert.equal((await store.updateResourceCategory(extra.slug,'Extra things','▤',false,{iconType:'library',iconValue:'book-open'})).icon_value,'book-open');
         assert.equal(await store.reorderResourceCategories([...slugs].reverse()), true);
-        assert.deepEqual((await store.getResourceCategories()).map(item => item.slug), [...slugs].reverse());
+        assert.deepEqual((await store.getResourceCategories({ includeInactive:true })).map(item => item.slug), [...slugs].reverse());
         assert.equal(await store.deleteResourceCategory(category), false, 'a category with resources stays');
         assert.equal(await store.deleteResourceCategory(extra.slug), true);
         assert.equal(Number((await q('SELECT COUNT(*) AS n FROM portal_removed_categories WHERE slug = $1', [extra.slug]))[0].n), 1);

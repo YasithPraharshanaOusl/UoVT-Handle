@@ -72,7 +72,7 @@ test('UX-06 / UX-05: visibleToStudentSql hides admin_only, and category store re
     const cats = await meta.getResourceCategories();
     assert.equal(cats[0].semester_wise, false);
     await meta.updateResourceCategory('handbook', 'Handbook', '▤', false);
-    assert.ok(queries.some(q => /SET semester_wise = \$2/.test(q.sql) && q.params[1] === false));
+    assert.ok(queries.some(q => /semester_wise = COALESCE\(\$6, semester_wise\)/.test(q.sql) && q.params[5] === false));
 });
 
 test('DEG-07 / UX-04 / UX-06 / UX-09 / DEG-12: submit page maps the semester selector and supports university/faculty/admin visibility', async () => {

@@ -576,7 +576,10 @@ CREATE TABLE IF NOT EXISTS `portal_resource_categories` (
     `system_category` TINYINT(1) NOT NULL DEFAULT 0,
     `semester_wise` TINYINT(1) NOT NULL DEFAULT 1,
     `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    PRIMARY KEY (`slug`)
+    `icon_type` VARCHAR(16) NOT NULL DEFAULT 'symbol',
+    `icon_value` VARCHAR(1024) NULL,
+    PRIMARY KEY (`slug`),
+    CONSTRAINT `portal_resource_categories_icon_type_check` CHECK (icon_type IN ('library','url','symbol'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `portal_resource_clicks` (

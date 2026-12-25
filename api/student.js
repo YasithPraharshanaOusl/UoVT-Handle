@@ -88,14 +88,14 @@ export function registerStudentApi(app) {
             ]);
             return res.json({
                 chooseDegreeCourse,
-                categories: categories.map(item => ({ slug: text(item.slug), label: text(item.label || item.slug), icon: text(item.icon || '•'), ...(database ? { periods: periodCounts(database, item.slug) } : {}) })),
+                categories: categories.map(item => ({ slug: text(item.slug), label: text(item.label || item.slug), icon: text(item.icon || '•'), ...(item.icon_type ? { icon_type: item.icon_type, icon_value: item.icon_value } : {}), ...(database ? { periods: periodCounts(database, item.slug) } : {}) })),
                 pins: pins.slice(0, 5).map(pin => ({
                     resourceId: Number(pin.resource_id),
                     label: text(pin.link_label || pin.subject_title || 'Pinned resource'),
                     subject: text(pin.subject_title),
                     url: text(pin.link_url),
                     category: text(pin.category_label || pin.category || 'Other'),
-                    icon: text(pin.category_icon || '★')
+                    icon: text(pin.category_icon || '★'), ...(pin.icon_type ? { icon_type: pin.icon_type, icon_value: pin.icon_value } : {})
                 })),
                 // Newest first (the store sorts them). `unread` = published after the student's last "Mark all read"; `publishedAt` is an ISO time.
                 announcements: announcements.slice(0, 10).map(item => ({

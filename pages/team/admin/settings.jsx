@@ -250,14 +250,14 @@ export default async function (req, res) {
                 }
             } else if (action === 'add-resource-category') {
                 const sw = req.body?.semesterWise !== undefined ? req.body.semesterWise === 'true' : undefined;
-                const category = await store.addResourceCategory(req.body?.label, req.body?.icon, ...(sw === undefined ? [] : [{ semesterWise: sw }]));
+                const category = await store.addResourceCategory(req.body?.label, req.body?.icon, { semesterWise: sw, iconType: req.body?.icon_type, iconValue: req.body?.icon_value });
                 [message, messageType] = category
                     ? ['Document category added.', 'success']
                     : ['Enter a unique category name between 2 and 80 characters.', 'error'];
             } else if (action === 'update-resource-category') {
                 const slug = typeof req.body?.slug === 'string' ? req.body.slug : '';
                 const sw = req.body?.semesterWise !== undefined ? req.body.semesterWise === 'true' : undefined;
-                const category = await store.updateResourceCategory(slug, req.body?.label, req.body?.icon, sw);
+                const category = await store.updateResourceCategory(slug, req.body?.label, req.body?.icon, sw, { iconType: req.body?.icon_type, iconValue: req.body?.icon_value });
                 [message, messageType] = category
                     ? ['Document category updated.', 'success']
                     : ['This category could not be updated.', 'error'];
@@ -275,7 +275,7 @@ export default async function (req, res) {
                     : ['This category was not changed.', 'error'];
             } else if (action === 'reorder-resource-categories') {
                 // The Document categories page sends the whole order after a drag (fetch, `ajax=1`) and wants a short JSON answer.
-                const order = typeof req.body?.order === 'string' ? req.body.order.split(',').map(item => item.trim()).filter(Boolean) : [];
+                const order = typeof req.body?.order === 'string' ? req.body.order.split(',') : [];
                 const saved = await store.reorderResourceCategories(order);
                 [message, messageType] = saved ? ['The order students see was saved.', 'success'] : ['The order could not be saved. Reload the page and try again.', 'error'];
                 if (req.body?.ajax === '1') {

@@ -74,7 +74,7 @@ test('PostgreSQL and MySQL schemas include protected Lecturer tables and session
         assert.ok(pg.includes(table), 'PostgreSQL missing ' + table);
         assert.ok(mysql.includes(table), 'MySQL missing ' + table);
     }
-    assert.match(pg, /platform-schema-v41/);
+    assert.match(pg, /platform-schema-v42/);
     assert.ok(pg.includes("'lecturer', 'translator')"));
     assert.ok(mysql.includes("'lecturer', 'translator')"));
 });

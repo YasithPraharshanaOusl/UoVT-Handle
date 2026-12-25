@@ -69,7 +69,7 @@ export default async function(req, res) {
     <title>${pageTitle('Learning portal')}</title>
     <link href="/css/global.css" rel="stylesheet">
     <link href="/css/account.css" rel="stylesheet">
-    <link href="/css/account-bell.css" rel="stylesheet"><link href="/css/portal-menu.css" rel="stylesheet">
+    <link href="/css/account-bell.css" rel="stylesheet"><link href="/css/portal-menu.css" rel="stylesheet"><link href="/css/category-icons.css" rel="stylesheet">
     <link href="/css/library-cards.css" rel="stylesheet"><link href="/css/student-responsive.css" rel="stylesheet"><link href="/css/student-kit.css" rel="stylesheet"><link href="/css/portal-mobile.css" rel="stylesheet">
 </head>
 <body>
@@ -98,7 +98,7 @@ export default async function(req, res) {
         </main>
     </div>
     <footer.comp></footer.comp>
-    <script src="/js/portal-menu.js" defer></script><script src="/js/portal-drawer.js" defer></script><script src="/js/student-kit.js" defer></script>
+    <script src="/js/category-icons.js" defer></script><script src="/js/portal-menu.js" defer></script><script src="/js/portal-drawer.js" defer></script><script src="/js/student-kit.js" defer></script>
     <script src="/js/library-card.js" defer></script>
     <script src="/js/library.js" defer></script><script src="/js/overview-hero.js" defer></script><script src="/js/tv-keypad.js" defer></script>
 </body>
@@ -573,7 +573,7 @@ async function handleDashboard(req, res, store) {
     <title>${pageTitle('My dashboard')}</title>
     <link href="/css/global.css" rel="stylesheet">
     <link href="/css/account.css" rel="stylesheet">
-    <link href="/css/account-bell.css" rel="stylesheet"><link href="/css/portal-menu.css" rel="stylesheet"><link href="/css/dashboard-calm.css" rel="stylesheet"><link href="/css/student-responsive.css" rel="stylesheet"><link href="/css/student-kit.css" rel="stylesheet"><link href="/css/portal-mobile.css" rel="stylesheet">
+    <link href="/css/account-bell.css" rel="stylesheet"><link href="/css/portal-menu.css" rel="stylesheet"><link href="/css/category-icons.css" rel="stylesheet"><link href="/css/dashboard-calm.css" rel="stylesheet"><link href="/css/student-responsive.css" rel="stylesheet"><link href="/css/student-kit.css" rel="stylesheet"><link href="/css/portal-mobile.css" rel="stylesheet">
 </head>
 <body>
     <nav.comp></nav.comp>
@@ -606,7 +606,7 @@ async function handleDashboard(req, res, store) {
         </main>
     </div>
     <footer.comp></footer.comp>
-    <script src="/js/portal-menu.js" defer></script><script src="/js/portal-drawer.js" defer></script><script src="/js/student-kit.js" defer></script>
+    <script src="/js/category-icons.js" defer></script><script src="/js/portal-menu.js" defer></script><script src="/js/portal-drawer.js" defer></script><script src="/js/student-kit.js" defer></script>
     <script src="/js/dashboard.js" defer></script><script src="/js/overview-hero.js" defer></script><script src="/js/tv-keypad.js" defer></script>
 </body>
 </html>`);
@@ -664,7 +664,7 @@ function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, session
     <meta name="robots" content="noindex">
     <title>${escapeHtml(pageTitle('Profile & settings'))}</title>
     <link href="/css/global.css" rel="stylesheet">
-    <link href="/css/account.css" rel="stylesheet"><link href="/css/settings-tabs.css" rel="stylesheet"><link href="/css/account-bell.css" rel="stylesheet"><link href="/css/portal-menu.css" rel="stylesheet"><link href="/css/degree.css" rel="stylesheet"><link href="/css/student-responsive.css" rel="stylesheet"><link href="/css/portal-mobile.css" rel="stylesheet">
+    <link href="/css/account.css" rel="stylesheet"><link href="/css/settings-tabs.css" rel="stylesheet"><link href="/css/account-bell.css" rel="stylesheet"><link href="/css/portal-menu.css" rel="stylesheet"><link href="/css/category-icons.css" rel="stylesheet"><link href="/css/degree.css" rel="stylesheet"><link href="/css/student-responsive.css" rel="stylesheet"><link href="/css/portal-mobile.css" rel="stylesheet">
 </head>
 <body>
     <nav.comp></nav.comp>
@@ -898,7 +898,7 @@ function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, session
             });
         });
     </script>
-    <script src="/js/portal-menu.js" defer></script><script src="/js/portal-drawer.js" defer></script><script src="/js/overview-hero.js" defer></script>
+    <script src="/js/category-icons.js" defer></script><script src="/js/portal-menu.js" defer></script><script src="/js/portal-drawer.js" defer></script><script src="/js/overview-hero.js" defer></script>
 </body>
 </html>`);
 }

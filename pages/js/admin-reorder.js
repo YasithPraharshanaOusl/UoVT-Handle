@@ -10,6 +10,11 @@
     let timer = 0;
     let saving = false;
     let again = false;
+    let committed = rows().map(row => row.dataset.reorderId);
+    let dragging = false;
+    const restore = order => { const lookup = new Map(rows().map(row => [row.dataset.reorderId,row])); order.forEach(id => { if (lookup.has(id)) list.append(lookup.get(id)); }); };
+
+    list.addEventListener('category-list-changed', () => { committed = rows().map(row => row.dataset.reorderId); });
 
     const say = (text, bad) => {
         if (!status) return;
@@ -20,16 +25,20 @@
     async function save() {
         if (saving) { again = true; return; }
         saving = true;
+        const submitted = rows().map(row => row.dataset.reorderId);
         say('Saving the new order...');
         try {
             const response = await fetch(url, {
                 method: 'POST', credentials: 'same-origin',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
-                body: new URLSearchParams({ action: 'reorder-resource-categories', ajax: '1', order: rows().map(row => row.dataset.reorderId).join(',') })
+                body: new URLSearchParams({ action: 'reorder-resource-categories', ajax: '1', order: submitted.join(',') })
             });
             const answer = await response.json().catch(() => ({}));
+            if (response.ok && answer.ok) committed = submitted;
+            else { restore(committed); again = false; clearTimeout(timer); }
             say(response.ok && answer.ok ? 'Saved. Students now see the categories in this order.' : (answer.message || 'The order could not be saved. Reload the page and try again.'), !(response.ok && answer.ok));
         } catch (error) {
+            restore(committed); again = false; clearTimeout(timer);
             say('The order could not be saved. Check your connection and try again.', true);
         }
         saving = false;
@@ -40,7 +49,7 @@
     // ---- keyboard: the arrow keys on the handle move the row one place
     list.addEventListener('keydown', event => {
         const handle = event.target.closest?.('[data-drag-handle]');
-        if (!handle || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
+        if (saving || dragging || !handle || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
         const row = handle.closest('[data-reorder-id]');
         const next = event.key === 'ArrowUp' ? row.previousElementSibling : row.nextElementSibling;
         if (!next || !next.matches('[data-reorder-id]')) return;
@@ -55,11 +64,14 @@
     // ---- mouse and touch: pointer events, so one code path serves both. The row itself moves while it is held.
     list.addEventListener('pointerdown', event => {
         const handle = event.target.closest?.('[data-drag-handle]');
-        if (!handle || (event.pointerType === 'mouse' && event.button !== 0)) return;
+        if (saving || dragging || !handle || (event.pointerType === 'mouse' && event.button !== 0)) return;
         const row = handle.closest('[data-reorder-id]');
         event.preventDefault();
+        clearTimeout(timer);
+        dragging = true;
+        list.setPointerCapture?.(event.pointerId);
         row.classList.add('is-dragging');
-        const before = rows().map(item => item.dataset.reorderId).join(',');
+        const before = rows().map(item => item.dataset.reorderId);
         let pointerY = event.clientY;
         let scroller = 0;
 
@@ -76,8 +88,11 @@
         };
         const edgeScroll = () => {
             const edge = 70;
-            if (pointerY < edge) window.scrollBy(0, -14);
-            else if (pointerY > window.innerHeight - edge) window.scrollBy(0, 14);
+            let target = list.parentElement;
+            while (target && !(target.scrollHeight > target.clientHeight && /auto|scroll/.test(getComputedStyle(target).overflowY))) target = target.parentElement;
+            const bounds = target?.getBoundingClientRect() || {top:0,bottom:window.innerHeight};
+            if (pointerY < bounds.top + edge) (target || window).scrollBy(0, -14);
+            else if (pointerY > bounds.bottom - edge) (target || window).scrollBy(0, 14);
             else return;
             place();
         };
@@ -87,11 +102,14 @@
         const finish = endEvent => {
             if (endEvent.pointerId !== event.pointerId) return;
             clearInterval(scroller);
+            dragging = false;
+            if (list.hasPointerCapture?.(event.pointerId)) list.releasePointerCapture(event.pointerId);
             row.classList.remove('is-dragging');
             document.removeEventListener('pointermove', move);
             document.removeEventListener('pointerup', finish);
             document.removeEventListener('pointercancel', finish);
-            if (rows().map(item => item.dataset.reorderId).join(',') !== before) saveSoon();
+            if (endEvent.type === 'pointercancel') restore(before);
+            if (rows().map(item => item.dataset.reorderId).join(',') !== committed.join(',')) saveSoon();
         };
         document.addEventListener('pointermove', move);
         document.addEventListener('pointerup', finish);

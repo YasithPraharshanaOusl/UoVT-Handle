@@ -275,7 +275,7 @@ test('the page: private, the student\'s own department and course, the new style
     assert.match(html, /<option value="newest" selected>/, 'the address is read');
     assert.ok(html.indexOf('/css/student-responsive.css') < html.indexOf('/css/student-kit.css') && html.indexOf('/css/student-kit.css') < html.indexOf('/css/public-resources.css'));
     const scripts = [...html.matchAll(/<script src="(\/js\/[a-z-]+\.js)" defer>/g)].map(match => match[1]);
-    assert.deepEqual(scripts, ['/js/portal-menu.js', '/js/portal-drawer.js', '/js/student-kit.js', '/js/public-page.js', '/js/overview-hero.js', '/js/tv-keypad.js'], 'the shared helpers load before the scripts that use them');
+    assert.deepEqual(scripts, ['/js/category-icons.js', '/js/portal-menu.js', '/js/portal-drawer.js', '/js/student-kit.js', '/js/public-page.js', '/js/overview-hero.js', '/js/tv-keypad.js'], 'the shared helpers load before the scripts that use them');
     assert.doesNotMatch(html, /<script src="\/js\/tv-polyfills\.js/, 'the polyfills are put first in <head> by server.js, not by the page');
     // portal-menu.js adds the announcements bell, the Focus mode / Shortcuts bar and the TV quick links to this slot, as on the other student pages
     assert.equal((html.match(/id="accountBell"/g) || []).length, 1);

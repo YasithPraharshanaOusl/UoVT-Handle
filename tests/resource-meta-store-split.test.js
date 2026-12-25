@@ -65,7 +65,7 @@ test('categories: inactive ones are hidden unless asked for', async () => {
 test('a new category gets a clean slug and label, a short icon, and clears the cache', async () => {
     const made = setup({ rows: [{ slug: 'past-papers' }] });
     assert.deepEqual(await made.store.addResourceCategory('  Past   Papers ', '📄📄📄'), { slug: 'past-papers' });
-    assert.deepEqual(made.queries[0].params, ['past-papers', 'Past Papers', '📄📄'.slice(0, 4)]);
+    assert.deepEqual(made.queries[0].params, ['past-papers', 'Past Papers', '📄', 'symbol', '📄', true]);
     assert.equal(made.cleared(), 1);
 });
 
