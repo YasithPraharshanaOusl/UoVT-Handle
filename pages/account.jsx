@@ -747,12 +747,12 @@ function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, session
         </section>
         <hr>
         <section class="settings-tab-panel" id="settings-panel-security" role="tabpanel" aria-labelledby="settings-tab-security" data-settings-panel="security" hidden>
-        <div class="settings-panel-heading"><div><p class="settings-kicker">PROTECT YOUR ACCOUNT</p><h3>Password &amp; security</h3></div><span class="settings-status-badge">Secure access</span></div>
+        <div class="settings-panel-heading"><h3>Password &amp; security</h3></div>
         <p class="settings-section-help">Update your password regularly and review signed-in devices. Changing your password signs out every other device.</p>
         ${saved === 'password' ? notice('Password changed. Other devices were signed out.', 'ok') : ''}
         ${saved === 'devices' ? notice(`${deviceCount} other device session(s) signed out.`, 'ok') : ''}
         ${notice(passwordError, 'error')}
-        <form action="/account/settings" method="POST">
+        <div class="signup-grid settings-security-grid"><form action="/account/settings" method="POST">
             <input type="hidden" name="section" value="password">
             <fieldset class="settings-fieldset">
                 <legend>Update password</legend>
@@ -768,10 +768,9 @@ function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, session
                     <input type="password" id="newPasswordConfirm" name="passwordConfirm" autocomplete="new-password" minlength="8" maxlength="128" required aria-describedby="confirm-password-help">
                     <small id="confirm-password-help" class="field-help">Re-enter the new password exactly.</small></div>
             </div>
-            </fieldset>
-            <button type="submit">Change password</button>
+            <button type="submit">Change password</button></fieldset>
         </form>
-        ${renderRecoveryEmailForm({ current: profile.recovery_email || '', typed: recoveryError ? form?.recoveryEmail : undefined, error: recoveryError, saved: saved === 'recovery', escapeHtml })}
+        <div>${renderRecoveryEmailForm({ current: profile.recovery_email || '', typed: recoveryError ? form?.recoveryEmail : undefined, error: recoveryError, saved: saved === 'recovery', escapeHtml })}</div></div>
         <fieldset class="settings-fieldset sessions-fieldset">
         <legend>Active sessions</legend>
         <p class="settings-section-help">Review where your account is signed in. Your current session is marked below. If you do not recognise a device, sign it out and change your password.</p>
@@ -794,13 +793,13 @@ function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, session
         </section>
         <hr>
         <section class="settings-tab-panel" id="settings-panel-danger" role="tabpanel" aria-labelledby="settings-tab-danger" data-settings-panel="danger" hidden>
-        <div class="settings-panel-heading"><div><p class="settings-kicker">ACCOUNT LIFECYCLE</p><h3>Account controls</h3></div></div>
+        <div class="settings-panel-heading"><h3>Account controls</h3></div>
         <p class="settings-section-help">These actions affect access to your account. Review the details carefully before continuing.</p>
         ${notice(dangerError, 'error')}
-        <fieldset class="settings-fieldset danger-fieldset">
+        <fieldset class="settings-fieldset danger-fieldset signup-grid">
         <legend>Deactivate or delete my account</legend>
         <details class="danger-zone"${dangerKind === 'deactivate' ? ' open' : ''}>
-            <summary>Take a break: deactivate my account</summary>
+            <summary>Take a break: deactivate my account<small class="field-help">Temporary pause. Your account can be restored.</small></summary>
             <p>You will be signed out on all devices and cannot use the library while the account is deactivated. Nothing is deleted: sign in again with your password any time and it is reactivated.</p>
             <form action="/account/settings" method="POST" onsubmit="return confirm('Deactivate your account and sign out?');">
                 <input type="hidden" name="section" value="deactivate">
@@ -810,7 +809,7 @@ function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, session
             </form>
         </details>
         <details class="danger-zone danger-zone-delete"${dangerKind === 'delete' ? ' open' : ''}>
-            <summary>Delete my account permanently</summary>
+            <summary>Delete my account permanently<small class="field-help">Permanent removal. This cannot be undone.</small></summary>
             <p><strong>This cannot be undone.</strong> Your profile and sign-in details are removed for good. You can create a new account later, but nothing from this one comes back.</p>
             <form action="/account/settings" method="POST" onsubmit="return confirm('Permanently delete your account? This cannot be undone.');">
                 <input type="hidden" name="section" value="delete">

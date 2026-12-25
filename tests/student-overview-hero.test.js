@@ -121,3 +121,20 @@ test('profile settings use the same seasonal artwork system and keep one profile
     assert.match(style, /background: var\(--student-hero-art, none\)/);
     assert.match(style, /settings-profile-hero::before \{ background-image: none; \}/);
 });
+
+test('security and account controls are grouped without merging independent protected actions', () => {
+    const page = read('pages/account.jsx');
+    const security = page.slice(page.indexOf('id="settings-panel-security"'), page.indexOf('id="settings-panel-danger"'));
+    assert.match(security, /class="signup-grid settings-security-grid"/);
+    assert.match(security, /name="section" value="password"/);
+    assert.match(security, /renderRecoveryEmailForm/);
+    assert.match(security, /name="section" value="logout-other-devices"/);
+    const danger = page.slice(page.indexOf('id="settings-panel-danger"'), page.indexOf('const settingsTabs'));
+    assert.match(danger, /class="settings-fieldset danger-fieldset signup-grid"/);
+    for (const action of ['deactivate','delete']) assert.ok(danger.includes('name="section" value="' + action + '"'));
+    assert.match(danger, /name="confirmText"/);
+    assert.match(danger, /onsubmit="return confirm\(/);
+    const recovery = read('lib/recovery-email.js');
+    assert.match(recovery, /name="section" value="recovery"/);
+    assert.match(recovery, /name="currentPassword"[^>]*required/);
+});
