@@ -12,7 +12,7 @@ function init(shell) {
     let history=[],latest=[],lastSignature='',filterMode='all',query='',savedOnly=false,pin=null,browsingEarlier=false,searchTimer,reply=null,readPending=false;
     const drafts=new Map(),readCursors=new Map();
     const mobile=window.matchMedia('(max-width: 760px)'),mobileButton=$('[data-team-chat-mobile]');
-    const composeHint=()=>mobile.matches?'Tap Send to post · Enter for a new line':'Enter to send · Shift + Enter for a new line';
+    const composeHint=(isMobile=mobile.matches)=>isMobile?'Tap Send to post · Enter for a new line':'Enter to send · Shift + Enter for a new line';
     function showConversations(focusSearch=false){
         shell.classList.add('tc-show-list');mobileButton.setAttribute('aria-expanded','true');
         if(focusSearch)search.focus();
@@ -28,7 +28,7 @@ function init(shell) {
         else shell.style.removeProperty('--tc-visual-height');
     }
     window.visualViewport?.addEventListener('resize',fitViewport,{passive:true});
-    mobile.addEventListener('change',()=>{fitViewport();if(!mobile.matches)showThread();});
+    mobile.addEventListener('change',e=>{fitViewport();if(composeStatus.textContent===composeHint(!e.matches))composeStatus.textContent=composeHint();if(!mobile.matches)showThread();});
     fitViewport();composeStatus.textContent=composeHint();
     function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
     function paintText(node,value){

@@ -9,6 +9,8 @@ test('Admin has one themed page canvas rather than an opaque nested dark panel',
     assert.match(admin,/body:has\(> #admin-main\)\s*\{[^}]*background: var\(--t-bg\)/);
     assert.match(admin,/#admin-main\.admin-container\s*\{[^}]*background: transparent;[^}]*border: 0;[^}]*box-shadow: none/);
     assert.match(admin,/body:has\(> #admin-main\) :is\(\.admin-topbar, \.admin-sidebar\)\s*\{[^}]*background: var\(--t-surface\)/);
+    assert.match(admin,/\.admin-topbar \.admin-brand, \.admin-topbar \.admin-view-site \{ color: var\(--t-text\); \}/);
+    assert.match(admin,/\.admin-sidebar \.admin-sidebar-nav a \{[^}]*color: var\(--t-text/);
     assert.match(admin,/html:is\(\[data-tone="warm"\], \[data-tone="sepia"\]\) body:has\(> #admin-main\)::after \{ content: none; \}/);
 });
 
@@ -36,6 +38,7 @@ test('Mobile chat keeps the composer in the visible viewport, with horizontal ac
     assert.match(styles,/\.tc-search:focus-within\{[^}]*outline:2px solid var\(--t-focus\)/);
     assert.match(styles,/\.team-chat-sidebar \.tc-search input:focus-visible\{outline:0\}/);
     assert.match(script,/window\.visualViewport/);
+    assert.match(script,/composeStatus\.textContent===composeHint\(!e\.matches\)/);
     assert.match(script,/if\(!mobile\.matches&&event\.key==='Enter'/);
     assert.match(script,/function showConversations\(focusSearch=false\)/);
     assert.match(read('pages/team/chat/index.jsx'),/viewport-fit=cover,interactive-widget=resizes-content/);
