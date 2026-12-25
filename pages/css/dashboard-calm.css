@@ -89,3 +89,21 @@ html .portal-content .dash-panel.dash-panel-pins { padding: 0; border: 0; backgr
 .dash-new-hint { margin: -8px 0 14px; color: var(--t-muted, #4b5d73); font-size: 14px; }
 .dash-new-more { display: inline-block; margin-top: 14px; color: var(--t-accent-dark, #1d4ed8); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .dash-new-more:focus-visible { outline: 3px solid var(--t-focus, var(--t-accent, #1d4ed8)); outline-offset: 2px; border-radius: var(--r-sm, 6px); }
+
+
+/* Dashboard palette follows the selected base theme, not fixed blue/white. */
+html #dashboard.portal-content{background:var(--t-bg);color:var(--t-text)}
+html #dashboard :is(.dash-stat,.dash-panel,.dash-profile-card){
+    background:var(--t-surface);
+    border-color:var(--t-border);
+}
+html #dashboard .dash-profile-card{background:linear-gradient(145deg,var(--t-soft),var(--t-surface))}
+html #dashboard :is(.dash-profile-card h2,.dash-stat-value,.dash-panel h2){color:var(--t-text)}
+html #dashboard :is(.dash-stat-label,.dash-stat small,.dash-category-text small,.dash-profile-card p){color:var(--t-muted)}
+html #dashboard .dash-profile-label{color:var(--t-accent-dark)!important}
+html #dashboard .dash-category{background:var(--t-surface-muted);border-color:var(--t-border);color:var(--t-text)}
+html #dashboard .dash-category:hover{border-color:var(--t-accent)}
+html #dashboard .dash-bar-track{background:var(--t-border)}
+html #dashboard .dash-bar-fill{background:color-mix(in srgb,var(--t-accent) 65%,var(--t-surface))}
+html #dashboard .dash-bars li.is-current .dash-bar-fill{background:var(--t-accent)}
+html #dashboard .dash-panel.dash-panel-pins{background:transparent;border-color:transparent}
