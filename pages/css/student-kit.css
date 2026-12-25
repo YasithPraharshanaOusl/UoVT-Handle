@@ -72,3 +72,33 @@ body.tv-keypad-open { overflow: hidden; }
     .kit-toast { transition: none; }
     .tv-keypad .tv-key:focus { transform: none; }
 }
+
+/* Shared, permanent artwork slot for Overview, Public and Learning library.
+   Seasonal themes set only --student-hero-art; the original hero layout stays intact. */
+.portal-content > .account-hero { isolation: isolate; }
+.portal-content > .account-hero::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    width: 40%;
+    z-index: -1;
+    pointer-events: none;
+    background-image: var(--student-hero-art, none);
+    background-position: right center;
+    background-size: contain;
+    background-repeat: no-repeat;
+    -webkit-mask-image: linear-gradient(90deg, transparent, black 32%);
+    mask-image: linear-gradient(90deg, transparent, black 32%);
+    opacity: .24;
+}
+@media (min-width: 1100px) {
+    .portal-content > .account-hero::before { opacity: .85; }
+    .portal-content > .account-hero > :is(h1, p) {
+        max-inline-size: 60%;
+        overflow-wrap: anywhere;
+    }
+}
+@media (max-width: 640px) {
+    .portal-content > .account-hero::before { opacity: .16; }
+}
