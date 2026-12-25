@@ -49,3 +49,19 @@ html .main-layout .portal-sidebar .account-logout button:hover { background:var(
 @media (min-width: 721px) {
     html body .main-layout > aside.portal-sidebar { position: relative; top: auto; align-self: stretch; height: auto; }
 }
+
+/* Keep the desktop menu visible while the full-height sidebar reaches the footer. */
+@media (min-width: 901px) {
+    html body .main-layout { overflow: visible; }
+    html body .main-layout > aside.portal-sidebar { overflow: visible; }
+    .portal-sidebar > .sidebar-fold {
+        position: sticky;
+        top: 100px;
+        max-height: calc(100vh - 120px);
+        max-height: calc(100dvh - 120px);
+        overflow-y: auto;
+        overflow-x: hidden;
+        scrollbar-width: thin;
+        overscroll-behavior-y: contain;
+    }
+}
