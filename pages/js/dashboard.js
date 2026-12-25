@@ -68,6 +68,9 @@
         termLabel = String(data.termLabel || 'Semester');
         const semester = String(data.semester || '1');
         nodes.dashName.textContent = 'Hi, ' + data.name + '!';
+        // The first letter of the name, shown inside the "My account" button.
+        const accountLink = typeof document.querySelector === 'function' ? document.querySelector('.public-account-link') : null;
+        if (accountLink?.dataset && data.name) accountLink.dataset.initial = String(data.name).slice(0, 1).toUpperCase();
         nodes.dashSubtitle.textContent = periodName(semester) + ' · ' + data.department + (data.university ? ' · ' + data.university : '');
 
         const avatar = make('div', 'dash-profile-avatar', String(data.name || '?').slice(0, 1).toUpperCase());
