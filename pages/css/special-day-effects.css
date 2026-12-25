@@ -530,3 +530,34 @@ html[data-special-day~="christmas-day"] body :is(.services-hero,.info-hero){
  color:var(--t-text);
 }
 html[data-special-day~="christmas-day"] body :is(.services-hero,.info-hero) :is(h1,h2,p){color:var(--t-text);}
+
+/* My Account dashboard hero: winter midnight artwork on the right. */
+html[data-special-day~="christmas-day"] body .account-hero:has(> #dashName){
+    position:relative;
+    isolation:isolate;
+    overflow:hidden;
+    min-height:220px;
+    background:rgb(7 17 34);
+    color:rgb(255 255 255);
+}
+html[data-special-day~="christmas-day"] body .account-hero:has(> #dashName)::before{
+    content:"";
+    position:absolute;
+    z-index:-1;
+    top:0;
+    right:0;
+    bottom:0;
+    aspect-ratio:1600 / 620;
+    background:url('/images/special-days/christmas/christmas-hero2.svg') center / cover no-repeat;
+    -webkit-mask-image:linear-gradient(90deg,transparent,black 40%);
+    mask-image:linear-gradient(90deg,transparent,black 40%);
+    pointer-events:none;
+}
+html[data-special-day~="christmas-day"] body .account-hero:has(> #dashName) :is(h1,p){
+    position:relative;
+    color:rgb(255 255 255);
+    text-shadow:0 2px 8px rgb(0 0 0 / .7);
+}
+@media(max-width:768px){
+    html[data-special-day~="christmas-day"] body .account-hero:has(> #dashName)::before{opacity:.45}
+}
