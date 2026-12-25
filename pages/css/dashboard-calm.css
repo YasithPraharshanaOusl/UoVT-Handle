@@ -221,19 +221,6 @@ html body:not(.is-tv-focus) #dashboard .account-hero .dash-quick-keys { margin-l
     }
     html body:not(.is-tv-focus) #dashboard > .account-bell:not(:empty) + .account-hero .dash-quick-keys { inset-inline-end: 72px; }
 }
-/* Overview sidebar colours stay native to the normal theme without altering navigation geometry. */
-html .main-layout:has(> #dashboard) > .portal-sidebar {
-    background: var(--t-surface);
-    border-color: var(--t-border);
-    color: var(--t-text);
-}
-html .main-layout:has(> #dashboard) > .portal-sidebar :is(.sidebar-eyebrow, ul li a span) { color: var(--t-muted); }
-html .main-layout:has(> #dashboard) > .portal-sidebar ul li a { color: var(--t-text); }
-html .main-layout:has(> #dashboard) > .portal-sidebar ul li a:is(:hover, .active) {
-    background: var(--t-soft);
-    color: var(--t-accent-dark);
-    border-color: var(--t-border);
-}
 @media (max-width: 900px) {
     html body:not(.is-tv-focus) #dashboard.portal-content > .account-hero {
         min-height: 300px;
