@@ -102,3 +102,31 @@ html .main-layout .portal-sidebar .account-logout button:hover { background:var(
         .portal-sidebar > .sidebar-fold::-webkit-scrollbar-thumb { background: ButtonText; }
     }
 }
+
+/* Hover-revealed three-node scrollbar; preserve native scrolling and stable gutter. */
+@media (min-width: 901px) and (hover: hover) and (pointer: fine) {
+    .portal-sidebar > .sidebar-fold { scrollbar-color: transparent transparent; }
+    .portal-sidebar:hover > .sidebar-fold,
+    .portal-sidebar:focus-within > .sidebar-fold { scrollbar-color: var(--t-accent) transparent; }
+    @supports selector(::-webkit-scrollbar) {
+        .portal-sidebar > .sidebar-fold,
+        .portal-sidebar:hover > .sidebar-fold,
+        .portal-sidebar:focus-within > .sidebar-fold { scrollbar-color: auto; scrollbar-width: auto; }
+        .portal-sidebar > .sidebar-fold::-webkit-scrollbar { width: 12px; }
+        .portal-sidebar > .sidebar-fold::-webkit-scrollbar-thumb { background: transparent; }
+        .portal-sidebar:hover > .sidebar-fold::-webkit-scrollbar-thumb,
+        .portal-sidebar:focus-within > .sidebar-fold::-webkit-scrollbar-thumb {
+            background:
+                radial-gradient(circle 6px at center, var(--t-accent) 96%, transparent 100%),
+                radial-gradient(circle 4px at 50% 25%, var(--t-accent) 96%, transparent 100%),
+                radial-gradient(circle 4px at 50% 75%, var(--t-accent) 96%, transparent 100%),
+                linear-gradient(to right, transparent 5px, var(--t-accent) 5px, var(--t-accent) 7px, transparent 7px);
+        }
+    }
+    @media (forced-colors: active) {
+        .portal-sidebar > .sidebar-fold { scrollbar-color: auto; scrollbar-width: auto; }
+        .portal-sidebar > .sidebar-fold::-webkit-scrollbar-thumb,
+        .portal-sidebar:hover > .sidebar-fold::-webkit-scrollbar-thumb,
+        .portal-sidebar:focus-within > .sidebar-fold::-webkit-scrollbar-thumb { background: ButtonText; }
+    }
+}
