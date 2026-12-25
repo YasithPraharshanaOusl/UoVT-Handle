@@ -33,6 +33,27 @@
     let renderedPeriod = '';
     const isEmptyIn = (category, period) => !!category.periods && typeof category.periods === 'object' && !Number(category.periods[period]);
 
+    const sidebarIcons = [
+        [/^timetable/i, 'Timetable', 'M3 5h18v16H3z M7 3v4 M17 3v4 M3 10h18 M7 14h3 M14 14h3'],
+        [/lecture video/i, 'Lecture videos', 'M3 4h18v16H3z M10 8l6 4-6 4z'],
+        [/lecture note/i, 'Lecture notes', 'M5 3h14v18H5z M8 8h8 M8 12h8 M8 16h5'],
+        [/short note/i, 'Short notes', 'M4 4h16v12l-5 5H4z M15 21v-5h5 M8 8h8 M8 12h5'],
+        [/kuppi/i, 'Kuppi classes', 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6 M3 20v-2a6 6 0 0 1 12 0v2 M16 5a3 3 0 0 1 0 6 M17 14a5 5 0 0 1 4 5v1'],
+        [/CA.*CAT/i, 'CA & CAT papers', 'M5 3h14v18H5z M8 8h8 M8 12h4 M9 16l2 2 5-5'],
+        [/past paper/i, 'Past papers', 'M7 3h13v16H7z M4 6v16h13 M10 8h7 M10 12h7'],
+        [/student handbook/i, 'Student handbook', 'M12 5v16 M12 5C9 3 5 3 2 5v15c4-2 7-1 10 1 3-2 6-3 10-1V5c-3-2-7-2-10 0'],
+        [/other document/i, 'Other documents', 'M3 5h7l2 3h9v12H3z'],
+        [/other session/i, 'Other sessions', 'M3 5h18v16H3z M7 3v4 M17 3v4 M3 10h18 M12 13v4l3 1']
+    ];
+    function sidebarIcon(d) {
+        const ns = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(ns, 'svg');
+        for (const [key,value] of Object.entries({class:'sidebar-icon',width:'16',height:'16',viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.75','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true',focusable:'false'})) svg.setAttribute(key,value);
+        const path = document.createElementNS(ns,'path');
+        path.setAttribute('d',d);
+        svg.append(path);
+        return svg;
+    }
     function renderCategories(categories) {
         lastCategories = categories;
         renderedPeriod = semester();
@@ -44,9 +65,13 @@
             link.dataset.category = category.slug;
             link.dataset.label = category.label;
             link.href = '/account/learn?class=' + encodeURIComponent(category.slug) + '&semNumber=' + semester();
-            const icon = make('span', '', category.icon);
-            icon.setAttribute('aria-hidden', 'true');
-            link.append(icon, ' ' + category.label);
+            const style = sidebarIcons.find(([pattern]) => pattern.test(category.label));
+            const icon = sidebarIcon(style ? style[2] : 'M5 3h14v18H5z M8 8h8 M8 12h8');
+            link.append(icon, ' ' + (style ? style[1] : category.label));
+            if (location.pathname === '/account/learn' && new URLSearchParams(location.search).get('class') === category.slug) {
+                link.classList.add('active');
+                link.setAttribute('aria-current','page');
+            }
             item.append(link);
             return item;
         }));
@@ -94,7 +119,7 @@
             ul.append(...items);
             parts.push(ul);
         } else {
-            parts.push(make('p', 'pin-board-empty', 'Pin up to 5 resources for quick access.'));
+            parts.push(make('p', 'pin-board-empty', 'Pin up to 5 resources.'));
         }
         board.replaceChildren(...parts);
     }
@@ -723,7 +748,7 @@
     function activate(entry) {
         entries.forEach(e => {
             e.button.classList.toggle('is-active', e === entry);
-            if (e === entry) e.button.setAttribute('aria-current', 'true');
+            if (e === entry) e.button.setAttribute('aria-current', 'location');
             else e.button.removeAttribute('aria-current');
         });
     }
