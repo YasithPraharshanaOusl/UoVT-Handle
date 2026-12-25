@@ -28,6 +28,8 @@ body:has(.admin-topbar) {
     border-bottom: 1px solid var(--t-border, #cbd5e1);
     box-shadow: var(--elev-1);
 }
+.admin-topbar .admin-brand, .admin-topbar .admin-view-site { color: var(--t-text); }
+.admin-topbar .admin-view-site:hover { color: var(--t-accent-dark); }
 .admin-brand-mark { background: var(--t-grad); color: var(--t-on-accent, #fff); border-radius: var(--r-md); }
 .admin-logout-button { background: var(--t-surface, #fff); color: var(--t-text, #18324d); border-radius: var(--r-pill); }
 .admin-logout-button:hover { background: var(--t-danger-soft); color: var(--t-danger-text); border-color: var(--t-danger); }
@@ -36,7 +38,7 @@ body:has(.admin-topbar) {
 .admin-sidebar { scrollbar-width: thin; background: var(--t-surface, #fff); border-right: 1px solid var(--t-border, #cbd5e1); box-shadow: var(--elev-1); }
 .admin-sidebar-header { color: var(--t-muted, #4b5d73); }
 .admin-sidebar-nav { gap: var(--sp-1); }
-.admin-sidebar-nav a { min-height: 40px; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); color: var(--t-text, #18324d); font-size: 14px; font-weight: 600; }
+.admin-sidebar .admin-sidebar-nav a { min-height: 40px; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); color: var(--t-text, #18324d); font-size: 14px; font-weight: 600; }
 .admin-sidebar-nav a:hover,
 .admin-sidebar-nav a:focus-visible { background: var(--t-surface-muted, #f1f5f9); color: var(--t-text, #18324d); }
 .admin-sidebar-nav a.active { background: var(--t-soft, #dbeafe); color: var(--t-accent-dark, #1d4ed8); box-shadow: inset 4px 0 var(--t-accent, #2563eb); }
