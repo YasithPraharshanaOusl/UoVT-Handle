@@ -85,3 +85,20 @@ html .main-layout .portal-sidebar .account-logout button:hover { background:var(
         .portal-sidebar > .sidebar-fold::-webkit-scrollbar-thumb { background: ButtonText; }
     }
 }
+
+/* Keep menu content clear of the hairline; show a circular midpoint marker on the native thumb. */
+@media (min-width: 901px) {
+    .portal-sidebar > .sidebar-fold { padding-inline-end: 5px; }
+    @supports selector(::-webkit-scrollbar) {
+        .portal-sidebar > .sidebar-fold::-webkit-scrollbar { width: 5px; }
+        .portal-sidebar > .sidebar-fold::-webkit-scrollbar-thumb {
+            background: radial-gradient(circle 2.5px at center, var(--t-accent) 98%, transparent 100%),
+                linear-gradient(to right, transparent calc(50% - 1px), var(--t-accent) calc(50% - 1px), var(--t-accent) calc(50% + 1px), transparent calc(50% + 1px));
+            border-radius: 0;
+        }
+    }
+    @media (forced-colors: active) {
+        .portal-sidebar > .sidebar-fold::-webkit-scrollbar { width: auto; }
+        .portal-sidebar > .sidebar-fold::-webkit-scrollbar-thumb { background: ButtonText; }
+    }
+}
