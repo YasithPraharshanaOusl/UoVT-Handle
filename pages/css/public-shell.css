@@ -115,7 +115,7 @@ nav.navbar[data-public-nav] .nav-links li a {
 nav.navbar[data-public-nav] .nav-links li a:is(:hover, :focus-visible, [aria-current]) {
     color: var(--pub-nav-accent);
 }
-nav.navbar[data-public-nav] .nav-links li a[aria-current] {
+nav.navbar[data-public-nav] .nav-links li a[aria-current]:not(.public-account-link) {
     font-weight: 800;
 }
 nav.navbar[data-public-nav] .nav-links li a[aria-current]:not(.public-account-link)::after {
@@ -158,6 +158,8 @@ nav.navbar[data-public-nav] .public-mobile-sheet:not([open]) { display: none; }
     }
     nav.navbar[data-public-nav] .nav-links li:first-child { grid-column: 2; }
     nav.navbar[data-public-nav] .nav-links li:last-child { justify-self: end; }
+    /* The account pill keeps exactly the same intrinsic size on every route. */
+    nav.navbar[data-public-nav] .nav-links li a.public-account-link { inline-size: max-content; flex-shrink: 0; }
 }
 nav.navbar[data-public-nav] .menu-toggle {
     display: none;
