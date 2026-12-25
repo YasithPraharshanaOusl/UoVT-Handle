@@ -752,7 +752,8 @@ function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, session
         ${saved === 'password' ? notice('Password changed. Other devices were signed out.', 'ok') : ''}
         ${saved === 'devices' ? notice(`${deviceCount} other device session(s) signed out.`, 'ok') : ''}
         ${notice(passwordError, 'error')}
-        <div class="signup-grid settings-security-grid"><form action="/account/settings" method="POST">
+        <div class="signup-grid settings-security-grid">
+        <form action="/account/settings" method="POST">
             <input type="hidden" name="section" value="password">
             <fieldset class="settings-fieldset">
                 <legend>Update password</legend>
