@@ -270,9 +270,11 @@ test('dashboard.js turns semester bars into direct library links and builds the 
     vm.runInNewContext(js, sandbox);
     await new Promise(resolve => setTimeout(resolve, 30));
 
-    // Quick bar inserted after hero
-    assert.ok(hero._after && hero._after.id === 'dashQuickBar');
-    assert.equal(hero._after.children[0].href, '/account/learn?semNumber=3');
+    // Quick bar sits inside the hero, shortcuts last
+    const quickBar = hero.children.find(c => c.id === 'dashQuickBar');
+    assert.ok(quickBar);
+    assert.equal(quickBar.children.at(-1).textContent, '? Shortcuts');
+    assert.equal(quickBar.children[0].href, '/account/learn?semNumber=3');
 
     // Semester bars keep 3 children and label is an anchor to that semester
     const row = nodes.dashBars.children[1];

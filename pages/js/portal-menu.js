@@ -468,6 +468,17 @@
         shortcutsButton.addEventListener('click', () => openShortcuts(shortcutsButton));
         bar.append(focusButton, shortcutsButton);
         bellSlot.before(bar);
+        // Wide screens: the bell sits right after "My account" in the top menu. Phones keep it on the page, because that menu is hidden there.
+        const accountLink = typeof document.querySelector === 'function' ? document.querySelector('.nav-links .public-account-link') : null;
+        const wide = typeof window.matchMedia === 'function' ? window.matchMedia('(min-width: 901px)') : null;
+        if (accountLink?.parentElement && wide) {
+            const placeBell = () => {
+                if (wide.matches) accountLink.parentElement.append(bellSlot);
+                else bar.after(bellSlot);
+            };
+            placeBell();
+            wide.addEventListener?.('change', placeBell);
+        }
         if (!document.getElementById('tvQuickNav') && typeof bar.before === 'function') {
             const tvNav = make('nav', 'tv-quick-nav');
             tvNav.id = 'tvQuickNav';

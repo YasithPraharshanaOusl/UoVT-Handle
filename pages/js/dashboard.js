@@ -113,11 +113,11 @@
         let bar = document.getElementById('dashQuickBar');
         if (!bar) {
             const hero = root.querySelector('.account-hero');
-            if (!hero || typeof hero.after !== 'function') return;
+            if (!hero || typeof hero.append !== 'function') return;
             bar = make('nav', 'dash-quick-bar');
             bar.id = 'dashQuickBar';
             bar.setAttribute('aria-label', 'Quick actions');
-            hero.after(bar);
+            hero.append(bar);
         }
         const openLib = make('a', 'dash-quick-btn is-primary', 'Open ' + periodName(semester).toLowerCase() + ' library →');
         openLib.href = '/account/learn?semNumber=' + encodeURIComponent(semester);
@@ -144,7 +144,12 @@
                 tvBtn.textContent = active ? 'Exit TV view' : 'TV / Focus view';
             });
         }
-        bar.replaceChildren(openLib, searchBtn, settingsBtn, tvBtn);
+        const keysBtn = make('button', 'dash-quick-btn dash-quick-keys', '? Shortcuts');
+        keysBtn.type = 'button';
+        keysBtn.addEventListener('click', () => {
+            if (typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') window.dispatchEvent(new CustomEvent('ullms-open-shortcuts', { detail: { trigger: keysBtn } }));
+        });
+        bar.replaceChildren(openLib, searchBtn, settingsBtn, tvBtn, keysBtn);
     }
 
     function ago(iso) {

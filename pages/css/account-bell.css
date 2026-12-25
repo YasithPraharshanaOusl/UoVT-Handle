@@ -107,3 +107,12 @@
     .bell-panel { position: fixed; top: auto; left: 16px; right: 16px; width: auto; max-height: 65vh; margin-top: 10px; }
 }
 @media print { .account-bell { display: none; } }
+
+/* Bell beside "My account" in the top menu. */
+.nav-links li:has(> .account-bell) { display: flex; align-items: center; gap: 10px; }
+.nav-links .account-bell { position: relative; top: auto; right: auto; }
+
+/* Dashboard: quick actions live inside the hero, shortcuts at the right end; the upper tool bar is not needed there. */
+.account-hero .dash-quick-bar { position: relative; margin: 22px 0 0; }
+.account-hero .dash-quick-keys { margin-left: auto; }
+.portal-content:has(#dashName) .student-tools-bar { display: none; }
