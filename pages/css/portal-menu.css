@@ -130,3 +130,40 @@ html .main-layout .portal-sidebar .account-logout button:hover { background:var(
         .portal-sidebar:focus-within > .sidebar-fold::-webkit-scrollbar-thumb { background: ButtonText; }
     }
 }
+
+/* Separate visual indicator avoids browser-specific native thumb gradient rendering. */
+.portal-scroll-rail { display: none; }
+@media (min-width: 901px) and (hover: hover) and (pointer: fine) {
+    .portal-sidebar > .sidebar-fold.has-scroll-indicator {
+        scrollbar-width: none;
+        padding-inline-end: 17px;
+    }
+    .portal-sidebar > .sidebar-fold.has-scroll-indicator::-webkit-scrollbar { display: none; }
+    .portal-sidebar > .portal-scroll-rail:not([hidden]) {
+        display: block;
+        position: absolute;
+        inset-inline-end: 18px;
+        width: 12px;
+        pointer-events: none;
+        opacity: 0;
+        z-index: 2;
+    }
+    .portal-sidebar:hover > .portal-scroll-rail,
+    .portal-sidebar:focus-within > .portal-scroll-rail { opacity: 1; }
+    .portal-scroll-marker {
+        position: absolute;
+        left: 0;
+        width: 12px;
+        height: 56px;
+        background:
+            radial-gradient(circle 6px at 50% 50%, var(--t-accent) 96%, transparent 100%),
+            radial-gradient(circle 4px at 50% 8px, var(--t-accent) 96%, transparent 100%),
+            radial-gradient(circle 4px at 50% 48px, var(--t-accent) 96%, transparent 100%),
+            linear-gradient(var(--t-accent), var(--t-accent)) center / 2px 40px no-repeat;
+    }
+    @media (forced-colors: active) {
+        .portal-sidebar > .sidebar-fold.has-scroll-indicator { scrollbar-width: auto; }
+        .portal-sidebar > .sidebar-fold.has-scroll-indicator::-webkit-scrollbar { display: block; }
+        .portal-sidebar > .portal-scroll-rail:not([hidden]) { display: none; }
+    }
+}
