@@ -62,6 +62,7 @@
     function removeEffects() {
         clearInterval(countdownTimer);
         delete root.dataset.specialDay;
+        delete root.dataset.studentHeroEvent;
         root.classList.remove('festive-effects-off');
         document.querySelector('.special-day-banner')?.remove();
         document.querySelector('.special-day-atmosphere')?.remove();
@@ -689,6 +690,8 @@
         removeEffects();
 
         root.dataset.specialDay = safe.map(event => event.id).join(' ');
+        // Use the same featured occasion as the banner; clearing the event restores the base hero.
+        root.dataset.studentHeroEvent = isChristmas ? 'christmas-day' : isAvurudu ? 'sinhala-tamil-new-year' : featured.id;
         if (premiumReady) root.dataset.occasionPremium = featured.id;
         root.classList.toggle('festive-effects-off', effectsPaused());
         root.classList.toggle('avurudu-document-hidden', document.visibilityState === 'hidden');
