@@ -116,6 +116,8 @@ test('profile settings use the same seasonal artwork system and keep one profile
     assert.match(runtime, /\.settings-content \.settings-profile-hero/);
     const style = read('pages/css/settings-tabs.css');
     assert.match(style, /#settings-panel-profile > form \{ display: grid;/);
+    assert.match(style, /html body \.main-layout\.settings-layout \{ background:var\(--t-bg\); \}/);
+    assert.match(style, /\.settings-content\.portal-content \{[^}]*background:transparent;/);
     assert.match(style, /background: var\(--student-hero-art, none\)/);
     assert.match(style, /settings-profile-hero::before \{ background-image: none; \}/);
 });

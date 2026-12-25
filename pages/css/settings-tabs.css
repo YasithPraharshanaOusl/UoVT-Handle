@@ -73,9 +73,11 @@
 }
 
 /* Profile main workspace. */
-.settings-content.portal-content { width:100%; min-width:0; max-width:none; flex:1 1 0; background:var(--t-bg); }
+html body .main-layout.settings-layout { background:var(--t-bg); }
+.settings-content.portal-content { width:100%; min-width:0; max-width:none; flex:1 1 0; background:transparent; }
 html .settings-content.portal-content > .completion-card { max-width:1184px; margin:auto; padding:0; border:0; background:none; box-shadow:none; }
 .settings-heading .auth-intro { margin:0 0 12px; }
+.settings-heading .auth-intro a { color:var(--t-accent-dark); }
 .settings-content .settings-heading h2 { text-align:left; margin:0; }
 .settings-heading .account-eyebrow,.settings-profile-campus { color:var(--t-accent-dark); }
 .settings-content .completion-card > hr { display:none; }
@@ -115,6 +117,9 @@ html .settings-content .completion-card .form-group input:disabled { color:var(-
     border:1px solid var(--t-border); border-radius:12px; background:var(--t-surface);
 }
 html .settings-content .completion-card .settings-save-bar button { width:auto; background:var(--t-accent); color:var(--t-on-accent); }
+@media(min-width:1100px) {
+    .settings-content > .student-tools-bar { position:absolute; top:32px; right:32px; }
+}
 @media(max-width:640px) {
     .settings-save-bar { position:static; }
     .settings-profile-hero > .overview-winter-art,.settings-profile-hero::before { opacity:.25; }
