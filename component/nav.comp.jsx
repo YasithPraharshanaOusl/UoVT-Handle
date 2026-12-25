@@ -47,10 +47,13 @@ export default function Navbar() {
                 var path = window.location.pathname || "/";
                 while (path.length > 1 && path.charAt(path.length - 1) === "/") path = path.slice(0, -1);
                 var destinations = links.querySelectorAll("a[href]");
-                if (document.querySelector(".portal-sidebar")) {
+                function updatePortalMarker() {
+                    if (!document.querySelector(".portal-sidebar")) return;
                     var marker = links.querySelector(".public-account-arrow");
                     if (marker) { marker.textContent = ""; marker.classList.add("is-portal-marker"); }
                 }
+                if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", updatePortalMarker, { once: true });
+                else updatePortalMarker();
                 var sheet = document.getElementById("publicMobileSheet");
                 var closeButton = document.getElementById("publicSheetClose");
                 var grip = document.getElementById("publicSheetGrip");
