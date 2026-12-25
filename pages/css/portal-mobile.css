@@ -1,0 +1,96 @@
+/* Student portal on phones and small tablets: dashboard, learning library, public resources and settings.
+   Loaded after the other student stylesheets. Everything is inside a max-width query, so the desktop page is not changed.
+   Theme tokens only. pages/js/portal-drawer.js sets html.has-portal-drawer (up to 900px) and html.portal-drawer-open. */
+
+@media (max-width: 900px) {
+    html.has-portal-drawer { --portal-dock: calc(61px + env(safe-area-inset-bottom, 0px)); scroll-padding-bottom: var(--portal-dock); }
+    html.has-portal-drawer.portal-drawer-open { overflow: hidden; }
+    html.has-portal-drawer body { padding-bottom: var(--portal-dock); }
+
+    /* ---- One column. The content keeps its own height: with `flex: 1 1 0` (meant for the desktop row) it stopped at one
+       screen and the footer was drawn over the cards. ---- */
+    html.has-portal-drawer .main-layout { flex-direction: column; min-height: 0; }
+    /* Written out on purpose: the server rewrites :is() into separate selectors, so an id inside :is() lends no weight to the others. */
+    html.has-portal-drawer body .main-layout > #dashboard.portal-content,
+    html.has-portal-drawer body .main-layout > #library.portal-content,
+    html.has-portal-drawer body .main-layout > .portal-content.portal-content {
+        flex: 0 0 auto; width: 100%; min-width: 0; min-height: 60vh; padding-bottom: 32px;
+    }
+
+    /* ---- Bottom dock: the menu button on the left; Support, Display and Back to top on the right. The page leaves room for
+       it, so they no longer cover cards, forms or buttons. ---- */
+    html.has-portal-drawer .site-preference-controls {
+        right: 0; bottom: 0; left: 0; box-sizing: border-box; flex-direction: row; justify-content: flex-end; align-items: center; gap: 8px;
+        min-height: var(--portal-dock); padding: 8px max(12px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px));
+        border-top: 1px solid var(--t-border); background: var(--t-surface);
+    }
+    html.has-portal-drawer .site-preference-controls .floating-tool-button { width: 44px; height: 44px; box-shadow: none; }
+    html.has-portal-drawer .site-preference-controls > .floating-tool-button::after { content: none; } /* the hover name ran under the menu button */
+    html.has-portal-drawer .site-preference-controls .site-preference-panel { right: 8px; bottom: calc(100% + 8px); max-height: calc(100dvh - var(--portal-dock) - 24px); }
+    html.has-portal-drawer .site-preference-controls .support-panel { position: absolute; right: 8px; bottom: calc(100% + 8px); }
+
+    .portal-drawer-trigger {
+        position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); bottom: calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 2001;
+        display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px;
+        border: 1px solid var(--t-border); border-radius: 12px; background: var(--t-soft); color: var(--t-text);
+        font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .portal-drawer-trigger[hidden], .portal-drawer-backdrop[hidden] { display: none; }
+    body.is-tv-focus .portal-drawer-trigger { display: none; }
+
+    /* ---- The drawer. It is fixed, so opening it or folding "Learning library" never moves the page. ---- */
+    html.has-portal-drawer body .main-layout > aside.portal-sidebar {
+        position: fixed; top: 0; bottom: 0; left: 0; z-index: 2060; flex: none; box-sizing: border-box;
+        width: min(84vw, 320px); min-width: 0; min-height: 0; height: 100%; max-height: 100dvh; align-self: stretch; margin: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+        padding: calc(12px + env(safe-area-inset-top, 0px)) 14px calc(24px + env(safe-area-inset-bottom, 0px)) calc(14px + env(safe-area-inset-left, 0px));
+        border: 0; border-right: 1px solid var(--t-border); border-radius: 0; background: var(--t-surface); color: var(--t-text);
+        box-shadow: none; visibility: hidden; transform: translateX(-100%); transition: transform 200ms ease, visibility 0s linear 200ms;
+    }
+    html.has-portal-drawer.portal-drawer-open body .main-layout > aside.portal-sidebar {
+        visibility: visible; transform: none; transition: transform 200ms ease; box-shadow: 8px 0 32px var(--t-overlay);
+    }
+    .portal-drawer-backdrop { position: fixed; inset: 0; z-index: 2050; background: var(--t-overlay); }
+
+    .portal-drawer-close {
+        float: right; display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+        border: 1px solid var(--t-border); border-radius: 12px; background: var(--t-surface-muted); color: var(--t-text);
+        font: inherit; font-size: 22px; line-height: 1; cursor: pointer;
+    }
+    .portal-drawer-close[hidden] { display: none; }
+    html.has-portal-drawer .portal-sidebar .sidebar-fold > summary { display: none; }
+    html.has-portal-drawer .portal-sidebar .sidebar-eyebrow:first-of-type { margin-top: 0; padding-top: 14px; }
+    html.has-portal-drawer .portal-sidebar ul,
+    html.has-portal-drawer .portal-sidebar .sidebar-library > ul { display: flex; flex-direction: column; flex-wrap: nowrap; gap: 4px; }
+    html.has-portal-drawer .portal-sidebar .sidebar-library > ul { padding-left: 16px; }
+    html.has-portal-drawer .portal-sidebar ul li { width: 100%; }
+    html.has-portal-drawer .portal-sidebar ul li a { box-sizing: border-box; width: 100%; min-height: 44px; overflow-wrap: anywhere; }
+    /* The menu's 20px icon rule also caught the words of a pinned link, which showed as "L...". */
+    html.has-portal-drawer .portal-sidebar .pin-board li a > span:last-child { flex: 1 1 0; width: auto; min-width: 0; text-align: left; }
+    html.has-portal-drawer .portal-sidebar .pin-board li :is(strong, small) { white-space: normal; overflow-wrap: anywhere; }
+    html.has-portal-drawer .portal-sidebar .account-logout button { width: 100%; min-height: 44px; }
+    .portal-drawer-close:focus-visible, .portal-drawer-trigger:focus-visible { outline: 3px solid var(--t-focus, var(--t-accent)); outline-offset: 2px; }
+
+    /* ---- Cards and long names ---- */
+    html.has-portal-drawer .portal-content :is(.subject-grid, .dash-categories) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+    html.has-portal-drawer .portal-content :is(h1, h2, h3, h4, p, a, strong, small) { overflow-wrap: anywhere; }
+    html.has-portal-drawer .portal-content :is(article, li, .form-group) { min-width: 0; }
+    html.has-portal-drawer .portal-content a.resource-open { max-width: 100%; box-sizing: border-box; }
+    html.has-portal-drawer .portal-content button:is(.public-pin, .public-copy, .public-report) { min-width: 44px; min-height: 44px; }
+
+    html.has-portal-drawer body .public-page a.public-open { height: auto; max-width: 100%; box-sizing: border-box; padding-block: 10px; border-radius: 14px; line-height: 1.3; overflow-wrap: anywhere; }
+    html.has-portal-drawer .portal-content a.resource-open { height: auto; padding-block: 10px; line-height: 1.3; text-align: center; }
+    /* The footer kept its right side empty for the floating buttons; they are in the dock now. */
+    html.has-portal-drawer body .site-footer { padding-right: 16px; }
+
+    html.has-portal-drawer .settings-save-bar { bottom: var(--portal-dock); }
+    html.has-portal-drawer .kit-toast { bottom: calc(var(--portal-dock) + 12px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html.has-portal-drawer body .main-layout > aside.portal-sidebar,
+    html.has-portal-drawer.portal-drawer-open body .main-layout > aside.portal-sidebar { transition: none; }
+}
+
+@media print {
+    .portal-drawer-trigger, .portal-drawer-backdrop, .portal-drawer-close { display: none; }
+}
