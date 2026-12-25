@@ -145,6 +145,9 @@ nav.navbar[data-public-nav] .nav-links li a.public-account-link:is(:hover, :focu
 html[data-style][data-theme="light"][data-tone="none"] nav.navbar[data-public-nav] .nav-links li a { color: var(--pub-nav-text); }
 html[data-style][data-theme="light"][data-tone="none"] nav.navbar[data-public-nav] .nav-links li a:is(:hover, :focus-visible, [aria-current]) { color: var(--pub-nav-accent); }
 html[data-style][data-theme="light"][data-tone="none"] nav.navbar[data-public-nav] .nav-links li a.public-account-link { color: var(--pub-cta-ink); }
+/* The mobile-only icon markup never changes the desktop menu's spacing or appearance. */
+.public-nav-icon { display: none; }
+nav.navbar[data-public-nav] .public-mobile-sheet:not([open]) { display: none; }
 .public-account-arrow { font-size: 1.15em; line-height: 1; }
 @media (min-width: 901px) {
     nav.navbar[data-public-nav] .nav-links {
@@ -471,14 +474,207 @@ html .site-preference-controls > .floating-tool-button svg {
         padding: 0;
     }
     .public-footer-main { grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); }
+
+    /* Native modal bottom sheet: a single surface, no background scroll and no overlay
+       conflicts with the existing support/settings buttons. The dropdown above is the
+       progressive fallback when an older browser does not implement showModal(). */
+    html[data-public-menu-open],
+    html[data-public-menu-open] body {
+        overflow: hidden;
+        overscroll-behavior: none;
+    }
+    html[data-public-menu-open] .site-preference-controls {
+        visibility: hidden;
+        pointer-events: none;
+    }
+    nav.navbar[data-public-nav] .public-mobile-sheet[open] {
+        --public-sheet-drag: 0px;
+        position: fixed;
+        inset: auto 0 0;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        width: min(100%, 520px);
+        max-width: 100%;
+        max-height: calc(100vh - 16px);
+        max-height: calc(100dvh - max(16px, env(safe-area-inset-top)));
+        padding: 0 max(16px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+        border: 1px solid var(--pub-nav-border);
+        border-bottom: 0;
+        border-radius: 26px 26px 0 0;
+        background: var(--pub-nav-surface);
+        color: var(--pub-nav-text);
+        box-shadow: var(--elev-3, var(--elev-2));
+        overflow: hidden;
+        overscroll-behavior: contain;
+        box-sizing: border-box;
+        transform: translateY(var(--public-sheet-drag));
+        animation: public-sheet-enter 250ms cubic-bezier(.22, .75, .26, 1);
+    }
+    nav.navbar[data-public-nav] .public-mobile-sheet::backdrop {
+        background: var(--t-overlay);
+        animation: public-sheet-scrim 200ms ease-out;
+    }
+    @keyframes public-sheet-enter {
+        from { transform: translateY(100%); }
+        to { transform: translateY(0); }
+    }
+    @keyframes public-sheet-scrim {
+        from { opacity: 0; }
+        to { opacity: 1; }
+    }
+    .public-sheet-header {
+        flex: 0 0 auto;
+        padding: 0 2px 9px;
+    }
+    .public-sheet-grip {
+        display: grid;
+        place-items: center;
+        height: 24px;
+        touch-action: none;
+        cursor: grab;
+    }
+    .public-sheet-grip > span {
+        width: 40px;
+        height: 4px;
+        border-radius: var(--r-pill);
+        background: var(--pub-nav-border);
+    }
+    .public-sheet-title-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--sp-3);
+    }
+    .public-sheet-title-row h2 {
+        margin: 0;
+        font: inherit;
+        font-size: 1.25rem;
+        font-weight: 800;
+        letter-spacing: -.025em;
+        color: var(--pub-nav-text);
+    }
+    .public-sheet-close {
+        display: grid;
+        place-items: center;
+        flex: 0 0 44px;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border: 1px solid var(--pub-nav-border);
+        border-radius: 14px;
+        background: var(--pub-nav-soft);
+        color: var(--pub-nav-text);
+        font: inherit;
+        font-size: 1.6rem;
+        line-height: 1;
+        cursor: pointer;
+    }
+    .public-sheet-close:focus-visible {
+        outline: 3px solid var(--pub-nav-focus);
+        outline-offset: 2px;
+    }
+    nav.navbar[data-public-nav] .public-mobile-sheet[open] .nav-links {
+        display: flex;
+        position: static;
+        inset: auto;
+        flex: 1 1 auto;
+        min-height: 0;
+        width: 100%;
+        max-height: none;
+        margin: 0;
+        padding: 3px;
+        gap: 4px;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        background: transparent;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+    }
+    nav.navbar[data-public-nav] .public-mobile-sheet[open] .nav-links li {
+        flex: 0 0 auto;
+    }
+    nav.navbar[data-public-nav] .public-mobile-sheet[open] .nav-links li a {
+        display: flex;
+        min-height: 50px;
+        padding: 9px 12px;
+        border: 1px solid transparent;
+        border-radius: 12px;
+        gap: 12px;
+        line-height: 1.35;
+        font-size: .95rem;
+    }
+    .public-mobile-sheet .public-nav-icon {
+        display: block;
+        width: 22px;
+        height: 22px;
+        flex: 0 0 22px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.75;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+    .public-mobile-sheet .public-nav-label {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+    nav.navbar[data-public-nav] .public-mobile-sheet[open] .nav-links li a:not(.public-account-link)::after {
+        content: "";
+        position: static;
+        display: block;
+        flex: 0 0 7px;
+        width: 7px;
+        height: 7px;
+        border-radius: 0;
+        border-block-start: 1.5px solid currentColor;
+        border-inline-end: 1.5px solid currentColor;
+        background: transparent;
+        transform: rotate(45deg);
+        opacity: .64;
+    }
+    nav.navbar[data-public-nav] .public-mobile-sheet[open] .nav-links li a[aria-current]:not(.public-account-link) {
+        border-inline-start: 3px solid var(--pub-nav-accent);
+        padding-inline-start: 10px;
+        box-shadow: none;
+        color: var(--pub-nav-accent);
+        background: var(--pub-nav-soft);
+    }
+    nav.navbar[data-public-nav] .public-mobile-sheet[open] .nav-links li a:not(.public-account-link):focus-visible {
+        outline-offset: -3px;
+    }
+    nav.navbar[data-public-nav] .public-mobile-sheet[open] .nav-links li a.public-account-link {
+        min-height: 54px;
+        margin: 8px 0 0;
+        padding-inline: 14px;
+        border-color: var(--pub-cta-fill);
+        border-radius: 14px;
+        font-weight: 800;
+    }
+    nav.navbar[data-public-nav] .public-mobile-sheet[open] .nav-links li a.public-account-link:focus-visible {
+        outline-offset: -3px;
+    }
 }
 @media (max-width: 640px) {
     footer.site-footer[data-public-footer] {
         padding-inline: 16px 84px; /* keep the existing floating support/preferences controls clear */
     }
     footer.site-footer[data-public-footer] .footer-links {
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr));
         gap: var(--sp-3) var(--sp-4);
+    }
+    footer.site-footer[data-public-footer] .public-footer-group:last-child {
+        grid-column: 1 / -1;
+        padding-top: var(--sp-3);
+        border-top: 1px solid var(--pub-footer-border);
+    }
+    footer.site-footer[data-public-footer] .public-footer-group:last-child > div {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 var(--sp-3);
     }
     .site-preference-controls {
         right: max(12px, env(safe-area-inset-right));
@@ -502,4 +698,6 @@ html .site-preference-controls > .floating-tool-button svg {
     nav.navbar[data-public-nav] .public-menu-icon i,
     html .site-preference-controls > .floating-tool-button { transition: none; }
     html .site-preference-controls > .floating-tool-button:hover { transform: none; }
+    nav.navbar[data-public-nav] .public-mobile-sheet[open],
+    nav.navbar[data-public-nav] .public-mobile-sheet::backdrop { animation: none; }
 }
