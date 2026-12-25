@@ -621,19 +621,19 @@ function renderStudentSidebar({ active = 'overview', semester = '1', shell = '' 
         <header class="sidebar-heading-zone"><p class="sidebar-eyebrow">STUDENT PORTAL</p>
         <h2 class="sidebar-title">My dashboard</h2></header>
         <nav class="sidebar-nav-zone" aria-label="Student navigation"><ul>
-            <li><a href="/account"${linkClass('overview')}><span aria-hidden="true">◈</span> Overview</a></li><li><a href="/account/public"${linkClass('public')}><span aria-hidden="true">◎</span> Public</a></li>
+            <li><a href="/account"${linkClass('overview')}><svg class="sidebar-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg> Overview</a></li><li><a href="/account/public"${linkClass('public')}><svg class="sidebar-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18 M3 12h18 M12 3c5 5 5 13 0 18 M12 3c-5 5-5 13 0 18"/></svg> Public</a></li>
         </ul>
         <details class="sidebar-library"${['overview', 'public', 'settings'].includes(active) ? '' : ' open'}>
-            <summary><span aria-hidden="true">▤</span> Learning library</summary>
+            <summary><svg class="sidebar-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 4h7v16H3z M14 4h7v16h-7z"/></svg> Learning library<svg class="sidebar-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></summary>
             <ul id="menuCategories" data-semester="${safeSemester}" data-cache-key="${escapeHtml('ullms-portal-v1-' + shell)}"></ul>
         </details></nav>
         <div class="sidebar-account-zone"><section class="pin-board pin-board-compact" id="menuPins" data-pin-board></section>
         <p class="sidebar-eyebrow sidebar-eyebrow-spaced">MY ACCOUNT</p>
         <ul>
-            <li><a href="/account/settings"${linkClass('settings')}><span aria-hidden="true">⚙</span> Profile &amp; settings</a></li>
+            <li><a href="/account/settings"${linkClass('settings')}><svg class="sidebar-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v3 M12 18v3 M3 12h3 M18 12h3 M6 6l2 2 M16 16l2 2 M6 18l2-2 M16 8l2-2 M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10"/></svg> Profile &amp; settings</a></li>
         </ul>
         <form class="account-logout" action="/account/logout" method="POST">
-            <button type="submit">Log out</button>
+            <button type="submit"><svg class="sidebar-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 4H4v16h6 M10 12h11 M17 8l4 4-4 4"/></svg> Log out</button>
         </form></div>
     </details><nav class="sidebar-dot-rail" aria-label="Sidebar quick jump" aria-hidden="true" hidden></nav></div></aside>`;
 }
