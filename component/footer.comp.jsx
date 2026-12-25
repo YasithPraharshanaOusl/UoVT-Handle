@@ -12,6 +12,10 @@ export default function Footer() {
                 </div>
                 <nav class="footer-links" aria-label="Footer navigation">
                     <div class="public-footer-group">
+                        <strong>Explore</strong>
+                        <div><a href="/">Home</a><a href="/about">About</a><a href="/services">Services</a><a href="/account">My account</a></div>
+                    </div>
+                    <div class="public-footer-group">
                         <strong>Support</strong>
                         <div><a href="/contact">Contact</a><a href="/status">Status</a></div>
                     </div>
@@ -21,7 +25,13 @@ export default function Footer() {
                     </div>
                 </nav>
             </div>
-            <div class="public-footer-bottom"><small>© ${new Date().getFullYear()} ${safeName}. <span>All rights reserved.</span></small></div>
+            <div class="public-footer-bottom">
+                <div class="public-footer-legal">
+                    <small>© ${new Date().getFullYear()} ${safeName}. <span>All rights reserved.</span></small>
+                    <small class="public-footer-developer">Developed by <strong>Yasith Praharshana</strong> · <strong>YP Creation Studio</strong></small>
+                </div>
+                <a class="public-footer-top" href="#top"><span aria-hidden="true">↑</span> Back to top</a>
+            </div>
         </footer>
     `;
 }
