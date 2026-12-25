@@ -1265,3 +1265,42 @@ html.theme-changing *::after {
     html.theme-changing *::after { transition: none !important; }
 }
 
+
+/* Student controls follow the current palette, including the dark warm override. */
+html body .portal-content :is(.semester-tabs,.resource-tools,.subject-card) {
+    background: var(--t-surface); border-color: var(--t-border); color: var(--t-text);
+}
+html body .portal-content :is(.semester-tabs h3,.content-heading h2,.resource-tools label,.subject-card h3) { color: var(--t-text); }
+html body .portal-content :is(.semester-tabs-heading > p,.control-eyebrow,.content-heading p,.resource-tools > p,.library-sort) { color: var(--t-muted); }
+html body .portal-content :is(.semester-tab,.resource-tools input,.library-sort select) {
+    background: var(--t-surface-muted); border-color: var(--t-border); color: var(--t-text);
+}
+html body .portal-content .semester-tab:hover { background: var(--t-soft); border-color: var(--t-accent); color: var(--t-accent-dark); }
+html body .portal-content .semester-tab.active { background: var(--t-accent); border-color: var(--t-accent); color: var(--t-on-accent); }
+html body .portal-content .resource-tools input::placeholder { color: var(--t-muted); opacity: 1; }
+html body .portal-content :is(.semester-tab,.resource-tools input,.library-sort select,.student-tool-btn):focus-visible {
+    outline: 2px solid var(--t-focus,var(--t-accent)); outline-offset: 2px;
+}
+html body .portal-content .student-tool-btn {
+    background: var(--t-surface); border-color: var(--t-border); color: var(--t-text);
+    backdrop-filter: blur(8px);
+}
+html body .portal-content .student-tool-btn:hover { background: var(--t-soft); border-color: var(--t-accent); color: var(--t-accent-dark); }
+html body .portal-content .student-tool-btn[aria-pressed="true"] { background: var(--t-accent); color: var(--t-on-accent); }
+@media (min-width: 901px) {
+    html body:not(.is-tv-focus) #library.portal-content > .account-hero {
+        box-sizing: border-box; min-height: 120px; height: auto; padding: 16px 24px;
+        display: flex; flex-direction: column; justify-content: center; text-align: start;
+        margin-bottom: 12px;
+    }
+    html body:not(.is-tv-focus) #library.portal-content > .account-hero::after {
+        content: ""; position: absolute; inset: 0 0 0 auto; width: 40%;
+        background: linear-gradient(225deg, color-mix(in srgb, var(--t-bg) 48%, transparent), transparent 70%);
+        pointer-events: none; z-index: -1;
+    }
+    html body:not(.is-tv-focus) #library .semester-tabs { margin-block: 14px; padding: 14px; }
+    html body:not(.is-tv-focus) #library .semester-tabs-heading { margin-bottom: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .portal-content :is(.student-tool-btn,.semester-tab) { transition: none; transform: none; }
+}
