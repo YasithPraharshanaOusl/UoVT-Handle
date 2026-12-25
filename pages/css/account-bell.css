@@ -125,10 +125,6 @@
     nav.navbar[data-public-nav] .nav-links .account-bell .bell-button { width: 36px; height: 36px; border-radius: 9px; }
 }
 
-/* Outlined buttons on the dark Christmas card. */
-html[data-special-day~="christmas-day"] body .account-hero:has(> #dashName) .dash-quick-bar .dash-quick-btn:not(.is-primary) { background: rgb(255 255 255 / .04); border: 1px solid rgb(255 255 255 / .3); color: rgb(255 255 255); box-shadow: none; }
-html[data-special-day~="christmas-day"] body .account-hero:has(> #dashName) .dash-quick-bar .dash-quick-btn:not(.is-primary):hover { background: rgb(255 255 255 / .14); }
-
 /* Public resources and Learning library: full-width winter hero with a centred title. */
 html[data-special-day~="christmas-day"] body:not(.is-tv-focus) .portal-content:is(#library, :has(.public-filters)) { width: 100%; max-width: none; }
 html[data-special-day~="christmas-day"] body:not(.is-tv-focus) .portal-content:is(#library, :has(.public-filters)) > :not(.account-hero, .account-bell, .student-tools-bar) { max-width: 1184px; margin-left: auto; margin-right: auto; }

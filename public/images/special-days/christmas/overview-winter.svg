@@ -1,0 +1,259 @@
+<svg class="overview-winter-art" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+              <defs>
+                <!-- Sky Vertical Gradient -->
+                <linearGradient id="wmSky" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="var(--wm-sky-top, #071122)"></stop>
+                  <stop offset="56%" stop-color="var(--wm-sky-mid, #0c1d36)"></stop>
+                  <stop offset="100%" stop-color="var(--wm-sky-bot, #122947)"></stop>
+                </linearGradient>
+
+                <!-- Multi-Layered Natural Circular Moonlight Halo (No Harsh Diagonal Rays) -->
+                <radialGradient id="wmMoonHaloOuter" cx="1185" cy="148" r="320" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="var(--wm-halo-mid, rgba(154, 198, 245, 0.14))"></stop>
+                  <stop offset="48%" stop-color="var(--wm-halo-outer, rgba(118, 168, 224, 0.04))"></stop>
+                  <stop offset="100%" stop-color="transparent"></stop>
+                </radialGradient>
+
+                <radialGradient id="wmMoonHaloInner" cx="1185" cy="148" r="155" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="var(--wm-halo-core, rgba(214, 234, 255, 0.32))"></stop>
+                  <stop offset="52%" stop-color="var(--wm-halo-mid, rgba(154, 198, 245, 0.14))"></stop>
+                  <stop offset="100%" stop-color="transparent"></stop>
+                </radialGradient>
+
+                <!-- Finely Shaded Full Moon Surface -->
+                <radialGradient id="wmMoonDisc" cx="38%" cy="34%" r="68%">
+                  <stop offset="0%" stop-color="var(--wm-moon-base, #eef5ff)"></stop>
+                  <stop offset="76%" stop-color="var(--wm-moon-base, #eef5ff)"></stop>
+                  <stop offset="100%" stop-color="var(--wm-moon-edge, #c7dcf5)"></stop>
+                </radialGradient>
+
+                <!-- Bauble Spherical Gradients -->
+                <radialGradient id="wmBaubleSilver" cx="34%" cy="28%" r="68%">
+                  <stop offset="0%" stop-color="var(--wm-bauble-silver-1, #eef5fc)"></stop>
+                  <stop offset="100%" stop-color="var(--wm-bauble-silver-2, #86a2c2)"></stop>
+                </radialGradient>
+
+                <radialGradient id="wmBaubleGold" cx="34%" cy="28%" r="68%">
+                  <stop offset="0%" stop-color="var(--wm-bauble-gold-1, #fae4b2)"></stop>
+                  <stop offset="100%" stop-color="var(--wm-bauble-gold-2, #b88439)"></stop>
+                </radialGradient>
+
+                <!-- Soft Fairy Bulb Radial Glow -->
+                <radialGradient id="wmBulbGlow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="var(--wm-bulb-glow, rgba(255, 224, 155, 0.45))"></stop>
+                  <stop offset="100%" stop-color="transparent"></stop>
+                </radialGradient>
+
+                <!-- Reusable 6-Point Geometric Snowflake -->
+                <g id="wmFlake" stroke="var(--wm-flake, #dcecff)" stroke-width="1.35" stroke-linecap="round">
+                  <line x1="0" y1="-12" x2="0" y2="12"></line>
+                  <line x1="-10.4" y1="-6" x2="10.4" y2="6"></line>
+                  <line x1="-10.4" y1="6" x2="10.4" y2="-6"></line>
+                  <path d="M-2.8,-7.8 L0,-5 L2.8,-7.8 M-2.8,7.8 L0,5 L2.8,7.8" fill="none"></path>
+                </g>
+
+                <!-- Reusable 5-Point Geometric Star Ornament -->
+                <polygon id="wmStar" points="0,-18 4.8,-6.2 17.2,-5.4 7.6,2.5 10.6,14.6 0,8.1 -10.6,14.6 -7.6,2.5 -17.2,-5.4 -4.8,-6.2"></polygon>
+              </defs>
+
+              <!-- 1. Base Midnight Sky -->
+              <rect width="1600" height="420" fill="url(#wmSky)"></rect>
+
+              <!-- 2. Natural Circular Moonlight Halo + Finely Shaded Full Moon (Upper-Right) -->
+              <g class="wm-layer-moon" transform="translate(370 -10) scale(.8)">
+                <circle class="wm-moon-halo" cx="1185" cy="148" r="320" fill="url(#wmMoonHaloOuter)"></circle>
+                <circle class="wm-moon-halo" cx="1185" cy="148" r="155" fill="url(#wmMoonHaloInner)"></circle>
+                <circle cx="1185" cy="148" r="64" fill="url(#wmMoonDisc)"></circle>
+                <!-- Subtle Organic Moon Craters -->
+                <circle cx="1164" cy="132" r="14" fill="var(--wm-moon-crater, rgba(122, 154, 194, 0.28))"></circle>
+                <circle cx="1206" cy="162" r="18" fill="var(--wm-moon-crater, rgba(122, 154, 194, 0.28))"></circle>
+                <circle cx="1196" cy="120" r="8" fill="var(--wm-moon-crater, rgba(122, 154, 194, 0.28))"></circle>
+                <circle cx="1158" cy="168" r="7" fill="var(--wm-moon-crater, rgba(122, 154, 194, 0.28))"></circle>
+                <circle cx="1222" cy="138" r="6" fill="var(--wm-moon-crater, rgba(122, 154, 194, 0.28))"></circle>
+              </g>
+
+              <!-- 3. Subtle Academic Constellation Networks (Far Left & Far Right Flanks) -->
+              <g class="wm-layer-constellations" stroke="var(--wm-constellation, rgba(176, 210, 246, 0.24))" stroke-width="1" fill="var(--wm-constellation, rgba(176, 210, 246, 0.24))">
+                <!-- Left Flank -->
+                <polyline points="175,245 274,212 362,272 260,328 175,245" fill="none"></polyline>
+                <line x1="274" y1="212" x2="260" y2="328"></line>
+                <line x1="362" y1="272" x2="424" y2="236"></line>
+                <circle cx="175" cy="245" r="2.8"></circle>
+                <circle cx="274" cy="212" r="3.2"></circle>
+                <circle cx="362" cy="272" r="2.6"></circle>
+                <circle cx="260" cy="328" r="2.8"></circle>
+                <circle cx="424" cy="236" r="2.2"></circle>
+
+                <!-- Right Flank -->
+                <polyline points="1206,268 1296,314 1392,256 1424,338 1296,314" fill="none"></polyline>
+                <line x1="1296" y1="314" x2="1244" y2="372"></line>
+                <circle cx="1206" cy="268" r="2.4"></circle>
+                <circle cx="1296" cy="314" r="3.2"></circle>
+                <circle cx="1392" cy="256" r="2.8"></circle>
+                <circle cx="1424" cy="338" r="2.4"></circle>
+                <circle cx="1244" cy="372" r="2.4"></circle>
+              </g>
+
+              <!-- 4. Layered Snowy Pine Forest Silhouettes & Rolling Snow Hills (Low Open Center) -->
+              <g transform="translate(0 23.2) scale(1 .64)">
+                <!-- Distant Misty Pine Ridges -->
+                <path d="M0,536 Q210,456 440,548 T800,596 T1180,546 Q1400,456 1600,532 L1600,620 L0,620 Z" fill="var(--wm-ridge-far, #10243d)" opacity="0.72"></path>
+                <path d="M0,562 Q250,504 510,578 T1090,578 Q1350,504 1600,558 L1600,620 L0,620 Z" fill="var(--wm-ridge-mid, #162e4b)" opacity="0.86"></path>
+
+                <!-- Left Foreground Snow-Laden Spruce Trees -->
+                <g fill="var(--wm-tree-body, #142c45)">
+                  <polygon points="126,336 62,448 88,448 46,530 78,530 34,600 218,600 174,530 206,530 164,448 190,448"></polygon>
+                  <polygon points="262,408 214,492 234,492 200,556 226,556 194,606 330,606 298,556 324,556 290,492 310,492" opacity="0.88"></polygon>
+                  <polygon points="366,466 334,528 350,528 322,586 410,586 382,528 398,528" opacity="0.68"></polygon>
+                </g>
+                <g fill="var(--wm-tree-snow, #cbe0f5)" opacity="0.68">
+                  <polygon points="126,336 99,384 118,376 126,392 135,376 153,384"></polygon>
+                  <polygon points="126,406 86,448 112,440 126,456 140,440 166,448" opacity="0.52"></polygon>
+                  <polygon points="262,408 242,444 256,438 262,450 269,438 282,444"></polygon>
+                </g>
+
+                <!-- Right Foreground Snow-Laden Spruce Trees -->
+                <g fill="var(--wm-tree-body, #142c45)">
+                  <polygon points="1474,332 1410,444 1436,444 1394,528 1426,528 1382,600 1566,600 1522,528 1554,528 1512,444 1538,444"></polygon>
+                  <polygon points="1338,406 1290,490 1310,490 1276,556 1302,556 1270,606 1406,606 1374,556 1400,556 1366,490 1386,490" opacity="0.88"></polygon>
+                  <polygon points="1234,468 1202,528 1218,528 1190,586 1278,586 1250,528 1266,528" opacity="0.68"></polygon>
+                </g>
+                <g fill="var(--wm-tree-snow, #cbe0f5)" opacity="0.68">
+                  <polygon points="1474,332 1447,380 1466,372 1474,388 1483,372 1501,380"></polygon>
+                  <polygon points="1474,402 1434,444 1460,436 1474,452 1488,436 1514,444" opacity="0.52"></polygon>
+                  <polygon points="1338,406 1318,442 1332,436 1338,448 1345,436 1358,442"></polygon>
+                </g>
+
+                <!-- Smooth Rolling Snow Drifts (Low in Center) -->
+                <path d="M0,578 Q230,544 480,592 T1120,592 Q1370,544 1600,576 L1600,620 L0,620 Z" fill="var(--wm-snow-back, rgba(162, 196, 228, 0.22))"></path>
+                <path d="M0,598 Q290,566 580,610 T1020,610 Q1310,566 1600,596 L1600,620 L0,620 Z" fill="var(--wm-snow-front, rgba(210, 230, 248, 0.34))"></path>
+              </g>
+
+              <!-- 5. Top-Left Frosted Pine Boughs, Fairy Lights & Hanging Ornaments -->
+              <g>
+                <path d="M-12,-12 L360,-12 C286,42 206,80 122,114 C68,136 28,174 -12,226 Z" fill="var(--wm-pine-dark, #0c1f33)"></path>
+                <path d="M-12,-12 L296,-12 C228,34 156,66 80,98 C38,116 14,144 -12,184 Z" fill="var(--wm-pine-mid, #16324d)" opacity="0.9"></path>
+                <!-- Fine Frost Needles -->
+                <g stroke="var(--wm-pine-frost, #a6c7e6)" stroke-width="1.35" stroke-linecap="round" opacity="0.58">
+                  <line x1="52" y1="28" x2="78" y2="62"></line>
+                  <line x1="102" y1="22" x2="124" y2="60"></line>
+                  <line x1="158" y1="14" x2="178" y2="50"></line>
+                  <line x1="216" y1="10" x2="236" y2="38"></line>
+                  <line x1="26" y1="78" x2="62" y2="102"></line>
+                  <line x1="14" y1="130" x2="46" y2="148"></line>
+                </g>
+
+                <!-- Draped Warm Golden Fairy Light Garland -->
+                <g class="wm-layer-lights">
+                  <path d="M-6,138 Q152,72 320,62 Q442,54 524,-8" fill="none" stroke="var(--wm-wire, rgba(232, 206, 155, 0.52))" stroke-width="1.25"></path>
+                  <circle class="wm-bulb" cx="62" cy="110" r="11" fill="url(#wmBulbGlow)"></circle>
+                  <circle class="wm-bulb" cx="62" cy="110" r="3.4" fill="var(--wm-bulb-warm, #ffe5a8)"></circle>
+                  <circle class="wm-bulb wm-bulb--b" cx="144" cy="82" r="10" fill="url(#wmBulbGlow)"></circle>
+                  <circle class="wm-bulb wm-bulb--b" cx="144" cy="82" r="3.2" fill="var(--wm-bulb-gold, #f0bd6d)"></circle>
+                  <circle class="wm-bulb wm-bulb--c" cx="230" cy="67" r="11" fill="url(#wmBulbGlow)"></circle>
+                  <circle class="wm-bulb wm-bulb--c" cx="230" cy="67" r="3.5" fill="var(--wm-bulb-warm, #ffe5a8)"></circle>
+                  <circle class="wm-bulb" cx="318" cy="62" r="10" fill="url(#wmBulbGlow)"></circle>
+                  <circle class="wm-bulb" cx="318" cy="62" r="3.1" fill="var(--wm-bulb-cool, #d8ecff)"></circle>
+                  <circle class="wm-bulb wm-bulb--b" cx="404" cy="44" r="10" fill="url(#wmBulbGlow)"></circle>
+                  <circle class="wm-bulb wm-bulb--b" cx="404" cy="44" r="3.3" fill="var(--wm-bulb-warm, #ffe5a8)"></circle>
+                  <circle class="wm-bulb wm-bulb--c" cx="474" cy="18" r="9" fill="url(#wmBulbGlow)"></circle>
+                  <circle class="wm-bulb wm-bulb--c" cx="474" cy="18" r="2.8" fill="var(--wm-bulb-gold, #f0bd6d)"></circle>
+                </g>
+
+                <!-- Hanging Metallic Silver Bauble (Left) -->
+                <g class="wm-ornament">
+                  <line x1="82" y1="0" x2="82" y2="122" stroke="var(--wm-wire, rgba(232, 206, 155, 0.52))" stroke-width="1.1"></line>
+                  <rect x="77" y="120" width="10" height="6" rx="2" fill="var(--wm-bauble-cap, #d8b272)"></rect>
+                  <circle cx="82" cy="148" r="22" fill="url(#wmBaubleSilver)"></circle>
+                  <path d="M71,138 A13,13 0 0,1 85,131" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" opacity="0.62"></path>
+                </g>
+
+                <!-- Hanging Champagne-Gold Star (Left) -->
+                <g class="wm-ornament wm-ornament--alt" transform="translate(172, 0)">
+                  <line x1="0" y1="0" x2="0" y2="152" stroke="var(--wm-wire, rgba(232, 206, 155, 0.52))" stroke-width="1.1"></line>
+                  <use href="#wmStar" x="0" y="168" fill="var(--wm-star-gold, #f4d18e)"></use>
+                </g>
+
+                <!-- Hanging Small Silver Star (Inner Left) -->
+                <g class="wm-ornament" transform="translate(292, 0)">
+                  <line x1="0" y1="0" x2="0" y2="108" stroke="var(--wm-wire, rgba(232, 206, 155, 0.52))" stroke-width="1"></line>
+                  <use href="#wmStar" x="0" y="120" transform="scale(0.72)" transform-origin="0 120" fill="var(--wm-star-silver, #d4e5f8)"></use>
+                </g>
+              </g>
+
+              <!-- 6. Top-Right Frosted Pine Boughs, Fairy Lights & Hanging Ornaments -->
+              <g>
+                <path d="M1612,-12 L1240,-12 C1314,42 1394,80 1478,114 C1532,136 1572,174 1612,226 Z" fill="var(--wm-pine-dark, #0c1f33)"></path>
+                <path d="M1612,-12 L1304,-12 C1372,34 1444,66 1520,98 C1562,116 1586,144 1612,184 Z" fill="var(--wm-pine-mid, #16324d)" opacity="0.9"></path>
+                <!-- Fine Frost Needles -->
+                <g stroke="var(--wm-pine-frost, #a6c7e6)" stroke-width="1.35" stroke-linecap="round" opacity="0.58">
+                  <line x1="1548" y1="28" x2="1522" y2="62"></line>
+                  <line x1="1498" y1="22" x2="1476" y2="60"></line>
+                  <line x1="1442" y1="14" x2="1422" y2="50"></line>
+                  <line x1="1384" y1="10" x2="1364" y2="38"></line>
+                  <line x1="1574" y1="78" x2="1538" y2="102"></line>
+                  <line x1="1586" y1="130" x2="1554" y2="148"></line>
+                </g>
+
+                <!-- Draped Warm Golden Fairy Light Garland -->
+                <g class="wm-layer-lights">
+                  <path d="M1606,138 Q1448,72 1280,62 Q1158,54 1076,-8" fill="none" stroke="var(--wm-wire, rgba(232, 206, 155, 0.52))" stroke-width="1.25"></path>
+                  <circle class="wm-bulb wm-bulb--b" cx="1538" cy="110" r="11" fill="url(#wmBulbGlow)"></circle>
+                  <circle class="wm-bulb wm-bulb--b" cx="1538" cy="110" r="3.4" fill="var(--wm-bulb-warm, #ffe5a8)"></circle>
+                  <circle class="wm-bulb wm-bulb--c" cx="1456" cy="82" r="10" fill="url(#wmBulbGlow)"></circle>
+                  <circle class="wm-bulb wm-bulb--c" cx="1456" cy="82" r="3.2" fill="var(--wm-bulb-gold, #f0bd6d)"></circle>
+                  <circle class="wm-bulb" cx="1370" cy="67" r="11" fill="url(#wmBulbGlow)"></circle>
+                  <circle class="wm-bulb" cx="1370" cy="67" r="3.5" fill="var(--wm-bulb-warm, #ffe5a8)"></circle>
+                  <circle class="wm-bulb wm-bulb--b" cx="1282" cy="62" r="10" fill="url(#wmBulbGlow)"></circle>
+                  <circle class="wm-bulb wm-bulb--b" cx="1282" cy="62" r="3.1" fill="var(--wm-bulb-cool, #d8ecff)"></circle>
+                  <circle class="wm-bulb wm-bulb--c" cx="1196" cy="44" r="10" fill="url(#wmBulbGlow)"></circle>
+                  <circle class="wm-bulb wm-bulb--c" cx="1196" cy="44" r="3.3" fill="var(--wm-bulb-warm, #ffe5a8)"></circle>
+                  <circle class="wm-bulb" cx="1126" cy="18" r="9" fill="url(#wmBulbGlow)"></circle>
+                  <circle class="wm-bulb" cx="1126" cy="18" r="2.8" fill="var(--wm-bulb-gold, #f0bd6d)"></circle>
+                </g>
+
+                <!-- Hanging Metallic Silver Bauble (Right) -->
+                <g class="wm-ornament wm-ornament--alt">
+                  <line x1="1518" y1="0" x2="1518" y2="108" stroke="var(--wm-wire, rgba(232, 206, 155, 0.52))" stroke-width="1.1"></line>
+                  <rect x="1513" y="106" width="10" height="6" rx="2" fill="var(--wm-bauble-cap, #d8b272)"></rect>
+                  <circle cx="1518" cy="133" r="21" fill="url(#wmBaubleSilver)"></circle>
+                  <path d="M1507,124 A12,12 0 0,1 1520,117" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" opacity="0.62"></path>
+                </g>
+
+                <!-- Hanging Champagne-Gold Bauble (Inner Right) -->
+                <g class="wm-ornament">
+                  <line x1="1420" y1="0" x2="1420" y2="148" stroke="var(--wm-wire, rgba(232, 206, 155, 0.52))" stroke-width="1.1"></line>
+                  <rect x="1415" y="146" width="10" height="6" rx="2" fill="var(--wm-bauble-cap, #d8b272)"></rect>
+                  <circle cx="1420" cy="175" r="23" fill="url(#wmBaubleGold)"></circle>
+                  <path d="M1408,165 A13,13 0 0,1 1423,157" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" opacity="0.56"></path>
+                </g>
+
+                <!-- Hanging Gold Star (Right) -->
+                <g class="wm-ornament wm-ornament--alt" transform="translate(1312, 0)">
+                  <line x1="0" y1="0" x2="0" y2="112" stroke="var(--wm-wire, rgba(232, 206, 155, 0.52))" stroke-width="1"></line>
+                  <use href="#wmStar" x="0" y="126" transform="scale(0.8)" transform-origin="0 126" fill="var(--wm-star-gold, #f4d18e)"></use>
+                </g>
+              </g>
+
+              <!-- 7. Outer-Edge Geometric Snowflakes & Fine Starlight Dots (Calm Center) -->
+              <g class="wm-layer-snow">
+                <use href="#wmFlake" class="wm-flake" x="204" y="302" opacity="0.32"></use>
+                <use href="#wmFlake" class="wm-flake wm-flake--alt" x="394" y="158" transform="scale(0.76)" transform-origin="394 158" opacity="0.26"></use>
+                <use href="#wmFlake" class="wm-flake" x="1032" y="106" transform="scale(0.84)" transform-origin="1032 106" opacity="0.28"></use>
+                <use href="#wmFlake" class="wm-flake wm-flake--alt" x="1442" y="294" transform="scale(0.74)" transform-origin="1442 294" opacity="0.28"></use>
+
+                <!-- Scattered Fine Starlight Dots (Kept Away from Central Text Zone) -->
+                <g fill="var(--wm-star, #e2efff)" opacity="0.34">
+                  <circle cx="118" cy="248" r="1.8"></circle>
+                  <circle cx="322" cy="364" r="1.5"></circle>
+                  <circle cx="472" cy="118" r="1.5"></circle>
+                  <circle cx="568" cy="86" r="1.3"></circle>
+                  <circle cx="968" cy="88" r="1.4"></circle>
+                  <circle cx="1090" cy="248" r="1.5"></circle>
+                  <circle cx="1312" cy="382" r="1.6"></circle>
+                  <circle cx="1496" cy="238" r="1.8"></circle>
+                  <circle cx="496" cy="442" r="1.4"></circle>
+                  <circle cx="1088" cy="446" r="1.4"></circle>
+                </g>
+              </g>
+            </svg>
