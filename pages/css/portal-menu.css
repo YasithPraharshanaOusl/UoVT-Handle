@@ -156,3 +156,14 @@ html .main-layout .portal-sidebar .account-logout button:hover { background:var(
         .portal-sidebar :is(.sidebar-nav-zone,.sidebar-fold,.pin-board)::-webkit-scrollbar-thumb { background: ButtonText; }
     }
 }
+
+/* Reuse the existing sidebar edge padding for the scrollbar, leaving 5px at the border. */
+@media (min-width: 901px) {
+    html body .main-layout > aside.portal-sidebar { padding-inline-end: 5px; }
+    .sidebar-heading-zone, .sidebar-account-zone { padding-inline-end: 13px; }
+    .sidebar-nav-zone { padding-inline-end: 5px; }
+    .portal-sidebar .sidebar-library > summary { white-space: nowrap; }
+    @media (max-height: 700px) {
+        .sidebar-heading-zone, .sidebar-account-zone { padding-inline-end: 5px; }
+    }
+}
