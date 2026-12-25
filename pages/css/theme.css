@@ -619,17 +619,6 @@ html[data-theme="dark"] .semester-tab.active {
     color: #fff;
 }
 
-html[data-theme="dark"] .portal-sidebar ul li a {
-    color: #cbd5e1;
-}
-
-html[data-theme="dark"] .portal-sidebar ul li a:hover,
-html[data-theme="dark"] .portal-sidebar ul li a.active {
-    border-color: #334155;
-    background: #1e3a5f;
-    color: #bfdbfe;
-}
-
 html[data-theme="dark"] .main-layout {
     background:
         radial-gradient(circle at 85% 4%, rgba(37, 99, 235, 0.13), transparent 28%),
@@ -638,11 +627,6 @@ html[data-theme="dark"] .main-layout {
 
 html[data-theme="dark"] .portal-content {
     background: transparent;
-}
-
-html[data-theme="dark"] .portal-sidebar {
-    border-color: #334155;
-    background: rgba(15, 23, 42, 0.9);
 }
 
 html[data-theme="dark"] .semester-tabs,
@@ -705,25 +689,6 @@ html[data-theme="dark"] .btn-telegram { background-color: #0284c7; }
 html[data-theme="dark"] .btn-drive { background-color: #2563eb; }
 html[data-theme="dark"] .btn-whatsapp { background-color: #16a34a; }
 html[data-theme="dark"] .btn-default { background-color: #475569; }
-
-html[data-theme="dark"] .portal-sidebar ul li a span,
-html[data-theme="dark"] .portal-sidebar ul li a.active span {
-    color: #93c5fd;
-}
-
-html[data-theme="dark"] .account-logout {
-    border-color: #334155;
-}
-
-html[data-theme="dark"] .account-logout button {
-    border: 1px solid #475569;
-    background: #1e293b;
-    color: #e2e8f0;
-}
-
-html[data-theme="dark"] .account-logout button:hover {
-    background: #334155;
-}
 
 html[data-theme="dark"] .setup-message code {
     background: #1e3a5f;
@@ -1002,20 +967,12 @@ html[data-tone="rose"] .logo,
 html[data-tone="lavender"] .logo { color: var(--t-accent-dark); }
 html[data-tone="rose"] .nav-links li a:hover,
 html[data-tone="lavender"] .nav-links li a:hover { color: var(--t-accent); }
-html[data-tone="rose"] .portal-sidebar,
-html[data-tone="lavender"] .portal-sidebar,
 html[data-tone="rose"] aside:not(.site-preference-controls),
 html[data-tone="lavender"] aside:not(.site-preference-controls) { background: rgba(255, 255, 255, 0.85); border-right-color: var(--t-border); }
 html[data-tone="rose"] .sidebar-eyebrow, html[data-tone="rose"] .account-eyebrow,
 html[data-tone="lavender"] .sidebar-eyebrow, html[data-tone="lavender"] .account-eyebrow { color: var(--t-accent); }
 html[data-tone="rose"] .sidebar-title, html[data-tone="rose"] .content-heading h2, html[data-tone="rose"] .auth-card h2,
 html[data-tone="lavender"] .sidebar-title, html[data-tone="lavender"] .content-heading h2, html[data-tone="lavender"] .auth-card h2 { color: var(--t-accent-dark); }
-html[data-tone="rose"] .portal-sidebar ul li a, html[data-tone="lavender"] .portal-sidebar ul li a { color: var(--t-muted); }
-html[data-tone="rose"] .portal-sidebar ul li a:hover, html[data-tone="rose"] .portal-sidebar ul li a.active,
-html[data-tone="lavender"] .portal-sidebar ul li a:hover, html[data-tone="lavender"] .portal-sidebar ul li a.active {
-    border-color: var(--t-border); background: linear-gradient(110deg, var(--t-soft), #fff); color: var(--t-accent-dark);
-}
-html[data-tone="rose"] .portal-sidebar ul li a.active span, html[data-tone="lavender"] .portal-sidebar ul li a.active span { color: var(--t-accent); }
 html[data-tone="rose"] .auth-card, html[data-tone="rose"] .subject-card, html[data-tone="rose"] .content,
 html[data-tone="lavender"] .auth-card, html[data-tone="lavender"] .subject-card, html[data-tone="lavender"] .content {
     border-color: var(--t-border); box-shadow: 0 14px 40px var(--t-glow);
@@ -1048,7 +1005,6 @@ html:is([data-tone="rose"], [data-tone="lavender"], [data-tone="eyecare"], [data
 html:is([data-tone="rose"], [data-tone="lavender"], [data-tone="eyecare"], [data-tone="sepia"], [data-tone="ocean"], [data-tone="forest"], [data-tone="sunset"]) .account-hero :is(h1, h2, p, .account-eyebrow) {
     color: var(--t-on-accent);
 }
-html[data-tone="eyecare"] .portal-sidebar, html[data-tone="sepia"] .portal-sidebar,
 html[data-tone="eyecare"] .auth-card, html[data-tone="sepia"] .auth-card,
 html[data-tone="eyecare"] .dash-stat, html[data-tone="sepia"] .dash-stat,
 html[data-tone="eyecare"] .dash-panel, html[data-tone="sepia"] .dash-panel,
@@ -1064,10 +1020,6 @@ html[data-tone="eyecare"] .sidebar-title, html[data-tone="sepia"] .sidebar-title
 html[data-tone="eyecare"] .dash-stat-value, html[data-tone="sepia"] .dash-stat-value { color: var(--t-accent-dark); }
 html[data-tone="eyecare"] .account-eyebrow, html[data-tone="sepia"] .account-eyebrow,
 html[data-tone="eyecare"] .sidebar-eyebrow, html[data-tone="sepia"] .sidebar-eyebrow { color: var(--t-accent); }
-html[data-tone="eyecare"] .portal-sidebar ul li a:hover, html[data-tone="eyecare"] .portal-sidebar ul li a.active,
-html[data-tone="sepia"] .portal-sidebar ul li a:hover, html[data-tone="sepia"] .portal-sidebar ul li a.active {
-    border-color: var(--t-border); background: var(--t-soft); color: var(--t-accent-dark);
-}
 html[data-tone="eyecare"] .auth-card button, html[data-tone="sepia"] .auth-card button { background: var(--t-accent); }
 html[data-tone="eyecare"] .form-group input, html[data-tone="eyecare"] .form-group select,
 html[data-tone="eyecare"] .resource-tools input, html[data-tone="sepia"] .form-group input,
@@ -1279,10 +1231,6 @@ html[data-theme="dark"] .pin-board h2, html[data-theme="dark"] .pin-board-headin
 html[data-theme="dark"] .student-announcement h2, html[data-theme="dark"] .public-announcement strong { color: #f1f5f9; }
 html[data-theme="dark"] .pin-board p, html[data-theme="dark"] .student-announcement p, html[data-theme="dark"] .public-announcement p { color: #cbd5e1; }
 html[data-theme="dark"] .announcement-dismiss { border-color: #475569; background: transparent; color: #e2e8f0; }
-html[data-theme="dark"] .sidebar-library summary { color: #e2e8f0; }
-html[data-theme="dark"] .sidebar-library summary:hover { background: #1e293b; border-color: #334155; color: #bfdbfe; }
-html[data-theme="dark"] .account-logout button { border: 1px solid #475569; background: #1e293b; color: #f1f5f9; }
-html[data-theme="dark"] .account-logout button:hover { background: #334155; }
 html[data-theme="dark"] .sidebar-eyebrow, html[data-theme="dark"] .account-eyebrow, html[data-theme="dark"] .dash-profile-label, html[data-theme="dark"] .control-eyebrow { color: #9fc5ff; }
 html[data-theme="dark"] .student-auth-form-kicker { color: #cfe98a; }
 html[data-theme="dark"] .dash-profile-card p { color: #cbd5e1; }
