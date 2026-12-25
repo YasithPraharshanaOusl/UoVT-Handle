@@ -28,7 +28,7 @@ export default function Footer() {
             <div class="public-footer-bottom">
                 <div class="public-footer-legal">
                     <small>© ${new Date().getFullYear()} ${safeName}. <span>All rights reserved.</span></small>
-                    <small class="public-footer-developer">Developed by <strong>Yasith Praharshana</strong> · <strong>YP Creation Studio</strong></small>
+                    <small class="public-footer-developer">Developed by <strong>YP Creation Studio</strong></small>
                 </div>
                 <a class="public-footer-top" href="#top"><span aria-hidden="true">↑</span> Back to top</a>
             </div>
