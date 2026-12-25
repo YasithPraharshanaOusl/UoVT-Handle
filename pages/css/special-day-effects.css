@@ -463,38 +463,24 @@ html[data-special-day~="christmas-day"] body.public-home-page .xm-hero-deco svg{
 html[data-special-day~="christmas-day"] body.public-home-page .home-start-section .home-shell{position:relative}
 
 /* ---------- 10. Banners at the top of About, Services, Contact, Terms and the other public pages ---------- */
-html[data-special-day~="christmas-day"][data-theme][data-tone] body :is(.services-hero, .info-hero){
+/* Adaptive winter atmosphere for secondary public heroes only. */
+html[data-special-day~="christmas-day"][data-theme][data-tone] body #siteMain:is([data-site-page="about"],[data-site-page="contact"],[data-site-page="services"]) :is(.services-hero,.info-hero){
     position:relative;
     isolation:isolate;
     overflow:hidden;
     background:
-        radial-gradient(circle at 86% 18%,color-mix(in srgb,var(--xm-gold) 26%,transparent),transparent 26%),
-        radial-gradient(circle at 5% 112%,color-mix(in srgb,var(--xm-red) 30%,transparent),transparent 38%),
-        radial-gradient(circle,color-mix(in srgb,white 52%,transparent) 0 1.4px,transparent 2.2px) 0 0 / 118px 118px,
-        radial-gradient(circle,color-mix(in srgb,white 32%,transparent) 0 1px,transparent 1.9px) 47px 61px / 83px 83px,
-        linear-gradient(118deg,var(--xm-deep-hi),var(--xm-deep) 62%,color-mix(in srgb,var(--xm-red-lo) 58%,var(--xm-deep)));
-    color:var(--xm-on-deep);
+        radial-gradient(circle at 88% 18%,color-mix(in srgb,var(--t-accent) 18%,transparent),transparent 30%),
+        radial-gradient(circle at 90% 22%,color-mix(in srgb,var(--t-text) 16%,transparent) 0 1px,transparent 2px) 0 0 / 83px 79px,
+        linear-gradient(115deg,var(--t-surface),var(--t-bg) 65%,var(--t-soft));
+    color:var(--t-text);
 }
-html[data-special-day~="christmas-day"][data-theme][data-tone] body :is(.services-hero, .info-hero)::after{
-    position:absolute;
-    z-index:-1;
-    inset:auto 0 0;
-    height:3px;
-    content:"";
-    pointer-events:none;
-    background:linear-gradient(90deg,transparent,var(--xm-green-hi) 27%,var(--xm-gold-hi) 50%,var(--xm-red-hi) 73%,transparent);
+html[data-special-day~="christmas-day"][data-theme][data-tone] body #siteMain :is(.services-hero,.info-hero) :is(h1,h2,p,.services-hero-note,.services-hero-note span){
+    color:var(--t-text);
+    text-shadow:none;
 }
-html[data-special-day~="christmas-day"][data-theme][data-tone] body :is(.services-hero, .info-hero) :is(h1,h2){
-    color:var(--xm-on-deep);
-    text-shadow:0 2px 18px color-mix(in srgb,black 35%,transparent);
-}
-html[data-special-day~="christmas-day"][data-theme][data-tone] body :is(.services-hero, .info-hero) :is(.services-eyebrow,.info-eyebrow){color:var(--xm-gold-hi)}
-html[data-special-day~="christmas-day"][data-theme][data-tone] body :is(.services-hero, .info-hero) > p:not(.services-eyebrow,.info-eyebrow),
-html[data-special-day~="christmas-day"][data-theme][data-tone] body .services-hero-note{color:var(--xm-on-deep-soft)}
-html[data-special-day~="christmas-day"][data-theme][data-tone] body .services-hero-note span{color:var(--xm-green-hi)}
-html[data-special-day~="christmas-day"][data-theme][data-tone] body :is(.services-hero .services-button, .info-hero .info-button){
-    background:var(--xm-gold-hi);
-    color:var(--xm-deep);
+html[data-special-day~="christmas-day"][data-theme][data-tone] body #siteMain :is(.services-hero,.info-hero) :is(.services-button,.info-button){
+    background:var(--t-accent);
+    color:var(--t-on-accent);
 }
 
 /* ---------- 11. Responsive: banner and artwork only ---------- */
