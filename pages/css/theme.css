@@ -286,7 +286,6 @@ html[data-theme="dark"] .admin-structure-summary > div span,
 html[data-theme="dark"] .admin-page-intro,
 html[data-theme="dark"] .auth-intro,
 html[data-theme="dark"] .form-group label,
-html[data-theme="dark"] .admin-form-group label,
 html[data-theme="dark"] .admin-user-filters label,
 html[data-theme="dark"] .admin-choice,
 html[data-theme="dark"] .admin-review-help,
@@ -304,11 +303,8 @@ html[data-theme="dark"] .admin-users-table th,
 html[data-theme="dark"] .admin-users-table tbody,
 html[data-theme="dark"] .admin-resource-content,
 html[data-theme="dark"] .admin-pagination button,
-html[data-theme="dark"] .admin-secondary-button,
 html[data-theme="dark"] .admin-user-filters input,
 html[data-theme="dark"] .admin-user-filters select,
-html[data-theme="dark"] .admin-form-group input,
-html[data-theme="dark"] .admin-form-group select,
 html[data-theme="dark"] .form-group input,
 html[data-theme="dark"] .form-group select,
 html[data-theme="dark"] .resource-tools input,
@@ -320,7 +316,6 @@ html[data-theme="dark"] .organization-selectors select {
 }
 
 html[data-theme="dark"] .admin-user-filters input::placeholder,
-html[data-theme="dark"] .admin-form-group input::placeholder,
 html[data-theme="dark"] .form-group input::placeholder {
     color: #94a3b8;
 }
@@ -352,8 +347,7 @@ html[data-theme="dark"] .organization-selectors legend {
 }
 
 html[data-theme="dark"] .admin-row-subtitle,
-html[data-theme="dark"] .admin-pagination button,
-html[data-theme="dark"] .admin-secondary-button {
+html[data-theme="dark"] .admin-pagination button {
     background: #1e3a5f;
 }
 
@@ -500,7 +494,6 @@ html[data-theme="dark"] .site-footer {
 }
 
 html[data-theme="dark"] .auth-card button.completion-logout-button,
-html[data-theme="dark"] .admin-secondary-button,
 html[data-theme="dark"] .admin-pagination button {
     border-color: #475569;
     background: #1e293b;
