@@ -1221,7 +1221,7 @@
 .dash-profile-avatar { display: grid; flex: 0 0 52px; width: 52px; height: 52px; place-items: center; border-radius: 16px; background: #1d4ed8; color: #fff; font-size: 24px; font-weight: 800; }
 .dash-profile-card h2 { margin: 0 0 6px; color: var(--t-text, #102a43); font-size: 20px; }
 .dash-profile-card p { margin: 3px 0; color: var(--t-muted, #627d98); font-size: 13px; }
-.dash-profile-label { margin: 0 0 7px !important; color: #1d4ed8 !important; font-size: 11px !important; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.dash-profile-label { margin: 0 0 7px !important; color: var(--t-accent-dark); font-size: 11px !important; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
 .dash-profile-card a { display: inline-block; margin-top: 12px; color: var(--t-accent-dark, #1d4ed8); font-size: 13px; font-weight: 700; text-decoration: none; }
 .dash-stat { display: flex; flex-direction: column; gap: 6px; padding: 20px; border: 1px solid var(--t-border, #e1e9f4); border-radius: 18px; background: var(--t-surface, #fff); box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06); }
 .dash-stat-label { color: var(--t-muted, #627d98); font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }

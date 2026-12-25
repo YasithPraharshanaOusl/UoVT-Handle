@@ -32,6 +32,39 @@ html[data-style][data-theme="light"][data-tone="none"] :is(.home-hero, .services
 }
 
 
+/* Secondary public pages: shared palette, unchanged geometry. */
+main:is(.info-page,.services-page){
+    background:var(--t-bg);
+    color:var(--t-text);
+}
+html[data-theme] main:is(.info-page,.services-page) > :is(.info-hero,.services-hero){
+    background:radial-gradient(ellipse at 88% 12%,var(--t-soft),transparent 55%),linear-gradient(120deg,var(--t-surface),var(--t-bg));
+    color:var(--t-text);
+}
+main:is(.info-page,.services-page) :is(.info-hero,.services-hero) :is(h1,p,.services-hero-note,.services-hero-note span){
+    color:var(--t-text);
+}
+main:is(.info-page,.services-page) :is(.info-hero,.services-hero) :is(.info-eyebrow,.services-eyebrow){
+    color:var(--t-accent-dark);
+}
+main:is(.info-page,.services-page) :is(.info-button,.services-button){
+    background:var(--t-accent);
+    color:var(--t-on-accent);
+}
+main:is(.info-page,.services-page) :is(.info-highlight,.services-cta){
+    background:linear-gradient(120deg,var(--t-soft),var(--t-surface));
+}
+main.info-page:has(.contact-hero) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]),textarea,select){
+    background:var(--t-surface);
+    color:var(--t-text);
+    border-color:var(--t-border);
+}
+main.info-page:has(.contact-hero) :is(input,textarea)::placeholder{color:var(--t-muted);opacity:1}
+main:is(.info-page,.services-page) :is(.info-button,.services-button,input,textarea,select):focus-visible{
+    outline:2px solid var(--t-focus);
+    outline-offset:2px;
+}
+
 /* Christmas changes the artwork and palette, never the existing hero dimensions. */
 html[data-student-hero-event="christmas-day"] body main:is(.info-page,.services-page) > :is(.services-hero,.info-hero) {
     position: relative;
