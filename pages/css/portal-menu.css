@@ -44,3 +44,8 @@ html .main-layout .portal-sidebar .pin-board p { color:var(--t-muted); }
 html .main-layout .portal-sidebar .account-logout { border-color:var(--t-border); }
 html .main-layout .portal-sidebar .account-logout button { background:var(--t-surface-muted); border-color:var(--t-border); color:var(--t-text); }
 html .main-layout .portal-sidebar .account-logout button:hover { background:var(--t-soft); color:var(--t-accent-dark); }
+
+/* Desktop sidebar stretches to the footer even when library links are collapsed. */
+@media (min-width: 721px) {
+    html body .main-layout > aside.portal-sidebar { position: relative; top: auto; align-self: stretch; height: auto; }
+}
