@@ -167,3 +167,33 @@ html .main-layout .portal-sidebar .account-logout button:hover { background:var(
         .sidebar-heading-zone, .sidebar-account-zone { padding-inline-end: 5px; }
     }
 }
+
+/* Compact desktop navigation without changing the standard type scale. */
+@media (min-width: 901px) {
+    html .main-layout .portal-sidebar .sidebar-nav-zone > ul { gap: 3px; margin-block: 0 3px; }
+    html .main-layout .portal-sidebar .sidebar-nav-zone > ul li a,
+    html .main-layout .portal-sidebar .sidebar-library > summary {
+        box-sizing: border-box; min-height: 38px; padding: 6px 10px; gap: 8px; line-height: 1.3;
+    }
+    html .main-layout .portal-sidebar .sidebar-library > ul {
+        margin-inline-start: 12px; padding-inline-start: 8px; gap: 3px;
+    }
+    html .main-layout .portal-sidebar .sidebar-library > ul li a {
+        box-sizing: border-box; min-height: 32px; padding: 5px 8px; gap: 8px; line-height: 1.3;
+    }
+    html .main-layout .portal-sidebar .sidebar-nav-zone :is(a,summary) > span {
+        flex: 0 0 16px; width: 16px;
+    }
+    .sidebar-heading-zone .sidebar-title { margin-bottom: 12px; }
+    /* Reserve room for the seasonal strip at the initial page position.
+       The shell can still scroll as a safety net when account content grows. */
+    .portal-sidebar > .sidebar-fold {
+        height: calc(100vh - var(--sidebar-sticky-offset) - 100px);
+        height: calc(100dvh - var(--sidebar-sticky-offset) - 100px);
+        overflow-y: auto;
+    }
+    .portal-sidebar > .sidebar-fold[open]::details-content { min-height: 100%; }
+    @media (max-height: 700px) {
+        .portal-sidebar > .sidebar-fold[open]::details-content { height: auto; }
+    }
+}
