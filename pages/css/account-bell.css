@@ -123,21 +123,73 @@
     body:not(.is-tv-focus) .account-hero .dash-quick-bar .dash-quick-btn { min-height: 36px; padding: 7px 16px; font-size: 13px; line-height: 1.3; }
     nav.navbar[data-public-nav] .nav-links li a.public-account-link { min-height: 36px; padding: 6px 14px; gap: 8px; font-size: 13px; border-radius: 9px; }
     nav.navbar[data-public-nav] .nav-links .account-bell .bell-button { width: 36px; height: 36px; border-radius: 9px; }
-    .public-account-link[data-initial]::before {
-        content: attr(data-initial);
-        display: inline-grid;
-        place-items: center;
-        width: 22px;
-        height: 22px;
-        border-radius: 999px;
-        background: var(--t-accent, rgb(37 99 235));
-        color: var(--t-on-accent, rgb(255 255 255));
-        font-size: 11px;
-        font-weight: 800;
-    }
-    .public-account-link[data-initial] > svg { display: none; }
 }
 
 /* Outlined buttons on the dark Christmas card. */
 html[data-special-day~="christmas-day"] body .account-hero:has(> #dashName) .dash-quick-bar .dash-quick-btn:not(.is-primary) { background: rgb(255 255 255 / .04); border: 1px solid rgb(255 255 255 / .3); color: rgb(255 255 255); box-shadow: none; }
 html[data-special-day~="christmas-day"] body .account-hero:has(> #dashName) .dash-quick-bar .dash-quick-btn:not(.is-primary):hover { background: rgb(255 255 255 / .14); }
+
+/* Public resources and Learning library: full-width winter hero with a centred title. */
+html[data-special-day~="christmas-day"] body:not(.is-tv-focus) .portal-content:is(#library, :has(.public-filters)) { width: 100%; max-width: none; }
+html[data-special-day~="christmas-day"] body:not(.is-tv-focus) .portal-content:is(#library, :has(.public-filters)) > :not(.account-hero, .account-bell, .student-tools-bar) { max-width: 1184px; margin-left: auto; margin-right: auto; }
+html[data-special-day~="christmas-day"] body:not(.is-tv-focus) .portal-content:is(#library, :has(.public-filters)) > .account-hero {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+    min-height: 310px; margin: calc(-1 * clamp(20px, 4vw, 48px)) calc(-1 * clamp(20px, 4vw, 48px)) 28px; padding: 58px 24px; border: 0; border-radius: 0;
+    background: rgb(7 17 34) url('/images/special-days/christmas/christmas-hero2.svg') center top / cover no-repeat;
+    color: rgb(255 255 255);
+}
+html[data-special-day~="christmas-day"] body:not(.is-tv-focus) .portal-content:is(#library, :has(.public-filters)) > .account-hero :is(h1, p) { margin-left: auto; margin-right: auto; color: rgb(255 255 255); text-shadow: 0 2px 10px rgb(0 0 0 / .8); }
+html[data-special-day~="christmas-day"] body:not(.is-tv-focus) .portal-content:is(#library, :has(.public-filters)) > .account-hero h1 { font-size: clamp(32px, 4vw, 46px); }
+html[data-special-day~="christmas-day"] body:not(.is-tv-focus) .portal-content:is(#library, :has(.public-filters)) > .account-hero .account-eyebrow { color: rgb(255 214 138); }
+html[data-special-day~="christmas-day"] body:not(.is-tv-focus) .portal-content:is(#library, :has(.public-filters)) > .student-tools-bar { position: absolute; top: 14px; right: 16px; z-index: 31; margin: 0; }
+html[data-special-day~="christmas-day"] body:not(.is-tv-focus) .portal-content:is(#library, :has(.public-filters)) > .student-tools-bar .student-tool-btn {
+    min-height: 36px; padding: 6px 14px; font-size: 13px; border-radius: 9px;
+    background: rgb(7 17 34 / .65); border: 1px solid rgb(255 255 255 / .3); color: rgb(255 255 255); box-shadow: none;
+}
+html[data-special-day~="christmas-day"] body:not(.is-tv-focus) .portal-content:is(#library, :has(.public-filters)) .public-filters {
+    position: relative; z-index: 2; margin-top: -84px; padding: 16px;
+    background: var(--t-surface, rgb(255 255 255)); border: 1px solid var(--t-border, rgb(203 213 225)); border-radius: 14px;
+}
+html[data-special-day~="christmas-day"] body:not(.is-tv-focus) .portal-content:is(#library, :has(.public-filters)):has(.public-filters) > .account-hero { padding-bottom: 96px; }
+@media (max-width: 900px) {
+    html[data-special-day~="christmas-day"] body:not(.is-tv-focus) .portal-content:is(#library, :has(.public-filters)) > .account-hero { padding-top: 80px; }
+    html[data-special-day~="christmas-day"] body:not(.is-tv-focus) .portal-content:is(#library, :has(.public-filters)) > .account-bell { top: 14px; right: 16px; }
+    html[data-special-day~="christmas-day"] body:not(.is-tv-focus) .portal-content:is(#library, :has(.public-filters)) > .student-tools-bar { right: 70px; }
+    html[data-special-day~="christmas-day"] body:not(.is-tv-focus) .portal-content:is(#library, :has(.public-filters)) .public-filters { margin-top: -40px; }
+}
+
+/* Keep the snowy trees visible: the bottom of the same artwork, faded in along the lower edge. */
+html[data-special-day~="christmas-day"] body:not(.is-tv-focus) .portal-content:is(#library, :has(.public-filters)) > .account-hero { position: relative; isolation: isolate; overflow: hidden; min-height: 340px; }
+html[data-special-day~="christmas-day"] body:not(.is-tv-focus) .portal-content:is(#library, :has(.public-filters)) > .account-hero::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 170px;
+    background: url('/images/special-days/christmas/christmas-hero2.svg') center bottom / max(100%, 900px) auto no-repeat;
+    -webkit-mask-image: linear-gradient(transparent, black 55%);
+    mask-image: linear-gradient(transparent, black 55%);
+    pointer-events: none;
+}
+html[data-special-day~="christmas-day"] body:not(.is-tv-focus) .portal-content:has(.public-filters) .public-filters { margin-top: -64px; }
+
+/* The trees and snow along the bottom of the same artwork. */
+html[data-special-day~="christmas-day"] body:not(.is-tv-focus) .portal-content:is(#library, :has(.public-filters)) > .account-hero { position: relative; isolation: isolate; min-height: 350px; }
+html[data-special-day~="christmas-day"] body:not(.is-tv-focus) .portal-content:is(#library, :has(.public-filters)) > .account-hero::after {
+    content: ""; position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; height: 170px; pointer-events: none;
+    background: url('/images/special-days/christmas/christmas-hero2.svg') center bottom / 100% auto no-repeat;
+    -webkit-mask-image: linear-gradient(transparent, black 55%);
+    mask-image: linear-gradient(transparent, black 55%);
+}
+html[data-special-day~="christmas-day"] body:not(.is-tv-focus) .portal-content:is(#library, :has(.public-filters)) .public-filters { margin-top: -70px; }
+
+/* The wide hero crops the bottom of the artwork, so the trees and snow are drawn again along its lower edge. */
+html[data-special-day~="christmas-day"] body:not(.is-tv-focus) .portal-content:is(#library, :has(.public-filters)) > .account-hero { position: relative; isolation: isolate; overflow: hidden; min-height: 340px; }
+html[data-special-day~="christmas-day"] body:not(.is-tv-focus) .portal-content:is(#library, :has(.public-filters)) > .account-hero::after {
+    content: ""; position: absolute; z-index: -1; right: 0; bottom: 0; left: 0; height: 170px; pointer-events: none;
+    background: url('/images/special-days/christmas/christmas-hero2.svg#svgView(preserveAspectRatio(xMidYMax_slice))') center bottom / cover no-repeat;
+    -webkit-mask-image: linear-gradient(transparent, black 55%); mask-image: linear-gradient(transparent, black 55%);
+}
+html[data-special-day~="christmas-day"] body:not(.is-tv-focus) .portal-content:is(#library, :has(.public-filters)) .public-filters { margin-top: -64px; }
