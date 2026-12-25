@@ -215,3 +215,54 @@
 #management-main > #management-page-content.admin-container.admin-representatives-page > * {
     min-width: 0;
 }
+
+/* Admin reuses the Management account components, not its legacy light palette.
+   Scope this bridge to the Admin main region; Management workspace is unchanged. */
+#admin-main.mgmt-page {
+    --mw-ink: var(--t-text);
+    --mw-muted: var(--t-muted);
+    --mw-line: var(--t-border);
+    --mw-accent: var(--t-accent-dark);
+    --mw-accent-soft: var(--t-soft);
+}
+#admin-main.mgmt-page :is(.mw-content-card, .mw-admin-manager-row) {
+    background: var(--t-surface);
+    color: var(--t-text);
+    border-color: var(--t-border);
+    box-shadow: none;
+}
+#admin-main.mgmt-page :is(.mgmt-page-head h1, .mw-card-heading h2) { color: var(--t-text); }
+#admin-main.mgmt-page :is(.mgmt-page-head p:not(.mgmt-eyebrow), .mw-card-heading p, .mw-empty, .mw-admin-manager-row small) { color: var(--t-muted); }
+#admin-main.mgmt-page .mgmt-eyebrow { color: var(--t-accent-dark); }
+#admin-main.mgmt-page .mw-create-grid label { color: var(--t-text); font-size: 13px; }
+#admin-main.mgmt-page :is(.mw-create-grid, .mw-admin-manager-row) :is(input:not([type=hidden]), select, textarea) {
+    color: var(--t-text);
+    background: var(--t-surface-muted);
+    border: 1px solid var(--t-border);
+    border-radius: var(--r-md);
+    min-height: 44px;
+    font: inherit;
+    padding: var(--sp-2) var(--sp-3);
+}
+#admin-main.mgmt-page :is(.mw-create-grid, .mw-admin-manager-row) :is(input,textarea)::placeholder { color: var(--t-muted); }
+#admin-main.mgmt-page :is(.mw-create-grid, .mw-admin-manager-row) :is(input,select,textarea):focus-visible {
+    outline: 2px solid var(--t-focus);
+    outline-offset: 2px;
+    border-color: var(--t-accent);
+}
+#admin-main.mgmt-page .mw-state-chip { background: var(--t-surface-muted); color: var(--t-muted); border-color: var(--t-border); }
+#admin-main.mgmt-page .mw-state-chip.is-active { background: var(--t-success-soft); color: var(--t-success-text); }
+#admin-main.mgmt-page .mw-state-chip.is-pending { background: var(--t-warning-soft); color: var(--t-warning-text); }
+#admin-main.mgmt-page .mw-state-chip.is-removed { background: var(--t-danger-soft); color: var(--t-danger-text); }
+#admin-main .mw-admin-manager-row { display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center; gap: var(--sp-3); padding: var(--sp-3) 0; border-top: 1px solid var(--t-border); }
+#admin-main .mw-admin-manager-row > div { display: grid; min-width: 0; overflow-wrap: anywhere; }
+#admin-main .mw-admin-manager-row details { min-width: 0; }
+#admin-main .mw-admin-manager-row details[open] { grid-column: 1 / -1; }
+#admin-main .mw-admin-manager-row details > div { display: grid; gap: var(--sp-2); padding: var(--sp-3); margin-top: var(--sp-2); border: 1px solid var(--t-border); border-radius: var(--r-md); background: var(--t-surface-muted); }
+#admin-main .mw-admin-manager-row form { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
+#admin-main .mw-admin-manager-row form :is(input:not([type=hidden]),select) { flex: 1 1 140px; width: auto; min-width: 0; }
+#admin-main .mw-admin-manager-row :is(button,summary) { color: var(--t-accent-dark); background: var(--t-surface); border: 1px solid var(--t-border); border-radius: var(--r-md); padding: var(--sp-2) var(--sp-3); cursor: pointer; }
+@media(max-width:560px) {
+    #admin-main .mw-admin-manager-row { grid-template-columns: minmax(0,1fr) auto; }
+    #admin-main .mw-admin-manager-row details { grid-column: 1 / -1; }
+}

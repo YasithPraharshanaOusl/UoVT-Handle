@@ -290,3 +290,22 @@ body.dev-body :focus-visible { outline: 3px solid var(--t-focus); outline-offset
 body.dev-body .dev-card, body.dev-body .dev-stat, body.dev-body .dev-info-card { border-radius: var(--r-lg); transition: transform var(--dur-base) var(--ease); }
 
 @media (max-width: 480px) { .admin-secondary-button { max-width: 100%; white-space: normal; } }
+
+/* One Admin canvas; avoid double warmth tint on warm and sepia palettes. */
+body:has(> #admin-main) {
+    background: var(--t-bg);
+    color: var(--t-text);
+}
+html:is([data-tone="warm"], [data-tone="sepia"]) body:has(> #admin-main)::after { content: none; }
+#admin-main.admin-container {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    color: var(--t-text);
+}
+body:has(> #admin-main) :is(.admin-topbar, .admin-sidebar) {
+    background: var(--t-surface);
+    border-color: var(--t-border);
+    box-shadow: none;
+}
