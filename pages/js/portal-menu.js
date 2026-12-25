@@ -678,37 +678,3 @@
     syncFocusUi();
 })();
 
-/* Desktop visual scroll indicator. Native scrolling remains the source of truth. */
-(function () {
-    const menu = document.querySelector('.portal-sidebar > .sidebar-fold');
-    if (!menu || !window.matchMedia) return;
-    const desktop = window.matchMedia('(min-width: 901px) and (hover: hover) and (pointer: fine)');
-    const rail = document.createElement('span');
-    rail.className = 'portal-scroll-rail';
-    rail.setAttribute('aria-hidden', 'true');
-    const marker = document.createElement('span');
-    marker.className = 'portal-scroll-marker';
-    rail.append(marker);
-    menu.after(rail);
-    let frame = 0;
-    function sync() {
-        frame = 0;
-        const range = menu.scrollHeight - menu.clientHeight;
-        const enabled = desktop.matches && range > 1 && menu.clientHeight > 60;
-        menu.classList.toggle('has-scroll-indicator', enabled);
-        rail.hidden = !enabled;
-        if (!enabled) return;
-        rail.style.top = menu.offsetTop + 'px';
-        rail.style.height = menu.clientHeight + 'px';
-        marker.style.top = (Math.max(0, Math.min(1, menu.scrollTop / range)) * (menu.clientHeight - 56)) + 'px';
-    }
-    function schedule() { if (!frame) frame = requestAnimationFrame(sync); }
-    menu.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule, { passive: true });
-    menu.addEventListener('toggle', schedule, true);
-    window.addEventListener('ullms-menu-ready', schedule);
-    if (typeof ResizeObserver === 'function') new ResizeObserver(schedule).observe(menu);
-    if (typeof MutationObserver === 'function') new MutationObserver(schedule).observe(menu, { childList: true, subtree: true });
-    schedule();
-})();
