@@ -58,11 +58,7 @@ html .main-layout .portal-sidebar .account-logout button:hover { background:var(
     html body .main-layout > aside.portal-sidebar {
         overflow: visible; padding-inline-end: 5px;
         --sidebar-sticky-offset: 100px;
-        --sidebar-scroll-ink: var(--t-muted);
-        --sidebar-scroll-idle: color-mix(in srgb, var(--sidebar-scroll-ink) 42%, transparent);
-        --sidebar-scroll-hover: color-mix(in srgb, var(--sidebar-scroll-ink) 80%, transparent);
     }
-    html[data-theme="dark"][data-tone="warm"] .main-layout > aside.portal-sidebar { --sidebar-scroll-ink: var(--t-accent); }
     .portal-sidebar > .sidebar-scroll-shell {
         position: sticky; top: var(--sidebar-sticky-offset);
         height: calc(100vh - var(--sidebar-sticky-offset) - 12px);
@@ -71,40 +67,59 @@ html .main-layout .portal-sidebar .account-logout button:hover { background:var(
     }
     .sidebar-scroll-shell > .sidebar-fold {
         height: 100%; box-sizing: border-box; min-width: 0;
-        overflow-y: auto; overflow-x: hidden; overscroll-behavior-y: contain;
-        padding: 0 26px 24px 0; scrollbar-width: thin;
+        overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
+        padding: 0 36px 24px 0; scrollbar-width: thin;
     }
     .sidebar-scroll-shell.has-dot-rail > .sidebar-fold { scrollbar-width: none; }
     .sidebar-scroll-shell.has-dot-rail > .sidebar-fold::-webkit-scrollbar { display: none; }
     .sidebar-dot-rail:not([hidden]) {
-        position: absolute; inset-inline-end: 6px; top: 50%; transform: translateY(-50%);
-        display: flex; flex-direction: column; align-items: center; gap: 6px; z-index: 3;
-        opacity: 0; pointer-events: none; transition: opacity 180ms ease;
+        position: absolute; inset-inline-end: 10px; top: 50%; transform: translateY(-50%);
+        display: flex; flex-direction: column; align-items: center; gap: 10px; z-index: 5;
+        opacity: 0; visibility: hidden; pointer-events: none;
+        transition: opacity 180ms ease, visibility 180ms;
     }
-    .sidebar-scroll-shell.has-dot-rail .sidebar-dot-rail { opacity: 1; pointer-events: auto; }
+    .sidebar-scroll-shell.has-dot-rail .sidebar-dot-rail { opacity: 1; visibility: visible; pointer-events: auto; }
+    .sidebar-dot-rail::before {
+        content: ""; position: absolute; inset-block: 12px; left: 50%; width: 1px;
+        background: color-mix(in srgb,var(--t-muted) 16%,transparent); pointer-events: none;
+    }
     .sidebar-dot-rail button:not([hidden]) {
-        position: relative; display: grid; place-items: center; width: 20px; height: 26px;
-        min-width: 20px; min-height: 20px; padding: 0; border: 0; background: transparent;
+        position: relative; display: grid; place-items: center; width: 24px; height: 24px;
+        min-width: 24px; min-height: 24px; padding: 0; border: 0; background: transparent;
         color: var(--t-text); cursor: pointer; box-shadow: none;
     }
-    .sidebar-dot-rail button::before {
-        content: ""; width: 5px; height: 5px; border-radius: 999px;
-        background: var(--t-muted); opacity: .35;
+    .sidebar-dot-rail .sidebar-dot-indicator {
+        width: 6px; height: 6px; border-radius: 999px;
+        background: color-mix(in srgb,var(--t-muted) 52%,var(--t-surface));
+        box-shadow: 0 0 0 1px var(--t-surface);
         transition: height .25s cubic-bezier(.22,1,.36,1), background-color .2s ease, box-shadow .25s ease, opacity .2s ease, transform .2s ease;
     }
-    .sidebar-dot-rail button:is(:hover,:focus-visible)::before { opacity: 1; transform: scale(1.25); }
-    .sidebar-dot-rail button.is-active::before {
-        height: 22px; background: var(--t-accent); opacity: 1;
-        box-shadow: 0 0 8px color-mix(in srgb,var(--t-accent) 45%,transparent);
+    .sidebar-dot-rail button:is(:hover,:focus-visible) .sidebar-dot-indicator {
+        background: color-mix(in srgb,var(--t-muted) 85%,var(--t-surface)); transform: scale(1.2);
     }
-    .sidebar-dot-rail button > span {
-        position: absolute; inset-inline-end: 26px; top: 50%; transform: translateY(-50%);
+    .sidebar-dot-rail button.is-active .sidebar-dot-indicator {
+        height: 24px; background: var(--t-accent); transform: none;
+        box-shadow: 0 0 0 1px var(--t-surface),0 0 8px color-mix(in srgb,var(--t-accent) 38%,transparent);
+    }
+    .sidebar-dot-rail .sidebar-dot-tooltip {
+        position: absolute; right: calc(100% + 10px); top: 50%; transform: translateY(-50%);
         white-space: nowrap; padding: 5px 9px; border: 1px solid var(--t-border);
-        border-radius: 6px; background: var(--t-surface); color: var(--t-text);
-        font-size: 12px; line-height: 1.4; opacity: 0; pointer-events: none;
+        border-radius: 6px; background: var(--t-surface-muted); color: var(--t-text);
+        box-shadow: var(--elev-1); font-size: 12px; line-height: 1.4;
+        opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 150ms ease, visibility 150ms;
     }
-    .sidebar-dot-rail button:is(:hover,:focus-visible) > span { opacity: 1; }
-    html .main-layout .portal-sidebar .sidebar-library > summary { padding-inline: 5px; gap: 5px; }
+    .sidebar-dot-rail button:focus-visible .sidebar-dot-tooltip { opacity: 1; visibility: visible; }
+    @media (hover: hover) {
+        .sidebar-dot-rail button:hover .sidebar-dot-tooltip { opacity: 1; visibility: visible; }
+    }
+    .sidebar-scroll-shell::before, .sidebar-scroll-shell::after {
+        content: ""; position: absolute; left: 0; right: 36px; height: 28px; z-index: 2;
+        pointer-events: none; opacity: 0; transition: opacity 150ms ease;
+    }
+    .sidebar-scroll-shell::before { top: 0; background: linear-gradient(var(--t-surface),transparent); }
+    .sidebar-scroll-shell::after { bottom: 0; background: linear-gradient(transparent,var(--t-surface)); }
+    .sidebar-scroll-shell.can-scroll-top::before, .sidebar-scroll-shell.can-scroll-bottom::after { opacity: 1; }
+    .sidebar-scroll-shell:focus-within::before, .sidebar-scroll-shell:focus-within::after { opacity: 0; }
     .sidebar-heading-zone .sidebar-title { margin-bottom: 12px; }
     .sidebar-nav-zone, .sidebar-account-zone { min-width: 0; }
     html .main-layout .portal-sidebar .sidebar-nav-zone > ul { gap: 3px; margin-block: 0 3px; }
@@ -115,20 +130,24 @@ html .main-layout .portal-sidebar .account-logout button:hover { background:var(
     html .main-layout .portal-sidebar .sidebar-nav-zone :is(a,summary) > span { flex: 0 0 16px; width: 16px; }
     html .main-layout .portal-sidebar .sidebar-nav-zone a:not(.active):not(:hover) { color: var(--t-muted); }
     html .main-layout .portal-sidebar .sidebar-nav-zone a.active { background: var(--t-soft); color: var(--t-accent-dark); border-inline-start: 3px solid var(--t-accent); padding-inline-start: 8px; }
-    .portal-sidebar .sidebar-library > summary { white-space: nowrap; justify-content: space-between; }
+    html .main-layout .portal-sidebar .sidebar-library > summary { white-space: nowrap; justify-content: space-between; padding-inline: 4px; gap: 4px; }
     .portal-sidebar .sidebar-library > summary::after { content: '⌄'; flex-shrink: 0; transition: transform 160ms ease; }
     .portal-sidebar .sidebar-library[open] > summary::after { transform: rotate(180deg); }
-    .portal-sidebar .sidebar-library > ul { border-inline-start: 1px solid var(--t-border); margin-inline-start: 12px; padding-inline-start: 8px; gap: 3px; }
+    .portal-sidebar .sidebar-library > ul { border-inline-start: 1px solid color-mix(in srgb,var(--t-muted) 20%,transparent); margin-inline-start: 12px; padding-inline-start: 8px; gap: 3px; }
     html .main-layout .portal-sidebar .sidebar-library > ul li a { align-items: flex-start; white-space: normal; overflow-wrap: anywhere; }
     .sidebar-account-zone .pin-board { margin-block: 10px; padding: 10px; }
+    .sidebar-account-zone .pin-board:has(.pin-board-empty) { padding: 8px; border-color: color-mix(in srgb,var(--t-muted) 24%,transparent); }
+    .sidebar-account-zone .pin-board:has(.pin-board-empty) h2 { color: var(--t-muted); }
+    html .main-layout .portal-sidebar .sidebar-fold ul li a:not(.active) > span { color: var(--t-muted); opacity: 1; }
+    html .main-layout .portal-sidebar .sidebar-account-zone ul li a.active { border-inline-start: 3px solid var(--t-accent); }
     .sidebar-account-zone .pin-board-empty { font-size: 12px; line-height: 1.4; margin-block: 4px 0; }
     .sidebar-account-zone .account-logout { margin-top: 12px; padding-top: 10px; }
     .portal-sidebar :is(a,summary,button):focus-visible { outline: 2px solid var(--t-focus,var(--t-accent)); outline-offset: -2px; }
     @media (forced-colors: active) {
         .sidebar-scroll-shell.has-dot-rail > .sidebar-fold { scrollbar-width: auto; }
         .sidebar-scroll-shell.has-dot-rail > .sidebar-fold::-webkit-scrollbar { display: block; }
-        .sidebar-dot-rail button::before { background: ButtonText; }
-        .sidebar-dot-rail button.is-active::before { background: Highlight; }
+        .sidebar-dot-rail  .sidebar-dot-indicator { background: ButtonText; }
+        .sidebar-dot-rail button.is-active .sidebar-dot-indicator { background: Highlight; }
     }
     @media (prefers-reduced-motion: reduce) {
         .portal-sidebar *, .portal-sidebar *::before, .portal-sidebar *::after { transition: none !important; animation: none !important; }
