@@ -531,33 +531,19 @@ html[data-special-day~="christmas-day"] body :is(.services-hero,.info-hero){
 }
 html[data-special-day~="christmas-day"] body :is(.services-hero,.info-hero) :is(h1,h2,p){color:var(--t-text);}
 
-/* My Account dashboard hero: winter midnight artwork on the right. */
-html[data-special-day~="christmas-day"] body .account-hero:has(> #dashName){
-    position:relative;
-    isolation:isolate;
-    overflow:hidden;
-    min-height:220px;
-    background:rgb(7 17 34);
-    color:rgb(255 255 255);
-}
-html[data-special-day~="christmas-day"] body .account-hero:has(> #dashName)::before{
-    content:"";
-    position:absolute;
-    z-index:-1;
-    top:0;
-    right:0;
-    bottom:0;
-    aspect-ratio:1600 / 620;
-    background:url('/images/special-days/christmas/christmas-hero2.svg') center / cover no-repeat;
-    -webkit-mask-image:linear-gradient(90deg,transparent,black 40%);
-    mask-image:linear-gradient(90deg,transparent,black 40%);
-    pointer-events:none;
-}
-html[data-special-day~="christmas-day"] body .account-hero:has(> #dashName) :is(h1,p){
-    position:relative;
-    color:rgb(255 255 255);
-    text-shadow:0 2px 8px rgb(0 0 0 / .7);
-}
-@media(max-width:768px){
-    html[data-special-day~="christmas-day"] body .account-hero:has(> #dashName)::before{opacity:.45}
-}
+/* Student portal artwork only. One featured event, one shared hero layout.
+   No seasonal padding, typography, background palette, or minimum height overrides. */
+html[data-student-hero-event="new-year"] { --student-hero-art: url('/images/special-days/new-year/radial-sparklines-backdrop.svg'); }
+html[data-student-hero-event="thai-pongal"] { --student-hero-art: url('/images/special-days/thai-pongal/pongal-pot.svg'); }
+html[data-student-hero-event="valentines-day"] { --student-hero-art: url('/images/special-days/valentines-day/book-heart.svg'); }
+html[data-student-hero-event="maha-shivaratri"] { --student-hero-art: url('/images/special-days/maha-shivaratri/temple-arch.svg'); }
+html[data-student-hero-event="ramadan"] { --student-hero-art: url('/images/special-days/ramadan/crescent-moon.svg'); }
+html[data-student-hero-event="womens-day"] { --student-hero-art: url('/images/special-days/womens-day/parity-emblem.svg'); }
+html[data-student-hero-event="sinhala-tamil-new-year"] { --student-hero-art: url('/images/special-days/avurudu-2027/kit-avurudu-sunrise.svg'); }
+html[data-student-hero-event="vesak"] { --student-hero-art: url('/images/special-days/vesak/vesak-full-moon-backdrop.svg'); }
+html[data-student-hero-event="poson"] { --student-hero-art: url('/images/special-days/poson/poson-mihintale-moon-backdrop.svg'); }
+html[data-student-hero-event="asala"] { --student-hero-art: url('/images/special-days/poson/poson-dharmachakra-badge.svg'); }
+html[data-student-hero-event="teachers-day"] { --student-hero-art: url('/images/special-days/teachers-day/teacher.svg'); }
+html[data-student-hero-event="deepavali"] { --student-hero-art: url('/images/special-days/deepavali/rangoli-mandala.svg'); }
+html[data-student-hero-event="mens-day"] { --student-hero-art: url('/images/special-days/mens-day/growth-tree.svg'); }
+html[data-student-hero-event="christmas-day"] { --student-hero-art: url('/images/special-days/christmas/christmas-hero2.svg'); }
