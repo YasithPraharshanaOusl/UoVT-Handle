@@ -31,3 +31,16 @@
    icon steps back, and the active section never looks empty. */
 .sidebar-library > ul li a.is-empty:not(.active) > span { opacity: .55; }
 .sidebar-library > ul li a.is-empty:not(.active) { border-style: dashed; }
+
+/* Shared student sidebar: all routes and normal themes use the same tokens. */
+html body .main-layout > aside.portal-sidebar { background:var(--t-surface); border-color:var(--t-border); color:var(--t-text); }
+html .portal-sidebar :is(.sidebar-eyebrow,.pin-board-heading > span,.pin-board-empty,.pin-board li small) { color:var(--t-muted); }
+html .main-layout .portal-sidebar :is(.sidebar-title,.pin-board h2,.sidebar-library summary,ul li a) { color:var(--t-text); }
+html .main-layout .portal-sidebar :is(.sidebar-library summary:hover,ul li a:is(:hover,.active)) { background:var(--t-soft); border-color:var(--t-border); color:var(--t-accent-dark); }
+html .main-layout .portal-sidebar ul li a.active { box-shadow:none; }
+html .main-layout .portal-sidebar :is(.sidebar-library summary,ul li a) > span { color:inherit; }
+html .main-layout .portal-sidebar .pin-board { background:var(--t-surface-muted); border-color:var(--t-border); color:var(--t-text); }
+html .main-layout .portal-sidebar .pin-board p { color:var(--t-muted); }
+html .main-layout .portal-sidebar .account-logout { border-color:var(--t-border); }
+html .main-layout .portal-sidebar .account-logout button { background:var(--t-surface-muted); border-color:var(--t-border); color:var(--t-text); }
+html .main-layout .portal-sidebar .account-logout button:hover { background:var(--t-soft); color:var(--t-accent-dark); }
