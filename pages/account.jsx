@@ -617,7 +617,7 @@ async function handleDashboard(req, res, store) {
 function renderStudentSidebar({ active = 'overview', semester = '1', shell = '' } = {}) {
     const safeSemester = String(readPeriod(String(semester)) ?? 1);
     const linkClass = value => active === value ? ' class="active" aria-current="page"' : '';
-    return `<aside class="portal-sidebar"><details class="sidebar-fold" id="sidebarFold" open><summary class="sidebar-fold-toggle"><span aria-hidden="true">☰</span> Menu</summary>
+    return `<aside class="portal-sidebar"><div class="sidebar-scroll-shell"><details class="sidebar-fold" id="sidebarFold" open><summary class="sidebar-fold-toggle"><span aria-hidden="true">☰</span> Menu</summary>
         <header class="sidebar-heading-zone"><p class="sidebar-eyebrow">STUDENT PORTAL</p>
         <h2 class="sidebar-title">My dashboard</h2></header>
         <nav class="sidebar-nav-zone" aria-label="Student navigation"><ul>
@@ -635,7 +635,7 @@ function renderStudentSidebar({ active = 'overview', semester = '1', shell = '' 
         <form class="account-logout" action="/account/logout" method="POST">
             <button type="submit">Log out</button>
         </form></div>
-    </details></aside>`;
+    </details><nav class="sidebar-dot-rail" aria-label="Sidebar quick jump" hidden></nav></div></aside>`;
 }
 
 // '' = no name; false = invalid; otherwise the cleaned name.
