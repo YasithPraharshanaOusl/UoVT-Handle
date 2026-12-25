@@ -27,8 +27,8 @@
 .active-session-row { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 12px 14px; border: 1px solid var(--t-border, #dbe4f0); border-radius: 12px; background: var(--t-surface-muted, #f8fbff); }
 .active-session-row > div { display: grid; gap: 3px; min-width: 0; }
 .active-session-row small { overflow: hidden; color: var(--t-muted, #627d98); text-overflow: ellipsis; white-space: nowrap; }
-.session-current { padding: 4px 8px; border-radius: 999px; background: #dcfce7; color: #166534; font-size: 11px; font-weight: 800; }
-.session-revoke-button { width: auto !important; min-height: 34px !important; padding: 7px 10px !important; background: #fff1f2 !important; color: #9f1239 !important; font-size: 12px !important; }
+.session-current { padding: 4px 8px; border-radius: 999px; background: var(--t-success-soft); color: var(--t-success-text); font-size: 11px; font-weight: 800; }
+.session-revoke-button { width: auto !important; min-height: 34px !important; padding: 7px 10px !important; background: var(--t-danger-soft) !important; color: var(--t-danger-text) !important; font-size: 12px !important; }
 
 .signup-card {
     max-width: 720px;
@@ -1199,7 +1199,7 @@
     font-size: 12px;
     line-height: 1.6;
 }
-.danger-fieldset { border-color: #fecaca; background: #fffafa; }
+.danger-fieldset { align-items: start; }
 [data-theme="dark"] .auth-success, [data-theme="night"] .auth-success { background: #12301f; color: #b7f0c9; border-color: #1f5a37; }
 
 @media (max-width: 640px) {
@@ -1244,13 +1244,13 @@
 .dash-bar-value { text-align: right; font-weight: 700; }
 
 /* ---------- Deactivate / delete account ---------- */
-.danger-zone { margin: 0 0 14px; padding: 14px 16px; border: 1px solid #fecaca; border-radius: 12px; background: #fff7f7; }
-.danger-zone summary { cursor: pointer; font-weight: 700; color: #9f1239; }
+.danger-zone { margin: 0 0 14px; padding: 16px; border: 1px solid var(--t-border); border-radius: 12px; background: var(--t-surface-muted); color: var(--t-text); }
+.danger-zone summary { cursor: pointer; font-weight: 700; color: var(--t-text); }
 .danger-zone p { margin: 12px 0; line-height: 1.6; }
-.danger-zone-delete { border-color: #fca5a5; }
-.auth-card button.danger-soft { background: #b45309; }
-.auth-card button.danger-hard { background: #b91c1c; }
-.auth-card button.danger-hard:hover { background: #991b1b; }
+.danger-zone-delete { border-color: var(--t-danger); }
+.danger-zone-delete summary { color: var(--t-danger-text); }
+.settings-content .auth-card button.danger-soft { background: var(--t-warning-soft); color: var(--t-warning-text); border: 1px solid var(--t-warning); }
+.settings-content .auth-card button.danger-hard { background: var(--t-danger-soft); color: var(--t-danger-text); border: 1px solid var(--t-danger); }
 
 /* Dashboard + danger zone in the dark and colour themes */
 html[data-theme="dark"] .dash-stat, html[data-theme="dark"] .dash-panel, html[data-theme="dark"] .dash-profile-card { background: #1e293b; border-color: #334155; }
@@ -1259,8 +1259,6 @@ html[data-theme="dark"] .dash-stat-value, html[data-theme="dark"] .dash-panel h2
 html[data-theme="dark"] .dash-stat-label, html[data-theme="dark"] .dash-stat small, html[data-theme="dark"] .dash-category-text small { color: #94a3b8; }
 html[data-theme="dark"] .dash-category { background: #0f172a; border-color: #334155; }
 html[data-theme="dark"] .dash-bar-track { background: #334155; }
-html[data-theme="dark"] .danger-zone { background: #2a1215; border-color: #7f1d1d; }
-html[data-theme="dark"] .danger-zone summary { color: #fca5a5; }
 html[data-tone="rose"] .dash-stat, html[data-tone="rose"] .dash-panel, html[data-tone="lavender"] .dash-stat, html[data-tone="lavender"] .dash-panel { border-color: var(--t-border); box-shadow: 0 10px 28px var(--t-glow); }
 html[data-tone="rose"] .dash-stat-value, html[data-tone="rose"] .dash-panel h2, html[data-tone="lavender"] .dash-stat-value, html[data-tone="lavender"] .dash-panel h2 { color: var(--t-accent-dark); }
 html[data-tone="rose"] .dash-category, html[data-tone="lavender"] .dash-category { background: var(--t-soft); border-color: var(--t-border); }
