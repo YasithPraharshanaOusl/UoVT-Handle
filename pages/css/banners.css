@@ -32,31 +32,16 @@ html[data-style][data-theme="light"][data-tone="none"] :is(.home-hero, .services
 }
 
 
-/* Christmas night hero for About, Services and Contact, all year. It is always dark, so the text stays light in every theme. */
-html body #siteMain:is([data-site-page="about"],[data-site-page="contact"],[data-site-page="services"]) :is(.services-hero,.info-hero){
-    position:relative;
-    isolation:isolate;
-    overflow:hidden;
-    min-height:clamp(420px,32vw,620px);
-    background:
-        linear-gradient(90deg,rgba(6,16,31,.72),rgba(6,16,31,.35) 45%,transparent 65%),
-        url('/images/special-days/christmas/christmas-hero.svg') right bottom / cover no-repeat,
-        rgb(6 16 31);
-    color:rgb(255 248 236);
+/* Christmas artwork: seasonal only, preserve standard dimensions. */
+html[data-special-day~="christmas-day"] body #siteMain:is([data-site-page="about"],[data-site-page="contact"],[data-site-page="services"]) :is(.services-hero,.info-hero){
+    background: linear-gradient(90deg,color-mix(in srgb,var(--t-surface,#fff) 94%,transparent),color-mix(in srgb,var(--t-surface,#fff) 78%,transparent)),url('/images/special-days/christmas/christmas-hero.svg') center / cover no-repeat,var(--t-surface,#fff);
+    color:var(--t-text);
 }
-html body #siteMain :is(.services-hero,.info-hero) :is(h1,h2,p,.services-hero-note,.services-hero-note span){
-    color:rgb(255 248 236);
-    text-shadow:0 2px 10px rgba(0,0,0,.65);
+html[data-special-day~="christmas-day"] body #siteMain:is([data-site-page="about"],[data-site-page="contact"],[data-site-page="services"]) :is(.services-hero,.info-hero) :is(h1,h2,p,.services-hero-note,.services-hero-note span){
+    color:var(--t-text);
+    text-shadow:none;
 }
-html body #siteMain :is(.services-hero,.info-hero) :is(.services-button,.info-button){
-    background:rgb(255 216 107);
-    color:rgb(27 20 8);
-}
-@media(max-width:768px){
-    html body #siteMain :is(.services-hero,.info-hero){
-        padding-bottom:230px;
-        background:
-            url('/images/special-days/christmas/christmas-hero.svg') 80% bottom / auto 300px no-repeat,
-            rgb(6 16 31);
-    }
+html[data-special-day~="christmas-day"] body #siteMain:is([data-site-page="about"],[data-site-page="contact"],[data-site-page="services"]) :is(.services-hero,.info-hero) :is(.services-button,.info-button){
+    background:var(--t-accent);
+    color:var(--t-on-accent);
 }
