@@ -136,13 +136,13 @@ html .main-layout .portal-sidebar .account-logout button:hover { background:var(
 @media (min-width: 901px) and (hover: hover) and (pointer: fine) {
     .portal-sidebar > .sidebar-fold.has-scroll-indicator {
         scrollbar-width: none;
-        padding-inline-end: 17px;
+        padding-inline-end: 0;
     }
     .portal-sidebar > .sidebar-fold.has-scroll-indicator::-webkit-scrollbar { display: none; }
     .portal-sidebar > .portal-scroll-rail:not([hidden]) {
         display: block;
         position: absolute;
-        inset-inline-end: 18px;
+        inset-inline-end: 1px;
         width: 12px;
         pointer-events: none;
         opacity: 0;
