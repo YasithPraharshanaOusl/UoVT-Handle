@@ -61,7 +61,7 @@
 .public-actions .public-pin.is-pinned { border-color: var(--t-accent, #2563eb); background: var(--t-soft, #dbeafe); color: var(--t-accent-dark, #1d4ed8); font-weight: 700; }
 .public-actions .public-report { color: var(--t-muted, #4b5d73); }
 
-.public-empty { margin: 0; padding: 24px; border: 1px dashed var(--t-border, #cbd5e1); border-radius: var(--r-lg, 14px); color: var(--t-muted, #4b5d73); text-align: center; line-height: 1.5; }
+.public-empty { margin: 0; padding: 24px; background: var(--t-surface-muted); border: 1px dashed var(--t-border); border-radius: var(--r-lg, 14px); color: var(--t-muted); text-align: center; line-height: 1.5; }
 
 /* ----- TV: bigger targets, fewer and wider cards ----- */
 body.is-tv-focus .public-filters select, body.is-tv-focus .public-filters input, body.is-tv-focus .public-filters button { min-height: 52px; font-size: 17px; }
