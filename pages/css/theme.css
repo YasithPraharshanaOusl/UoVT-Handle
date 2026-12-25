@@ -1304,3 +1304,22 @@ html body .portal-content .student-tool-btn[aria-pressed="true"] { background: v
 @media (prefers-reduced-motion: reduce) {
     .portal-content :is(.student-tool-btn,.semester-tab) { transition: none; transform: none; }
 }
+
+/* Learning library: consistent theme surfaces and compact resource controls. */
+html body #library .library-empty-enhanced {
+    display: grid; justify-items: center; gap: 8px; text-align: center;
+    padding: 24px 16px; background: var(--t-surface);
+    border: 1px dashed var(--t-border); color: var(--t-text);
+}
+html body #library .library-empty-enhanced > p { margin: 0; color: var(--t-muted); }
+html body #library .library-empty-enhanced > svg { color: var(--t-muted); }
+html body #library .library-empty-enhanced > strong { color: var(--t-text); }
+html body:not(.is-tv-focus) #library .resource-tools {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(140px, 220px) auto;
+    align-items: end; gap: 12px; padding: 14px; margin-block: 16px;
+}
+html body:not(.is-tv-focus) #library .resource-tools :is(label, input, select) { width: 100%; min-width: 0; max-width: none; box-sizing: border-box; }
+html body:not(.is-tv-focus) #library .resource-tools > p { margin: 0; align-self: center; }
+@media (max-width: 700px) {
+    html body:not(.is-tv-focus) #library .resource-tools { grid-template-columns: minmax(0, 1fr); }
+}
