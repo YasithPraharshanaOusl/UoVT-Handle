@@ -59,9 +59,7 @@
         if (!label || !box) return;
         const title = document.createElement('h2');
         title.textContent = label;
-        const hint = document.createElement('p');
-        hint.textContent = 'Browse your ' + label.toLowerCase() + ' in one place.';
-        box.replaceChildren(title, hint);
+        box.replaceChildren(title);
     }
 
     const tvCategoryBar = document.createElement('nav');
@@ -158,7 +156,7 @@
 
     /** The subjects to show, in the chosen order (links inside a subject follow the same order). */
     function arrange(subjects) {
-        let list = subjects.map(subject => ({ ...subject, links: subject.links || [] }));
+        let list = subjects.map(subject => ({ ...subject, coverLinks: subject.links || [], links: subject.links || [] }));
         if (view.kind !== 'all') list = list.map(subject => ({ ...subject, links: subject.links.filter(link => linkKindKey(link) === view.kind) })).filter(subject => subject.links.length);
         if (view.onlyNew) list = list.map(subject => ({ ...subject, links: subject.links.filter(isNewSinceVisit) })).filter(subject => subject.links.length);
         if (view.sort === 'helpful') {
@@ -466,8 +464,8 @@
                 try {
                     const response = await fetch('/api/resource-rating', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ resourceId: link.id, helpful: value }) });
                     if (!response.ok) throw new Error('Feedback could not be saved.');
-                    feedback.classList.add('is-saved'); note.textContent = 'Thanks for your feedback';
-                } catch (error) { note.textContent = error.message; } finally {
+                    feedback.classList.add('has-message'); feedback.classList.add('is-saved'); note.textContent = 'Thanks for your feedback';
+                } catch (error) { feedback.classList.add('has-message'); note.textContent = error.message; } finally {
                     for (const [, other] of thumbs) other.disabled = false;
                     if (hadFocus && document.contains(button)) button.focus();
                 }
@@ -560,7 +558,7 @@
         grid.className = 'subject-grid';
         grid.setAttribute('aria-label', 'Learning resources');
         for (const subject of list) {
-            grid.append(buildSubjectCard(subject, link => buildResourceItem(link, subject.title || '')));
+            grid.append(buildSubjectCard(subject, link => buildResourceItem(link, subject.title || ''), { category: state.category }));
         }
         return grid;
     }
@@ -592,7 +590,7 @@
                 : state.category === 'degreeHandbook' ? 'Your degree handbook has not been added yet.'
                 : state.semester === '0' ? 'No common resources have been added yet.'
                 : 'No resources have been added for this ' + (state.semester === '9' ? 'period' : termLabel.toLowerCase()) + ' yet.';
-            results.append(buildLibraryEmpty(msg, state.category === 'timetable' ? 'No timetable yet' : 'No resources yet', state.category === 'timetable' ? 'calendar' : 'folder-open'));
+            results.append(buildLibraryEmpty(msg, state.category === 'timetable' ? 'No timetable yet' : 'No resources yet', state.category === 'timetable' ? 'calendar-clock' : 'folder-open'));
         } else if (!matchingCount) {
             results.append(buildLibraryEmpty('No subjects match your search. Try another word.', 'No matching subjects', 'search'));
         } else {

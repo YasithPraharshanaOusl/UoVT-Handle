@@ -79,9 +79,7 @@ export default async function(req, res) {
         <main class="content portal-content" id="library" data-category="${escapeHtml(pageClass)}" data-semester="${semNumber}" data-term-label="${escapeHtml(termLabel)}" data-periods-per-year="${periodsPerYearOf(studentProfile)}" data-cache-key="${escapeHtml('ullms-library-v4-' + String(appVersion) + '-' + String(studentProfile.username || username))}">
             <div class="account-bell" id="accountBell"></div>
             <section class="account-hero">
-                <p class="account-eyebrow">ULLMS STUDENT LEARNING PORTAL</p>
                 <h1>Learning library</h1>
-                <p>Choose a collection and ${escapeHtml(termLabel.toLowerCase())} to explore your study resources.</p>
             </section>
             <div id="menuNotices"></div>
             <div class="content-heading" aria-live="polite">
@@ -1528,7 +1526,7 @@ class content {
 
     static renderSemesterTabs(semNumber, pageClass, lastSemester = 8, termLabel = 'Semester') {
         let html = '<section class="semester-tabs">';
-        html += '<div class="semester-tabs-heading"><div><p class="control-eyebrow">YOUR STUDY PLAN</p><h3>Choose a period:</h3></div><p>Switch instantly without reloading the library.</p></div>';
+        html += '<div class="semester-tabs-heading"><div><h3>Choose a period:</h3></div></div>';
         html += '<div class="semester-tabs-list">';
         // Pre-academic and Common come first, then the periods in this student's configured degree plan.
         const periods = [PERIOD_PRE, PERIOD_COMMON, ...Array.from({ length: lastSemester }, (_, index) => semesterCode(index + 1))];

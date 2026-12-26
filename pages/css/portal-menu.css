@@ -167,3 +167,11 @@ html .main-layout .portal-sidebar .sidebar-library > summary:is(:hover,:focus-vi
 .portal-sidebar :is(a.active,a:hover,summary:hover,button:hover,a:focus-visible,summary:focus-visible,button:focus-visible) > .sidebar-icon { color: currentColor; opacity: 1; }
 html .main-layout .portal-sidebar .account-logout button { display: flex; align-items: center; justify-content: flex-start; gap: 8px; text-align: start; padding-inline: 10px; transform: none; }
 @media (prefers-reduced-motion: reduce) { .portal-sidebar .sidebar-chevron { transition: none; } }
+
+/* Keep category names legible and allow the existing scroll/quick-jump controls to reach account actions. */
+@media (min-width: 901px) {
+    html .main-layout .portal-sidebar .sidebar-library > ul li a { white-space: normal; overflow-wrap: anywhere; min-height: 34px; }
+    html .main-layout .portal-sidebar .sidebar-nav-zone a:not(.active):not(:hover) { color: var(--t-text); }
+    .sidebar-heading-zone .sidebar-title { margin-bottom: 8px; }
+    .sidebar-scroll-shell > .sidebar-fold { padding-inline-end: 27px; }
+}

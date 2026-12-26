@@ -1323,3 +1323,29 @@ html body:not(.is-tv-focus) #library .resource-tools > p { margin: 0; align-self
 @media (max-width: 700px) {
     html body:not(.is-tv-focus) #library .resource-tools { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Library-specific density. Keep the shared header, footer, grid and seasonal artwork untouched. */
+html body:not(.is-tv-focus) #library.portal-content > .account-hero { min-height: 84px; padding-block: 12px; margin-bottom: 10px; }
+html body:not(.is-tv-focus) #library .content-heading h2 { margin: 0; }
+html body:not(.is-tv-focus) #library .semester-tabs { padding: 10px 12px; margin-block: 10px; }
+html body:not(.is-tv-focus) #library .semester-tabs-heading { margin-bottom: 6px; }
+html body:not(.is-tv-focus) #library .resource-tools { padding: 10px 12px; margin-block: 10px; align-items: end; }
+html body:not(.is-tv-focus) #library .resource-tools > p { white-space: nowrap; justify-self: end; }
+html body:not(.is-tv-focus) #library .subject-list-title { margin-bottom: 10px; }
+html body:not(.is-tv-focus) #library .resource-tools input { margin-top: 4px; }
+@media (min-width: 901px) {
+    html body:not(.is-tv-focus):has(#library) .site-preference-controls { right: 4px; }
+    html body:not(.is-tv-focus):has(#library) .site-preference-controls > .floating-tool-button { width: 42px; height: 42px; }
+    html body:not(.is-tv-focus) #library.portal-content { padding-inline-end: max(48px, var(--resource-hero-gutter)); }
+}
+@media (max-width: 900px) {
+    html body:not(.is-tv-focus) #library.portal-content > .account-hero { min-height: 100px; padding-top: 58px; }
+}
+@media (max-width: 700px) {
+    html body:not(.is-tv-focus) #library .resource-tools { grid-template-columns: minmax(0, 1fr); }
+    html body:not(.is-tv-focus) #library .resource-tools > p { justify-self: start; }
+}
+@media (min-width: 901px) {
+    html body:not(.is-tv-focus) #library.portal-content > .account-hero { align-items: flex-start; text-align: start; padding-inline-start: var(--resource-hero-gutter); }
+    html body:not(.is-tv-focus) #library.portal-content > .account-hero h1 { margin: 0; max-inline-size: calc(100% - 240px); }
+}

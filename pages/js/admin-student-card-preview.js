@@ -11,6 +11,6 @@ export function renderStudentCardPreview(container, resource = {}) {
             url: String(resource.url || '').trim(),
             batch: String(resource.batch || '').trim()
         }]
-    }, link => buildResourceItem(link, { preview: true }).item, { includeInvalidLinks: true });
+    }, link => buildResourceItem(link, { preview: true }).item, { includeInvalidLinks: true, category: resource.category || '' });
     container.replaceChildren(card);
 }

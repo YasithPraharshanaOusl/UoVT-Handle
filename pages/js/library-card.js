@@ -44,17 +44,48 @@ function buildSubjectPicture(subject) {
     return image;
 }
 
+// Keep every explicit cover and all document/PDF covers. Only media collections with
+// no configured cover get a compact category symbol. Drive URLs can contain PDFs.
+function useCompactSubjectPicture(subject, category) {
+    const given = typeof subject.image === 'string' ? subject.image.trim() : '';
+    if (given && given !== DEFAULT_PICTURE) return false;
+    if (!['lectureVideo', 'kuppi-classes', 'other-session'].includes(category)) return false;
+    const links = Array.isArray(subject.coverLinks) ? subject.coverLinks : Array.isArray(subject.links) ? subject.links : [];
+    return links.length > 0 && links.every(link => {
+        if (link.type !== 'yt') return false;
+        try {
+            const url = new URL(link.url);
+            return url.protocol === 'https:' && /^(?:www\.|m\.)?(?:youtube\.com|youtu\.be)$/.test(url.hostname)
+                && !/\.pdf(?:[?#]|$)/i.test(url.href);
+        } catch { return false; }
+    });
+}
+function buildMediaIcon(category) {
+    const holder = textNode('span', 'subject-card-symbol', '');
+    const key = {'lectureVideo':'square-play','kuppi-classes':'kuppi-video-note','other-session':'presentation-play'}[category];
+    const registry = global.ULLMSCategoryIcons;
+    const icon = registry?.createCategoryIcon({icon_type:'library', icon_value:key}, {size:24});
+    if (icon) holder.append(icon); else holder.textContent = '▶';
+    holder.setAttribute('aria-hidden', 'true');
+    return holder;
+}
+
 /** Build the same subject-card structure for the live library and admin preview. */
-function buildSubjectCard(subject, buildItem, { includeInvalidLinks = false } = {}) {
+function buildSubjectCard(subject, buildItem, { includeInvalidLinks = false, category = '' } = {}) {
     const card = document.createElement('article');
     card.className = 'subject-card';
-    card.append(buildSubjectPicture(subject));
+    const compact = useCompactSubjectPicture(subject, category);
+    if (!compact) card.append(buildSubjectPicture(subject));
     const heading = document.createElement('h3');
     heading.textContent = subject.title || 'Untitled subject';
     const links = Array.isArray(subject.links) ? subject.links : [];
     const shown = links.filter(link => isSafeResourceUrl(link.url));
     if (shown.length > 1) heading.append(textNode('span', 'subject-count', shown.length + ' links'));
-    card.append(heading);
+    if (compact) {
+        const header = textNode('div', 'subject-card-header', '');
+        header.append(buildMediaIcon(category), heading);
+        card.append(header);
+    } else card.append(heading);
     const list = document.createElement('div');
     list.className = 'resource-links';
     for (const link of links) {
@@ -94,12 +125,15 @@ function buildResourceItem(link, { isNew = false, pinned = false, preview = fals
         const button = textNode('button', value === 'true' && upVotes > 0 ? 'has-count' : '', value === 'true' && upVotes > 0 ? `${face} ${upVotes}` : face);
         button.type = 'button';
         button.setAttribute('aria-label', labelText);
+        button.title = labelText;
         if (preview) button.disabled = true;
         return [value, button];
     });
+    note.setAttribute('role', 'status');
     feedback.append(note, ...thumbs.map(([, button]) => button));
     const pinButton = textNode('button', 'resource-pin' + (pinned ? ' is-pinned' : ''), pinned ? '★ Pinned' : '☆ Pin');
     pinButton.type = 'button';
+    pinButton.title = 'Pin or unpin resource';
     pinButton.setAttribute('aria-pressed', String(pinned));
     const copyButton = textNode('button', 'resource-copy', 'Copy');
     copyButton.type = 'button';
@@ -121,5 +155,5 @@ function buildResourceItem(link, { isNew = false, pinned = false, preview = fals
     return { item, anchor, tools, feedback, note, thumbs, pinButton, copyButton, infoButton, reportButton };
 }
 
-global.ullmsLibraryCard = { KINDS, buildSubjectCard, buildResourceItem, buildSubjectPicture, resourceButtonStyle, isSafeResourceUrl };
+global.ullmsLibraryCard = { KINDS, buildSubjectCard, buildResourceItem, buildSubjectPicture, resourceButtonStyle, isSafeResourceUrl, useCompactSubjectPicture };
 })(window);

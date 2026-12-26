@@ -147,7 +147,26 @@ a.library-details-open.btn { display: flex; align-items: center; justify-content
     border-radius: 12px; object-fit: cover; background: var(--t-soft);
 }
 
-/* Narrow cards: the vote row on its own line, so the info and report buttons never drop alone. */
-.resource-actions { flex-wrap: wrap; }
-.resource-actions .resource-feedback { flex: 1 0 100%; }
-.resource-actions .resource-actions-end { margin-left: auto; }
+/* A compact media header; document and custom covers retain the existing 16:9 image. */
+.subject-card-header { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.subject-card-header h3 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.subject-card-symbol { display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; border-radius: var(--r-md); background: var(--t-soft); color: var(--t-text); }
+.subject-card-symbol svg { width: 24px; height: 24px; flex: none; }
+.subject-card { padding: 16px; background: var(--t-surface); }
+.subject-card:hover { transform: none; }
+.resource-links { margin-top: 12px; gap: 12px; }
+.resource-item { gap: 6px; min-width: 0; }
+.resource-item + .resource-item { padding-top: 12px; border-top-style: solid; }
+.resource-actions { gap: 4px; }
+.resource-actions .resource-feedback { flex: 0 1 auto; gap: 4px; }
+.resource-actions .resource-feedback-note { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.resource-actions .resource-feedback.has-message { flex: 1 0 100%; flex-wrap: wrap; }
+.resource-actions .resource-feedback.has-message .resource-feedback-note { position: static; width: auto; height: auto; clip-path: none; white-space: normal; flex: 1 0 100%; }
+.resource-actions button { min-width: 34px; min-height: 36px; padding-inline: 8px; }
+.resource-actions .resource-info, .resource-actions .resource-report { color: var(--t-text); }
+.resource-actions-end { margin-left: auto; gap: 4px; }
+@media (max-width: 900px), (pointer: coarse) {
+    .resource-actions button, .resource-actions .resource-info, .resource-actions .resource-report { min-width: 44px; min-height: 44px; }
+}
+body.is-tv-focus .resource-actions button { min-width: 44px; min-height: 44px; }
+@media (prefers-reduced-motion: reduce) { .subject-card { transition: none; } }

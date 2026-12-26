@@ -48,7 +48,7 @@ test('student-responsive.css uses theme tokens only, has no !important, and cove
 
 test('pages/account.jsx stays within its updated line budget and loads student-responsive.css on dashboard, library, and settings', () => {
     const page = read('pages/account.jsx');
-    assert.equal(page.split('\n').length - 1, 1601);
+    assert.ok(page.split('\n').length - 1 <= 1601, 'account page stays within its line budget');
     assert.equal((page.match(/href="\/css\/student-responsive\.css"/g) || []).length, 3);
 });
 
