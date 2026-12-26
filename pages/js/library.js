@@ -2,7 +2,7 @@
 // GET /api/student/library. A copy of the last answer is kept in sessionStorage so moving between tabs is instant; the fresh answer
 // replaces it a moment later. Everything the data holds is written with textContent (never as markup).
 (function () {
-    const { KINDS, buildSubjectCard, buildResourceItem: createResourceItem, isSafeResourceUrl, resourceButtonStyle } = window.ullmsLibraryCard;
+    const { KINDS, buildSubjectCard, buildResourceItem: createResourceItem, isSafeResourceUrl, resourceButtonStyle, setResourceAction } = window.ullmsLibraryCard;
     const root = document.getElementById('library');
     if (!root) return;
     const cacheKey = root.dataset.cacheKey || 'ullms-library-v4';
@@ -255,11 +255,17 @@
     function copyResourceUrl(url, button, idleLabel) {
         const show = copied => {
             if (copied) button.classList.add('is-copied');
-            button.textContent = copied ? '✓ Copied' : 'Copy failed';
+            const iconButton = button.className.split(/\s+/).includes('resource-copy');
+            if (iconButton) {
+                setResourceAction(button, copied ? 'check' : 'error', copied ? 'Copied' : 'Copy failed');
+                const status = button.closest?.('.resource-actions')?.querySelector('.resource-feedback-note');
+                if (status) status.textContent = copied ? 'Link copied' : 'Copy failed';
+            } else button.textContent = copied ? '✓ Copied' : 'Copy failed';
             setTimeout(() => {
                 if (!button.isConnected) return;
                 button.classList.remove('is-copied');
-                button.textContent = idleLabel;
+                if (iconButton) setResourceAction(button, 'copy', 'Copy link');
+                else button.textContent = idleLabel;
             }, 2000);
         };
         const selectAndCopy = () => {
@@ -465,7 +471,7 @@
             for (const [value, button] of thumbs) {
                 const selected = myRatings.get(ratingId) === (value === 'true');
                 const count = Math.max(0, Number(value === 'true' ? link.up : link.down) || 0);
-                button.textContent = (value === 'true' ? '👍' : '👎') + (count ? ' ' + count : '');
+                setResourceAction(button, value === 'true' ? 'like' : 'dislike', (selected ? (value === 'true' ? 'Remove like' : 'Remove dislike') : (value === 'true' ? 'Like' : 'Dislike')), count);
                 button.setAttribute('aria-pressed', String(selected));
                 button.disabled = !votingReady || pendingRatings.has(ratingId);
             }
@@ -503,7 +509,7 @@
         const showPin = () => {
             const pinned = pinnedIds.has(Number(link.id));
             pinButton.className = 'resource-pin' + (pinned ? ' is-pinned' : '');
-            pinButton.textContent = pinned ? '★ Pinned' : '☆ Pin';
+            setResourceAction(pinButton, 'pin', pinned ? 'Unpin' : 'Pin');
             pinButton.setAttribute('aria-pressed', String(pinned));
         };
         showPin();
@@ -516,7 +522,7 @@
                 if (!response.ok) throw new Error(result.error || 'Pin update failed.');
                 if (shouldPin) pinnedIds.add(Number(link.id)); else pinnedIds.delete(Number(link.id));
                 showPin(); renderShelf();
-            } catch (error) { pinButton.title = error.message; } finally {
+            } catch (error) { setResourceAction(pinButton, 'pin', error.message); } finally {
                 pinButton.disabled = false;
                 if (hadFocus && document.contains(pinButton)) pinButton.focus();
             }
@@ -526,10 +532,10 @@
             try {
                 const response = await fetch('/api/resource-report', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ resourceId: link.id }) });
                 if (!response.ok) throw new Error('The report could not be sent.');
-                reportButton.textContent = '✓'; reportButton.title = 'Reported, thank you'; reportButton.setAttribute('aria-label', 'Reported, thank you');
+                setResourceAction(reportButton, 'check', 'Reported, thank you');
                 if (hadFocus && document.contains(infoButton)) infoButton.focus();
             } catch (error) {
-                reportButton.title = error.message; reportButton.setAttribute('aria-label', error.message); reportButton.disabled = false;
+                setResourceAction(reportButton, 'report', error.message); reportButton.disabled = false;
                 if (hadFocus && document.contains(reportButton)) reportButton.focus();
             }
         });

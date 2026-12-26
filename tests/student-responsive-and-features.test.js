@@ -372,6 +372,7 @@ test('library.js supports platform filter chips, one-tap copy link, and arrow-ke
             body: makeEl('body'),
             contains: () => true,
             createElement: makeEl,
+            createElementNS: (_, tag) => makeEl(tag),
             addEventListener() { },
             getElementById: id => ({
                 library: rootNode,
@@ -418,19 +419,24 @@ test('library.js supports platform filter chips, one-tap copy link, and arrow-ke
     copyBtn.listeners.click[0]();
     await new Promise(resolve => setTimeout(resolve, 10));
     assert.deepEqual(copiedUrls, ['https://youtube.com/playlist?list=1']);
-    assert.equal(copyBtn.textContent, '✓ Copied');
+    assert.equal(copyBtn.attrs['aria-label'], 'Copied');
+    assert.equal(copyBtn.children[0].tag, 'svg');
 
     // Like twice removes it; selecting dislike then like switches the one vote.
     const voteRow = actionsRow.children.find(c => c.className === 'resource-feedback');
     const [like, dislike] = voteRow.children.filter(c => c.tag === 'button');
     await like.listeners.click[0]();
-    assert.equal(like.textContent, '👍 1');
+    assert.equal(like.attrs['aria-pressed'], 'true');
+    assert.equal(like.children[1].textContent, '1');
     await like.listeners.click[0]();
-    assert.equal(like.textContent, '👍');
+    assert.equal(like.attrs['aria-pressed'], 'false');
+    assert.equal(like.children.length, 1);
     await dislike.listeners.click[0]();
-    assert.equal(dislike.textContent, '👎 1');
+    assert.equal(dislike.attrs['aria-pressed'], 'true');
+    assert.equal(dislike.children[1].textContent, '1');
     await like.listeners.click[0]();
-    assert.equal(dislike.textContent, '👎');
+    assert.equal(dislike.attrs['aria-pressed'], 'false');
+    assert.equal(dislike.children.length, 1);
     assert.deepEqual(votes, [{resourceId:10,helpful:true},{resourceId:10,remove:true},{resourceId:10,helpful:false},{resourceId:10,helpful:true}]);
 
     // ArrowRight on sem1 switches to sem2, moves focus, and scrolls active tab into view horizontally

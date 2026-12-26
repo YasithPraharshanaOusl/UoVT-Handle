@@ -141,7 +141,7 @@ function runLibrary({ fetchImpl, stored = null }) {
             getElementById: id => ({ library: root, resourceSearch: search, resourceCount: count, resourceResults: results })[id] || null,
             querySelectorAll: sel => (sel === 'a[data-category]' ? [catLink] : sel === '[data-semester]' ? [semLink] : []),
             querySelector: sel => (sel === '.content-heading' ? heading : null),
-            createElement: el, body: el('body'), addEventListener() {}, contains: () => true
+            createElement: el, createElementNS: (_, tag) => el(tag), body: el('body'), addEventListener() {}, contains: () => true
         },
         window: { location: { href: 'https://x.test/account/learn', assign: u => { where.assigned = u; } }, history: { pushState() {} }, addEventListener() {} }
     };

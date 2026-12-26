@@ -8,6 +8,7 @@ export const API_ROUTES = [
     // This index
     { group: 'Index', method: 'GET', path: '/api', access: 'public', summary: 'This list. A page for people; JSON when you send Accept: application/json or ?format=json.', answers: '200 page or JSON' },
     // Public lists
+    { group: 'Public lists', method: 'GET', path: '/api/resource-thumbnail', access: 'public', summary: 'Public YouTube playlist thumbnail URL (?playlist=ID).', answers: '200 { url } (null if unavailable), 400 invalid ID' },
     { group: 'Public lists', method: 'GET', path: '/api/departments', access: 'public', summary: 'Active departments for the sign-up form.', answers: '200 JSON array' },
     { group: 'Public lists', method: 'GET', path: '/api/organization-options', access: 'public', summary: 'Campus, faculty and department choices.', answers: '200 JSON' },
     { group: 'Public lists', method: 'GET', path: '/api/announcements', access: 'public', summary: 'Notices shown on the home page (up to 3).', answers: '200 [{ id, severity, title, message }], 503' },

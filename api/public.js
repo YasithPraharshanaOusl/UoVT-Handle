@@ -9,6 +9,7 @@ import { SITE_KEYS } from '../lib/site-content.js';
 import { getSessionUsername } from '../lib/student-signin.js';
 import { builtInTranslations } from '../lib/site-phrases-si.js';
 import { registerSpecialDaysApi } from './special-days.js';
+import { validPlaylistId, resolvePlaylistThumbnail } from '../lib/playlist-thumbnail.js';
 
 export function registerPublicApi(app) {
     registerSpecialDaysApi(app);
@@ -21,6 +22,18 @@ export function registerPublicApi(app) {
     // verify its e-mail is not let in).
     const studentOf = req => getSessionUsername(req, app.locals.portalStore);
     const signInNeeded = res => res.status(401).json({ error: 'Sign in with your student account first.' });
+
+    // The endpoint returns a public image URL, never image bytes or private Drive metadata.
+    app.get('/api/resource-thumbnail', async (req, res) => {
+        const id = req.query?.playlist;
+        if (!validPlaylistId(id)) {
+            res.setHeader('Cache-Control', 'no-store');
+            return res.status(400).json({ error: 'Invalid YouTube playlist.' });
+        }
+        const url = await resolvePlaylistThumbnail(id);
+        res.setHeader('Cache-Control', url ? 'public, max-age=3600, s-maxage=3600' : 'public, max-age=60, s-maxage=60');
+        return res.json({ url });
+    });
 
     app.get('/api/departments', async (req, res) => {
         try {
