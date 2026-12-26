@@ -1,7 +1,7 @@
 /* Support-staff page navigation.
    On /team/support/staff each section is a separate in-shell view: switching views
    updates the URL and browser history without requesting the page again.
-   Admin support tabs keep their existing in-page anchor behaviour. */
+   Admin support uses the same view navigation. */
 (() => {
     const navs = document.querySelectorAll('[data-section-nav]');
     if (!navs.length) return;
@@ -52,7 +52,8 @@
             };
 
             const readHash = () => {
-                const id = decodeURIComponent(window.location.hash.slice(1));
+                let id;
+                try { id = decodeURIComponent(window.location.hash.slice(1)); } catch { id = ''; }
                 if (viewsById.has(id)) {
                     setActiveView(id, { scrollToTop: true });
                     return;

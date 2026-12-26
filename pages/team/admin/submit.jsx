@@ -1,3 +1,4 @@
+import { resolveResourcePlatform } from '../../../pages/js/resource-link-platform.js';
 import { escapeHtml } from '../../../lib/html.js';
 import { adminMay, adminUsername } from '../../../lib/admin-auth.js';
 import { periodOptions, readPeriod, readSemesterInput } from '../../../lib/library-period.js';
@@ -112,7 +113,7 @@ export default async function(req, res) {
                         batch: batch.ok ? batch.value : null,
                         subjectImageUrl: picture.ok ? picture.value : '',
                         link: {
-                            type: LINK_TYPES.includes(row.linkType) ? row.linkType : 'default',
+                            type: resolveResourcePlatform(row.url, LINK_TYPES.includes(row.linkType) ? row.linkType : 'default'),
                             label: row.label,
                             url: row.url
                         }
@@ -149,7 +150,8 @@ export default async function(req, res) {
                 message = `Bulk import complete: ${result.imported} imported, ${result.failed} failed.${result.errors?.length ? ' ' + result.errors.join(' ') : ''}`;
                 messageType = result.failed ? 'error' : 'success';
             }
-            const { pageClass, semNumber, title, linkType, label, url } = req.body || {};
+            const { pageClass, semNumber, title, label, url } = req.body || {};
+            const linkType = resolveResourcePlatform(url, req.body?.linkType);
             const submittedSemester = req.body?.periodKind === 'common' ? '0'
                 : req.body?.periodKind === 'pre-academic' ? '9'
                     : semNumber;
@@ -209,8 +211,8 @@ export default async function(req, res) {
             const validSemesterCode = period !== null && (period <= 8 || period >= 10);
             return periodOptions(validSemesterCode ? period : '1', { common: false, pre: false, last: semesterLimit });
         };
-        const linkTypeOptions = [['yt', 'YouTube playlist'], ['telegram', 'Telegram group / channel'], ['drive', 'Google Drive notes'], ['whatsapp', 'WhatsApp group'], ['default', 'Other website']]
-            .map(([value, text]) => `<option value="${value}"${value === kept.linkType ? ' selected' : ''}>${text}</option>`).join('');
+        const linkTypeOptions = [['yt', 'YouTube video / playlist'], ['telegram', 'Telegram group / channel'], ['drive', 'Google Drive file / folder'], ['whatsapp', 'WhatsApp group'], ['default', 'Other website']]
+            .map(([value, text]) => `<option value="${value}"${value === (kept.linkType || 'default') ? ' selected' : ''}>${text}</option>`).join('');
         // Departments grouped by faculty, so a long list is easy to scan; each group can be ticked or cleared at once.
         const groups = new Map();
         departments.forEach(department => {
@@ -447,22 +449,22 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
                 <div class="admin-step-head"><span class="admin-step-num" aria-hidden="true">3</span><h2 id="stepLink">The link</h2></div>
                 <div class="admin-form-group"><label for="title">Subject or title</label>
                     <input id="title" type="text" name="title" maxlength="160" placeholder="For example: Mathematics for IT (IT1101)" value="${escapeHtml(kept.title || '')}" required></div>
+                <div class="admin-form-group"><label for="url">Full link address</label>
+                    <input id="url" type="url" name="url" maxlength="2048" inputmode="url" placeholder="https://..." value="${escapeHtml(kept.url || '')}" required>
+                    <p class="admin-field-hint">Paste the whole address, starting with https://</p></div>
+                <div class="admin-step-grid">
+                    <div class="admin-form-group"><label for="linkType">Link type</label>
+                        <select id="linkType" name="linkType" required>${linkTypeOptions}</select><p class="admin-field-hint" data-platform-status role="status"></p></div>
+                    <div class="admin-form-group"><label for="label">Button label</label>
+                        <input id="label" type="text" name="label" maxlength="120" placeholder="Open resource" value="${escapeHtml(kept.label || '')}" required>
+                        <p class="admin-field-hint">The words on the button students tap.</p></div>
+                </div>
                 <div class="admin-step-grid">
                     <div class="admin-form-group"><label for="subjectImageSample">Cover image (optional)</label>
                         <select id="subjectImageSample" name="subjectImageSample"><option value="">Automatic cover</option>${SAMPLE_PICTURES.map(item => `<option value="${escapeHtml(item.value)}"${item.value === kept.subjectImageSample ? ' selected' : ''}>${escapeHtml(item.label)}</option>`).join('')}</select></div>
                     <div class="admin-form-group"><label for="subjectImageUrl">Custom image URL (optional)</label>
                         <input id="subjectImageUrl" type="url" name="subjectImageUrl" maxlength="2048" inputmode="url" placeholder="https://..." autocomplete="off" value="${escapeHtml(kept.subjectImageUrl || '')}">
                         <p class="admin-field-hint">After saving, generate missing previews from Cover management in Resource links. A custom image URL or sample takes priority; leaving both empty keeps an existing custom cover. No image files are uploaded.</p></div>
-                </div>
-                <div class="admin-form-group"><label for="url">Full link address</label>
-                    <input id="url" type="url" name="url" maxlength="2048" inputmode="url" placeholder="https://..." value="${escapeHtml(kept.url || '')}" required>
-                    <p class="admin-field-hint">Paste the whole address, starting with https://</p></div>
-                <div class="admin-step-grid">
-                    <div class="admin-form-group"><label for="linkType">Link type</label>
-                        <select id="linkType" name="linkType" required>${linkTypeOptions}</select></div>
-                    <div class="admin-form-group"><label for="label">Button label</label>
-                        <input id="label" type="text" name="label" maxlength="120" placeholder="YouTube Playlist 1" value="${escapeHtml(kept.label || '')}" required>
-                        <p class="admin-field-hint">The words on the button students tap.</p></div>
                 </div>
             </section>
             <section class="admin-step admin-step-last" data-wizard-step="4" aria-labelledby="stepSave" hidden>

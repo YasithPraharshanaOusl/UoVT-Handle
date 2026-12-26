@@ -56,7 +56,11 @@ export default async function (req, res) {
             flashMsg = req.query.err.slice(0, 200);
             flashType = 'error';
         }
-        const go = (msg, type = 'success') => res.redirect(303, `${HERE}?${type === 'error' ? 'err' : 'ok'}=${encodeURIComponent(msg)}`);
+        const go = (msg, type = 'success') => {
+            const action = req.body?.action;
+            const section = action === 'create' ? 'add-member' : ['approve', 'reject'].includes(action) ? 'approvals' : ['limit', 'settings', 'set-limit'].includes(action) ? 'settings' : 'manage';
+            return res.redirect(303, `${HERE}?${type === 'error' ? 'err' : 'ok'}=${encodeURIComponent(msg)}#support-${section}`);
+        };
 
         if (req.method === 'POST') {
             const b = req.body || {};
@@ -179,13 +183,16 @@ export default async function (req, res) {
             const st = resolvePersonState(r);
             const isBlocked = st.state === 'blocked_until' || st.state === 'blocked_permanent';
             const badgeCls = st.active ? 'is-active' : (isBlocked || st.state === 'removed') ? 'is-inactive' : 'is-warning';
-            return `<article class="admin-management-card">
+            const drawerId = "support-member-" + Number(r.id);
+            return `<article class="admin-management-card p1-member-row">
                 <div class="admin-section-heading">
                     <div><h3>${e(r.display_name)} <small>(@${e(r.username)})</small></h3>
                     <p class="admin-helper-text">${e(r.role)} ${r.email ? '· ' + e(r.email) : ''} ${r.state_reason ? '· Reason: ' + e(r.state_reason) : ''}</p></div>
                     <span class="admin-status ${badgeCls}">${e(st.label)}</span>
                 </div>
-                <div class="admin-toolbar-actions">
+                <button class="admin-secondary-button" type="button" data-drawer-open="${drawerId}">Manage</button></article>
+                <div class="am-drawer-backdrop" data-drawer-backdrop="${drawerId}" hidden></div>
+                <div class="am-drawer" id="${drawerId}" role="dialog" aria-modal="true" aria-label="Manage ${e(r.display_name)}" hidden><header class="am-drawer-head"><h2>${e(r.display_name)}</h2><button type="button" class="admin-secondary-button" data-drawer-close aria-label="Close panel">Close</button></header><div class="am-drawer-body"><div class="admin-toolbar-actions">
                     ${st.state === 'removed' || isBlocked
                         ? `<form method="POST" action="${HERE}"><input type="hidden" name="action" value="${st.state === 'removed' ? 'reset' : 'unblock'}"><input type="hidden" name="id" value="${r.id}"><button class="admin-button" type="submit">${st.state === 'removed' ? 'Reset &amp; restore' : 'Unblock'}</button></form>`
                         : `${st.state === 'disabled' ? '' : `<form method="POST" action="${HERE}" class="admin-inline-form">
@@ -194,7 +201,7 @@ export default async function (req, res) {
                                 <input name="reason" maxlength="200" placeholder="Reason (optional)" aria-label="Block reason">
                                 <button class="admin-secondary-button" type="submit">Block</button>
                            </form>`}
-                           <form method="POST" action="${HERE}"><input type="hidden" name="action" value="remove"><input type="hidden" name="id" value="${r.id}"><button class="admin-secondary-button" type="submit">Remove</button></form>`}
+                           <form method="POST" action="${HERE}"><input type="hidden" name="action" value="remove"><input type="hidden" name="id" value="${r.id}"><button class="admin-secondary-button" type="submit" data-confirm="Remove this support account? Its data will be retained for restoration.">Remove</button></form>`}
                 </div>
                 <details class="admin-fold"><summary>Password &amp; permanent erase</summary>
                     <div class="admin-fold-body">
@@ -210,7 +217,7 @@ export default async function (req, res) {
                         </form>
                     </div>
                 </details>
-            </article>`;
+            </div><footer class="am-drawer-foot"><button type="button" class="admin-secondary-button" data-drawer-close>Close</button></footer></div>`;
         };
 
         return res.send(`<!doctype html><html lang="en"><head>${adminHead('Support team')}<link href="/css/admin-support-staff.css" rel="stylesheet"><script src="/js/support-staff-section-nav.js" defer></script></head><body>${adminTopbar('staff')}
@@ -229,7 +236,8 @@ export default async function (req, res) {
 
         ${flashMsg ? `<div class="admin-alert ${flashType}" role="${flashType === 'error' ? 'alert' : 'status'}">${e(flashMsg)}</div>` : ''}
 
-        <section class="admin-support-section" id="support-summary" aria-labelledby="supportSummaryTitle">
+        <div data-section-views>
+        <section class="admin-support-section" data-staff-view id="support-summary" aria-labelledby="supportSummaryTitle">
             <div class="admin-support-section-heading">
                 <div><h2 id="supportSummaryTitle">Team summary</h2><p>Current support team status at a glance.</p></div>
                 <span class="admin-support-section-meta">${slots.used} of ${slots.limit} active accounts</span>
@@ -243,7 +251,7 @@ export default async function (req, res) {
             </div>
         </section>
 
-        <section class="admin-support-section" id="support-add-member" aria-labelledby="supportAddTitle">
+        <section class="admin-support-section" data-staff-view id="support-add-member" aria-labelledby="supportAddTitle">
             <div class="admin-management-card admin-support-panel">
                 <div class="admin-support-section-heading">
                     <div><h2 id="supportAddTitle">Add a support member</h2><p>Create a support-only account directly. New members receive the support role, not admin access.</p></div>
@@ -264,7 +272,7 @@ export default async function (req, res) {
             </div>
         </section>
 
-        <section class="admin-support-section" id="support-approvals" aria-labelledby="supportApprovalsTitle">
+        <section class="admin-support-section" data-staff-view id="support-approvals" aria-labelledby="supportApprovalsTitle">
             <div class="admin-management-card admin-support-panel">
                 <div class="admin-support-section-heading">
                     <div><h2 id="supportApprovalsTitle">Approval requests</h2><p>Review people who requested a support account.</p></div>
@@ -287,7 +295,7 @@ export default async function (req, res) {
             </div>
         </section>
 
-        <section class="admin-support-section" id="support-manage" aria-labelledby="supportManageTitle">
+        <section class="admin-support-section" data-staff-view id="support-manage" aria-labelledby="supportManageTitle">
             <div class="admin-support-section-heading admin-support-manage-heading">
                 <div><h2 id="supportManageTitle">Manage team members</h2><p>Control account access, restore removed members and manage account security.</p></div>
                 <span class="admin-support-section-meta">Support accounts (${activeList.length})</span>
@@ -302,7 +310,7 @@ export default async function (req, res) {
             ${removedList.length ? `<details class="admin-fold admin-support-removed"><summary>Removed support accounts (${removedList.length})</summary><div class="admin-fold-body">${removedList.map(renderMember).join('')}</div></details>` : ''}
         </section>
 
-        <section class="admin-support-section" id="support-settings" aria-labelledby="supportSettingsTitle">
+        <section class="admin-support-section" data-staff-view id="support-settings" aria-labelledby="supportSettingsTitle">
             <div class="admin-management-card admin-support-panel">
                 <div class="admin-support-section-heading">
                     <div><h2 id="supportSettingsTitle">Team settings</h2><p>Set the maximum number of active support accounts.</p></div>
@@ -321,6 +329,7 @@ export default async function (req, res) {
             </div>
         </section>
 
+    </div>
     </main></body></html>`);
     } catch (error) {
         console.error('Admin support staff error:', error);
