@@ -86,7 +86,7 @@ function playlistImage(id) {
     if (existing && existing.until > Date.now()) return existing.promise;
     if (playlistCache.size >= 128) playlistCache.delete(playlistCache.keys().next().value);
     const entry = { until: Date.now() + 60000 };
-    entry.promise = global.fetch('/api/resource-thumbnail?playlist=' + encodeURIComponent(id), { credentials: 'omit', signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(5000) : undefined })
+    entry.promise = global.fetch('/api/resource-thumbnail?playlist=' + encodeURIComponent(id), { credentials: 'omit', signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(8000) : undefined })
         .then(r => r.ok ? r.json() : null).then(data => {
             if (!data?.url) return null;
             const u = new URL(data.url);

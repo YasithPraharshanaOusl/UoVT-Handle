@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { validPlaylistId, playlistThumbnailFromHtml, resolvePlaylistThumbnail } from '../lib/playlist-thumbnail.js';
+import { validPlaylistId, playlistThumbnailFromHtml, playlistThumbnailFromFeed, resolvePlaylistThumbnail } from '../lib/playlist-thumbnail.js';
 const sandbox = { window: {}, URL };
 vm.runInNewContext(readFileSync(new URL('../pages/js/library-card.js', import.meta.url), 'utf8'), sandbox);
 const { thumbnailCandidate, thumbnailCandidates, explicitPicture } = sandbox.window.ullmsLibraryCard;
@@ -56,8 +56,27 @@ test('playlist resolver accepts only provider IDs and real thumbnail metadata, n
         assert.equal(opts.redirect, 'error');
         return new Response(html, {headers:{'content-type':'text/html'}});
     };
-    const results = await Promise.all([resolvePlaylistThumbnail(playlistId,fakeFetch), resolvePlaylistThumbnail(playlistId,fakeFetch)]);
+    const results = await Promise.all([resolvePlaylistThumbnail(playlistId,fakeFetch,''), resolvePlaylistThumbnail(playlistId,fakeFetch,'')]);
     assert.deepEqual(results,[thumb,thumb]);
     assert.equal(calls,1);
     assert.equal(await resolvePlaylistThumbnail('invalid',fakeFetch),null);
+});
+
+test('playlist feed provides a first-video fallback; official key stays in the server header', async () => {
+    const thumb = 'https://i.ytimg.com/vi/'+videoId+'/hqdefault.jpg';
+    assert.equal(playlistThumbnailFromFeed('<feed><yt:videoId>'+videoId+'</yt:videoId></feed>'), thumb);
+    assert.equal(playlistThumbnailFromFeed('<yt:videoId>bad</yt:videoId>'), null);
+    const feed = await resolvePlaylistThumbnail('PLFeed_123456789', async (url) => {
+        if (url.includes('/playlist?')) return new Response('', {status:403});
+        assert.match(url, /youtube\.com\/feeds\/videos\.xml/);
+        return new Response('<feed><yt:videoId>'+videoId+'</yt:videoId></feed>', {headers:{'content-type':'application/atom+xml'}});
+    }, '');
+    assert.equal(feed, thumb);
+    const api = await resolvePlaylistThumbnail('PLApi_123456789', async (url, opts) => {
+        assert.match(url, /^https:\/\/youtube\.googleapis\.com\/youtube\/v3\/playlists/);
+        assert.equal(opts.headers['X-Goog-Api-Key'], 'test-key');
+        assert.ok(!url.includes('test-key'));
+        return new Response(JSON.stringify({items:[{snippet:{thumbnails:{high:{url:thumb}}}}]}), {headers:{'content-type':'application/json'}});
+    }, 'test-key');
+    assert.equal(api, thumb);
 });
