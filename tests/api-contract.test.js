@@ -442,3 +442,11 @@ test('methodsFor lists the methods of an address, adds HEAD for GET and matches 
     assert.deepEqual(methodsFor('/team/admin/api/representatives/ann/messages').sort(), ['DELETE', 'GET', 'HEAD', 'POST']);
     assert.deepEqual(methodsFor('/api/'), ['GET', 'HEAD']);
 });
+
+test('explicit remove passes null to the rating store and returns neutral state', async () => {
+    current.locals.calls.length = 0;
+    const rating = await json(await call('POST', '/api/resource-rating', { body: { resourceId: 17, remove: true } }));
+    assert.equal(rating.status, 200);
+    assert.equal(current.locals.calls.at(-1)[3], null);
+    assert.equal(rating.data.myRating, null);
+});

@@ -6,7 +6,7 @@ import { createPortalStore } from '../lib/portal-store.js';
 
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
 
-const NAMES = ['rateResource', 'getResourceRating', 'recordResourceClick', 'getResourceAnalytics',
+const NAMES = ['rateResource', 'getStudentResourceRatings', 'getResourceRating', 'recordResourceClick', 'getResourceAnalytics',
     'getResourceCategories', 'addResourceCategory', 'updateResourceCategory', 'setResourceCategoryActive', 'deleteResourceCategory', 'reorderResourceCategories'];
 
 function setup(...results) {
@@ -18,7 +18,7 @@ function setup(...results) {
     return { store, queries, schema: () => schema, cleared: () => cleared };
 }
 
-test('the factory returns the ten functions', () => {
+test('the factory returns the composed resource functions', () => {
     assert.deepEqual(Object.keys(setup().store).sort(), [...NAMES].sort());
 });
 
@@ -111,4 +111,12 @@ test('a category is deleted only when no link uses it (built in or not), and the
     assert.match(made.queries[0].sql, /NOT EXISTS \(SELECT 1 FROM portal_resources/);
     assert.equal(await made.store.deleteResourceCategory('lectureNotes'), false);
     assert.equal(made.cleared(), 2);
+});
+
+test('removing a vote is idempotent and scoped to the signed-in student', async () => {
+    const made = setup({rows:[{id:1}]},{rows:[],rowCount:0});
+    assert.deepEqual(await made.store.rateResource(1,'sam',null), {resource_id:1,helpful:null});
+    assert.match(made.queries[1].sql,/DELETE FROM portal_resource_feedback WHERE resource_id = \$1 AND username = \$2/);
+    assert.deepEqual(made.queries[1].params,[1,'sam']);
+    assert.equal(made.cleared(),1);
 });

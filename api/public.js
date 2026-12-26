@@ -2,6 +2,7 @@
 // Every route returns JSON only (no HTML). The browser scripts in pages/js call these.
 // Answers: no session -> 401, a request that is not understood -> 400, something missing -> 404, the database down -> 503 (never cached).
 import { PUBLIC_CACHE } from './helpers.js';
+import { clearLibraryCache } from '../lib/library-data.js';
 import { parseId, parseFlag } from '../lib/api-validate.js';
 import { renderMain } from '../lib/site-pages.js';
 import { SITE_KEYS } from '../lib/site-content.js';
@@ -120,13 +121,15 @@ export function registerPublicApi(app) {
             const username = await studentOf(req);
             if (!username) return signInNeeded(res);
             const resourceId = parseId(req.body?.resourceId);
-            const helpful = parseFlag(req.body?.helpful);
-            if (!resourceId || helpful === null) return res.status(400).json({ error: 'A resource and a helpful / not helpful choice are required.' });
+            const remove = req.body?.remove === true && req.body?.helpful === undefined;
+            const helpful = remove ? null : parseFlag(req.body?.helpful);
+            if (!resourceId || (!remove && (helpful === null || req.body?.remove !== undefined))) return res.status(400).json({ error: 'A resource and a helpful / not helpful choice or remove request are required.' });
             await app.locals.portalStore.initialize();
             const saved = await app.locals.portalStore.rateResource(resourceId, username, helpful);
             if (!saved) return res.status(404).json({ error: 'That resource is no longer available.' });
+            clearLibraryCache();
             const rating = await app.locals.portalStore.getResourceRating(resourceId);
-            return res.json({ helpful: Number(rating.helpful), notHelpful: Number(rating.not_helpful), total: Number(rating.total) });
+            return res.json({ helpful: Number(rating.helpful), notHelpful: Number(rating.not_helpful), total: Number(rating.total), myRating: helpful });
         } catch (error) {
             console.error('Resource rating request failed:', error);
             return res.status(503).json({ error: 'Resource feedback is temporarily unavailable.' });

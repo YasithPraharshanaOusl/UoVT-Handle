@@ -170,3 +170,9 @@ a.library-details-open.btn { display: flex; align-items: center; justify-content
 }
 body.is-tv-focus .resource-actions button { min-width: 44px; min-height: 44px; }
 @media (prefers-reduced-motion: reduce) { .subject-card { transition: none; } }
+
+/* Like/dislike are independent toggle buttons; the selected vote has a clear pressed state. */
+html body .resource-actions .resource-feedback button[aria-pressed="true"] {
+    background: var(--t-soft); color: var(--t-text); border-color: var(--t-accent);
+    box-shadow: inset 0 0 0 1px var(--t-accent); font-weight: 700;
+}

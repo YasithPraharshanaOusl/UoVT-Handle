@@ -23,16 +23,22 @@ export function registerStudentApi(app) {
             if (!isStudentProfileComplete(profile)) {
                 return res.status(403).json({ error: 'Complete your profile first.', redirect: '/account/complete-profile' });
             }
-            // Two independent reads, asked together.
-            const [database, pins, activity] = await Promise.all([
+            // Independent reads, asked together.
+            const [database, pins, activity, votes] = await Promise.all([
                 getLibraryDatabase(store, profile.department_id, profile.degree_course_id),
                 typeof store.getStudentPins === 'function' ? store.getStudentPins(username, profile.department_id, profile.degree_course_id) : [],
-                typeof store.getStudentActivity === 'function' ? store.getStudentActivity(username).catch(() => null) : null
+                typeof store.getStudentActivity === 'function' ? store.getStudentActivity(username).catch(() => null) : null,
+                typeof store.getStudentResourceRatings === 'function' ? store.getStudentResourceRatings(username) : []
             ]);
             const pinnedIds = pins.map(pin => Number(pin.resource_id)).filter(id => Number.isSafeInteger(id) && id > 0);
             // "New since your last visit" counts from the sign-in before this one.
             const lastVisitAt = activity?.previous_login_at ? new Date(activity.previous_login_at).toISOString() : null;
-            return res.json({ database, pinnedIds, lastVisitAt });
+            // Personal votes never enter the shared, department-level library cache.
+            const visible = new Set(Object.values(database).flatMap(periods =>
+                Object.values(periods).flatMap(subjects => subjects.flatMap(subject => (subject.links || []).map(link => Number(link.id))))));
+            const myRatings = Object.fromEntries(votes.filter(vote => visible.has(Number(vote.resource_id)))
+                .map(vote => [Number(vote.resource_id), vote.helpful === true || vote.helpful === 1 || vote.helpful === '1']));
+            return res.json({ database, pinnedIds, lastVisitAt, myRatings });
         } catch (error) {
             console.error('Student library request failed:', error);
             return res.status(503).json({ error: 'The library is temporarily unavailable.' });

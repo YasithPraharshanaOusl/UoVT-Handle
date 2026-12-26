@@ -332,6 +332,7 @@ test('library.js supports platform filter chips, one-tap copy link, and arrow-ke
     rootNode.dataset.category = 'notes';
     rootNode.dataset.semester = '1';
     const copiedUrls = [];
+    const votes = [];
 
     const db = {
         notes: {
@@ -358,10 +359,18 @@ test('library.js supports platform filter chips, one-tap copy link, and arrow-ke
         CustomEvent: class { constructor(n) { this.type = n; } },
         setTimeout, clearTimeout, requestAnimationFrame: fn => fn(),
         navigator: { clipboard: { writeText: async url => { copiedUrls.push(url); } } },
-        fetch: async () => ({ ok: true, status: 200, json: async () => ({ database: db, pinnedIds: [], lastVisitAt: null }) }),
+        fetch: async (url, options) => {
+            if (url === '/api/resource-rating') {
+                const body = JSON.parse(options.body); votes.push(body);
+                const myRating = body.remove ? null : body.helpful;
+                return {ok:true,status:200,json:async()=>({myRating,helpful:myRating===true?1:0,notHelpful:myRating===false?1:0})};
+            }
+            return { ok: true, status: 200, json: async () => ({ database: db, pinnedIds: [], lastVisitAt: null, myRatings: {} }) };
+        },
         sessionStorage: { getItem: () => null, setItem() { } },
         document: {
             body: makeEl('body'),
+            contains: () => true,
             createElement: makeEl,
             addEventListener() { },
             getElementById: id => ({
@@ -410,6 +419,19 @@ test('library.js supports platform filter chips, one-tap copy link, and arrow-ke
     await new Promise(resolve => setTimeout(resolve, 10));
     assert.deepEqual(copiedUrls, ['https://youtube.com/playlist?list=1']);
     assert.equal(copyBtn.textContent, '✓ Copied');
+
+    // Like twice removes it; selecting dislike then like switches the one vote.
+    const voteRow = actionsRow.children.find(c => c.className === 'resource-feedback');
+    const [like, dislike] = voteRow.children.filter(c => c.tag === 'button');
+    await like.listeners.click[0]();
+    assert.equal(like.textContent, '👍 1');
+    await like.listeners.click[0]();
+    assert.equal(like.textContent, '👍');
+    await dislike.listeners.click[0]();
+    assert.equal(dislike.textContent, '👎 1');
+    await like.listeners.click[0]();
+    assert.equal(dislike.textContent, '👎');
+    assert.deepEqual(votes, [{resourceId:10,helpful:true},{resourceId:10,remove:true},{resourceId:10,helpful:false},{resourceId:10,helpful:true}]);
 
     // ArrowRight on sem1 switches to sem2, moves focus, and scrolls active tab into view horizontally
     sem1.listeners.keydown[0]({ key: 'ArrowRight', preventDefault() { } });

@@ -17,6 +17,9 @@
     if (startWords) searchInput.value = startWords;
     let pendingJump = !!startWords && !startUrl.searchParams.get('class');
     const pinnedIds = new Set();
+    const myRatings = new Map();
+    const pendingRatings = new Set();
+    let votingReady = false;
     const semesterLinks = [...document.querySelectorAll('a[data-semester]')]; // links only: the library frame and the menu list carry data-semester too
     // The menu (portal-menu.js) may be drawn or redrawn at any time, so the category links are read again whenever they are needed.
     let categoryLinks = [];
@@ -457,17 +460,43 @@
         anchor.addEventListener('click', () => trackOpen(link.id));
         if (!link.id) { tools.remove(); return item; }
 
+        const ratingId = Number(link.id);
+        const paintVotes = () => {
+            for (const [value, button] of thumbs) {
+                const selected = myRatings.get(ratingId) === (value === 'true');
+                const count = Math.max(0, Number(value === 'true' ? link.up : link.down) || 0);
+                button.textContent = (value === 'true' ? '👍' : '👎') + (count ? ' ' + count : '');
+                button.setAttribute('aria-pressed', String(selected));
+                button.disabled = !votingReady || pendingRatings.has(ratingId);
+            }
+        };
+        paintVotes();
         for (const [value, button] of thumbs) {
             button.addEventListener('click', async () => {
+                if (!votingReady || pendingRatings.has(ratingId)) return;
+                const desired = value === 'true';
+                const remove = myRatings.get(ratingId) === desired;
                 const hadFocus = document.activeElement === button;
-                for (const [, other] of thumbs) other.disabled = true;
+                pendingRatings.add(ratingId);
+                paintVotes();
                 try {
-                    const response = await fetch('/api/resource-rating', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ resourceId: link.id, helpful: value }) });
+                    const response = await fetch('/api/resource-rating', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(remove ? { resourceId: link.id, remove: true } : { resourceId: link.id, helpful: desired }) });
                     if (!response.ok) throw new Error('Feedback could not be saved.');
-                    feedback.classList.add('has-message'); feedback.classList.add('is-saved'); note.textContent = 'Thanks for your feedback';
+                    const rating = await response.json();
+                    if (rating.myRating === null) myRatings.delete(ratingId);
+                    else if (typeof rating.myRating === 'boolean') myRatings.set(ratingId, rating.myRating);
+                    else throw new Error('Feedback state could not be confirmed.');
+                    link.up = Math.max(0, Number(rating.helpful) || 0);
+                    link.down = Math.max(0, Number(rating.notHelpful) || 0);
+                    feedback.classList.remove('has-message');
+                    note.textContent = remove ? 'Rating removed' : 'Rating saved';
+                    // Save the private state with the existing user-specific session cache.
+                    try { sessionStorage.setItem(cacheKey, JSON.stringify({ database: portalData, pinnedIds: [...pinnedIds], lastVisitAt: lastVisitAt ? new Date(lastVisitAt).toISOString() : null, myRatings: Object.fromEntries(myRatings) })); } catch {}
                 } catch (error) { feedback.classList.add('has-message'); note.textContent = error.message; } finally {
-                    for (const [, other] of thumbs) other.disabled = false;
-                    if (hadFocus && document.contains(button)) button.focus();
+                    pendingRatings.delete(ratingId);
+                    paintVotes();
+                    if (!document.contains(button)) renderResources();
+                    else if (hadFocus) button.focus();
                 }
             });
         }
@@ -695,6 +724,10 @@
     });
 
     function applyAnswer(answer) {
+        myRatings.clear();
+        for (const [id, value] of Object.entries(answer.myRatings || {})) {
+            if (typeof value === 'boolean') myRatings.set(Number(id), value);
+        }
         portalData = answer.database && typeof answer.database === 'object' ? answer.database : {};
         pinnedIds.clear();
         for (const id of Array.isArray(answer.pinnedIds) ? answer.pinnedIds : []) pinnedIds.add(Number(id));
@@ -722,7 +755,8 @@
         .then(answer => {
             if (!answer) return;
             const text = JSON.stringify(answer);
-            if (loaded && text === shownText) return;
+            votingReady = true;
+            if (loaded && text === shownText) { renderResources(); return; }
             applyAnswer(answer);
             shownText = text;
             try { sessionStorage.setItem(cacheKey, text); } catch (error) { /* storage blocked: the page still works */ }

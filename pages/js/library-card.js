@@ -126,6 +126,7 @@ function buildResourceItem(link, { isNew = false, pinned = false, preview = fals
         button.type = 'button';
         button.setAttribute('aria-label', labelText);
         button.title = labelText;
+        button.setAttribute('aria-pressed', 'false');
         if (preview) button.disabled = true;
         return [value, button];
     });
