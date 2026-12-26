@@ -30,7 +30,9 @@ export default async function(req, res) {
 
         const filters = req.method === 'POST' ? req.body : req.query;
         const query = typeof filters?.q === 'string' ? filters.q.trim().slice(0, 100) : '';
-        const scope = SCOPES.some(([id]) => id === filters?.scope) ? filters.scope : 'all';
+        const requestedScope = SCOPES.some(([id]) => id === filters?.scope) ? filters.scope : 'all';
+        const campusScope = ['home','other'].includes(filters?.campusScope) ? filters.campusScope : ['home','other'].includes(requestedScope) ? requestedScope : 'all';
+        const scope = ['home','other'].includes(requestedScope) ? 'all' : requestedScope;
         const universityId = parsePositiveId(filters?.universityId);
         const departmentId = parsePositiveId(filters?.departmentId);
         const page = parsePage(filters?.page);
@@ -40,9 +42,9 @@ export default async function(req, res) {
 
         // Export CSV: the same filters as the list, every matching student (not only this page), written to the audit log.
         if (req.method === 'GET' && req.query.export === 'csv') {
-            const everyone = await store.getAdminUsers({ query, scope, universityId, departmentId });
+            const everyone = await store.getAdminUsers({ query, scope, campusScope, universityId, departmentId });
             const rows = studentExportRows(everyone);
-            await Promise.resolve(store.recordSecurityEvent?.({ eventType: 'students_exported', actor: await adminUsername(store) || 'admin', detail: studentExportDetail(rows.length, { query, scope, universityId, departmentId }) }));
+            await Promise.resolve(store.recordSecurityEvent?.({ eventType: 'students_exported', actor: await adminUsername(store) || 'admin', detail: studentExportDetail(rows.length, { query, scope, campusScope, universityId, departmentId }) }));
             res.setHeader('Content-Type', 'text/csv; charset=utf-8');
             res.setHeader('Content-Disposition', `attachment; filename="${studentExportName()}"`);
             res.setHeader('Cache-Control', 'no-store');
@@ -55,7 +57,7 @@ export default async function(req, res) {
             if (action === STUDENT_BULK_ACTION) {
                 // "Select all N matching" resolves the names here, from the same filters the page was showing.
                 if (req.body?.selectMatching === '1') {
-                    const everyone = await store.getAdminUsers({ query, scope, universityId, departmentId });
+                    const everyone = await store.getAdminUsers({ query, scope, campusScope, universityId, departmentId });
                     req.body.usernames = everyone.map(user => user.username);
                 }
                 ({ message, messageType } = await runBulkStudentAction(store, req.body, actor, { clearBlockCache: () => req.app.locals.security?.clearBlockCache?.() }));
@@ -123,7 +125,7 @@ export default async function(req, res) {
         }
 
         const [userData, universities, departments, blockedEmails, appealCount] = await Promise.all([
-            store.getAdminUsers({ query, scope, universityId, departmentId, page, pageSize, paged: true }),
+            store.getAdminUsers({ query, scope, campusScope, universityId, departmentId, page, pageSize, paged: true }),
             store.getUniversities(),
             store.getDepartments(),
             store.listOrphanBlockedEmails ? store.listOrphanBlockedEmails() : [],
@@ -135,7 +137,7 @@ export default async function(req, res) {
         const effectivePage = typeof userData.page === 'number' ? userData.page : page;
 
         return res.send(renderUsersPage(users, universities, departments, {
-            query, scope, universityId, departmentId, page: effectivePage, pageSize, total, pageCount, message, messageType, blockedEmails, appealCount
+            query, scope, campusScope, universityId, departmentId, page: effectivePage, pageSize, total, pageCount, message, messageType, blockedEmails, appealCount
         }));
     } catch (error) {
         console.error('Admin user management error:', error);
@@ -171,7 +173,7 @@ function departmentOptions(departments, selectedId, { keep = '' } = {}) {
 
 function hiddenFilters(filters) {
     return `<input type="hidden" name="q" value="${escapeHtml(filters.query)}">
-        <input type="hidden" name="scope" value="${escapeHtml(filters.scope)}">
+        <input type="hidden" name="scope" value="${escapeHtml(filters.scope)}"><input type="hidden" name="campusScope" value="${escapeHtml(filters.campusScope || "all")}">
         <input type="hidden" name="universityId" value="${escapeHtml(filters.universityId || '')}">
         <input type="hidden" name="departmentId" value="${escapeHtml(filters.departmentId || '')}">
         <input type="hidden" name="pageSize" value="${escapeHtml(String(filters.pageSize))}">
@@ -183,9 +185,9 @@ function renderUsersPage(users, universities, departments, filters) {
     const pageEnd = Math.min(filters.page * filters.pageSize, filters.total);
     const link = (patch = {}) => {
         const params = new URLSearchParams();
-        const merged = { q: filters.query, scope: filters.scope, universityId: filters.universityId, departmentId: filters.departmentId, pageSize: filters.pageSize, page: filters.page, ...patch };
+        const merged = { q: filters.query, scope: filters.scope, campusScope: filters.campusScope, universityId: filters.universityId, departmentId: filters.departmentId, pageSize: filters.pageSize, page: filters.page, ...patch };
         for (const [key, value] of Object.entries(merged)) {
-            if (value === '' || value == null || (key === 'scope' && value === 'all') || (key === 'pageSize' && Number(value) === 25) || (key === 'page' && Number(value) === 1)) continue;
+            if (value === '' || value == null || (['scope','campusScope'].includes(key) && value === 'all') || (key === 'pageSize' && Number(value) === 25) || (key === 'page' && Number(value) === 1)) continue;
             params.set(key, String(value));
         }
         const text = params.toString();
@@ -220,7 +222,7 @@ function renderUsersPage(users, universities, departments, filters) {
             chatBlockText: user.chat_blocked_permanent ? 'Support chat blocked permanently' : user.chat_blocked_until ? 'Support chat blocked until ' + fmtDate(user.chat_blocked_until) : '',
             canApprove: Boolean(user.account_locked || user.account_approved === false),
             canUnblock: Boolean(user.account_locked && user.locked_device_blocked),
-            statusText: status.text, statusNote: status.note, joined: fmtDate(user.created_at)
+            statusText: status.text, statusNote: status.note, joined: fmtDate(user.created_at), lastSignIn: user.last_login_at ? fmtDate(user.last_login_at) : "Never signed in"
         };
         return `<tr data-user="${escapeHtml(user.username)}">
             <td class="am-check"><input type="checkbox" data-bulk-row value="${escapeHtml(user.username)}" aria-label="Select ${escapeHtml(user.username)}"></td>
@@ -234,12 +236,12 @@ function renderUsersPage(users, universities, departments, filters) {
         </tr>`;
     }).join('');
 
-    const chips = SCOPES.map(([id, label]) => `<a class="am-chip-link" href="${escapeHtml(link({ scope: id, page: 1 }))}"${filters.scope === id ? ' aria-current="true"' : ''}>${escapeHtml(label)}${id === 'appeals' && filters.appealCount > 0 ? ` <b class="am-tab-count">${filters.appealCount > 99 ? '99+' : filters.appealCount}</b>` : ''}</a>`).join('');
+    const chips = SCOPES.slice(0, 3).map(([id, label]) => `<a class="am-chip-link" href="${escapeHtml(link({ campusScope: id, page: 1 }))}"${(filters.campusScope || 'all') === id ? ' aria-current="true"' : ''}>${escapeHtml(label)}${id === 'appeals' && filters.appealCount > 0 ? ` <b class="am-tab-count">${filters.appealCount > 99 ? '99+' : filters.appealCount}</b>` : ''}</a>`).join('');
 
     const editForm = `
         <form class="am-form" id="student-edit-form" method="POST" action="/team/admin/users">
             ${hiddenFilters(filters)}<input type="hidden" name="action" value="${STUDENT_DETAILS_ACTION}"><input type="hidden" name="username" value="">
-            <p class="am-section-title">Account</p>
+            <p class="am-section-title">Account</p><p class="am-hint">Last sign-in: <span data-fill-text="lastSignIn"></span></p>
             <label>Username<input name="newUsername" maxlength="32" minlength="3" pattern="[A-Za-z0-9._\\-]{3,32}" required><small>Changing the username signs the student out. Passwords cannot be changed here.</small></label>
             <label>University e-mail<input name="newEmail" type="email" maxlength="254"></label>
             <p class="am-section-title">Study details</p>
@@ -381,7 +383,8 @@ ${adminHead('Students')}
         ${flash(filters.message, filters.messageType)}
         <nav class="am-chips" aria-label="Account groups">${chips}</nav>
         <form class="am-toolbar" method="GET" action="/team/admin/users">
-            <input type="hidden" name="scope" value="${escapeHtml(filters.scope)}">
+            <input type="hidden" name="campusScope" value="${escapeHtml(filters.campusScope || "all")}">
+            <label class="am-field"><span>Account status</span><select name="scope">${SCOPES.filter(([id])=>!["home","other"].includes(id)).map(([id,label]) => `<option value="${id}"${filters.scope === id ? " selected" : ""}>${escapeHtml(label)}</option>`).join("")}</select></label>
             <label class="am-field am-search"><span class="admin-sr-only">Search students</span>${icon('search', 16)}
                 <input type="search" name="q" value="${escapeHtml(filters.query)}" maxlength="100" placeholder="Search username, index number, e-mail, university or department" aria-label="Search students"></label>
             <label class="am-field"><span>University</span><select name="universityId" onchange="this.form.departmentId.value='';this.form.requestSubmit()"><option value="">All universities</option>${universityOptions}</select></label>
@@ -389,7 +392,7 @@ ${adminHead('Students')}
             <label class="am-field"><span>Rows</span><select name="pageSize" onchange="this.form.requestSubmit()">${PAGE_SIZES.map(n => `<option value="${n}"${n === filters.pageSize ? ' selected' : ''}>${n} per page</option>`).join('')}</select></label>
             <button class="admin-button" type="submit">Search</button>
             <a class="admin-secondary-button" href="${escapeHtml(link({ export: 'csv', page: 1, pageSize: 25 }))}" download>${icon('download', 16)}<span>Export CSV</span></a>
-            ${filters.query || filters.universityId || filters.departmentId || filters.scope !== 'all' ? '<a class="admin-secondary-button" href="/team/admin/users">Clear</a>' : ''}
+            ${filters.query || filters.universityId || filters.departmentId || filters.scope !== 'all' || filters.campusScope !== 'all' ? '<a class="admin-secondary-button" href="/team/admin/users">Clear filters</a>' : ''}
         </form>
         <div data-bulk data-bulk-total="${filters.total}">
             <div class="am-matching" data-bulk-matching hidden>All ${users.length} on this page are selected. <button type="button" class="am-link-button">Select all ${filters.total.toLocaleString()} matching students</button></div>

@@ -26,7 +26,7 @@ export default async function translationsPage(req, res) {
             if (!security.verifyCsrfToken(String(body._csrf || ''), scope)) {
                 return res.status(403).send('This form has expired. Refresh the page and try again.');
             }
-            if (body.action === 'save-phrase') {
+            if (body.action === 'save-phrase' || body.action === 'save-next') {
                 if (!languages.some(item => item.code === query.language && item.code !== 'en')) {
                     result = { status: 400, message: 'Choose an available translation language.' };
                 } else {
@@ -45,6 +45,10 @@ export default async function translationsPage(req, res) {
             }
             if (wantsJson) return res.status(result.status).json({ ok: result.status === 200, message: result.message });
             if (result.status === 200) {
+                if (body.action === 'save-next' && unsaved?.trim()) {
+                    const next = await store.getTranslations({language:query.language, combinedSearch:typeof query.q === 'string' ? query.q : '', status:'missing', limit:1});
+                    return res.redirect(303, phraseLibraryUrl(path, {language:query.language,q:query.q,status:'missing',page:1,phrase:next.items[0]?.id,saved}));
+                }
                 const { language, q, status, page, phrase } = query;
                 return res.redirect(303, phraseLibraryUrl(path, { language, q, status, page, phrase, saved }));
             }
@@ -56,12 +60,15 @@ export default async function translationsPage(req, res) {
 
         const library = await loadPhraseLibrary(store, languages, query, false);
         const { selected, state } = library;
+        const index = library.result.items.findIndex(item=>item.id === selected?.id);
+        const nextItem = library.result.items[index+1];
+        const skip = nextItem ? phraseLibraryUrl(path,state,{phrase:nextItem.id}) : state.page < library.pageCount ? phraseLibraryUrl(path,state,{page:state.page+1,phrase:null}) : "";
         const editor = selected ? `<section class="trn-panel phrase-editor"><h2>Edit translation</h2>
             <form class="trn-form" method="POST" data-phrase-edit data-original="${e(selected.translations?.[state.language] || '')}"
                 action="${e(phraseLibraryUrl(path, state, { phrase: selected.id }))}">${csrf}
                 ${phraseEditor({ source: selected.source_text, target: result?.status >= 400 && Number(selected.id) === phraseId(query.phrase)
                     ? unsaved ?? selected.translations?.[state.language] : selected.translations?.[state.language], language: state.language })}
-                <button class="admin-button" name="action" value="save-phrase" data-save-phrase type="submit">Save</button>
+                <button class="admin-button" name="action" value="save-phrase" data-save-phrase type="submit">Save</button><button class="admin-secondary-button" name="action" value="save-next" type="submit">Save &amp; next untranslated</button>${skip ? `<a class="admin-secondary-button" href="${e(skip)}">Skip</a>` : ""}
             </form></section>` : '';
         return res.send(`<!doctype html><html lang="en" translate="no"><head>
             <link href="/css/translator-workspace.css" rel="stylesheet">${adminHead('Translations')}</head><body>

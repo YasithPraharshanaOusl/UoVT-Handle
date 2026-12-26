@@ -170,10 +170,10 @@ export default async function specialDaySettingsPage(req, res) {
             const source = event.id === 'ramadan' && savedDate && !range.start ? 'Configured date · confirm local moon sighting' : range.start ? 'Custom time range' : savedDate ? 'Admin override' : published.dates[event.id] ? (published.source?.startsWith('https://www.googleapis.com/') ? 'Google holiday calendar' : 'Sri Lanka official calendar') : fixedDate ? 'Annual default' : 'Manual confirmation required';
             const suggestion = event.id === 'ramadan' ? islamicSuggestion || suggestions?.dates[event.id] : suggestions?.dates[event.id];
             const isDisabled = disabled.has(event.id);
-            const state = isDisabled ? 'disabled' : activeForYear.has(event.id) ? 'active' : !window ? 'missing' : 'scheduled';
-            const status = { disabled: 'Disabled', active: 'Active now', missing: 'Needs a date', scheduled: 'Scheduled' }[state];
+            const state = isDisabled ? 'disabled' : !window ? 'missing' : Date.now() >= window.end ? 'completed' : Date.now() >= window.start ? 'active' : 'scheduled';
+            const status = { disabled: 'Disabled', active: 'Active now', missing: 'Needs a date', scheduled: 'Upcoming', completed: 'Completed' }[state];
             const hint = fixedDate ? 'Default: ' + dateLabel(fixedDate) + '. Leave blank to use it.' : event.dateNote || 'Enter the locally observed date.';
-            return `<article class="sd-admin-event" data-sd-event data-name="${e(event.label.toLowerCase())}" data-fixed-date="${e(fixedDate)}" data-original-date="${e(savedDate)}" data-original-start="${e(range.start || '')}" data-original-end="${e(range.end || '')}" data-window-label="${e(window ? timeLabel(window.start) + ' – ' + timeLabel(window.end) : 'Not configured')}" data-active-today="${activeForYear.has(event.id) ? '1' : '0'}" data-state="${state}">
+            return `<article class="sd-admin-event" data-sd-event data-name="${e(event.label.toLowerCase())}" data-fixed-date="${e(fixedDate)}" data-original-date="${e(savedDate)}" data-original-start="${e(range.start || '')}" data-original-end="${e(range.end || '')}" data-window-label="${e(window ? timeLabel(window.start) + ' – ' + timeLabel(window.end) : 'Not configured')}" data-active-today="${activeForYear.has(event.id) ? '1' : '0'}" data-original-state="${state}" data-state="${state}" data-original-enabled="${isDisabled ? "0" : "1"}">
                 <div class="sd-admin-event-main">
                     <span class="sd-admin-event-icon" aria-hidden="true">${e(event.icon)}</span>
                     <div class="sd-admin-event-name"><strong>${e(event.label)}</strong><small>${e(source)} · ${event.durationDays || 1} ${event.durationDays === 1 ? 'day' : 'days'}</small><a class="sd-admin-event-preview" href="/?ullmsThemePreview=${e(event.id)}" target="_blank" rel="noopener" aria-label="Preview ${e(event.label)} theme">Preview theme ↗</a></div>
@@ -209,7 +209,7 @@ export default async function specialDaySettingsPage(req, res) {
             <header class="mgmt-page-head sd-admin-heading"><div><h1>Special-day effects</h1><p>Manage seasonal themes, annual observances and live previews for ULLMS.</p></div><span class="sd-admin-year-chip">${year}</span></header>
             ${req.query?.sync === 'success' ? '<p class="admin-alert success" role="status">Holiday calendar fetched and saved successfully. Manual overrides were kept.</p>' : req.query?.sync === 'failed' ? '<p class="admin-alert" role="alert">' + (req.query?.provider === 'google' ? 'Google Calendar' : 'Holiday calendar') + ' sync failed. Your previous calendar is unchanged. Try again later or enter dates manually.</p>' : ''}
             ${req.query?.saved === '1' ? '<p class="admin-alert success" role="status">Special-day settings saved successfully.</p>' : ''}
-            <section class="sd-admin-stats" aria-label="Saved calendar summary">
+            <div data-p1-views data-p1-default="${req.query?.saved === "1" ? "calendar" : req.query?.sync ? "sync" : "overview"}"><nav class="p1-view-nav" aria-label="Special-day sections"><button type="button" data-p1-tab="overview">Overview</button><button type="button" data-p1-tab="calendar">Calendar</button><button type="button" data-p1-tab="themes">Theme settings</button><button type="button" data-p1-tab="sync">Synchronization</button></nav><section data-p1-view="overview"><section class="sd-admin-stats" aria-label="Saved calendar summary">
                 <article><span>Enabled occasions</span><strong>${enabledCount}<small> / ${SPECIAL_DAYS.length}</small></strong><p>Across all years</p></article>
                 <article><span>Scheduled in ${year}</span><strong>${readyCount}</strong><p>Enabled with a valid schedule</p></article>
                 <article class="sd-admin-stat-warning"><span>Dates to configure</span><strong>${missingCount}</strong><p>Enabled occasions in ${year}</p></article>
@@ -220,8 +220,8 @@ export default async function specialDaySettingsPage(req, res) {
                 <div class="sd-admin-year-actions"><select id="sd-year" name="year">
                 ${Array.from({ length: 7 }, (_, index) => currentYear - 1 + index).map(value => '<option value="' + value + '"' + (year === value ? ' selected' : '') + '>' + value + '</option>').join('')}
                 </select><button class="sd-admin-secondary" type="submit">View year</button></div>
-            </form>
-            <section class="sd-admin-source sd-admin-sync" aria-label="Calendar synchronization">
+            </form></section>
+            <section data-p1-view="sync" class="sd-admin-source sd-admin-sync" aria-label="Calendar synchronization">
                 <div><h2>Holiday calendar synchronization</h2>
                 <p>${published.status === 'saved' ? (published.source?.startsWith('https://www.googleapis.com/') ? 'Google Calendar holidays saved in the database.' : 'CBSL holidays saved in the database.') : published.status === 'verified' ? 'Using verified built-in holiday dates until your first successful sync.' : 'No holiday calendar saved for this year yet.'}</p>
                 <p><strong>Primary:</strong> Google Calendar · ${process.env.GOOGLE_CALENDAR_API_KEY ? 'Configured' : 'API key not configured'}</p><p><strong>Fallback:</strong> CBSL official holiday calendar</p><a href="${e(officialCalendarUrl(year))}" target="_blank" rel="noopener">View CBSL source ↗</a>
@@ -232,8 +232,8 @@ export default async function specialDaySettingsPage(req, res) {
                 <p>International suggestions: ${suggestions ? e(suggestions.status) : process.env.CALENDARIFIC_API_KEY ? 'Ready for review' : 'Optional · API key not configured'}.</p></div>
                 <div class="sd-admin-source-actions"><form method="POST" action="${HERE}" data-calendar-sync-form><input type="hidden" name="year" value="${year}"><input type="hidden" name="action" value="fetch-calendar"><button class="admin-button" type="submit">Fetch &amp; save holidays (auto)</button></form><form method="POST" action="${HERE}" data-calendar-sync-form><input type="hidden" name="year" value="${year}"><input type="hidden" name="action" value="fetch-google-calendar"><button class="sd-admin-secondary" type="submit"${process.env.GOOGLE_CALENDAR_API_KEY ? '' : ' disabled'}>Fetch Google Calendar</button></form><form method="POST" action="${HERE}" data-calendar-sync-form><input type="hidden" name="year" value="${year}"><input type="hidden" name="action" value="fetch-islamic-calendar"><button type="submit" class="sd-admin-secondary">Fetch Islamic Calendar</button></form><a class="sd-admin-secondary" href="${HERE}?year=${year}&amp;suggestions=1">Review international dates</a></div>
             </section>
-            <form method="POST" action="${HERE}" class="sd-admin-form" id="sd-admin-form"><input type="hidden" name="action" value="save"><input type="hidden" name="year" value="${year}"><input type="hidden" name="avurudu_effects_present" value="1">
-                <section class="sd-admin-preview" aria-labelledby="sd-admin-preview-title">
+            <form method="POST" action="${HERE}" class="sd-admin-form" id="sd-admin-form" data-p1-form="calendar themes"><input type="hidden" name="action" value="save"><input type="hidden" name="year" value="${year}"><input type="hidden" name="avurudu_effects_present" value="1">
+                <section data-p1-view="themes" class="sd-admin-preview" aria-labelledby="sd-admin-preview-title">
                     <div class="sd-admin-preview-top">
                         <div class="sd-admin-preview-copy">
                             <p class="sd-admin-preview-kicker">Sinhala &amp; Tamil New Year</p>
@@ -249,18 +249,18 @@ export default async function specialDaySettingsPage(req, res) {
                     <div class="sd-admin-effects-heading"><h3>Decorations</h3><span>Save changes before opening the saved preview.</span></div>
                     <div class="sd-admin-effect-grid">${effectRows}</div>
                 </section>
-                <section class="sd-admin-calendar" aria-labelledby="sd-calendar-title">
+                <section data-p1-view="calendar" class="sd-admin-calendar" aria-labelledby="sd-calendar-title">
                     <div class="sd-admin-events-heading"><div><h2 id="sd-calendar-title">Celebration calendar</h2><p>Occasions are ordered by date for ${year}, from January to December. Unconfirmed dates appear last.</p></div><span>${SPECIAL_DAYS.length} occasions</span></div>
                     <div class="sd-admin-filters">
                         <div><label for="sd-search">Search occasions</label><input id="sd-search" type="search" placeholder="Search by name" autocomplete="off"></div>
-                        <div><label for="sd-filter">Filter by status</label><select id="sd-filter"><option value="all">All occasions</option><option value="active">Active now</option><option value="scheduled">Scheduled</option><option value="missing">Needs a date</option><option value="disabled">Disabled</option></select></div>
+                        <div><label for="sd-filter">Filter by status</label><select id="sd-filter"><option value="all">All occasions</option><option value="active">Active now</option><option value="scheduled">Upcoming</option><option value="completed">Completed</option><option value="draft">Unsaved changes</option><option value="missing">Needs a date</option><option value="disabled">Disabled</option></select></div>
                     </div>
                     <div class="sd-admin-list-head" aria-hidden="true"><span>Occasion</span><span>Calendar date</span><span>Status</span><span>Enable</span></div>
                     <div class="sd-admin-event-list">${eventRows}</div>
                     <p id="sd-results" class="sd-admin-results" role="status">${SPECIAL_DAYS.length} occasions shown</p>
                 </section>
                 <footer class="sd-admin-footer"><p id="sd-save-status" role="status">Changes take effect on configured dates. Personal birthday greetings remain separate.</p><button class="admin-button" type="submit">Save special-day settings</button></footer>
-            </form>
+            </form></div>
         </main></body></html>`;
         return res.send(body);
     } catch (error) {
