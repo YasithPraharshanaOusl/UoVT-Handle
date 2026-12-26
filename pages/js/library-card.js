@@ -57,9 +57,9 @@ function savedAutomaticPicture(subject) {
     return '';
 }
 function platformFallbackPicture(subject) {
-    for (const link of subject.coverLinks || subject.links || []) {
+    for (const link of [...(subject.coverLinks || []), ...(subject.links || [])]) {
         try {
-            const url = new URL(link.url);
+            const url = new URL(typeof link === 'string' ? link : link.url);
             if (url.protocol !== 'https:' || url.username || url.password || url.port) continue;
             if (url.hostname === 'drive.google.com' || url.hostname === 'docs.google.com')
                 return '/subject-images/preview-drive-' + (/\/folders\//.test(url.pathname) ? 'folder' : 'file') + '.svg';
@@ -74,8 +74,8 @@ function buildSubjectPicture(subject) {
     const image = makePicture();
     const manual = explicitPicture(subject);
     const automatic = savedAutomaticPicture(subject);
-    const address = manual || automatic || DEFAULT_PICTURE;
-    if (!manual && automatic && (automatic.startsWith('/subject-images/preview-') || /https:\/\/(?:drive\.google\.com|[^/]*googleusercontent\.com)\//.test(automatic))) image.classList.add('is-document-preview');
+    const address = manual || automatic || platformFallbackPicture(subject);
+    if (!manual && (address.startsWith('/subject-images/preview-') || /https:\/\/(?:drive\.google\.com|[^/]*googleusercontent\.com)\//.test(address))) image.classList.add('is-document-preview');
     image.addEventListener('error', () => {
         const current = image.getAttribute('src');
         const fallback = platformFallbackPicture(subject);
@@ -87,7 +87,7 @@ function buildSubjectPicture(subject) {
     return image;
 }
 function buildCompactPicture(subject, category) {
-    const saved = savedAutomaticPicture(subject);
+    const saved = savedAutomaticPicture(subject) || platformFallbackPicture(subject);
     const icon = buildMediaIcon(category);
     if (!saved) return icon;
     const wrapper = textNode('span', 'subject-card-thumbnail', '');
