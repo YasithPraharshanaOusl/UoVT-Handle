@@ -448,11 +448,11 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
                 <div class="admin-form-group"><label for="title">Subject or title</label>
                     <input id="title" type="text" name="title" maxlength="160" placeholder="For example: Mathematics for IT (IT1101)" value="${escapeHtml(kept.title || '')}" required></div>
                 <div class="admin-step-grid">
-                    <div class="admin-form-group"><label for="subjectImageSample">Subject picture (optional)</label>
-                        <select id="subjectImageSample" name="subjectImageSample"><option value="">Default picture</option>${SAMPLE_PICTURES.map(item => `<option value="${escapeHtml(item.value)}"${item.value === kept.subjectImageSample ? ' selected' : ''}>${escapeHtml(item.label)}</option>`).join('')}</select></div>
-                    <div class="admin-form-group"><label for="subjectImageUrl">…or a picture address</label>
+                    <div class="admin-form-group"><label for="subjectImageSample">Cover image (optional)</label>
+                        <select id="subjectImageSample" name="subjectImageSample"><option value="">Automatic cover</option>${SAMPLE_PICTURES.map(item => `<option value="${escapeHtml(item.value)}"${item.value === kept.subjectImageSample ? ' selected' : ''}>${escapeHtml(item.label)}</option>`).join('')}</select></div>
+                    <div class="admin-form-group"><label for="subjectImageUrl">Custom image URL (optional)</label>
                         <input id="subjectImageUrl" type="url" name="subjectImageUrl" maxlength="2048" inputmode="url" placeholder="https://..." autocomplete="off" value="${escapeHtml(kept.subjectImageUrl || '')}">
-                        <p class="admin-field-hint">Shown on the subject's card for all its links. An address wins over the sample; empty keeps the picture the subject already has.</p></div>
+                        <p class="admin-field-hint">After saving, generate missing previews from Cover management in Resource links. A custom image URL or sample takes priority; leaving both empty keeps an existing custom cover. No image files are uploaded.</p></div>
                 </div>
                 <div class="admin-form-group"><label for="url">Full link address</label>
                     <input id="url" type="url" name="url" maxlength="2048" inputmode="url" placeholder="https://..." value="${escapeHtml(kept.url || '')}" required>
@@ -668,6 +668,7 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
             hint();
         }
     </script>
+    <script src="/js/category-icons.js" defer></script>
     <script src="/js/library-card.js" defer></script>
     <div hidden data-term-map="${escapeHtml(JSON.stringify(termMap))}"></div>
     <script type="module" src="/js/admin-term-labels.js"></script>

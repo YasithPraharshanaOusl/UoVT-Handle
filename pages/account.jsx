@@ -69,7 +69,7 @@ export default async function(req, res) {
     <title>${pageTitle('Learning portal')}</title>
     <link href="/css/global.css" rel="stylesheet">
     <link href="/css/account.css" rel="stylesheet">
-    <link href="/css/account-bell.css" rel="stylesheet"><link href="/css/portal-menu.css" rel="stylesheet">
+    <link href="/css/account-bell.css" rel="stylesheet"><link href="/css/portal-menu.css" rel="stylesheet"><link href="/css/category-icons.css" rel="stylesheet">
     <link href="/css/library-cards.css" rel="stylesheet"><link href="/css/student-responsive.css" rel="stylesheet"><link href="/css/student-kit.css" rel="stylesheet"><link href="/css/portal-mobile.css" rel="stylesheet">
 </head>
 <body>
@@ -79,9 +79,7 @@ export default async function(req, res) {
         <main class="content portal-content" id="library" data-category="${escapeHtml(pageClass)}" data-semester="${semNumber}" data-term-label="${escapeHtml(termLabel)}" data-periods-per-year="${periodsPerYearOf(studentProfile)}" data-cache-key="${escapeHtml('ullms-library-v4-' + String(appVersion) + '-' + String(studentProfile.username || username))}">
             <div class="account-bell" id="accountBell"></div>
             <section class="account-hero">
-                <p class="account-eyebrow">ULLMS STUDENT LEARNING PORTAL</p>
                 <h1>Learning library</h1>
-                <p>Choose a collection and ${escapeHtml(termLabel.toLowerCase())} to explore your study resources.</p>
             </section>
             <div id="menuNotices"></div>
             <div class="content-heading" aria-live="polite">
@@ -98,7 +96,7 @@ export default async function(req, res) {
         </main>
     </div>
     <footer.comp></footer.comp>
-    <script src="/js/portal-menu.js" defer></script><script src="/js/portal-drawer.js" defer></script><script src="/js/student-kit.js" defer></script>
+    <script src="/js/category-icons.js" defer></script><script src="/js/portal-menu.js" defer></script><script src="/js/portal-drawer.js" defer></script><script src="/js/student-kit.js" defer></script>
     <script src="/js/library-card.js" defer></script>
     <script src="/js/library.js" defer></script><script src="/js/overview-hero.js" defer></script><script src="/js/tv-keypad.js" defer></script>
 </body>
@@ -573,7 +571,7 @@ async function handleDashboard(req, res, store) {
     <title>${pageTitle('My dashboard')}</title>
     <link href="/css/global.css" rel="stylesheet">
     <link href="/css/account.css" rel="stylesheet">
-    <link href="/css/account-bell.css" rel="stylesheet"><link href="/css/portal-menu.css" rel="stylesheet"><link href="/css/dashboard-calm.css" rel="stylesheet"><link href="/css/student-responsive.css" rel="stylesheet"><link href="/css/student-kit.css" rel="stylesheet"><link href="/css/portal-mobile.css" rel="stylesheet">
+    <link href="/css/account-bell.css" rel="stylesheet"><link href="/css/portal-menu.css" rel="stylesheet"><link href="/css/category-icons.css" rel="stylesheet"><link href="/css/dashboard-calm.css" rel="stylesheet"><link href="/css/student-responsive.css" rel="stylesheet"><link href="/css/student-kit.css" rel="stylesheet"><link href="/css/portal-mobile.css" rel="stylesheet">
 </head>
 <body>
     <nav.comp></nav.comp>
@@ -606,7 +604,7 @@ async function handleDashboard(req, res, store) {
         </main>
     </div>
     <footer.comp></footer.comp>
-    <script src="/js/portal-menu.js" defer></script><script src="/js/portal-drawer.js" defer></script><script src="/js/student-kit.js" defer></script>
+    <script src="/js/category-icons.js" defer></script><script src="/js/portal-menu.js" defer></script><script src="/js/portal-drawer.js" defer></script><script src="/js/student-kit.js" defer></script>
     <script src="/js/dashboard.js" defer></script><script src="/js/overview-hero.js" defer></script><script src="/js/tv-keypad.js" defer></script>
 </body>
 </html>`);
@@ -664,7 +662,7 @@ function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, session
     <meta name="robots" content="noindex">
     <title>${escapeHtml(pageTitle('Profile & settings'))}</title>
     <link href="/css/global.css" rel="stylesheet">
-    <link href="/css/account.css" rel="stylesheet"><link href="/css/settings-tabs.css" rel="stylesheet"><link href="/css/account-bell.css" rel="stylesheet"><link href="/css/portal-menu.css" rel="stylesheet"><link href="/css/degree.css" rel="stylesheet"><link href="/css/student-responsive.css" rel="stylesheet"><link href="/css/portal-mobile.css" rel="stylesheet">
+    <link href="/css/account.css" rel="stylesheet"><link href="/css/settings-tabs.css" rel="stylesheet"><link href="/css/account-bell.css" rel="stylesheet"><link href="/css/portal-menu.css" rel="stylesheet"><link href="/css/category-icons.css" rel="stylesheet"><link href="/css/degree.css" rel="stylesheet"><link href="/css/student-responsive.css" rel="stylesheet"><link href="/css/portal-mobile.css" rel="stylesheet">
 </head>
 <body>
     <nav.comp></nav.comp>
@@ -898,7 +896,7 @@ function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, session
             });
         });
     </script>
-    <script src="/js/portal-menu.js" defer></script><script src="/js/portal-drawer.js" defer></script><script src="/js/overview-hero.js" defer></script>
+    <script src="/js/category-icons.js" defer></script><script src="/js/portal-menu.js" defer></script><script src="/js/portal-drawer.js" defer></script><script src="/js/overview-hero.js" defer></script>
 </body>
 </html>`);
 }
@@ -1528,7 +1526,7 @@ class content {
 
     static renderSemesterTabs(semNumber, pageClass, lastSemester = 8, termLabel = 'Semester') {
         let html = '<section class="semester-tabs">';
-        html += '<div class="semester-tabs-heading"><div><p class="control-eyebrow">YOUR STUDY PLAN</p><h3>Choose a period:</h3></div><p>Switch instantly without reloading the library.</p></div>';
+        html += '<div class="semester-tabs-heading"><div><h3>Choose a period:</h3></div></div>';
         html += '<div class="semester-tabs-list">';
         // Pre-academic and Common come first, then the periods in this student's configured degree plan.
         const periods = [PERIOD_PRE, PERIOD_COMMON, ...Array.from({ length: lastSemester }, (_, index) => semesterCode(index + 1))];

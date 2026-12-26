@@ -90,6 +90,7 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
             renderStudentCardPreview(form.querySelector('[data-student-card-preview]'), {
                 title: titleText,
                 picture,
+                category: category?.value,
                 linkType: linkType?.value,
                 label,
                 url: urlValue,

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180">
+<rect width="320" height="180" fill="#f1f5f9"/>
+<rect x="13" y="13" width="294" height="154" rx="12" fill="#fff" stroke="#dbe3ec"/>
+<rect x="132" y="28" width="56" height="56" rx="14" fill="#198754" opacity=".1"/>
+<g transform="translate(139 37) scale(1.4)" fill="none" stroke="#198754" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17V7a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2Z"/></g>
+<text x="160" y="110" text-anchor="middle" font-family="system-ui,Arial,sans-serif" font-size="18" font-weight="650" fill="#1e293b">Google Drive</text>
+<text x="160" y="130" text-anchor="middle" font-family="system-ui,Arial,sans-serif" font-size="12" fill="#475569">Shared folder</text>
+</svg>

@@ -96,7 +96,8 @@
         nodes.dashCategories.replaceChildren(...categories.map(item => {
             const link = make('a', isEmpty(item) ? 'dash-category is-empty' : 'dash-category');
             link.href = '/account/learn?class=' + encodeURIComponent(item.slug) + '&semNumber=' + encodeURIComponent(semester);
-            const icon = make('span', 'dash-category-icon', item.icon);
+            const icon = make('span', 'dash-category-icon');
+            if (globalThis.ULLMSCategoryIcons) icon.append(globalThis.ULLMSCategoryIcons.createCategoryIcon(item, {size:22})); else icon.textContent = item.icon;
             icon.setAttribute('aria-hidden', 'true');
             const text = make('span', 'dash-category-text');
             text.append(make('strong', '', item.label), make('small', '', isEmpty(item) ? 'Nothing added yet' : plural(item.subjects, 'subject') + ' · ' + plural(item.links, 'link')));
@@ -179,7 +180,8 @@
             link.href = item.url;
             link.target = '_blank';
             link.rel = 'noopener noreferrer';
-            const icon = make('span', 'dash-recent-icon', item.icon || '★');
+            const icon = make('span', 'dash-recent-icon');
+            if (globalThis.ULLMSCategoryIcons) icon.append(globalThis.ULLMSCategoryIcons.createCategoryIcon(item, {size:20})); else icon.textContent = item.icon || '★';
             icon.setAttribute('aria-hidden', 'true');
             const words = make('span', 'dash-recent-text');
             const when = ago(item.openedAt);
@@ -217,7 +219,8 @@
             link.href = item.url;
             link.target = '_blank';
             link.rel = 'noopener noreferrer';
-            const icon = make('span', 'dash-recent-icon', item.icon || '★');
+            const icon = make('span', 'dash-recent-icon');
+            if (globalThis.ULLMSCategoryIcons) icon.append(globalThis.ULLMSCategoryIcons.createCategoryIcon(item, {size:20})); else icon.textContent = item.icon || '★';
             icon.setAttribute('aria-hidden', 'true');
             const words = make('span', 'dash-recent-text');
             words.append(make('strong', '', item.label), make('small', '', [item.subject, item.category, addedAgo(item.addedAt)].filter(Boolean).join(' · ')));

@@ -1211,6 +1211,7 @@ CREATE INDEX IF NOT EXISTS portal_link_reports_status ON public.portal_link_repo
 
 -- S-08: an optional picture for a subject (an https address or one of the sample pictures), kept on the links of that subject.
 ALTER TABLE public.portal_resources ADD COLUMN IF NOT EXISTS subject_image_url TEXT;
+ALTER TABLE public.portal_resources ADD COLUMN IF NOT EXISTS automatic_image_url TEXT, ADD COLUMN IF NOT EXISTS cover_status TEXT, ADD COLUMN IF NOT EXISTS cover_checked_at TIMESTAMPTZ;
 -- S-10: the clicks of one student, newest first ("continue where you left off"); portal_resource_clicks already holds the username.
 CREATE INDEX IF NOT EXISTS portal_resource_clicks_user_date ON public.portal_resource_clicks (username, clicked_at DESC);
 
@@ -1463,3 +1464,25 @@ INSERT INTO public.portal_migrations (migration_id) VALUES ('support-chat-schema
 
 -- Translator workspace schema version; the app also creates these tables for an existing PostgreSQL database.
 INSERT INTO public.portal_migrations (migration_id) VALUES ('platform-schema-v41') ON CONFLICT DO NOTHING;
+
+-- Category icon sources (additive).
+ALTER TABLE public.portal_resource_categories ADD COLUMN IF NOT EXISTS icon_type VARCHAR(16) NOT NULL DEFAULT 'symbol', ADD COLUMN IF NOT EXISTS icon_value VARCHAR(1024);
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'public.portal_resource_categories'::regclass AND conname = 'portal_resource_categories_icon_type_check') THEN
+        ALTER TABLE public.portal_resource_categories ADD CONSTRAINT portal_resource_categories_icon_type_check CHECK (icon_type IN ('library','url','symbol'));
+    END IF;
+END $$;
+UPDATE public.portal_resource_categories SET icon_type = 'library', icon_value = 'calendar-clock' WHERE slug = 'timetable' AND icon_type = 'symbol' AND icon_value IS NULL AND icon = '◷';
+UPDATE public.portal_resource_categories SET icon_type = 'library', icon_value = 'square-play' WHERE slug = 'lectureVideo' AND icon_type = 'symbol' AND icon_value IS NULL AND icon = '▶';
+UPDATE public.portal_resource_categories SET icon_type = 'library', icon_value = 'file-text' WHERE slug = 'lecturePresenNote' AND icon_type = 'symbol' AND icon_value IS NULL AND icon = '▧';
+UPDATE public.portal_resource_categories SET icon_type = 'library', icon_value = 'sticky-note' WHERE slug = 'shortNote' AND icon_type = 'symbol' AND icon_value IS NULL AND icon = '▤';
+UPDATE public.portal_resource_categories SET icon_type = 'library', icon_value = 'users' WHERE slug = 'kuppi-classes' AND icon_type = 'symbol' AND icon_value IS NULL AND icon = '▤';
+UPDATE public.portal_resource_categories SET icon_type = 'library', icon_value = 'clipboard-check' WHERE slug = 'ca-cat-past-paper' AND icon_type = 'symbol' AND icon_value IS NULL AND icon = '▤';
+UPDATE public.portal_resource_categories SET icon_type = 'library', icon_value = 'files' WHERE slug = 'pastPaper' AND icon_type = 'symbol' AND icon_value IS NULL AND icon = '▤';
+UPDATE public.portal_resource_categories SET icon_type = 'library', icon_value = 'book-open' WHERE slug = 'studentHandbook' AND icon_type = 'symbol' AND icon_value IS NULL AND icon = '▣';
+UPDATE public.portal_resource_categories SET icon_type = 'library', icon_value = 'folder' WHERE slug = 'otherDocuments' AND icon_type = 'symbol' AND icon_value IS NULL AND icon = '▥';
+UPDATE public.portal_resource_categories SET icon_type = 'library', icon_value = 'layers' WHERE slug = 'other-session' AND icon_type = 'symbol' AND icon_value IS NULL AND icon = '▤';
+UPDATE public.portal_resource_categories SET icon_type = 'library', icon_value = 'cap' WHERE slug = 'degreeHandbook' AND icon_type = 'symbol' AND icon_value IS NULL AND icon = '▨';
+INSERT INTO public.portal_migrations (migration_id) VALUES ('platform-schema-v42') ON CONFLICT DO NOTHING;
+
+INSERT INTO public.portal_migrations (migration_id) VALUES ('platform-schema-v43') ON CONFLICT DO NOTHING;

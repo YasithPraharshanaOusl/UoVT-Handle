@@ -17,8 +17,8 @@
         </button>
         <button class="floating-tool-button site-preference-trigger" type="button" aria-label="Display settings" aria-expanded="false" aria-controls="sitePreferencePanel">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"></path>
-                <path d="m19.4 15 .1.1a1.8 1.8 0 0 1-2.5 2.5l-.1-.1a1.8 1.8 0 0 0-3 .9v.2a1.8 1.8 0 0 1-3.6 0v-.2a1.8 1.8 0 0 0-3-.9l-.1.1a1.8 1.8 0 0 1-2.5-2.5l.1-.1a1.8 1.8 0 0 0-.9-3H3.7a1.8 1.8 0 0 1 0-3.6h.2a1.8 1.8 0 0 0 .9-3l-.1-.1a1.8 1.8 0 0 1 2.5-2.5l.1.1a1.8 1.8 0 0 0 3-.9v-.2a1.8 1.8 0 0 1 3.6 0v.2a1.8 1.8 0 0 0 3 .9l.1-.1a1.8 1.8 0 0 1 2.5 2.5l-.1.1a1.8 1.8 0 0 0 .9 3h.2a1.8 1.8 0 0 1 0 3.6h-.2a1.8 1.8 0 0 0-.9 3Z"></path>
+                <circle cx="12" cy="12" r="3.2" fill="none"></circle>
+                <path d="M10 2.8h4l.6 2.5 1.5.9 2.5-.7 2 3.5-1.9 1.8v1.8l1.9 1.8-2 3.5-2.5-.7-1.5.9-.6 2.5h-4l-.6-2.5-1.5-.9-2.5.7-2-3.5 1.9-1.8v-1.8L3.4 9l2-3.5 2.5.7 1.5-.9Z" fill="none" stroke-linejoin="round" stroke-linecap="round"></path>
             </svg>
         </button>
         <button class="floating-tool-button scroll-top-trigger" type="button" aria-label="Scroll to top" hidden>

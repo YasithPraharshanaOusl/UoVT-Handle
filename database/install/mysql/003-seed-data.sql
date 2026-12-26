@@ -60,15 +60,14 @@ INSERT IGNORE INTO `portal_migrations` (`migration_id`, `applied_at`) VALUES
     ('support-schema-v3', '2026-12-08 09:26:32.599');
 
 -- portal_resource_categories (8 rows)
-INSERT IGNORE INTO `portal_resource_categories` (`slug`, `label`, `icon`, `sort_order`, `active`, `system_category`, `created_at`) VALUES
-    ('degreeHandbook', 'Degree handbook', '▨', 70, 1, 0, '2026-12-08 09:26:32.492'),
-    ('lecturePresenNote', 'Lecture notes', '▧', 30, 1, 1, '2026-12-08 09:26:32.491'),
-    ('lectureVideo', 'Lecture videos', '▶', 10, 1, 1, '2026-12-08 09:26:32.491'),
-    ('otherDocuments', 'Other documents', '▥', 60, 1, 1, '2026-12-08 09:26:32.491'),
-    ('pastPaper', 'Past papers', '▤', 20, 1, 1, '2026-12-08 09:26:32.491'),
-    ('shortNote', 'Short notes', '▤', 40, 1, 1, '2026-12-08 09:26:32.491'),
-    ('studentHandbook', 'Student handbook', '▣', 50, 1, 1, '2026-12-08 09:26:32.491'),
-    ('timetable', 'Timetable', '◷', 80, 1, 0, '2026-12-08 09:26:32.492');
+INSERT IGNORE INTO `portal_resource_categories` (`slug`, `label`, `icon`, `sort_order`, `active`, `system_category`, `created_at`) SELECT 'degreeHandbook', 'Degree handbook', '▨', 70, 1, 0, '2026-12-08 09:26:32.492' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `portal_removed_categories` WHERE `slug` = 'degreeHandbook');
+INSERT IGNORE INTO `portal_resource_categories` (`slug`, `label`, `icon`, `sort_order`, `active`, `system_category`, `created_at`) SELECT 'lecturePresenNote', 'Lecture notes', '▧', 30, 1, 1, '2026-12-08 09:26:32.491' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `portal_removed_categories` WHERE `slug` = 'lecturePresenNote');
+INSERT IGNORE INTO `portal_resource_categories` (`slug`, `label`, `icon`, `sort_order`, `active`, `system_category`, `created_at`) SELECT 'lectureVideo', 'Lecture videos', '▶', 10, 1, 1, '2026-12-08 09:26:32.491' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `portal_removed_categories` WHERE `slug` = 'lectureVideo');
+INSERT IGNORE INTO `portal_resource_categories` (`slug`, `label`, `icon`, `sort_order`, `active`, `system_category`, `created_at`) SELECT 'otherDocuments', 'Other documents', '▥', 60, 1, 1, '2026-12-08 09:26:32.491' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `portal_removed_categories` WHERE `slug` = 'otherDocuments');
+INSERT IGNORE INTO `portal_resource_categories` (`slug`, `label`, `icon`, `sort_order`, `active`, `system_category`, `created_at`) SELECT 'pastPaper', 'Past papers', '▤', 20, 1, 1, '2026-12-08 09:26:32.491' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `portal_removed_categories` WHERE `slug` = 'pastPaper');
+INSERT IGNORE INTO `portal_resource_categories` (`slug`, `label`, `icon`, `sort_order`, `active`, `system_category`, `created_at`) SELECT 'shortNote', 'Short notes', '▤', 40, 1, 1, '2026-12-08 09:26:32.491' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `portal_removed_categories` WHERE `slug` = 'shortNote');
+INSERT IGNORE INTO `portal_resource_categories` (`slug`, `label`, `icon`, `sort_order`, `active`, `system_category`, `created_at`) SELECT 'studentHandbook', 'Student handbook', '▣', 50, 1, 1, '2026-12-08 09:26:32.491' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `portal_removed_categories` WHERE `slug` = 'studentHandbook');
+INSERT IGNORE INTO `portal_resource_categories` (`slug`, `label`, `icon`, `sort_order`, `active`, `system_category`, `created_at`) SELECT 'timetable', 'Timetable', '◷', 80, 1, 0, '2026-12-08 09:26:32.492' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `portal_removed_categories` WHERE `slug` = 'timetable');
 
 -- portal_site_languages (2 rows)
 INSERT IGNORE INTO `portal_site_languages` (`code`, `name`, `enabled`, `updated_by`, `created_at`, `updated_at`) VALUES

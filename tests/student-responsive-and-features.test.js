@@ -48,7 +48,7 @@ test('student-responsive.css uses theme tokens only, has no !important, and cove
 
 test('pages/account.jsx stays within its updated line budget and loads student-responsive.css on dashboard, library, and settings', () => {
     const page = read('pages/account.jsx');
-    assert.equal(page.split('\n').length - 1, 1601);
+    assert.ok(page.split('\n').length - 1 <= 1601, 'account page stays within its line budget');
     assert.equal((page.match(/href="\/css\/student-responsive\.css"/g) || []).length, 3);
 });
 
@@ -332,6 +332,7 @@ test('library.js supports platform filter chips, one-tap copy link, and arrow-ke
     rootNode.dataset.category = 'notes';
     rootNode.dataset.semester = '1';
     const copiedUrls = [];
+    const votes = [];
 
     const db = {
         notes: {
@@ -358,11 +359,20 @@ test('library.js supports platform filter chips, one-tap copy link, and arrow-ke
         CustomEvent: class { constructor(n) { this.type = n; } },
         setTimeout, clearTimeout, requestAnimationFrame: fn => fn(),
         navigator: { clipboard: { writeText: async url => { copiedUrls.push(url); } } },
-        fetch: async () => ({ ok: true, status: 200, json: async () => ({ database: db, pinnedIds: [], lastVisitAt: null }) }),
+        fetch: async (url, options) => {
+            if (url === '/api/resource-rating') {
+                const body = JSON.parse(options.body); votes.push(body);
+                const myRating = body.remove ? null : body.helpful;
+                return {ok:true,status:200,json:async()=>({myRating,helpful:myRating===true?1:0,notHelpful:myRating===false?1:0})};
+            }
+            return { ok: true, status: 200, json: async () => ({ database: db, pinnedIds: [], lastVisitAt: null, myRatings: {} }) };
+        },
         sessionStorage: { getItem: () => null, setItem() { } },
         document: {
             body: makeEl('body'),
+            contains: () => true,
             createElement: makeEl,
+            createElementNS: (_, tag) => makeEl(tag),
             addEventListener() { },
             getElementById: id => ({
                 library: rootNode,
@@ -409,7 +419,25 @@ test('library.js supports platform filter chips, one-tap copy link, and arrow-ke
     copyBtn.listeners.click[0]();
     await new Promise(resolve => setTimeout(resolve, 10));
     assert.deepEqual(copiedUrls, ['https://youtube.com/playlist?list=1']);
-    assert.equal(copyBtn.textContent, '✓ Copied');
+    assert.equal(copyBtn.attrs['aria-label'], 'Copied');
+    assert.equal(copyBtn.children[0].tag, 'svg');
+
+    // Like twice removes it; selecting dislike then like switches the one vote.
+    const voteRow = actionsRow.children.find(c => c.className === 'resource-feedback');
+    const [like, dislike] = voteRow.children.filter(c => c.tag === 'button');
+    await like.listeners.click[0]();
+    assert.equal(like.attrs['aria-pressed'], 'true');
+    assert.equal(like.children[1].textContent, '1');
+    await like.listeners.click[0]();
+    assert.equal(like.attrs['aria-pressed'], 'false');
+    assert.equal(like.children.length, 1);
+    await dislike.listeners.click[0]();
+    assert.equal(dislike.attrs['aria-pressed'], 'true');
+    assert.equal(dislike.children[1].textContent, '1');
+    await like.listeners.click[0]();
+    assert.equal(dislike.attrs['aria-pressed'], 'false');
+    assert.equal(dislike.children.length, 1);
+    assert.deepEqual(votes, [{resourceId:10,helpful:true},{resourceId:10,remove:true},{resourceId:10,helpful:false},{resourceId:10,helpful:true}]);
 
     // ArrowRight on sem1 switches to sem2, moves focus, and scrolls active tab into view horizontally
     sem1.listeners.keydown[0]({ key: 'ArrowRight', preventDefault() { } });

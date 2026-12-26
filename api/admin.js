@@ -1,8 +1,37 @@
 // Admin JSON API (the dashboard polls this). Pages live in pages/team/admin.
 import { adminMay } from '../lib/admin-auth.js';
+import { COVER_MODES } from '../lib/resource-cover-store.js';
+import { clearLibraryCache } from '../lib/library-data.js';
 import { SPECIAL_DAYS, AVURUDU_EFFECTS, avuruduEnabledEffects, colomboDateString, localDateTimeMs } from '../lib/special-day-effects.js';
 
 export function registerAdminApi(app) {
+    app.get('/team/admin/api/resource-covers', async (req, res) => {
+        res.setHeader('Cache-Control', 'no-store');
+        try {
+            const store = app.locals.portalStore;
+            if (!await adminMay(req, store, 'admin.settings.manage')) return res.status(401).json({ error: 'Admin authentication is required.' });
+            const [counts, issues] = await Promise.all([store.getResourceCoverCounts(), store.getResourceCoverIssues()]);
+            return res.json({ counts, issues });
+        } catch { return res.status(503).json({ error: 'Cover status is temporarily unavailable.' }); }
+    });
+
+    app.post('/team/admin/api/resource-covers', async (req, res) => {
+        res.setHeader('Cache-Control', 'no-store');
+        try {
+            const store = app.locals.portalStore;
+            if (!await adminMay(req, store, 'admin.settings.manage')) return res.status(401).json({ error: 'Admin authentication is required.' });
+            const { mode, after } = req.body || {};
+            if (!COVER_MODES.includes(mode) || !Number.isSafeInteger(after) || after < 0) return res.status(400).json({ error: 'Invalid generation request.' });
+            const result = await store.generateResourceCoverBatch({ mode, after });
+            if (result.busy) return res.status(409).json({ error: 'A cover batch is already running. Wait and resume.' });
+            clearLibraryCache();
+            return res.json(result);
+        } catch (error) {
+            console.error('Cover generation batch failed:', error.code || error.message);
+            return res.status(503).json({ error: 'Cover generation paused. Resume to try again.' });
+        }
+    });
+
     app.get('/team/admin/api/navigation-counts', async (req, res) => {
         try {
             const store = app.locals.portalStore;

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180">
+<rect width="320" height="180" fill="#f1f5f9"/>
+<rect x="13" y="13" width="294" height="154" rx="12" fill="#fff" stroke="#dbe3ec"/>
+<rect x="132" y="28" width="56" height="56" rx="14" fill="#0369a1" opacity=".1"/>
+<g transform="translate(139 37) scale(1.4)" fill="none" stroke="#0369a1" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10 26 3l-5 18-7-6-4 3-2-6Z"/><path d="m8 12 15-6-9 9"/></g>
+<text x="160" y="110" text-anchor="middle" font-family="system-ui,Arial,sans-serif" font-size="18" font-weight="650" fill="#1e293b">Telegram</text>
+<text x="160" y="130" text-anchor="middle" font-family="system-ui,Arial,sans-serif" font-size="12" fill="#475569">Shared resource</text>
+</svg>

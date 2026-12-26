@@ -219,3 +219,7 @@ Run `npm run reset:staff -- admin` (or `developer`) on the machine that has the 
 ## Public resources
 
 Students have a **Public** tab (`/account/public`). It lists links set to "Everyone", and links shared with two or more universities that include the student's own. "Everyone" links have no university saved, so they show only under "All universities". In Add Resource and Bulk Import, choose the audience first, then the scope.
+
+### Database-driven category icons (schema v42)
+
+See [Category management](docs/CATEGORY-MANAGEMENT.md) for migrations, icon sources, ordering, standalone preview and verification steps.

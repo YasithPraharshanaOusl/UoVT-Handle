@@ -45,7 +45,7 @@ test('signed in: the library of the student\'s department and the clean pinned i
     const answer = await ask('sessionToken=good');
     assert.equal(answer.status, 200);
     assert.equal(answer.headers['Cache-Control'], 'no-store');
-    assert.deepEqual(Object.keys(answer.body), ['database', 'pinnedIds', 'lastVisitAt']);
+    assert.deepEqual(Object.keys(answer.body), ['database', 'pinnedIds', 'lastVisitAt', 'myRatings']);
     assert.deepEqual(answer.body.pinnedIds, [5, 7], 'a word and a negative number are dropped');
     assert.equal(answer.body.database.lectureVideo[1][0].title, 'Maths');
     assert.deepEqual(calls.find(c => c[0] === 'database'), ['database', 2]);
@@ -141,7 +141,7 @@ function runLibrary({ fetchImpl, stored = null }) {
             getElementById: id => ({ library: root, resourceSearch: search, resourceCount: count, resourceResults: results })[id] || null,
             querySelectorAll: sel => (sel === 'a[data-category]' ? [catLink] : sel === '[data-semester]' ? [semLink] : []),
             querySelector: sel => (sel === '.content-heading' ? heading : null),
-            createElement: el, body: el('body'), addEventListener() {}, contains: () => true
+            createElement: el, createElementNS: (_, tag) => el(tag), body: el('body'), addEventListener() {}, contains: () => true
         },
         window: { location: { href: 'https://x.test/account/learn', assign: u => { where.assigned = u; } }, history: { pushState() {} }, addEventListener() {} }
     };
@@ -163,7 +163,7 @@ test('library script: shows "Loading…" first, then the subjects from the API a
     assert.ok(all.includes('Semester 1 subjects'));
     assert.equal(JSON.parse(memory.get('ullms-library-v4-x-nimal')).pinnedIds[0], 5);
     assert.equal(heading.children[0].textContent, 'Lecture videos');
-    assert.equal(heading.children[1].textContent, 'Browse your lecture videos in one place.');
+    assert.equal(heading.children.length, 1, 'the compact heading does not repeat its title');
 });
 
 test('library script: a kept copy is shown at once, before the answer arrives', async () => {
@@ -190,4 +190,13 @@ test('library script: when the network fails but a kept copy is shown, the copy 
     const { results } = runLibrary({ stored: JSON.stringify(ANSWER), fetchImpl: async () => { throw new Error('offline'); } });
     await tick();
     assert.ok(texts(results).includes('<b>Maths</b>'));
+});
+
+test('private ratings only include the signed-in student’s visible resources', async () => {
+    clearLibraryCache();
+    const {ask} = build({getStudentResourceRatings: async username => {
+        assert.equal(username,'nimal');
+        return [{resource_id:5,helpful:true},{resource_id:99,helpful:false}];
+    }});
+    assert.deepEqual((await ask('sessionToken=good')).body.myRatings, {'5':true});
 });

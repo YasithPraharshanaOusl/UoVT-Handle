@@ -40,6 +40,7 @@ const stripTypeCasts = text => text.replace(/::(?:text|character varying|bigint|
 // A PostgreSQL expression (from a CHECK or an index) in MySQL words. Only the shapes this schema uses; anything else stops the build.
 function expressionToMysql(text, where) {
     let t = stripTypeCasts(clean(text));
+    t = t.replace(/\(([a-z_]+)\)\s*=\s*ANY\s*\(\s*\(\s*ARRAY\[([^\]]*)\]\s*\)\s*\)/gi, '$1 IN ($2)');
     t = t.replace(/\(\s*([a-z_]+)\s*=\s*ANY\s*\(\s*ARRAY\[([^\]]*)\]\s*\)\s*\)/gi, '($1 IN ($2))');
     t = t.replace(/([a-z_]+)\s*=\s*ANY\s*\(\s*ARRAY\[([^\]]*)\]\s*\)/gi, '$1 IN ($2)');
     t = t.replace(/\bchar_length\(/gi, 'CHAR_LENGTH(').replace(/\bbtrim\(/gi, 'TRIM(').replace(/\blower\(/gi, 'LOWER(').replace(/\bupper\(/gi, 'UPPER(');
@@ -107,7 +108,7 @@ function mysqlType(table, c) {
     if (udt === 'date') return { type: 'DATE' };
     if (udt === 'numeric') return { type: 'DECIMAL(38,10)' };
     if (udt === 'float8' || udt === 'float4') return { type: 'DOUBLE' };
-    if (udt === 'varchar' || udt === 'bpchar') return { type: `VARCHAR(${Math.min(c.character_maximum_length || 255, 1000)})` };
+    if (udt === 'varchar' || udt === 'bpchar') return { type: `VARCHAR(${Math.min(c.character_maximum_length || 255, 1024)})` };
     if (udt === 'text') {
         if (isKey || (c.column_default && !/^NULL/.test(c.column_default))) return { type: 'VARCHAR(255)' };
         return { type: LONG_TEXT.has(name) ? 'LONGTEXT' : 'TEXT' };
@@ -210,13 +211,19 @@ SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 `;
 for (const name of order.filter(n => SEED_TABLES.includes(n))) {
-    const data = await rows(`SELECT * FROM public.${name} ORDER BY 1`);
+    let data = await rows(`SELECT * FROM public.${name} ORDER BY 1`);
+    if (name === 'portal_resource_categories') data = data.map(({icon_type, icon_value, ...row}) => row);
+    if (name === 'portal_migrations') data = data.filter(row => row.migration_id !== 'platform-schema-v42');
     if (!data.length) continue;
     const cols = Object.keys(data[0]);
     const identity = byTable.get(name).columns.filter(c => c.is_identity === 'YES').map(c => c.column_name);
     seed += `\n-- ${name} (${data.length} rows)\n`;
     for (let i = 0; i < data.length; i += 40) {
         const chunk = data.slice(i, i + 40);
+        if (name === 'portal_resource_categories') {
+            seed += chunk.map(r => `INSERT IGNORE INTO ${q(name)} (${cols.map(q).join(', ')}) SELECT ${cols.map(c => literal(r[c], c)).join(', ')} FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM ${q('portal_removed_categories')} WHERE ${q('slug')} = ${literal(r.slug, 'slug')});\n`).join('');
+            continue;
+        }
         seed += `INSERT IGNORE INTO ${q(name)} (${cols.map(q).join(', ')}) VALUES\n${chunk.map(r => `    (${cols.map(c => literal(r[c], c)).join(', ')})`).join(',\n')};\n`;
     }
 }

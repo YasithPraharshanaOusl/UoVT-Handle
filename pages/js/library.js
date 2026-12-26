@@ -2,7 +2,7 @@
 // GET /api/student/library. A copy of the last answer is kept in sessionStorage so moving between tabs is instant; the fresh answer
 // replaces it a moment later. Everything the data holds is written with textContent (never as markup).
 (function () {
-    const { KINDS, buildSubjectCard, buildResourceItem: createResourceItem, isSafeResourceUrl, resourceButtonStyle } = window.ullmsLibraryCard;
+    const { KINDS, buildSubjectCard, buildResourceItem: createResourceItem, isSafeResourceUrl, resourceButtonStyle, setResourceAction } = window.ullmsLibraryCard;
     const root = document.getElementById('library');
     if (!root) return;
     const cacheKey = root.dataset.cacheKey || 'ullms-library-v4';
@@ -17,6 +17,9 @@
     if (startWords) searchInput.value = startWords;
     let pendingJump = !!startWords && !startUrl.searchParams.get('class');
     const pinnedIds = new Set();
+    const myRatings = new Map();
+    const pendingRatings = new Set();
+    let votingReady = false;
     const semesterLinks = [...document.querySelectorAll('a[data-semester]')]; // links only: the library frame and the menu list carry data-semester too
     // The menu (portal-menu.js) may be drawn or redrawn at any time, so the category links are read again whenever they are needed.
     let categoryLinks = [];
@@ -35,6 +38,17 @@
 
     // Signing out (here or in another tab) clears every 'ullms-' key and goes to sign-in: app-runtime.js does that on every page.
 
+    function buildLibraryEmpty(message, title, key) {
+        const box = textNode('div', 'empty-state library-empty-state library-empty-enhanced', '');
+        const icons = globalThis.ULLMSCategoryIcons;
+        if (icons && icons.CATEGORY_ICON_REGISTRY[key]) {
+            const icon = icons.createCategoryIcon({ icon_type: 'library', icon_value: key }, { size: 28 });
+            if (icon) box.append(icon);
+        }
+        box.append(textNode('strong', '', title), textNode('p', '', message));
+        return box;
+    }
+
     function showMessage(text) {
         const message = document.createElement('div');
         message.className = 'empty-state library-empty-state';
@@ -48,9 +62,7 @@
         if (!label || !box) return;
         const title = document.createElement('h2');
         title.textContent = label;
-        const hint = document.createElement('p');
-        hint.textContent = 'Browse your ' + label.toLowerCase() + ' in one place.';
-        box.replaceChildren(title, hint);
+        box.replaceChildren(title);
     }
 
     const tvCategoryBar = document.createElement('nav');
@@ -147,7 +159,7 @@
 
     /** The subjects to show, in the chosen order (links inside a subject follow the same order). */
     function arrange(subjects) {
-        let list = subjects.map(subject => ({ ...subject, links: subject.links || [] }));
+        let list = subjects.map(subject => ({ ...subject, coverLinks: subject.links || [], links: subject.links || [] }));
         if (view.kind !== 'all') list = list.map(subject => ({ ...subject, links: subject.links.filter(link => linkKindKey(link) === view.kind) })).filter(subject => subject.links.length);
         if (view.onlyNew) list = list.map(subject => ({ ...subject, links: subject.links.filter(isNewSinceVisit) })).filter(subject => subject.links.length);
         if (view.sort === 'helpful') {
@@ -243,11 +255,17 @@
     function copyResourceUrl(url, button, idleLabel) {
         const show = copied => {
             if (copied) button.classList.add('is-copied');
-            button.textContent = copied ? '✓ Copied' : 'Copy failed';
+            const iconButton = button.className.split(/\s+/).includes('resource-copy');
+            if (iconButton) {
+                setResourceAction(button, copied ? 'check' : 'error', copied ? 'Copied' : 'Copy failed');
+                const status = button.closest?.('.resource-actions')?.querySelector('.resource-feedback-note');
+                if (status) status.textContent = copied ? 'Link copied' : 'Copy failed';
+            } else button.textContent = copied ? '✓ Copied' : 'Copy failed';
             setTimeout(() => {
                 if (!button.isConnected) return;
                 button.classList.remove('is-copied');
-                button.textContent = idleLabel;
+                if (iconButton) setResourceAction(button, 'copy', 'Copy link');
+                else button.textContent = idleLabel;
             }, 2000);
         };
         const selectAndCopy = () => {
@@ -448,24 +466,50 @@
         anchor.addEventListener('click', () => trackOpen(link.id));
         if (!link.id) { tools.remove(); return item; }
 
+        const ratingId = Number(link.id);
+        const paintVotes = () => {
+            for (const [value, button] of thumbs) {
+                const selected = myRatings.get(ratingId) === (value === 'true');
+                const count = Math.max(0, Number(value === 'true' ? link.up : link.down) || 0);
+                setResourceAction(button, value === 'true' ? 'like' : 'dislike', (selected ? (value === 'true' ? 'Remove like' : 'Remove dislike') : (value === 'true' ? 'Like' : 'Dislike')), count);
+                button.setAttribute('aria-pressed', String(selected));
+                button.disabled = !votingReady || pendingRatings.has(ratingId);
+            }
+        };
+        paintVotes();
         for (const [value, button] of thumbs) {
             button.addEventListener('click', async () => {
+                if (!votingReady || pendingRatings.has(ratingId)) return;
+                const desired = value === 'true';
+                const remove = myRatings.get(ratingId) === desired;
                 const hadFocus = document.activeElement === button;
-                for (const [, other] of thumbs) other.disabled = true;
+                pendingRatings.add(ratingId);
+                paintVotes();
                 try {
-                    const response = await fetch('/api/resource-rating', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ resourceId: link.id, helpful: value }) });
+                    const response = await fetch('/api/resource-rating', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(remove ? { resourceId: link.id, remove: true } : { resourceId: link.id, helpful: desired }) });
                     if (!response.ok) throw new Error('Feedback could not be saved.');
-                    feedback.classList.add('is-saved'); note.textContent = 'Thanks for your feedback';
-                } catch (error) { note.textContent = error.message; } finally {
-                    for (const [, other] of thumbs) other.disabled = false;
-                    if (hadFocus && document.contains(button)) button.focus();
+                    const rating = await response.json();
+                    if (rating.myRating === null) myRatings.delete(ratingId);
+                    else if (typeof rating.myRating === 'boolean') myRatings.set(ratingId, rating.myRating);
+                    else throw new Error('Feedback state could not be confirmed.');
+                    link.up = Math.max(0, Number(rating.helpful) || 0);
+                    link.down = Math.max(0, Number(rating.notHelpful) || 0);
+                    feedback.classList.remove('has-message');
+                    note.textContent = remove ? 'Rating removed' : 'Rating saved';
+                    // Save the private state with the existing user-specific session cache.
+                    try { sessionStorage.setItem(cacheKey, JSON.stringify({ database: portalData, pinnedIds: [...pinnedIds], lastVisitAt: lastVisitAt ? new Date(lastVisitAt).toISOString() : null, myRatings: Object.fromEntries(myRatings) })); } catch {}
+                } catch (error) { feedback.classList.add('has-message'); note.textContent = error.message; } finally {
+                    pendingRatings.delete(ratingId);
+                    paintVotes();
+                    if (!document.contains(button)) renderResources();
+                    else if (hadFocus) button.focus();
                 }
             });
         }
         const showPin = () => {
             const pinned = pinnedIds.has(Number(link.id));
             pinButton.className = 'resource-pin' + (pinned ? ' is-pinned' : '');
-            pinButton.textContent = pinned ? '★ Pinned' : '☆ Pin';
+            setResourceAction(pinButton, 'pin', pinned ? 'Unpin' : 'Pin');
             pinButton.setAttribute('aria-pressed', String(pinned));
         };
         showPin();
@@ -478,7 +522,7 @@
                 if (!response.ok) throw new Error(result.error || 'Pin update failed.');
                 if (shouldPin) pinnedIds.add(Number(link.id)); else pinnedIds.delete(Number(link.id));
                 showPin(); renderShelf();
-            } catch (error) { pinButton.title = error.message; } finally {
+            } catch (error) { setResourceAction(pinButton, 'pin', error.message); } finally {
                 pinButton.disabled = false;
                 if (hadFocus && document.contains(pinButton)) pinButton.focus();
             }
@@ -488,10 +532,10 @@
             try {
                 const response = await fetch('/api/resource-report', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ resourceId: link.id }) });
                 if (!response.ok) throw new Error('The report could not be sent.');
-                reportButton.textContent = '✓'; reportButton.title = 'Reported, thank you'; reportButton.setAttribute('aria-label', 'Reported, thank you');
+                setResourceAction(reportButton, 'check', 'Reported, thank you');
                 if (hadFocus && document.contains(infoButton)) infoButton.focus();
             } catch (error) {
-                reportButton.title = error.message; reportButton.setAttribute('aria-label', error.message); reportButton.disabled = false;
+                setResourceAction(reportButton, 'report', error.message); reportButton.disabled = false;
                 if (hadFocus && document.contains(reportButton)) reportButton.focus();
             }
         });
@@ -549,7 +593,7 @@
         grid.className = 'subject-grid';
         grid.setAttribute('aria-label', 'Learning resources');
         for (const subject of list) {
-            grid.append(buildSubjectCard(subject, link => buildResourceItem(link, subject.title || '')));
+            grid.append(buildSubjectCard(subject, link => buildResourceItem(link, subject.title || ''), { category: state.category }));
         }
         return grid;
     }
@@ -581,9 +625,9 @@
                 : state.category === 'degreeHandbook' ? 'Your degree handbook has not been added yet.'
                 : state.semester === '0' ? 'No common resources have been added yet.'
                 : 'No resources have been added for this ' + (state.semester === '9' ? 'period' : termLabel.toLowerCase()) + ' yet.';
-            results.append(textNode('div', 'empty-state library-empty-state', msg));
+            results.append(buildLibraryEmpty(msg, state.category === 'timetable' ? 'No timetable yet' : 'No resources yet', state.category === 'timetable' ? 'calendar-clock' : 'folder-open'));
         } else if (!matchingCount) {
-            results.append(textNode('div', 'empty-state library-empty-state', 'No subjects match your search. Try another word.'));
+            results.append(buildLibraryEmpty('No subjects match your search. Try another word.', 'No matching subjects', 'search'));
         } else {
             if (matchingSemester.length) results.append(buildSubjectGrid(matchingSemester));
             if (matchingYear.length) results.append(textNode('h2', 'subject-list-title', 'This year (Year ' + yearNum + ')'), buildSubjectGrid(matchingYear));
@@ -686,6 +730,10 @@
     });
 
     function applyAnswer(answer) {
+        myRatings.clear();
+        for (const [id, value] of Object.entries(answer.myRatings || {})) {
+            if (typeof value === 'boolean') myRatings.set(Number(id), value);
+        }
         portalData = answer.database && typeof answer.database === 'object' ? answer.database : {};
         pinnedIds.clear();
         for (const id of Array.isArray(answer.pinnedIds) ? answer.pinnedIds : []) pinnedIds.add(Number(id));
@@ -713,7 +761,8 @@
         .then(answer => {
             if (!answer) return;
             const text = JSON.stringify(answer);
-            if (loaded && text === shownText) return;
+            votingReady = true;
+            if (loaded && text === shownText) { renderResources(); return; }
             applyAnswer(answer);
             shownText = text;
             try { sessionStorage.setItem(cacheKey, text); } catch (error) { /* storage blocked: the page still works */ }
