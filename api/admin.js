@@ -10,7 +10,8 @@ export function registerAdminApi(app) {
         try {
             const store = app.locals.portalStore;
             if (!await adminMay(req, store, 'admin.settings.manage')) return res.status(401).json({ error: 'Admin authentication is required.' });
-            return res.json({ counts: await store.getResourceCoverCounts() });
+            const [counts, issues] = await Promise.all([store.getResourceCoverCounts(), store.getResourceCoverIssues()]);
+            return res.json({ counts, issues });
         } catch { return res.status(503).json({ error: 'Cover status is temporarily unavailable.' }); }
     });
 

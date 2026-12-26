@@ -49,7 +49,7 @@ test('provider scanner verifies remote image type and never follows arbitrary re
     }), false);
     assert.equal(calls,1);
     assert.deepEqual(await resolveResourceCover('https://youtu.be/'+videoId,{probe:async()=>true}), {status:'generated',url:'https://i.ytimg.com/vi/'+videoId+'/hqdefault.jpg'});
-    assert.deepEqual(await resolveResourceCover('https://example.com/document',{probe:async()=>true}), {status:'unsupported',url:null});
+    assert.deepEqual(await resolveResourceCover('https://example.com/document',{probe:async()=>true}), {status:'fallback',url:'/subject-images/preview-web.svg'});
 });
 test('playlist resolver accepts only provider IDs and real thumbnail metadata, never arbitrary hosts', async () => {
     assert.equal(validPlaylistId(playlistId), true);

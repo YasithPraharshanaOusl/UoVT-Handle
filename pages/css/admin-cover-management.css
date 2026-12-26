@@ -10,3 +10,10 @@
 .cover-actions button { min-height: 44px; }
 .cover-management progress { display: block; width: 100%; height: 9px; margin: var(--sp-4) 0 var(--sp-2); accent-color: var(--t-accent); }
 #cover-status { color: var(--t-text); font-size: 14px; margin: 0 0 var(--sp-2); }
+
+.cover-issues { margin: var(--sp-3) 0; }
+.cover-issues summary { cursor: pointer; font-weight: 600; }
+.cover-issues-scroll { max-height: 360px; overflow: auto; }
+.cover-issues table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+.cover-issues th, .cover-issues td { padding: var(--sp-2); border-bottom: 1px solid var(--t-border); overflow-wrap: anywhere; }
+.cover-issues th { position: sticky; top: 0; background: var(--t-surface); }

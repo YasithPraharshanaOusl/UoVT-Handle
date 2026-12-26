@@ -12,9 +12,9 @@
     let state = null, running = false, working = false, inFlight = false, stopping = false, counts = {};
     try {
         const saved = JSON.parse(sessionStorage.getItem(key));
-        if (saved && ['missing','failed','refresh'].includes(saved.mode) && Number.isSafeInteger(saved.after) && saved.after >= 0) state = saved;
+        if (saved && ['missing','failed','unsupported','refresh'].includes(saved.mode) && Number.isSafeInteger(saved.after) && saved.after >= 0) state = saved;
     } catch {}
-    if (state) mode.value = state.mode;
+    if (state) { mode.value = state.mode; state.fallback ||= 0; state.retained ||= 0; }
     function persist() { try { if (state) sessionStorage.setItem(key, JSON.stringify(state)); else sessionStorage.removeItem(key); } catch {} }
     function controls() {
         start.disabled = working;
@@ -27,19 +27,37 @@
     async function refresh() {
         const response = await fetch(endpoint, { credentials: 'same-origin', cache: 'no-store' });
         if (!response.ok) throw new Error('Cover counts could not be loaded.');
-        counts = (await response.json()).counts;
+        const data = await response.json();
+        counts = data.counts;
+        const table = document.getElementById('cover-issues');
+        if (table) {
+            table.replaceChildren();
+            for (const item of data.issues || []) {
+                const row = document.createElement('tr');
+                for (const value of [item.title || 'Untitled', [item.host, item.kind].filter(Boolean).join(' · ') || 'Unknown', {failed:'Failed check',unsupported:'Not yet retried',fallback:'Platform cover'}[item.status] || item.status]) {
+                    const cell = document.createElement('td');
+                    cell.textContent = value;
+                    row.append(cell);
+                }
+                table.append(row);
+            }
+            if (!table.children.length) {
+                const row = document.createElement('tr'), cell = document.createElement('td');
+                cell.colSpan = 3; cell.textContent = 'No failed, unsupported or fallback resources.'; row.append(cell); table.append(row);
+            }
+        }
         for (const node of panel.querySelectorAll('[data-cover-count]')) node.textContent = String(counts[node.dataset.coverCount] ?? 0);
     }
     async function generate() {
         if (working) return;
         if (!state) {
-            const total = Number(counts[{ missing:'pending', failed:'failed', refresh:'generated' }[mode.value]]) || 0;
-            state = { mode: mode.value, after: 0, processed: 0, success: 0, failed: 0, total };
+            const total = mode.value === 'unsupported' ? Number(counts.unsupported || 0) + Number(counts.fallback || 0) : Number(counts[{ missing:'pending', failed:'failed', refresh:'generated' }[mode.value]]) || 0;
+            state = { mode: mode.value, after: 0, processed: 0, success: 0, fallback: 0, retained: 0, failed: 0, total };
         }
         running = true; working = true; stopping = false; controls(); persist();
         try {
             while (running) {
-                status.textContent = `Processing… ${state.processed} checked · ${state.success} generated · ${state.failed} failed`;
+                status.textContent = `Processing… ${state.processed} checked · ${state.success} generated · ${state.fallback} fallback · ${state.failed} failed`;
                 inFlight = true;
                 const response = await fetch(endpoint, { method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ mode:state.mode, after:state.after }) });
                 const result = await response.json();
@@ -48,11 +66,13 @@
                 state.after = result.next;
                 state.processed += result.items.length;
                 state.success += result.items.filter(item => item.status === 'generated').length;
-                state.failed += result.items.filter(item => item.status === 'failed').length;
+                state.fallback += result.items.filter(item => item.status === 'fallback').length;
+                state.retained += result.items.filter(item => item.status === 'retained').length;
+                state.failed += result.items.filter(item => ['failed','unsupported'].includes(item.status)).length;
                 persist(); controls();
                 if (stopping) break;
                 if (result.done) {
-                    status.textContent = `Complete: ${state.processed} checked, ${state.success} generated, ${state.failed} failed.`;
+                    status.textContent = `Complete: ${state.processed} checked, ${state.success} generated, ${state.fallback} fallback, ${state.retained} retained, ${state.failed} failed.`;
                     state = null; running = false; persist(); controls(); break;
                 }
                 if (!running) break;

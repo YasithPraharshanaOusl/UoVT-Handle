@@ -17,5 +17,5 @@ test('Drive metadata rejects foreign image hosts', async () => {
 });
 test('Drive API fallback only when durable URL fails', async () => {
     assert.deepEqual(await resolveResourceCover(link,{probe:async url=>url===thumb,drive:async()=>thumb}),{status:'generated',url:thumb});
-    assert.deepEqual(await resolveResourceCover(link,{probe:async()=>false,drive:async()=>null}),{status:'failed',url:null});
+    assert.deepEqual(await resolveResourceCover(link,{probe:async()=>false,drive:async()=>null}),{status:'fallback',url:'/subject-images/preview-drive-file.svg'});
 });

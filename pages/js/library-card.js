@@ -48,21 +48,40 @@ function makePicture() {
 }
 // Students render a single saved URL. No metadata requests or retries against resource providers.
 function savedAutomaticPicture(subject) {
+    if (/^\/subject-images\/preview-(?:drive-folder|drive-file|youtube|telegram|web)\.svg$/.test(subject.autoImage || '')) return subject.autoImage;
     try {
         const url = new URL(subject.autoImage);
         if (url.protocol === 'https:' && !url.username && !url.password && !url.port &&
-            ['drive.google.com','i.ytimg.com','img.youtube.com'].includes(url.hostname)) return url.href;
+            (['drive.google.com','i.ytimg.com','img.youtube.com','googleusercontent.com','ssl.gstatic.com','www.gstatic.com','t.me'].includes(url.hostname) || url.hostname.endsWith('.googleusercontent.com') || /^cdn[0-9]+\.telesco\.pe$/.test(url.hostname))) return url.href;
     } catch {}
     return '';
+}
+function platformFallbackPicture(subject) {
+    for (const link of subject.coverLinks || subject.links || []) {
+        try {
+            const url = new URL(link.url);
+            if (url.protocol !== 'https:' || url.username || url.password || url.port) continue;
+            if (url.hostname === 'drive.google.com' || url.hostname === 'docs.google.com')
+                return '/subject-images/preview-drive-' + (/\/folders\//.test(url.pathname) ? 'folder' : 'file') + '.svg';
+            if (['t.me','telegram.me'].includes(url.hostname)) return '/subject-images/preview-telegram.svg';
+            if (['youtube.com','www.youtube.com','m.youtube.com','youtu.be','www.youtu.be','www.youtube-nocookie.com'].includes(url.hostname)) return '/subject-images/preview-youtube.svg';
+            return '/subject-images/preview-web.svg';
+        } catch {}
+    }
+    return DEFAULT_PICTURE;
 }
 function buildSubjectPicture(subject) {
     const image = makePicture();
     const manual = explicitPicture(subject);
     const automatic = savedAutomaticPicture(subject);
     const address = manual || automatic || DEFAULT_PICTURE;
-    if (!manual && automatic && new URL(automatic).hostname === 'drive.google.com') image.classList.add('is-document-preview');
+    if (!manual && automatic && (automatic.startsWith('/subject-images/preview-') || /https:\/\/(?:drive\.google\.com|[^/]*googleusercontent\.com)\//.test(automatic))) image.classList.add('is-document-preview');
     image.addEventListener('error', () => {
-        if (image.getAttribute('src') !== DEFAULT_PICTURE) image.src = DEFAULT_PICTURE;
+        const current = image.getAttribute('src');
+        const fallback = platformFallbackPicture(subject);
+        if (manual && automatic && current === manual && automatic !== manual) image.src = automatic;
+        else if (current !== fallback && current !== DEFAULT_PICTURE) image.src = fallback;
+        else if (current !== DEFAULT_PICTURE) image.src = DEFAULT_PICTURE;
     });
     image.src = address;
     return image;

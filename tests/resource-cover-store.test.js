@@ -30,7 +30,30 @@ test('another instance with active lease cannot scan', async () => {
 });
 test('automatic images only come from visible rows and reset when a link changes', () => {
     const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
-    assert.match(read('lib/resource-store.js'), /row\.automatic_image_url && !subject\.autoImage/);
+    assert.match(read('lib/resource-store.js'), /row\.automatic_image_url && \(!subject\.autoImage/);
     assert.match(read('lib/resource-admin-store.js'), /automatic_image_url = CASE WHEN link_url IS DISTINCT FROM \$5 THEN NULL/);
     assert.doesNotMatch(read('api/public.js'), /resource-thumbnail/);
+});
+test('retry unsupported includes fallback without rescanning generated rows', async () => {
+    const calls=[];
+    const store=createResourceCoverStore({
+        getPool:()=>({query:async(sql,params)=>{
+            calls.push({sql,params});
+            if(sql.startsWith('SELECT id')) return {rows:[{id:5,link_url:'https://t.me/examplechannel'}]};
+            return {rowCount:1,rows:[]};
+        }}), ensurePlatformSchema:async()=>{},clearMemo:()=>{},
+        resolve:async()=>({status:'fallback',url:'/subject-images/preview-telegram.svg'})
+    });
+    const result=await store.generateResourceCoverBatch({mode:'unsupported',after:0});
+    assert.equal(result.items[0].status,'fallback');
+    assert.match(calls.find(c=>c.sql.startsWith('SELECT id')).sql,/cover_status IN \('unsupported', 'fallback'\)/);
+});
+test('failed refresh retains real automatic cover', async () => {
+    const calls=[];
+    const store=createResourceCoverStore({getPool:()=>({query:async(sql)=>{
+        calls.push(sql); if(sql.startsWith('SELECT id')) return {rows:[{id:5,link_url:'https://t.me/examplechannel',automatic_image_url:'https://cdn4.telesco.pe/file/a.jpg'}]};
+        return {rowCount:1,rows:[]};
+    }}),ensurePlatformSchema:async()=>{},clearMemo:()=>{},resolve:async()=>({status:'fallback',url:'/subject-images/preview-telegram.svg'})});
+    assert.equal((await store.generateResourceCoverBatch({mode:'refresh',after:0})).items[0].status,'retained');
+    assert.ok(!calls.some(sql=>sql.includes('UPDATE portal_resources')));
 });
