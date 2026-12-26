@@ -20,7 +20,10 @@
         start.disabled = working;
         start.textContent = state ? 'Resume generation' : 'Generate covers';
         mode.disabled = Boolean(state);
+        pause.hidden = !running;
         pause.disabled = !running;
+        cancel.hidden = !state;
+        progress.hidden = !state;
         cancel.disabled = !state || stopping;
         if (state) { progress.max = Math.max(1, state.total, state.processed); progress.value = state.processed; }
     }
@@ -99,5 +102,5 @@
     });
     controls();
     if (location.hash === '#cover-management') panel.open = true;
-    if (panel.open) refresh().catch(error => { status.textContent = error.message; });
+    refresh().catch(error => { status.textContent = error.message; });
 })();
