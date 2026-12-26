@@ -1,0 +1,83 @@
+(function () {
+    const panel = document.getElementById('cover-management');
+    if (!panel) return;
+    const mode = document.getElementById('cover-mode');
+    const start = document.getElementById('cover-start');
+    const pause = document.getElementById('cover-pause');
+    const cancel = document.getElementById('cover-cancel');
+    const status = document.getElementById('cover-status');
+    const progress = document.getElementById('cover-progress');
+    const endpoint = '/team/admin/api/resource-covers';
+    const key = 'ullms-admin-cover-progress-v1';
+    let state = null, running = false, working = false, inFlight = false, stopping = false, counts = {};
+    try {
+        const saved = JSON.parse(sessionStorage.getItem(key));
+        if (saved && ['missing','failed','refresh'].includes(saved.mode) && Number.isSafeInteger(saved.after) && saved.after >= 0) state = saved;
+    } catch {}
+    if (state) mode.value = state.mode;
+    function persist() { try { if (state) sessionStorage.setItem(key, JSON.stringify(state)); else sessionStorage.removeItem(key); } catch {} }
+    function controls() {
+        start.disabled = working;
+        start.textContent = state ? 'Resume generation' : 'Generate covers';
+        mode.disabled = Boolean(state);
+        pause.disabled = !running;
+        cancel.disabled = !state || stopping;
+        if (state) { progress.max = Math.max(1, state.total, state.processed); progress.value = state.processed; }
+    }
+    async function refresh() {
+        const response = await fetch(endpoint, { credentials: 'same-origin', cache: 'no-store' });
+        if (!response.ok) throw new Error('Cover counts could not be loaded.');
+        counts = (await response.json()).counts;
+        for (const node of panel.querySelectorAll('[data-cover-count]')) node.textContent = String(counts[node.dataset.coverCount] ?? 0);
+    }
+    async function generate() {
+        if (working) return;
+        if (!state) {
+            const total = Number(counts[{ missing:'pending', failed:'failed', refresh:'generated' }[mode.value]]) || 0;
+            state = { mode: mode.value, after: 0, processed: 0, success: 0, failed: 0, total };
+        }
+        running = true; working = true; stopping = false; controls(); persist();
+        try {
+            while (running) {
+                status.textContent = `Processing… ${state.processed} checked · ${state.success} generated · ${state.failed} failed`;
+                inFlight = true;
+                const response = await fetch(endpoint, { method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ mode:state.mode, after:state.after }) });
+                const result = await response.json();
+                inFlight = false;
+                if (!response.ok) throw new Error(result.error || 'Could not process this batch.');
+                state.after = result.next;
+                state.processed += result.items.length;
+                state.success += result.items.filter(item => item.status === 'generated').length;
+                state.failed += result.items.filter(item => item.status === 'failed').length;
+                persist(); controls();
+                if (stopping) break;
+                if (result.done) {
+                    status.textContent = `Complete: ${state.processed} checked, ${state.success} generated, ${state.failed} failed.`;
+                    state = null; running = false; persist(); controls(); break;
+                }
+                if (!running) break;
+                await new Promise(resolve => setTimeout(resolve, 400));
+            }
+        } catch (error) {
+            status.textContent = error.message;
+        } finally {
+            inFlight = false; running = false; working = false;
+            if (stopping) { state = null; stopping = false; persist(); status.textContent = 'Cancelled. Completed covers remain saved.'; }
+            else if (state && (status.textContent.startsWith('Processing') || status.textContent.startsWith('Pausing'))) status.textContent = `Paused after ${state.processed} links. Resume when ready.`;
+            controls();
+            try { await refresh(); } catch {}
+        }
+    }
+    panel.addEventListener('toggle', () => { if (panel.open) refresh().catch(error => { status.textContent = error.message; }); });
+    start.addEventListener('click', generate);
+    pause.addEventListener('click', () => { running = false; status.textContent = 'Pausing after the current batch…'; controls(); });
+    cancel.addEventListener('click', () => {
+        running = false;
+        if (inFlight) { stopping = true; status.textContent = 'Cancelling after the current batch…'; }
+        else { state = null; persist(); status.textContent = 'Cancelled. Completed covers remain saved.'; }
+        controls();
+    });
+    controls();
+    if (location.hash === '#cover-management') panel.open = true;
+    if (panel.open) refresh().catch(error => { status.textContent = error.message; });
+})();

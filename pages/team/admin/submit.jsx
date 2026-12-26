@@ -452,7 +452,7 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
                         <select id="subjectImageSample" name="subjectImageSample"><option value="">Automatic cover</option>${SAMPLE_PICTURES.map(item => `<option value="${escapeHtml(item.value)}"${item.value === kept.subjectImageSample ? ' selected' : ''}>${escapeHtml(item.label)}</option>`).join('')}</select></div>
                     <div class="admin-form-group"><label for="subjectImageUrl">Custom image URL (optional)</label>
                         <input id="subjectImageUrl" type="url" name="subjectImageUrl" maxlength="2048" inputmode="url" placeholder="https://..." autocomplete="off" value="${escapeHtml(kept.subjectImageUrl || '')}">
-                        <p class="admin-field-hint">Automatic previews use the YouTube or Google Drive link when available. A custom image URL or sample takes priority; leaving both empty keeps an existing custom cover. No image files are uploaded.</p></div>
+                        <p class="admin-field-hint">After saving, generate missing previews from Cover management in Resource links. A custom image URL or sample takes priority; leaving both empty keeps an existing custom cover. No image files are uploaded.</p></div>
                 </div>
                 <div class="admin-form-group"><label for="url">Full link address</label>
                     <input id="url" type="url" name="url" maxlength="2048" inputmode="url" placeholder="https://..." value="${escapeHtml(kept.url || '')}" required>

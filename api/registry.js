@@ -8,7 +8,6 @@ export const API_ROUTES = [
     // This index
     { group: 'Index', method: 'GET', path: '/api', access: 'public', summary: 'This list. A page for people; JSON when you send Accept: application/json or ?format=json.', answers: '200 page or JSON' },
     // Public lists
-    { group: 'Public lists', method: 'GET', path: '/api/resource-thumbnail', access: 'public', summary: 'Public YouTube playlist thumbnail URL (?playlist=ID).', answers: '200 { url } (null if unavailable), 400 invalid ID' },
     { group: 'Public lists', method: 'GET', path: '/api/departments', access: 'public', summary: 'Active departments for the sign-up form.', answers: '200 JSON array' },
     { group: 'Public lists', method: 'GET', path: '/api/organization-options', access: 'public', summary: 'Campus, faculty and department choices.', answers: '200 JSON' },
     { group: 'Public lists', method: 'GET', path: '/api/announcements', access: 'public', summary: 'Notices shown on the home page (up to 3).', answers: '200 [{ id, severity, title, message }], 503' },
@@ -48,6 +47,8 @@ export const API_ROUTES = [
     { group: 'Representative', method: 'GET', path: '/api/representative/messages', access: 'representative', summary: 'Chat with the admin (?after=id).', answers: '200 { messages }' },
     { group: 'Representative', method: 'POST', path: '/api/representative/messages', access: 'representative', summary: 'Send a message to the admin.', body: '{ message }', answers: '201' },
     // Admin
+    { group: 'Admin', method: 'GET', path: '/team/admin/api/resource-covers', access: 'admin', summary: 'Read automatic cover status counts.', answers: '200 { counts }, 401, 503' },
+    { group: 'Admin', method: 'POST', path: '/team/admin/api/resource-covers', access: 'admin', summary: 'Generate a bounded batch of automatic cover URLs.', body: '{ mode: missing|failed|refresh, after: number }', answers: '200 progress, 400, 401, 409 busy, 503' },
     { group: 'Admin', method: 'GET', path: '/team/admin/api/navigation-counts', access: 'admin', summary: 'Unread counts for the admin menu.', answers: '200 { messages, support }' },
     { group: 'Admin', method: 'GET', path: '/team/admin/api/notifications', access: 'admin', summary: 'The bell: things that need attention and the latest alerts.', answers: '200 { unread, total, tasks, items }' },
     { group: 'Admin', method: 'GET', path: '/team/admin/api/stats', access: 'admin', summary: 'Dashboard numbers.', answers: '200 JSON' },

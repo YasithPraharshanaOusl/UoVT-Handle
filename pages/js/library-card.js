@@ -28,82 +28,12 @@ function isSafeResourceUrl(value) {
     }
 }
 
-// Read provider IDs from the URL itself, not the manually selected link type.
-const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
-const PROVIDER_ID = /^[A-Za-z0-9_-]{10,100}$/;
-function thumbnailCandidate(value) {
-    let url;
-    try { url = new URL(value); } catch { return null; }
-    if (url.protocol !== 'https:' || url.username || url.password || url.port) return null;
-    const host = url.hostname;
-    const parts = url.pathname.split('/').filter(Boolean);
-    if (['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be', 'www.youtu.be', 'www.youtube-nocookie.com'].includes(host)) {
-        let id = '';
-        if (host === 'youtu.be' || host === 'www.youtu.be') id = parts[0];
-        else if (url.pathname === '/watch') id = url.searchParams.get('v');
-        else if (['embed', 'shorts', 'live', 'v'].includes(parts[0])) id = parts[1];
-        if (VIDEO_ID.test(id || '')) return { url: 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg', kind: 'video' };
-        const playlist = url.searchParams.get('list');
-        if (PROVIDER_ID.test(playlist || '') && (['playlist', 'watch', 'embed'].includes(parts[0]) || host === 'youtu.be')) return { playlist, kind: 'video' };
-    }
-    if (['drive.google.com', 'docs.google.com'].includes(host)) {
-        let id = '';
-        if (host === 'drive.google.com' && (['open', 'uc', 'thumbnail'].includes(parts[0]))) id = url.searchParams.get('id');
-        else if (host === 'drive.google.com' && parts[0] === 'file' && parts[1] === 'd') id = parts[2];
-        else if (host === 'docs.google.com' && ['document', 'spreadsheets', 'presentation', 'drawings', 'forms'].includes(parts[0]) && parts[1] === 'd' && parts[2] !== 'e') id = parts[2];
-        // A folder has no guaranteed cover. Do not try to read its members or bypass sharing permissions.
-        if (PROVIDER_ID.test(id || '')) {
-            const thumb = new URL('https://drive.google.com/thumbnail');
-            thumb.searchParams.set('id', id);
-            thumb.searchParams.set('sz', 'w640');
-            const key = url.searchParams.get('resourcekey');
-            if (PROVIDER_ID.test(key || '')) thumb.searchParams.set('resourcekey', key);
-            return { url: thumb.href, kind: 'document' };
-        }
-    }
-    return null;
-}
 function explicitPicture(subject) {
     const given = typeof subject.image === 'string' ? subject.image.trim() : '';
     const usable = /^https:\/\/[^\s"'<>]+$/.test(given) || /^\/subject-images\/[a-z]+\.svg$/.test(given);
     if (!usable || given === DEFAULT_PICTURE) return '';
     if (given.startsWith('/')) return given;
     try { const u = new URL(given); return !u.username && !u.password ? given : ''; } catch { return ''; }
-}
-function thumbnailCandidates(subject) {
-    const links = Array.isArray(subject.coverLinks) ? subject.coverLinks : Array.isArray(subject.links) ? subject.links : [];
-    const unique = new Map();
-    for (const link of links) {
-        const candidate = thumbnailCandidate(link?.url);
-        if (candidate) unique.set(candidate.url || candidate.playlist, candidate);
-        if (unique.size >= 3) break;
-    }
-    return [...unique.values()];
-}
-const playlistCache = new Map();
-function playlistImage(id) {
-    const existing = playlistCache.get(id);
-    if (existing && existing.until > Date.now()) return existing.promise;
-    if (playlistCache.size >= 128) playlistCache.delete(playlistCache.keys().next().value);
-    const entry = { until: Date.now() + 60000 };
-    entry.promise = global.fetch('/api/resource-thumbnail?playlist=' + encodeURIComponent(id), { credentials: 'omit', signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(8000) : undefined })
-        .then(r => r.ok ? r.json() : null).then(data => {
-            if (!data?.url) return null;
-            const u = new URL(data.url);
-            if (u.protocol !== 'https:' || u.username || u.password || u.port || !['i.ytimg.com', 'img.youtube.com'].includes(u.hostname)) return null;
-            entry.until = Date.now() + 3600000;
-            return u.href;
-        }).catch(() => null);
-    playlistCache.set(id, entry);
-    return entry.promise;
-}
-function visibleOnce(node, callback) {
-    if (typeof global.IntersectionObserver !== 'function') { callback(); return; }
-    const observer = new global.IntersectionObserver(entries => {
-        if (entries.some(entry => entry.isIntersecting)) { observer.disconnect(); callback(); }
-        else if (!node.isConnected) observer.disconnect();
-    }, { rootMargin: '200px' });
-    observer.observe(node);
 }
 function makePicture() {
     const image = document.createElement('img');
@@ -116,55 +46,40 @@ function makePicture() {
     image.referrerPolicy = 'no-referrer';
     return image;
 }
-function showAutomaticPicture(image, candidates, { onLoaded = () => {}, onMissing = () => {} } = {}) {
-    let index = 0;
-    const next = async () => {
-        const candidate = candidates[index++];
-        if (!candidate) { onMissing(); return; }
-        const address = candidate.url || await playlistImage(candidate.playlist);
-        if (!address) { next(); return; }
-        image.classList.toggle('is-document-preview', candidate.kind === 'document');
-        image.onload = () => {
-            // YouTube sometimes returns a successful but tiny placeholder for missing videos.
-            if (candidate.kind === 'video' && image.naturalWidth <= 120) { next(); return; }
-            onLoaded();
-        };
-        image.onerror = next;
-        image.src = address;
-    };
-    visibleOnce(image, next);
+// Students render a single saved URL. No metadata requests or retries against resource providers.
+function savedAutomaticPicture(subject) {
+    try {
+        const url = new URL(subject.autoImage);
+        if (url.protocol === 'https:' && !url.username && !url.password && !url.port &&
+            ['drive.google.com','i.ytimg.com','img.youtube.com'].includes(url.hostname)) return url.href;
+    } catch {}
+    return '';
 }
 function buildSubjectPicture(subject) {
     const image = makePicture();
     const manual = explicitPicture(subject);
-    const candidates = thumbnailCandidates(subject);
-    function auto() {
-        image.onload = image.onerror = null;
-        if (candidates.length) showAutomaticPicture(image, candidates, {
-            onMissing: () => { image.onload = image.onerror = null; image.classList.remove('is-document-preview'); image.src = DEFAULT_PICTURE; }
-        });
-    }
+    const automatic = savedAutomaticPicture(subject);
+    const address = manual || automatic || DEFAULT_PICTURE;
+    if (!manual && automatic && new URL(automatic).hostname === 'drive.google.com') image.classList.add('is-document-preview');
     image.addEventListener('error', () => {
-        if (manual && image.getAttribute('src') === manual) {
-            image.src = DEFAULT_PICTURE;
-            auto();
-        }
+        if (image.getAttribute('src') !== DEFAULT_PICTURE) image.src = DEFAULT_PICTURE;
     });
-    image.src = manual || DEFAULT_PICTURE;
-    if (!manual) auto();
+    image.src = address;
     return image;
 }
 function buildCompactPicture(subject, category) {
-    const candidates = thumbnailCandidates(subject);
+    const saved = savedAutomaticPicture(subject);
     const icon = buildMediaIcon(category);
-    if (!candidates.length) return icon;
+    if (!saved) return icon;
     const wrapper = textNode('span', 'subject-card-thumbnail', '');
     const image = makePicture();
     wrapper.append(icon, image);
-    showAutomaticPicture(image, candidates, {
-        onLoaded: () => wrapper.classList.add('has-thumbnail'),
-        onMissing: () => { image.onload = image.onerror = null; image.remove(); }
-    });
+    image.onload = () => {
+        if (image.naturalWidth > 120) wrapper.classList.add('has-thumbnail');
+        else image.remove();
+    };
+    image.onerror = () => image.remove();
+    image.src = saved;
     return wrapper;
 }
 
@@ -300,5 +215,5 @@ function buildResourceItem(link, { isNew = false, pinned = false, preview = fals
     return { item, anchor, tools, feedback, note, thumbs, pinButton, copyButton, infoButton, reportButton };
 }
 
-global.ullmsLibraryCard = { KINDS, buildSubjectCard, buildResourceItem, buildSubjectPicture, resourceButtonStyle, isSafeResourceUrl, useCompactSubjectPicture, thumbnailCandidate, thumbnailCandidates, explicitPicture, setResourceAction };
+global.ullmsLibraryCard = { KINDS, buildSubjectCard, buildResourceItem, buildSubjectPicture, resourceButtonStyle, isSafeResourceUrl, useCompactSubjectPicture, savedAutomaticPicture, explicitPicture, setResourceAction };
 })(window);

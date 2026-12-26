@@ -1,13 +1,13 @@
 # Automatic resource covers
 
-The library and administrator previews share `pages/js/library-card.js`. Existing custom subject picture URLs or built-in sample images take priority. When no custom cover is set, the card tries up to three unique provider thumbnails from its original list of links (not the currently filtered subset). The first available thumbnail is used. A failed custom URL falls back to automatic detection or the familiar default.
+In Admin → Resource links, open **Cover management**. The panel loads counts only; scanning starts only after an administrator clicks Generate covers. New resources start as missing. Existing resources can be processed using the same button.
 
-- YouTube watch, short, embed, live and youtu.be URLs use their video ID.
-- Playlist-only URLs request public Open Graph image metadata or the public playlist feed through `/api/resource-thumbnail?playlist=ID`; this can fail if YouTube blocks access or omits a public image. Results are cached for an hour; failures for one minute. The resolver accepts only validated IDs, uses one fixed upstream host without redirects, limits time, response size, concurrency and cache entries, and returns only an allowed image URL.
-- Google Drive file and Google Docs/Slides/Sheets links use the provider's best-effort thumbnail endpoint; sharing restrictions still apply. Drive folders or provider links without a thumbnail retain the default; no folder contents are scanned.
-- Video-only subjects retain compact 96 × 54 previews and a category icon fallback; document and custom covers retain the existing 16:9 layout. Images are lazy-loaded and referrer-free.
-- No binary file or generated URL is persisted. The existing optional subject image URL field remains the manual override. No database migration or storage bucket is required. The optional server-only `YOUTUBE_DATA_API_KEY` enables the official YouTube Data API v3 playlist metadata lookup first; without it, public metadata and feeds are best effort. If public endpoints are blocked by YouTube, set a dedicated API-restricted key in the host environment and redeploy. Do not publish keys or reuse an unrelated API key.
-- Admin single-link and bulk student previews use the shared renderer; the resource edit drawer previews the pasted address and custom cover.
-- Action buttons have consistent outline icons, accessible names, hover/focus labels, vote counts and pressed states.
+- Generate missing covers processes pending rows; Retry failed covers retries unsuccessful provider checks; Refresh automatic covers rechecks generated rows. Manual covers and admin-only resources are excluded. Unsupported links retain a default icon.
+- Requests process at most two rows, sequentially, with a shared database lease so multiple administrators cannot run concurrent batches. Pause or Cancel stops after the current request. Closing the tab stops future batches; completed rows remain saved. Resume uses the same tab's session progress, or choose Generate missing covers again.
+- Only provider image URLs, status and checked time are stored in PostgreSQL/MySQL. No uploaded image, binary PDF, file contents or thumbnail cache is stored. A manual cover or sample image always takes precedence. Changing a resource link invalidates its generated cover.
+- YouTube video IDs resolve to provider thumbnails; playlists use the existing bounded playlist resolver. A server-only, API-restricted `YOUTUBE_DATA_API_KEY` enables the official playlist lookup. Without it, public metadata/feed lookup is best effort; restricted or blocked playlists may fail. Never commit a key.
+- Google Drive files and Google Docs/Slides/Sheets use provider thumbnails when publicly accessible. Folders and unsupported URLs are not scanned. Provider images are probed with bounded requests, restricted to approved HTTPS image hosts.
+- Student cards only display saved URLs, default icons or custom covers. They never request thumbnail discovery or run scanning. Remote images are lazy-loaded and referrer-free; unavailable images fall back to the existing default. Existing compact lecture-video and document layouts are retained.
+- Database schema v43 adds three nullable fields to portal_resources. Existing data remains unchanged. The public thumbnail discovery API is removed.
 
-Provider thumbnails are best-effort remote images, not a guarantee that a file or playlist is accessible or that its link works.
+Provider covers are best effort and do not guarantee access to the original resource.

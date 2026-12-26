@@ -5,7 +5,8 @@ import vm from 'node:vm';
 import { validPlaylistId, playlistThumbnailFromHtml, playlistThumbnailFromFeed, resolvePlaylistThumbnail } from '../lib/playlist-thumbnail.js';
 const sandbox = { window: {}, URL };
 vm.runInNewContext(readFileSync(new URL('../pages/js/library-card.js', import.meta.url), 'utf8'), sandbox);
-const { thumbnailCandidate, thumbnailCandidates, explicitPicture } = sandbox.window.ullmsLibraryCard;
+const { explicitPicture, savedAutomaticPicture } = sandbox.window.ullmsLibraryCard;
+import { thumbnailCandidate, resolveResourceCover, probeImage } from '../lib/resource-cover-provider.js';
 const videoId = 'abcDEF_1234';
 const playlistId = 'PLabcDEF_123456';
 const driveId = '1abcDEF_123456';
@@ -32,14 +33,23 @@ test('Drive file and document previews preserve the resource key and skip folder
 test('never scan lookalike domains, arbitrary hosts or insecure provider links', () => {
     for (const url of ['http://youtube.com/watch?v='+videoId,'https://youtube.com.evil.test/watch?v='+videoId,'https://user@youtube.com/watch?v='+videoId,'https://youtube.com:999/watch?v='+videoId, 'https://evil.test/file.pdf','https://drive.google.com/file/d/a/view']) assert.equal(thumbnailCandidate(url), null);
 });
-test('manual covers take priority; provider candidates are deduped and stable under filters', () => {
-    const v = {url:'https://youtu.be/'+videoId};
-    const d = {url:'https://drive.google.com/file/d/'+driveId+'/view'};
-    assert.equal(thumbnailCandidates({links:[d],coverLinks:[v,v,d]}).length, 2);
-    assert.equal(thumbnailCandidates({links:[d],coverLinks:[v,v,d]})[0].kind, 'video');
+test('manual covers and saved automatic URLs are safe, with no student metadata lookup', () => {
     assert.equal(explicitPicture({image:'https://example.org/pic.jpg'}), 'https://example.org/pic.jpg');
     assert.equal(explicitPicture({image:'/subject-images/book.svg'}), '/subject-images/book.svg');
     assert.equal(explicitPicture({image:'/subject-images/default.svg'}), '');
+    assert.equal(savedAutomaticPicture({autoImage:'https://i.ytimg.com/vi/'+videoId+'/hqdefault.jpg'}), 'https://i.ytimg.com/vi/'+videoId+'/hqdefault.jpg');
+    assert.equal(savedAutomaticPicture({autoImage:'https://evil.test/a.jpg'}), '');
+    assert.doesNotMatch(readFileSync(new URL('../pages/js/library-card.js',import.meta.url),'utf8'), /resource-thumbnail|\bfetch\(/);
+});
+test('provider scanner verifies remote image type and never follows arbitrary redirects', async () => {
+    assert.equal(await probeImage('https://i.ytimg.com/vi/'+videoId+'/hqdefault.jpg', async () => new Response('x',{headers:{'content-type':'image/jpeg'}})), true);
+    let calls = 0;
+    assert.equal(await probeImage('https://drive.google.com/thumbnail?id='+driveId, async () => {
+        calls++; return new Response(null,{status:302,headers:{location:'https://evil.test/image.jpg'}});
+    }), false);
+    assert.equal(calls,1);
+    assert.deepEqual(await resolveResourceCover('https://youtu.be/'+videoId,{probe:async()=>true}), {status:'generated',url:'https://i.ytimg.com/vi/'+videoId+'/hqdefault.jpg'});
+    assert.deepEqual(await resolveResourceCover('https://example.com/document',{probe:async()=>true}), {status:'unsupported',url:null});
 });
 test('playlist resolver accepts only provider IDs and real thumbnail metadata, never arbitrary hosts', async () => {
     assert.equal(validPlaylistId(playlistId), true);
