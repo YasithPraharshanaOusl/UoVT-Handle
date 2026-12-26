@@ -1,3 +1,4 @@
+import { localListControls } from '../../../lib/admin-list-controls.js';
 import { escapeHtml as e } from '../../../lib/html.js';
 import { adminMay, adminUsername } from '../../../lib/admin-auth.js';
 import { adminHead, adminTopbar, adminErrorPage } from '../../../lib/admin-layout.js';
@@ -53,8 +54,9 @@ export default async function translationReviewPage(req, res) {
                 : 'Changes requested. The Translator can update and resubmit this phrase.');
         }
 
+        const view = ["published","changes_requested","history"].includes(req.query?.view) ? req.query.view : "submitted";
         const [pending, languages] = await Promise.all([
-            store.listSubmittedTranslationWork(),
+            store.listSubmittedTranslationWork({status:view}),
             store.getSiteLanguages({ includeDisabled: true })
         ]);
         const languageName = code => languages.find(row => row.code === code)?.name || code;
@@ -62,7 +64,7 @@ export default async function translationReviewPage(req, res) {
             ? '<p class="admin-alert success" role="status">' + e(String(req.query.ok).slice(0, 240)) + '</p>'
             : req.query?.err ? '<p class="admin-alert error" role="alert">' + e(String(req.query.err).slice(0, 240)) + '</p>' : '';
 
-        const cards = pending.map(item => `<article class="trn-review-card">
+        const cards = pending.map(item => view !== "submitted" ? `<article class="trn-review-card" data-p2-filter-row="${e(item.language_code)}"><h2>${e(item.batch_title)}</h2><p>${e(languageName(item.language_code))} · ${e(item.status === "published" ? "Approved" : "Returned")}</p><dl><dt>English source</dt><dd>${e(item.source_text)}</dd><dt>Current publication</dt><dd>${e(item.published_text || "Not published")}</dd><dt>Latest draft</dt><dd>${e(item.draft_text)}</dd><dt>Latest review feedback</dt><dd>${e(item.review_note || "No feedback")}</dd><dt>Reviewed by</dt><dd>${e(item.reviewed_by || "—")}</dd></dl></article>` : `<article class="trn-review-card" data-p2-filter-row="${e(item.language_code)}">
             <header class="trn-review-card-head"><div><span class="trn-review-kicker">${e(languageName(item.language_code))} · TASK #${Number(item.batch_id)} · PHRASE #${Number(item.phrase_id)}</span><h2>${e(item.batch_title)}</h2><p>Submitted by ${e(item.translator_name)} · @${e(item.translator_username)} · ${item.submitted_at ? e(new Date(item.submitted_at).toLocaleString('en-GB')) : 'Submission date unavailable'}</p></div><span class="trn-status is-pending">Awaiting review</span></header>
             <section class="trn-review-comparison">
                 <div><span>ENGLISH SOURCE</span><p>${e(item.source_text)}</p></div>
@@ -81,10 +83,10 @@ export default async function translationReviewPage(req, res) {
         const body = `<!doctype html><html lang="en"><head>${adminHead('Translation review')}<link href="/css/management-workspace.css" rel="stylesheet"><link href="/css/translator-workspace.css" rel="stylesheet"><link href="/css/translator-admin.css" rel="stylesheet"></head><body>
             ${adminTopbar('translation-review')}
             <main id="admin-main" tabindex="-1" class="admin-container mgmt-page trn-review-page">
-                <header class="mgmt-page-head"><div><p class="mgmt-eyebrow">TRANSLATION QUALITY CONTROL</p><h1>Translation review</h1><p>Compare the source, current published wording and submitted draft. Edit and approve, or return a specific highlighted correction.</p></div><span class="trn-count">${pending.length} waiting</span><a class="trn-secondary" href="/team/admin/translator-messages">Reviewer messages</a></header>
+                <header class="mgmt-page-head"><div><p class="mgmt-eyebrow">TRANSLATION QUALITY CONTROL</p><h1>Translation review</h1><p>Compare the source, current published wording and submitted draft. Edit and approve, or return a specific highlighted correction.</p></div><span class="trn-count">${pending.length} ${view === "submitted" ? "waiting" : "loaded"}</span><a class="trn-secondary" href="/team/admin/translator-messages">Reviewer messages</a></header>
                 ${notice}
                 <section class="trn-review-guidance"><strong>Review before publishing</strong><p>Each phrase is reviewed independently. Approval publishes the final edited wording and preserves other languages. Returning a correction sends your note and flagged excerpt only to the assigned Translator; it never updates public text.</p></section>
-                <div class="trn-review-list">${cards || '<section class="mw-content-card trn-review-empty"><span>✓</span><h2>No translations waiting</h2><p>Submitted translation phrases will appear here for Admin review.</p></section>'}</div>
+                <nav class="am-chips" aria-label="Review state">${[["submitted","Pending"],["published","Approved"],["changes_requested","Returned"],["history","Current reviewed history"]].map(([key,label])=>`<a class="am-chip-link" href="${HERE}?view=${key}"${view===key?' aria-current="true"':""}>${label}</a>`).join("")}</nav><section data-p2-list aria-label="Translation reviews"><h2>${view==="submitted"?"Pending review":"Reviewed translations"}</h2>${localListControls({label:"Search loaded reviews",options:[...new Set(pending.map(item=>item.language_code))].map(code=>[code,languageName(code)]),count:pending.length,bounded:true})}<div class="trn-review-list">${cards}</div><p class="am-empty" data-p2-empty hidden>${pending.length ? "No matching reviews." : view==="submitted" ? "No translations waiting. Submitted translation phrases will appear here for Admin review." : "No reviewed translations in this view."}</p></section>
             </main>
             <script src="/js/translator-review.js" defer></script></body></html>`;
         return res.send(body);

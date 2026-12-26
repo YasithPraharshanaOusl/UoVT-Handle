@@ -44,3 +44,22 @@
 #admin-main .rep-admin-section-nav a[aria-selected="true"], #admin-main .rep-admin-section-nav a:hover { background: var(--t-soft); color: var(--t-accent-dark); }
 #admin-main .rep-admin-section-count, #admin-main .rep-admin-section-nav b, #admin-main .rep-admin-metric-icon { background: var(--t-soft); color: var(--t-accent-dark); border-color: var(--t-border); }
 #admin-main .rep-admin-request-card.is-awaiting { box-shadow: inset 3px 0 var(--t-warning); }
+/* P2: shared list controls and compact management rows. */
+.p2-list-controls { display:flex; flex-wrap:wrap; align-items:end; gap:var(--sp-3); margin-block:var(--sp-3); }
+.p2-list-controls label { display:grid; gap:var(--sp-1); min-width:0; }
+.p2-list-controls label:first-child { flex:1 1 220px; }
+.p2-list-controls input,.p2-list-controls select { min-height:40px; width:100%; border:1px solid var(--t-border); border-radius:var(--r-sm); background:var(--t-surface); color:var(--t-text); padding:var(--sp-2); font:inherit; }
+.p2-list-controls [role="status"] { color:var(--t-muted); }
+[data-p1-form][hidden], [data-p2-filter-row][hidden], [data-p2-empty][hidden] { display:none!important; }
+#admin-main .p2-compact-row { display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:var(--sp-3); min-height:64px; padding:var(--sp-3); border:1px solid var(--t-border); border-radius:var(--r-sm); background:var(--t-surface); margin-block:var(--sp-2); }
+.p2-compact-row > :first-child { flex:1 1 210px; min-width:0; overflow-wrap:anywhere; }
+.p2-drawer-form { display:grid; gap:var(--sp-3); }
+.p2-drawer-form label { display:grid; gap:var(--sp-1); }
+.p2-thumb { display:inline-flex; align-items:center; gap:var(--sp-2); color:var(--t-muted); }
+.p2-thumb img { width:56px; height:40px; object-fit:cover; border-radius:var(--r-sm); background:var(--t-surface-muted); }
+.p2-thumb img[hidden] { display:none; }
+.p2-site-preview { border:1px solid var(--t-border); border-radius:var(--r-sm); background:var(--t-surface); padding:var(--sp-4); overflow-wrap:anywhere; }
+.p2-site-preview.is-mobile { max-width:360px; margin-inline:auto; }
+.p2-site-preview p { white-space:pre-wrap; }
+#admin-main .sd-admin-footer { position:sticky; bottom:0; z-index:3; background:var(--t-surface); }
+@media(max-width:600px){ .p2-list-controls label { flex:1 1 100%; } #admin-main .p2-compact-row { align-items:flex-start; } #admin-main .sd-admin-footer { position:static; } }
