@@ -251,7 +251,7 @@ export function mountNewYearExperience(event, adminPreview, banner) {
     attach();
  if(adminPreview&&document.documentElement.dataset.specialDayPreview==='admin'){
   toolbar=document.createElement('aside');toolbar.className='ny-admin-toolbar';toolbar.setAttribute('aria-label','Authorized New Year preview controls');
-  toolbar.innerHTML='<div class="ny-admin-toolbar__heading"><span>✦ New Year preview</span><b>ADMIN</b><button type="button" data-ny-collapse aria-expanded="true" aria-label="Collapse controls">−</button></div><div class="ny-admin-toolbar__actions"><button type="button" data-ny-action="countdown">Test 10s countdown</button><button type="button" data-ny-action="midnight">Test midnight</button><button type="button" data-ny-action="fireworks">Fireworks FX</button><button type="button" data-ny-action="confetti">Confetti</button><button type="button" data-ny-action="sound" aria-pressed="true">Sound: On</button><button type="button" data-ny-action="ambient">Golden particles</button><button type="button" data-ny-action="pause">Pause effects</button><button type="button" data-ny-action="reset">Reset preview</button><label>Theme <select data-ny-skin><option value="auto">Current</option><option value="light">Light</option><option value="dark">Dark</option><option value="night">Night</option></select></label></div><p role="status" aria-live="polite">Authorized preview · simulations do not change the real schedule.</p>';
+  toolbar.innerHTML='<div class="ny-admin-toolbar__heading"><span>✦ New Year preview</span><b>ADMIN</b><button type="button" data-ny-collapse aria-expanded="true" aria-label="Collapse controls">−</button></div><div class="ny-admin-toolbar__actions"><button type="button" data-ny-action="countdown-30">Test 30s countdown</button><button type="button" data-ny-action="countdown-60">Test 60s countdown</button><button type="button" data-ny-action="midnight">Test midnight</button><button type="button" data-ny-action="fireworks">Fireworks FX</button><button type="button" data-ny-action="confetti">Confetti</button><button type="button" data-ny-action="sound" aria-pressed="true">Sound: On</button><button type="button" data-ny-action="ambient">Golden particles</button><button type="button" data-ny-action="pause">Pause effects</button><button type="button" data-ny-action="reset">Reset preview</button><label>Theme <select data-ny-skin><option value="auto">Current</option><option value="light">Light</option><option value="dark">Dark</option><option value="night">Night</option></select></label></div><p role="status" aria-live="polite">Authorized preview · simulations do not change the real schedule.</p>';
   document.body.append(toolbar);
     // Drag only from the title text so controls remain clickable and selectable.
     const dragHandle = q(toolbar,'.ny-admin-toolbar__heading > span');
@@ -318,20 +318,16 @@ export function mountNewYearExperience(event, adminPreview, banner) {
         clearInterval(simTimer);
         let left = seconds;
         showCountdownNumber(left);
-        countdownTick(left);
-        startPremiereMusic();
         status.textContent = 'Full-screen countdown · ' + left;
         simTimer = setInterval(() => {
             left -= 1;
             if (left >= 0) {
                 showCountdownNumber(left);
-                countdownTick(left);
                 status.textContent = 'Full-screen countdown · ' + left;
                 return;
             }
             clearInterval(simTimer);
             showCountdownNumber('go');
-            countdownTick(0);
             status.textContent = 'Happy New Year! · සුබ නව වසරක් වේවා! · இனிய புத்தாண்டு நல்வாழ்த்துகள்!';
             launchFinale();
             setTimeout(() => {
@@ -356,7 +352,8 @@ export function mountNewYearExperience(event, adminPreview, banner) {
                 b.setAttribute('aria-pressed',String(soundEnabled));
                 status.textContent = soundEnabled ? 'Sound effects enabled.' : 'Sound effects muted.';
                 break;
-            case 'countdown': simulate(10); break;
+            case 'countdown-30': simulate(30); break;
+            case 'countdown-60': simulate(60); break;
             case 'midnight': simulate(0); break;
             case 'fireworks': fireworks(); break;
             case 'confetti': confetti(); break;
