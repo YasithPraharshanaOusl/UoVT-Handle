@@ -104,7 +104,7 @@ export function registerAdminApi(app) {
             await store.initialize();
             res.setHeader('Cache-Control', 'no-store');
             const [stats, capacity, unread] = await Promise.all([
-                store.getAdminDashboardStats(),
+                store.getAdminDashboardStats({ days: req.query?.days }),
                 store.getUserCapacity(),
                 store.countUnreadNotifications('admin')
             ]);

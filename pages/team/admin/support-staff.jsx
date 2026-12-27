@@ -171,7 +171,10 @@ export default async function (req, res) {
             return go('Unknown action.', 'error');
         }
 
-        const [rows, slots] = await Promise.all([support.listStaff(), slotInfo()]);
+        const [rows, slots, workload] = await Promise.all([
+            support.listStaff(), slotInfo(),
+            typeof support.getStats === 'function' ? Promise.resolve().then(() => support.getStats()).catch(() => null) : null
+        ]);
         const waiting = rows.filter(r => r.approval === 'pending');
         const activeList = rows.filter(r => r.approval !== 'pending' && !r.removed_at);
         const removedList = rows.filter(r => r.approval !== 'pending' && Boolean(r.removed_at));
@@ -249,6 +252,10 @@ export default async function (req, res) {
                 <div class="am-stat"><strong>${blockedCount}</strong><span>Blocked</span><small>Access restricted</small></div>
                 <div class="am-stat"><strong>${removedList.length}</strong><span>Removed</span><small>Data kept and can be restored</small></div>
             </div>
+            <h3>Support workload</h3><p class="admin-helper-text">Current queue totals, not live staff presence. Refresh this page for updated counts.</p>
+            ${workload ? `<div class="am-grid hnd-stats" aria-label="Support workload">
+                ${[['Active conversations','active'],['Waiting for staff','waiting'],['Unassigned','unassigned'],['Escalated','escalated'],['Closed in 7 days','closed_7d']].map(([label,key]) => `<div class="am-stat"><strong>${Number.isFinite(Number(workload[key])) && workload[key] != null ? Number(workload[key]) : '—'}</strong><span>${label}</span></div>`).join('')}
+            </div>` : '<p class="admin-helper-text">Workload totals unavailable.</p>'}
         </section>
 
         <section class="admin-support-section" data-staff-view id="support-add-member" aria-labelledby="supportAddTitle">

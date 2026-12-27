@@ -9,7 +9,7 @@ const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8'
 const NAMES = [
     'requestRepresentativeAccess', 'getRepresentativeRequest', 'getRepresentativeDashboard', 'getRepresentativeCourses',
     'createRepresentativeSubmissions', 'listRepresentativeMessages', 'addRepresentativeMessage', 'getAdminRepresentativeRequests',
-    'listAdminRepresentativeSubmissions', 'reviewRepresentativeRequest', 'getAdminRepresentativeMessages', 'getRepresentativeSubmission',
+    'listAdminRepresentativeSubmissions', 'listAdminRepresentativeHistory', 'reviewRepresentativeRequest', 'getAdminRepresentativeMessages', 'getRepresentativeSubmission',
     'reviewRepresentativeSubmission', 'listAdminRepresentativeMessages',
     'listRepresentativeSubmissions', 'markRepresentativeUpdatesRead', 'eraseRepresentative', 'setRepresentativeState'
 ];
@@ -20,7 +20,7 @@ function fakeDeps(queries) {
     return { deps: { getPool: () => pool, ensurePlatformSchema: async () => { schemaChecks++; }, saveResourceInTransaction: async () => ({}), clearMemo: () => {} }, schemaChecks: () => schemaChecks };
 }
 
-test('the factory returns exactly the eighteen representative functions', () => {
+test('the factory returns exactly the nineteen representative functions', () => {
     const { deps } = fakeDeps([]);
     const store = createRepresentativeStore(deps);
     assert.deepEqual(Object.keys(store).sort(), [...NAMES].sort());
@@ -65,4 +65,16 @@ test('the store no longer defines them and stays under its lowered limit', () =>
     assert.ok((baseline['lib/portal-store.js'] ?? 800) < 3983);
     const own = read('lib/representative-store.js');
     assert.ok(own.split('\n').length <= 800, 'the new file stays under 800 lines');
+});
+
+test('admin submission history is read-only, limited to 50 reviewed entries', async () => {
+    const queries = [];
+    const { deps } = fakeDeps(queries);
+    const store = createRepresentativeStore(deps);
+    await store.listAdminRepresentativeHistory();
+    assert.equal(queries.length, 1);
+    assert.match(queries[0].sql, /^SELECT/);
+    assert.match(queries[0].sql, /status IN \('approved', 'rejected'\)/);
+    assert.match(queries[0].sql, /LIMIT 50/);
+    assert.doesNotMatch(queries[0].sql, /UPDATE|INSERT|DELETE/);
 });

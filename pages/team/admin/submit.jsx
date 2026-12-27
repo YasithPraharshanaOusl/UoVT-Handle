@@ -241,6 +241,7 @@ export default async function(req, res) {
             ? activeFaculties.map(f => `<label class="admin-choice"><input type="checkbox" name="facultyIds" value="${escapeHtml(String(f.id))}" data-label="${escapeHtml(f.name)}"${keptFaculties.has(String(f.id)) ? ' checked' : ''}><span>${escapeHtml(f.name)}${f.university ? ` (${escapeHtml(f.university)})` : ''}</span></label>`).join('')
             : '<p class="admin-empty-state">No active faculties yet.</p>';
         // Six choices: common, only admin, university, faculty, selected departments, or (where applicable) selected degree courses.
+        const presetOwner = await adminUsername(store);
         const visibilityFieldset = (legend, publicText, { mode, departments: preselected, courses: preselectedCourses, presets = false }) => `<fieldset class="admin-visibility">
                 <legend>${legend}</legend>
                 <label class="admin-choice"><input type="radio" name="visibilityMode" value="public"${mode === 'public' ? ' checked' : ''}><span>${publicText}</span></label>
@@ -268,11 +269,11 @@ export default async function(req, res) {
                         <button class="admin-button" type="button" data-audience-next>${importTab ? 'Continue' : 'Next Step →'}</button>
                     </div>
                 </dialog>
-                ${presets ? `<div class="admin-audience-presets" data-audience-presets>
+                ${presets ? `<div class="admin-audience-presets" data-audience-presets data-preset-owner="${escapeHtml(String(presetOwner || ''))}">
                     <label for="audiencePreset">Saved audience presets</label>
-                    <div><select id="audiencePreset" data-preset-select aria-label="Choose a saved audience preset"><option value="">Choose a preset</option></select><button class="admin-secondary-button" type="button" data-preset-apply disabled>Use preset</button></div>
+                    <div><select id="audiencePreset" data-preset-select aria-label="Choose a saved audience preset"><option value="">Choose a preset</option></select><button class="admin-secondary-button" type="button" data-preset-apply disabled>Use preset</button><button class="admin-secondary-button" type="button" data-preset-delete disabled>Delete preset</button></div>
                     <div><input type="text" data-preset-name maxlength="60" placeholder="e.g. IT &amp; Engineering Sem 1" aria-label="Preset name"><button class="admin-link-button" type="button" data-preset-save>Save current selection</button></div>
-                    <p class="admin-field-hint" data-preset-status role="status" aria-live="polite">Presets are saved in this browser.</p>
+                    <p class="admin-field-hint" data-preset-status role="status" aria-live="polite">Presets store audience selections only in this browser.</p>
                 </div>` : ''}
             </fieldset>`;
 
@@ -420,7 +421,7 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
             </nav>
             <section class="admin-step" data-wizard-step="1" aria-labelledby="stepWho">
                 <div class="admin-step-head"><span class="admin-step-num" aria-hidden="true">1</span><h2 id="stepWho">Who can see it?</h2></div>
-                ${visibilityFieldset('Choose the audience', 'Public — all registered students, including other universities', { mode: keptMode, departments: keptDepartments, courses: keptCourses })}
+                ${visibilityFieldset('Choose the audience', 'Public — all registered students, including other universities', { mode: keptMode, departments: keptDepartments, courses: keptCourses, presets: true })}
             </section>
             <section class="admin-step" data-wizard-step="2" aria-labelledby="stepWhat" hidden>
                 <div class="admin-step-head"><span class="admin-step-num" aria-hidden="true">2</span><h2 id="stepWhat">What is it, and when does it apply?</h2></div>
@@ -675,7 +676,7 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
     <div hidden data-term-map="${escapeHtml(JSON.stringify(termMap))}"></div>
     <script type="module" src="/js/admin-term-labels.js"></script>
     <script type="module" src="/js/admin-resource-form.js"></script>
-    ${importTab ? '<script type="module" src="/js/admin-resource-import.js"></script><script type="module" src="/js/admin-resource-audience-presets.js"></script>' : ''}
+    ${importTab ? '<script type="module" src="/js/admin-resource-import.js"></script>' : ''}<script type="module" src="/js/admin-resource-audience-presets.js"></script>
 </body>
 </html>`);
     } catch (error) {
