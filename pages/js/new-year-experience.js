@@ -19,6 +19,7 @@ export function mountNewYearExperience(event, adminPreview, banner) {
     // replace with the server-generated URL route before that date.
     const music = new Audio("https://ullms-asset.t3.tigrisfiles.io/dreaming-big-48k-stereo.mp3?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=tid_xYSRXZeolZCtiZhWuJWhIslIHtGkEJVtuOtdroebsnXa_kVaTk%2F20261227%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261227T100424Z&X-Amz-Expires=7776000&X-Amz-SignedHeaders=host&X-Amz-Signature=045efda00427a8fad1bf503eaaaa5bc0f192c83c874c4e4b2b4aa367fd3b972c");
     music.preload = 'none';
+    music.crossOrigin = 'anonymous'; // Required for Web Audio frequency analysis of the cross-origin Tigris stream.
     music.loop = true;
     const musicBaseVolume = 0.42;
     music.volume = musicBaseVolume;
@@ -61,8 +62,8 @@ export function mountNewYearExperience(event, adminPreview, banner) {
         }
         return musicPlaying;
     }
-    music.addEventListener('play', () => { musicPlaying = true; if (musicButton) { musicButton.textContent = '♫ Music: On'; musicButton.setAttribute('aria-pressed','true'); } });
-    music.addEventListener('pause', () => { musicPlaying = false; if (musicButton) { musicButton.textContent = '♫ Play music'; musicButton.setAttribute('aria-pressed','false'); } });
+    music.addEventListener('play', () => { window.dispatchEvent(new CustomEvent('ullms:special-theme-audio', { detail: { audio: music, active: true } })); musicPlaying = true; if (musicButton) { musicButton.textContent = '♫ Music: On'; musicButton.setAttribute('aria-pressed','true'); } });
+    music.addEventListener('pause', () => { window.dispatchEvent(new CustomEvent('ullms:special-theme-audio', { detail: { audio: music, active: false } })); musicPlaying = false; if (musicButton) { musicButton.textContent = '♫ Play music'; musicButton.setAttribute('aria-pressed','false'); } });
     music.addEventListener('error', () => { if (status) status.textContent = 'Music could not load. Please try again.'; });
     window.addEventListener('ullms:special-theme-music', event => {
         if (event.detail?.enabled) toggleMusic(true);

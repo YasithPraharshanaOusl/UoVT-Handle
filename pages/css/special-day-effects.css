@@ -621,3 +621,31 @@ html[data-student-hero-event="teachers-day"] { --student-hero-art: url('/images/
 html[data-student-hero-event="deepavali"] { --student-hero-art: url('/images/special-days/deepavali/rangoli-mandala.svg'); }
 html[data-student-hero-event="mens-day"] { --student-hero-art: url('/images/special-days/mens-day/growth-tree.svg'); }
 html[data-student-hero-event="christmas-day"] { --student-hero-art: url('/images/special-days/christmas/christmas-hero2.svg'); }
+
+
+/* Shared music-reactive atmosphere: frequency-driven luminance, never a waveform or icon. */
+.special-theme-audio-glow {
+    --audio-glow-alpha: calc(var(--special-audio-energy, 0) * .19);
+    position: fixed;
+    z-index: 2;
+    inset: 0;
+    pointer-events: none;
+    opacity: 1;
+    background:
+      radial-gradient(ellipse at 50% 0%,
+        var(--special-audio-glow-color, rgba(232, 184, 91, .9)) 0%,
+        transparent 68%);
+    opacity: var(--audio-glow-alpha);
+    mix-blend-mode: screen;
+    transition: opacity 90ms linear;
+}
+html.festive-effects-off .special-theme-audio-glow,
+html[data-special-day=""] .special-theme-audio-glow { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+    .special-theme-audio-glow { transition: none; }
+}
+html[data-special-day~="new-year"] { --special-audio-glow-color: rgba(255, 190, 88, .9); }
+html[data-special-day~="vesak"],
+html[data-special-day~="poson"] { --special-audio-glow-color: rgba(255, 218, 140, .85); }
+html[data-special-day~="christmas-day"] { --special-audio-glow-color: rgba(128, 205, 168, .8); }
+html[data-special-day~="sinhala-tamil-new-year"] { --special-audio-glow-color: rgba(255, 197, 104, .9); }
