@@ -399,6 +399,19 @@
         // Individually recognisable ornaments must not be hidden behind the preview card.
         const matchingLanterns = root.dataset.occasionPremium && ['vesak', 'poson'].includes(event.id);
         const newYear = root.dataset.occasionPremium === 'new-year';
+        if (newYear) {
+            const fireworks = document.createElement('div');
+            fireworks.className = 'sd-new-year-fireworks';
+            fireworks.setAttribute('aria-hidden', 'true');
+            [28, 50, 72].forEach((position, index) => {
+                const rocket = document.createElement('span');
+                rocket.className = 'sd-new-year-rocket sd-new-year-rocket--' + (index + 1);
+                rocket.style.setProperty('--sd-firework-x', position + '%');
+                rocket.style.setProperty('--sd-firework-delay', (-index * 1.8) + 's');
+                fireworks.append(rocket);
+            });
+            strip.append(fireworks);
+        }
         const left = specialDayImage(event.id, newYear ? config.assets[2] : config.assets[1], 'special-day-top-ornament special-day-top-ornament--left');
         const right = specialDayImage(event.id, matchingLanterns ? config.assets[1] : config.assets[2], 'special-day-top-ornament special-day-top-ornament--right');
         if (left) strip.append(left);
