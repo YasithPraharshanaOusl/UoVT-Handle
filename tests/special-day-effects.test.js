@@ -485,5 +485,13 @@ test('premium New Year and Poya editions use local artwork and preserve Standard
         }
     }
     assert.doesNotMatch(css, /--t-[a-z-]+\s*:/);
+    const shared = readFileSync(new URL('../pages/css/special-day-theme-layers.css', import.meta.url), 'utf8');
+    assert.match(script, /sd-new-year-fireworks/);
+    assert.match(script, /\[28, 50, 72\]/);
+    assert.match(shared, /sd-new-year-rocket-rise/);
+    assert.match(shared, /sd-new-year-rocket-burst/);
+    assert.match(shared, /sd-new-year-ribbon-drift/);
+    assert.match(shared, /festive-effects-off[^}]*sd-new-year-rocket/s);
+    assert.match(shared, /avurudu-document-hidden[^}]*sd-new-year-rocket/s);
     assert.match(css, /prefers-reduced-motion:reduce/);
 });

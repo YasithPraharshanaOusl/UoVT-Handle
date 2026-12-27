@@ -342,3 +342,103 @@ html.festive-effects-off .sd-pongal-steam{display:none}
 html.festive-effects-off .special-day-top-art--new-year::before,html.festive-effects-off .special-day-top-art--new-year::after{animation:none}
 html.avurudu-document-hidden .special-day-top-art--new-year::before,html.avurudu-document-hidden .special-day-top-art--new-year::after{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){.public-home-page .special-day-top-art--new-year::before,.public-home-page .special-day-top-art--new-year::after{animation:none}}
+
+
+/* New Year: visible, staggered fireworks contained entirely in the existing upper art strip.
+   The rockets and bursts are decorative only; they never enter the page layout or block input. */
+.public-home-page .special-day-top-art--new-year .sd-new-year-fireworks {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    contain: layout paint;
+}
+.public-home-page .special-day-top-art--new-year .sd-new-year-rocket {
+    position: absolute;
+    left: var(--sd-firework-x);
+    bottom: 3px;
+    width: 2px;
+    height: 2px;
+    border-radius: 50%;
+    background: var(--t-warning);
+    opacity: 0;
+    animation: sd-new-year-rocket-rise 5.4s ease-out var(--sd-firework-delay) infinite;
+}
+.public-home-page .special-day-top-art--new-year .sd-new-year-rocket::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 2px;
+    height: 25px;
+    transform: translateY(100%);
+    transform-origin: bottom;
+    background: linear-gradient(to top, transparent, color-mix(in srgb,var(--t-warning) 82%,transparent));
+    filter: drop-shadow(0 0 4px var(--t-warning));
+}
+.public-home-page .special-day-top-art--new-year .sd-new-year-rocket::after {
+    content: "";
+    position: absolute;
+    top: -31px;
+    left: 1px;
+    width: 2px;
+    height: 2px;
+    border-radius: 50%;
+    background: var(--t-warning);
+    box-shadow:
+        0 -13px 0 -0.4px var(--t-warning),
+        9px -9px 0 -0.4px var(--t-accent),
+        13px 0 0 -0.4px var(--t-warning),
+        9px 9px 0 -0.4px var(--t-accent),
+        0 13px 0 -0.4px var(--t-warning),
+        -9px 9px 0 -0.4px var(--t-accent),
+        -13px 0 0 -0.4px var(--t-warning),
+        -9px -9px 0 -0.4px var(--t-accent);
+    opacity: 0;
+    transform: scale(.15);
+    animation: sd-new-year-rocket-burst 5.4s ease-out var(--sd-firework-delay) infinite;
+}
+@keyframes sd-new-year-rocket-rise {
+    0%, 8% { opacity: 0; transform: translate3d(0, 0, 0); }
+    12% { opacity: .95; }
+    36% { opacity: 1; transform: translate3d(0, -31px, 0); }
+    43%, 100% { opacity: 0; transform: translate3d(0, -34px, 0); }
+}
+@keyframes sd-new-year-rocket-burst {
+    0%, 34% { opacity: 0; transform: scale(.15); }
+    39% { opacity: .95; transform: scale(.8); }
+    47% { opacity: .8; transform: scale(1.45); }
+    58%, 100% { opacity: 0; transform: scale(1.9); }
+}
+/* The ribbon glides slowly; the page's active theme supplies all colours. */
+html[data-occasion-premium="new-year"] .special-day-banner {
+    background-position: center, 0% center;
+    animation: sd-new-year-ribbon-drift 28s ease-in-out infinite alternate;
+}
+@keyframes sd-new-year-ribbon-drift {
+    from { background-position: center, 0% center; }
+    to { background-position: center, 100% center; }
+}
+html.festive-effects-off .public-home-page .special-day-top-art--new-year .sd-new-year-rocket,
+html.festive-effects-off .public-home-page .special-day-top-art--new-year .sd-new-year-rocket::before,
+html.festive-effects-off .public-home-page .special-day-top-art--new-year .sd-new-year-rocket::after,
+html.festive-effects-off[data-occasion-premium="new-year"] .special-day-banner {
+    animation: none !important;
+}
+html.avurudu-document-hidden .public-home-page .special-day-top-art--new-year .sd-new-year-rocket,
+html.avurudu-document-hidden .public-home-page .special-day-top-art--new-year .sd-new-year-rocket::before,
+html.avurudu-document-hidden .public-home-page .special-day-top-art--new-year .sd-new-year-rocket::after,
+html.avurudu-document-hidden[data-occasion-premium="new-year"] .special-day-banner {
+    animation-play-state: paused !important;
+}
+@media (max-width: 760px) {
+    .public-home-page .special-day-top-art--new-year .sd-new-year-rocket::before { height: 17px; }
+    .public-home-page .special-day-top-art--new-year .sd-new-year-rocket::after { top: -22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .public-home-page .special-day-top-art--new-year .sd-new-year-rocket,
+    .public-home-page .special-day-top-art--new-year .sd-new-year-rocket::before,
+    .public-home-page .special-day-top-art--new-year .sd-new-year-rocket::after,
+    html[data-occasion-premium="new-year"] .special-day-banner { animation: none !important; }
+}
