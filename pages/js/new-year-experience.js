@@ -14,7 +14,7 @@ export function mountNewYearExperience(event, adminPreview, banner) {
     art.append(canvas);
     const ctx = canvas.getContext('2d');
     let hero, toolbar, toolbarResizeHandler, frame, timer, simTimer, last, w, h, palette, rocket;
-    let paused = false, inView = true, ambient = true, side = false, parts = [];
+    let paused = false, inView = true, ambient = true, side = false, parts = [], goldParticles = [], goldSpawn = 0;
     const active = () => hero && inView && !paused && !motion.matches &&
         document.visibilityState !== 'hidden' && !root.classList.contains('festive-effects-off');
 
@@ -25,6 +25,40 @@ export function mountNewYearExperience(event, adminPreview, banner) {
             const dt = Math.min(50, now - last || 32) / 1000;
             last = now;
             ctx.clearRect(0, 0, w, h);
+            // A restrained, continuous gold-dust layer; independent from one-shot fireworks.
+            if (ambient && active()) {
+                goldSpawn += dt;
+                while (goldSpawn >= .13 && goldParticles.length < (w < 600 ? 20 : 42)) {
+                    goldSpawn -= .13;
+                    goldParticles.push({
+                        x: Math.random() * w,
+                        y: -3 - Math.random() * 12,
+                        radius: .65 + Math.random() * 1.45,
+                        speed: 10 + Math.random() * 19,
+                        drift: (Math.random() - .5) * 8,
+                        phase: Math.random() * Math.PI * 2,
+                        twinkle: 1.2 + Math.random() * 2.2,
+                        age: 0
+                    });
+                }
+            }
+            goldParticles = goldParticles.filter(p => {
+                p.age += dt;
+                p.y += p.speed * dt;
+                p.x += (p.drift + Math.sin(p.age * p.twinkle + p.phase) * 3) * dt;
+                if (p.y > h + 5) return false;
+                const shimmer = .42 + (Math.sin(p.age * p.twinkle + p.phase) + 1) * .25;
+                ctx.globalAlpha = shimmer;
+                ctx.fillStyle = p.radius > 1.55 ? palette[2] : palette[0];
+                ctx.shadowColor = palette[0];
+                ctx.shadowBlur = p.radius > 1.55 ? 9 : 5;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+                return true;
+            });
+            ctx.globalAlpha = 1;
             if (rocket) {
                 rocket.t += dt;
                 const progress = Math.min(1, rocket.t / .78);
@@ -60,7 +94,7 @@ export function mountNewYearExperience(event, adminPreview, banner) {
                 return true;
             });
         }
-        if (parts.length || rocket) frame = requestAnimationFrame(draw);
+        if (parts.length || rocket || (ambient && active())) frame = requestAnimationFrame(draw);
     }
 
     function burst(at, paper = false, schedule = true) {
@@ -90,13 +124,19 @@ export function mountNewYearExperience(event, adminPreview, banner) {
         cancelAnimationFrame(frame);
         frame = 0;
         parts = [];
+        goldParticles = [];
+        goldSpawn = 0;
         rocket = null;
         ctx?.clearRect(0,0,w || 0,h || 0);
         art.classList.toggle('ny-still', !active() || !ambient);
         if (!active() || !ctx) return;
         const css = getComputedStyle(art);
         palette = ['--ny-gold','--ny-ice','--ny-light'].map(key => css.getPropertyValue(key).trim());
-        if (ambient) timer = setTimeout(pulse, 650);
+        if (ambient) {
+            timer = setTimeout(pulse, 650);
+            last = 0;
+            if (!frame) frame = requestAnimationFrame(draw);
+        }
     }
     function resize() {
         const scale = Math.min(window.devicePixelRatio || 1, 1.5);
