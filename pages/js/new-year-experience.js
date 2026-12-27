@@ -13,7 +13,7 @@ export function mountNewYearExperience(event, adminPreview, banner) {
     const canvas = document.createElement('canvas');
     art.append(canvas);
     const ctx = canvas.getContext('2d');
-    let hero, toolbar, frame, timer, simTimer, last, w, h, palette, rocket;
+    let hero, toolbar, toolbarResizeHandler, frame, timer, simTimer, last, w, h, palette, rocket;
     let paused = false, inView = true, ambient = true, side = false, parts = [];
     const active = () => hero && inView && !paused && !motion.matches &&
         document.visibilityState !== 'hidden' && !root.classList.contains('festive-effects-off');
@@ -134,6 +134,48 @@ export function mountNewYearExperience(event, adminPreview, banner) {
   toolbar=document.createElement('aside');toolbar.className='ny-admin-toolbar';toolbar.setAttribute('aria-label','Authorized New Year preview controls');
   toolbar.innerHTML='<div class="ny-admin-toolbar__heading"><span>✦ New Year preview</span><b>ADMIN</b><button type="button" data-ny-collapse aria-expanded="true" aria-label="Collapse controls">−</button></div><div class="ny-admin-toolbar__actions"><button type="button" data-ny-action="countdown">Test 10s countdown</button><button type="button" data-ny-action="midnight">Test midnight</button><button type="button" data-ny-action="fireworks">Fireworks FX</button><button type="button" data-ny-action="confetti">Confetti</button><button type="button" data-ny-action="ambient">Golden particles</button><button type="button" data-ny-action="pause">Pause effects</button><button type="button" data-ny-action="reset">Reset preview</button><label>Theme <select data-ny-skin><option value="auto">Current</option><option value="light">Light</option><option value="dark">Dark</option><option value="night">Night</option></select></label></div><p role="status" aria-live="polite">Authorized preview · simulations do not change the real schedule.</p>';
   document.body.append(toolbar);
+    // Drag only from the title text so controls remain clickable and selectable.
+    const dragHandle = q(toolbar,'.ny-admin-toolbar__heading > span');
+    dragHandle.setAttribute('title','Drag to move preview panel');
+    dragHandle.setAttribute('aria-label','Drag to move preview panel');
+    let drag = null;
+    const clampToolbar = () => {
+        if (!toolbar.isConnected || !toolbar.style.top) return;
+        const rect = toolbar.getBoundingClientRect();
+        const left = Math.max(8, Math.min(rect.left, window.innerWidth - rect.width - 8));
+        const top = Math.max(8, Math.min(rect.top, window.innerHeight - rect.height - 8));
+        toolbar.style.left = left + 'px';
+        toolbar.style.top = top + 'px';
+    };
+    dragHandle.addEventListener('pointerdown', e => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        const rect = toolbar.getBoundingClientRect();
+        drag = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, left: rect.left, top: rect.top };
+        toolbar.style.left = rect.left + 'px';
+        toolbar.style.top = rect.top + 'px';
+        toolbar.style.right = 'auto';
+        toolbar.style.bottom = 'auto';
+        dragHandle.classList.add('is-dragging');
+        dragHandle.setPointerCapture(e.pointerId);
+        e.preventDefault();
+    });
+    dragHandle.addEventListener('pointermove', e => {
+        if (!drag || drag.pointerId !== e.pointerId) return;
+        const rect = toolbar.getBoundingClientRect();
+        const left = Math.max(8, Math.min(drag.left + e.clientX - drag.x, window.innerWidth - rect.width - 8));
+        const top = Math.max(8, Math.min(drag.top + e.clientY - drag.y, window.innerHeight - rect.height - 8));
+        toolbar.style.left = left + 'px';
+        toolbar.style.top = top + 'px';
+    });
+    const stopDrag = e => {
+        if (!drag || (e && drag.pointerId !== e.pointerId)) return;
+        drag = null;
+        dragHandle.classList.remove('is-dragging');
+    };
+    dragHandle.addEventListener('pointerup', stopDrag);
+    dragHandle.addEventListener('pointercancel', stopDrag);
+    toolbarResizeHandler = clampToolbar;
+    window.addEventListener('resize', toolbarResizeHandler);
     const status = q(toolbar,'p');
     const toggle = q(toolbar,'[data-ny-action="pause"]');
     function simulate(seconds) {
@@ -185,6 +227,7 @@ export function mountNewYearExperience(event, adminPreview, banner) {
         document.removeEventListener('visibilitychange',sync);
         clock?.removeEventListener('ny-midnight',midnight);
         art.remove();
+        if (toolbarResizeHandler) window.removeEventListener('resize', toolbarResizeHandler);
         toolbar?.remove();
         delete root.dataset.nyPreviewSkin;
         delete window.ullmsNewYearExperience;
