@@ -703,19 +703,12 @@
             const heading = inner?.querySelector('.special-day-title');
             if (heading) heading.textContent = 'Happy New Year ' + year;
             const bannerMessage = inner?.querySelector('.special-day-message');
-            if (bannerMessage) bannerMessage.textContent = 'Wishing you a year of learning, growth and success.';
+            if (bannerMessage) bannerMessage.textContent = 'May the year ahead bring new ideas, steady progress and success.';
             inner?.classList.remove('has-countdown');
             inner?.classList.add('has-arrived');
-            const yearMark = document.createElement('strong');
-            yearMark.className = 'ny-arrived-year';
-            yearMark.textContent = String(year);
-            const title = document.createElement('span');
-            title.className = 'ny-arrived-title';
-            title.textContent = 'A fresh chapter begins';
-            const message = document.createElement('span');
-            message.className = 'ny-arrived-message';
-            message.textContent = 'Wishing you a year of learning, growth and success.';
-            node.replaceChildren(yearMark, title, message);
+            // The banner heading and message are the arrival celebration. Remove the timer card
+            // entirely to avoid repeating the year and greeting in a second boxed component.
+            node.remove();
         }
         if (edition) {
             cells = ['Days', 'Hours', 'Minutes', 'Seconds'].map(label => {
