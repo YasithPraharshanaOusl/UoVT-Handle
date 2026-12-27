@@ -1,8 +1,5 @@
-/* Use the existing hero bounds. Login retains its sticky positioning. */
-html[data-occasion-premium="new-year"] :is(.info-page .info-hero, .services-page .services-hero) {
-    position: relative;
-}
 .ny-sky {
+    z-index: 1;
     --ny-gold: rgb(202 134 34);
     --ny-ice: var(--t-accent,rgb(83 145 225));
     --ny-light: rgb(255 198 92);
@@ -16,21 +13,24 @@ html[data-occasion-premium="new-year"] :is(.info-page .info-hero, .services-page
     background:
         radial-gradient(ellipse at 94% 0%,color-mix(in srgb,var(--ny-gold) 20%,transparent),transparent 38%),
         radial-gradient(ellipse at 2% 100%,color-mix(in srgb,var(--t-accent) 14%,transparent),transparent 34%);
-    mask-image: linear-gradient(90deg,black,transparent 24%,transparent 65%,black 95%);
+    mask-image: linear-gradient(90deg,black,transparent 13%,transparent 48%,black 73%);
 }
-html[data-theme="dark"] .ny-sky, 
+html[data-theme="dark"] .ny-sky,
 .student-auth-story .ny-sky, html[data-ny-preview-skin="dark"] .ny-sky {
+    z-index: 1;
     --ny-gold: rgb(255 203 110);
     --ny-ice: rgb(138 214 255);
     --ny-light: rgb(255 244 211);
 }
 html[data-ny-preview-skin="light"] .ny-sky {
+    z-index: 1;
     --ny-gold: rgb(198 128 18);
     --ny-ice: rgb(72 124 215);
 }
 html[data-tone="warm"]:not([data-ny-preview-skin]) .ny-sky, html[data-ny-preview-skin="night"] .ny-sky {
+    z-index: 1;
     --ny-gold: rgb(253 214 138);
-    --ny-ice: rgb(174 146 255);
+    --ny-ice: rgb(255 167 72);
 }
 .ny-sky canvas { position:absolute; inset:0; width:100%; height:100%; }
 .ny-sky::before, .ny-sky::after {
@@ -57,13 +57,9 @@ html[data-tone="warm"]:not([data-ny-preview-skin]) .ny-sky, html[data-ny-preview
     from { transform:rotate(-5deg) translateY(3%); }
     to { transform:rotate(3deg) translateY(9%); }
 }
-html[data-occasion-premium="new-year"] .special-day-countdown {
-    border-color:color-mix(in srgb,var(--t-warning) 55%,var(--t-border));
-    box-shadow:inset 0 1px 8px var(--oc-glow),0 3px 16px var(--oc-glow);
-}
 .ny-sky.ny-still::after, .festive-effects-off .ny-sky::after { animation-play-state:paused; }
 @media(max-width:760px) {
-    .ny-sky { mask-image:linear-gradient(90deg,black,transparent 14%,transparent 80%,black); }
+    .ny-sky { mask-image:linear-gradient(90deg,black,transparent 12%,transparent 70%,black); }
 }
 @media(prefers-reduced-motion:reduce) {
     .ny-sky::after { animation:none; }
@@ -80,3 +76,136 @@ html[data-occasion-premium="new-year"] .special-day-countdown {
 .ny-admin-toolbar__actions label{display:flex;align-items:center;gap:.4rem;color:rgb(230 214 183)}
 .ny-admin-toolbar p{margin:.55rem 0 0;color:rgb(198 208 220);font-size:.72rem}
 .ny-admin-toolbar.is-collapsed .ny-admin-toolbar__actions,.ny-admin-toolbar.is-collapsed p{display:none}
+
+/* A reusable annual edition. All normal page sections keep their general theme.
+   The reading-room photo is only downloaded for the homepage celebration. */
+html[data-ny-edition] .special-day-banner.ny-edition {
+    --ny-base: var(--t-bg);
+    --ny-surface: var(--t-surface);
+    --ny-text: var(--t-text);
+    --ny-muted: var(--t-muted);
+    --ny-accent: var(--t-accent-dark);
+    --ny-line: color-mix(in srgb,var(--t-warning) 30%,var(--t-border));
+    --ny-clock-ink: var(--t-warning-text);
+    --ny-clock-face: color-mix(in srgb,var(--t-warning-soft) 34%,var(--t-surface));
+    --ny-photo-opacity: .68;
+    --ny-photo-filter: saturate(.82) brightness(1.06);
+    background: radial-gradient(ellipse at 84% 2%,var(--t-glow),transparent 60%),
+        linear-gradient(115deg,var(--ny-base),var(--ny-surface));
+    color:var(--ny-text);
+    border-color:var(--ny-line);
+    animation:none;
+}
+html[data-ny-edition][data-theme="dark"] .special-day-banner.ny-edition {
+    --ny-photo-opacity:.7;
+    --ny-photo-filter:saturate(.8) brightness(.73);
+}
+html[data-ny-edition][data-theme="dark"][data-tone="warm"] .special-day-banner.ny-edition {
+    --ny-photo-opacity:.76;
+    --ny-photo-filter:sepia(.30) saturate(.95) brightness(.72);
+}
+html[data-ny-edition][data-ny-preview-skin="light"] .special-day-banner.ny-edition {
+    --ny-base:rgb(248 250 252); --ny-surface:rgb(255 255 255);
+    --ny-text:rgb(24 50 77); --ny-muted:rgb(75 93 115);
+    --ny-accent:rgb(29 78 216); --ny-clock-ink:rgb(120 53 15);
+    --ny-clock-face:rgb(255 248 231); --ny-line:rgb(220 195 149);
+    --ny-photo-opacity:.68; --ny-photo-filter:saturate(.82) brightness(1.06);
+}
+html[data-ny-edition][data-ny-preview-skin="dark"] .special-day-banner.ny-edition {
+    --ny-base:rgb(15 20 32); --ny-surface:rgb(23 30 46);
+    --ny-text:rgb(232 237 247); --ny-muted:rgb(165 176 198);
+    --ny-accent:rgb(139 180 255); --ny-clock-ink:rgb(253 230 138);
+    --ny-clock-face:rgb(29 38 57); --ny-line:rgb(78 96 130);
+    --ny-photo-opacity:.7; --ny-photo-filter:saturate(.8) brightness(.73);
+}
+html[data-ny-edition][data-ny-preview-skin="night"] .special-day-banner.ny-edition {
+    --ny-base:rgb(21 17 13); --ny-surface:rgb(31 25 18);
+    --ny-text:rgb(243 232 214); --ny-muted:rgb(185 169 143);
+    --ny-accent:rgb(245 183 104); --ny-clock-ink:rgb(253 230 138);
+    --ny-clock-face:rgb(58 44 26); --ny-line:rgb(101 75 43);
+    --ny-photo-opacity:.76; --ny-photo-filter:sepia(.30) saturate(.95) brightness(.72);
+}
+/* Specificity of the source rule is matched without changing theme attributes. */
+html[data-ny-edition] .ny-edition .special-day-title { color:var(--ny-text); }
+html[data-ny-edition] .ny-edition .special-day-message { color:var(--ny-muted); }
+html[data-ny-edition] .ny-edition .special-day-mark,
+html[data-ny-edition] .ny-edition .christmas-fx-toggle {
+    color:var(--ny-accent);
+    background:var(--ny-surface);
+    border-color:var(--ny-line);
+}
+.ny-edition--home::after {
+    content:"";
+    position:absolute; inset:0 0 0 44%; z-index:0; pointer-events:none;
+    background:url('/images/special-days/new-year/library-reading-room.webp') center 40% / cover no-repeat;
+    -webkit-mask-image:linear-gradient(90deg,transparent,black 45%);
+    mask-image:linear-gradient(90deg,transparent,black 45%);
+    opacity:var(--ny-photo-opacity);
+    filter:var(--ny-photo-filter);
+}
+.ny-edition--home .special-day-banner__inner.has-countdown {
+    grid-template-columns:auto minmax(0,34rem) minmax(0,1fr) auto;
+    grid-template-areas:"mark copy . toggle" "clock clock . toggle";
+    align-content:center; align-items:center; gap:1.1rem;
+    min-height:17.5rem;
+    padding-block:2.25rem;
+}
+.ny-edition--home .special-day-mark {grid-area:mark;align-self:start;}
+.ny-edition--home .special-day-copy {grid-area:copy;gap:.45rem;}
+html[data-ny-edition] .ny-edition--home .special-day-title {
+    font-size:clamp(1.65rem,3vw,2.8rem);
+    line-height:1.12; letter-spacing:-.035em;
+}
+.ny-edition--home .special-day-message {font-size:clamp(.9rem,1.5vw,1.05rem);max-width:30rem;}
+.ny-edition--home .special-day-banner__inner.has-countdown .special-day-countdown {
+    grid-area:clock;justify-self:start;
+}
+.ny-edition--home .special-day-banner__inner.has-countdown .christmas-fx-toggle {
+    grid-area:toggle;align-self:start;justify-self:end;
+}
+html[data-ny-edition] .ny-edition .special-day-countdown {
+    display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.38rem;
+    border:0; background:transparent; padding:0; min-width:0;
+    font-family:inherit; letter-spacing:0; max-width:100%;
+    color:var(--ny-clock-ink);
+}
+.ny-edition .ny-time-unit {
+    display:grid; justify-items:center; align-content:center; gap:.15rem;
+    min-width:0; min-inline-size:3rem; padding:.4rem .45rem;
+    border:1px solid var(--ny-line); border-radius:.65rem;
+    background:var(--ny-clock-face);
+    box-shadow:0 3px 12px color-mix(in srgb,var(--ny-line) 20%,transparent);
+}
+.ny-time-unit strong {font-size:1.1rem;line-height:1.15;font-variant-numeric:tabular-nums;}
+.ny-time-unit small {font-size:.62rem;line-height:1.2;font-weight:650;color:var(--ny-muted);}
+.ny-edition--home .ny-time-unit {min-inline-size:4.5rem;padding:.7rem .9rem;}
+.ny-edition--home .ny-time-unit strong {font-size:clamp(1.35rem,2.5vw,2rem);}
+.ny-edition--home .ny-time-unit small {font-size:.7rem;}
+html[data-ny-edition] .ny-edition .special-day-countdown.ny-arrived {
+    display:block; padding:.65rem 1rem; border:1px solid var(--ny-line);
+    border-radius:.65rem; background:var(--ny-clock-face);
+}
+@media(max-width:760px) {
+    .ny-edition--home .special-day-banner__inner.has-countdown {
+        grid-template-columns:auto minmax(0,1fr) auto;
+        grid-template-areas:"mark copy toggle" "clock clock clock";
+        min-height:0; padding-block:1.5rem; gap:.8rem;
+    }
+    .ny-edition--home::after { inset:0 0 0 54%; opacity:.22; }
+    .ny-edition--home .special-day-banner__inner.has-countdown .special-day-countdown {
+        width:min(100%,25rem);justify-self:stretch;
+    }
+    .ny-edition--home .ny-time-unit {min-inline-size:0;padding:.55rem .35rem;}
+    .ny-edition:not(.ny-edition--home) .special-day-banner__inner.has-countdown .special-day-countdown {
+        grid-column:1 / -1;grid-row:2;justify-self:start;
+    }
+    .ny-edition:not(.ny-edition--home) .special-day-banner__inner.has-countdown .christmas-fx-toggle {
+        grid-row:1;grid-column:3;
+    }
+    .ny-edition .ny-time-unit {min-inline-size:0;}
+}
+@media(max-width:400px) {
+    html[data-ny-edition] .ny-edition--home .special-day-title {font-size:1.5rem;}
+    .ny-edition--home .special-day-banner__inner.has-countdown {gap:.6rem;}
+    .ny-edition .ny-time-unit small {font-size:.6rem;}
+}

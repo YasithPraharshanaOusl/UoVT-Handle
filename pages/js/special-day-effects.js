@@ -30,7 +30,7 @@
             link.href = path + '?v=' + encodeURIComponent(root.dataset.appVersion || 'dev') + '&r=10';
             link.dataset.specialDayStyles = marker;
             link.onload = () => resolve(true);
-            link.onerror = () => resolve(false);
+            link.onerror = () => { link.remove(); resolve(false); };
             document.head.append(link);
         });
     }
@@ -69,6 +69,7 @@
         document.querySelectorAll('[data-special-day-deco]').forEach(node => node.remove());
         delete root.dataset.specialDayPreview;
         delete root.dataset.occasionPremium;
+        delete root.dataset.nyEdition;
         root.classList.remove('avurudu-document-hidden');
     }
     /* ---------- inline artwork (static, trusted markup; no page data is ever put into it) ---------- */
@@ -571,17 +572,36 @@
         const cta = document.querySelector('.home-start-card');
         if (cta) cta.append(avuruduImage('erabadu-blossom-right.svg', 'avurudu-cta-erabadu'));
     }
-    function newYearCountdown(target) {
+    function newYearCountdown(target, edition = false) {
         const node = document.createElement('span');
         node.className = 'special-day-countdown';
         node.setAttribute('role', 'timer');
         const year = Number(new Intl.DateTimeFormat('en', { timeZone: 'Asia/Colombo', year: 'numeric' }).format(new Date(target)));
+        const cells = edition ? ['Days', 'Hours', 'Minutes', 'Seconds'].map(label => {
+            const cell = document.createElement('span');
+            cell.className = 'ny-time-unit';
+            cell.setAttribute('aria-hidden', 'true');
+            const value = document.createElement('strong');
+            const caption = document.createElement('small');
+            caption.textContent = label;
+            cell.append(value, caption);
+            node.append(cell);
+            return value;
+        }) : null;
         function update(initial = false) {
             if (!initial && document.visibilityState === 'hidden') return;
             const remaining = Math.max(0, Math.ceil((target - Date.now() - serverOffset) / 1000));
             const days = Math.floor(remaining / 86400), hours = Math.floor(remaining / 3600) % 24, mins = Math.floor(remaining / 60) % 60, secs = remaining % 60;
             const pad = n => String(n).padStart(2, '0');
-            node.textContent = remaining ? (days ? days + 'd ' : '') + pad(hours) + ':' + pad(mins) + ':' + pad(secs) : 'Welcome ' + year;
+            if (remaining && cells) {
+                [days, hours, mins, secs].forEach((value, i) => {
+                    const next = pad(value);
+                    if (cells[i].textContent !== next) cells[i].textContent = next;
+                });
+            } else {
+                node.classList.toggle('ny-arrived', !remaining);
+                node.textContent = remaining ? (days ? days + 'd ' : '') + pad(hours) + ':' + pad(mins) + ':' + pad(secs) : 'Welcome ' + year;
+            }
             node.setAttribute('aria-label', remaining ? days + ' days, ' + hours + ' hours, ' + mins + ' minutes, ' + secs + ' seconds until New Year ' + year : 'Happy New Year ' + year);
             if (!remaining) {
                 clearInterval(countdownTimer);
@@ -592,12 +612,14 @@
         if (update(true)) countdownTimer = setInterval(update, 1000);
         return node;
     }
-    function buildBanner(safe, featured, isChristmas, isAvurudu) {
+    function buildBanner(safe, featured, isChristmas, isAvurudu, newYearEdition = false) {
         const banner = document.createElement('section');
         banner.className = 'special-day-banner' +
             (isChristmas ? ' is-christmas' : '') +
             (isAvurudu ? ' is-avurudu' : '');
         banner.dataset.eventTheme = featured.id;
+        banner.classList.toggle('ny-edition', newYearEdition);
+        banner.classList.toggle('ny-edition--home', newYearEdition && document.body.classList.contains('public-home-page'));
         banner.setAttribute('aria-label', isAvurudu ? 'Sinhala and Tamil New Year greeting' :
             isChristmas ? 'Christmas greeting' : 'Special-day greeting');
         const inner = document.createElement('div');
@@ -637,7 +659,7 @@
         const newYearEvent = safe.find(event => event.id === 'new-year' && Number.isFinite(event.countdownAt));
         if (newYearEvent) {
             inner.classList.add('has-countdown');
-            inner.append(newYearCountdown(newYearEvent.countdownAt));
+            inner.append(newYearCountdown(newYearEvent.countdownAt, newYearEdition));
         }
         inner.append(createEffectsToggle());
         banner.append(inner);
@@ -658,6 +680,9 @@
         const premium = !isChristmas && !isAvurudu && PREMIUM_OCCASIONS.has(featured.id);
         if (premium && !occasionStylesReady) occasionStylesReady = loadStylesheet('/css/special-day-occasion-premium.css', 'occasion-premium');
         const premiumReady = premium && await occasionStylesReady;
+        const newYearEdition = premiumReady && featured.id === 'new-year' &&
+            /^\/(?:(?:about|services|contact|account(?:\/(?:login|dashboard))?)\/?)?$/.test(location.pathname) &&
+            await loadStylesheet('/css/new-year-experience.css', 'new-year-experience');
         const avuruduEvent = safe.find(event => event.id === 'sinhala-tamil-new-year');
         const enabledAvuruduEffects = new Set(Array.isArray(avuruduEvent?.effects)
             ? AVURUDU_STUDIO_EFFECTS.filter(id => avuruduEvent.effects.includes(id))
@@ -670,6 +695,7 @@
         // Use the same featured occasion as the banner; clearing the event restores the base hero.
         root.dataset.studentHeroEvent = isChristmas ? 'christmas-day' : isAvurudu ? 'sinhala-tamil-new-year' : featured.id;
         if (premiumReady) root.dataset.occasionPremium = featured.id;
+        if (newYearEdition) root.dataset.nyEdition = 'true';
         root.classList.toggle('festive-effects-off', effectsPaused());
         root.classList.toggle('avurudu-document-hidden', document.visibilityState === 'hidden');
         if (new URLSearchParams(window.location.search).get('ullmsThemePreview')) {
@@ -682,19 +708,17 @@
         if (isAvurudu) {
             decorateAvuruduHome(studio, enabledAvuruduEffects);
         }
-        const banner = buildBanner(safe, featured, isChristmas, isAvurudu);
+        const banner = buildBanner(safe, featured, isChristmas, isAvurudu, newYearEdition);
         placeBanner(banner);
         if (isChristmas) decorateHome();
-        if (!isChristmas && !isAvurudu) {
+        if (!isChristmas && !isAvurudu && !newYearEdition) {
             const strip = decorateEventHome(featured);
             showSpecialDayAtmosphere(featured, strip || banner);
         }
-        if (premiumReady && featured.id === 'new-year' &&
-            /^\/(?:(?:about|services|contact|account(?:\/(?:login|dashboard))?)\/?)?$/.test(location.pathname)) {
-            loadStylesheet('/css/new-year-experience.css', 'new-year-experience')
-                .then(ok => ok && import('/js/new-year-experience.js?v=' + encodeURIComponent(root.dataset.appVersion || 'dev')).then(module => {
-                    if (banner.isConnected) module.mountNewYearExperience(featured, root.dataset.specialDayPreview === 'admin', banner);
-                })).catch(() => {}); // Keep the shared greeting and clock if optional artwork fails.
+        if (newYearEdition) {
+            import('/js/new-year-experience.js?v=' + encodeURIComponent(root.dataset.appVersion || 'dev')).then(module => {
+                if (banner.isConnected) module.mountNewYearExperience(featured, root.dataset.specialDayPreview === 'admin', banner);
+            }).catch(() => {}); // The static greeting, photograph and clock still work.
         }
     }
 

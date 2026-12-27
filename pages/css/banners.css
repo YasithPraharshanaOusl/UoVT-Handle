@@ -38,16 +38,23 @@ main:is(.info-page,.services-page){
     color:var(--t-text);
 }
 html[data-theme] main:is(.info-page,.services-page) > :is(.info-hero,.services-hero){
-    background:radial-gradient(ellipse at 88% 12%,var(--t-soft),transparent 55%),linear-gradient(120deg,var(--t-surface),var(--t-bg));
+    background:radial-gradient(ellipse at 88% 12%,var(--t-glow),transparent 55%),linear-gradient(120deg,var(--t-bg),var(--t-surface) 60%,var(--t-surface-muted));
     color:var(--t-text);
 }
-main:is(.info-page,.services-page) :is(.info-hero,.services-hero) :is(h1,p,.services-hero-note,.services-hero-note span){
+html[data-theme] main:is(.info-page,.services-page) > :is(.info-hero,.services-hero) h1 {
     color:var(--t-text);
 }
-main:is(.info-page,.services-page) :is(.info-hero,.services-hero) :is(.info-eyebrow,.services-eyebrow){
+html[data-theme] main:is(.info-page,.services-page) > :is(.info-hero,.services-hero) > p:not(.info-eyebrow,.services-eyebrow),
+html[data-theme] main:is(.info-page,.services-page) > :is(.info-hero,.services-hero) .services-hero-note {
+    color:var(--t-muted);
+}
+html[data-theme] main.services-page > .services-hero .services-hero-note span {
+    color:var(--t-success);
+}
+html[data-theme] main:is(.info-page,.services-page) > :is(.info-hero,.services-hero) :is(.info-eyebrow,.services-eyebrow){
     color:var(--t-accent-dark);
 }
-main:is(.info-page,.services-page) :is(.info-button,.services-button){
+html[data-theme] main:is(.info-page,.services-page) :is(.info-hero,.services-hero) :is(.info-button,.services-button){
     background:var(--t-accent);
     color:var(--t-on-accent);
 }

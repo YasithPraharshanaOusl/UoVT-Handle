@@ -38,7 +38,7 @@ html[data-occasion-premium="asala"] {
     --oc-scene: url('/images/special-days/esala/perahera-night.webp');
     --oc-scene-position: center right;
 }
-html[data-occasion-premium] .public-home-page .home-landing {
+html[data-occasion-premium]:not([data-ny-edition]) .public-home-page .home-landing {
     background-color: var(--oc-base);
     background-image: var(--oc-scrim), var(--oc-scene);
     background-repeat: no-repeat;
@@ -46,38 +46,38 @@ html[data-occasion-premium] .public-home-page .home-landing {
     background-position: center, var(--oc-scene-position);
     border-color: var(--oc-line);
 }
-html[data-occasion-premium] .public-home-page .home-hero-copy h1 span,
-html[data-occasion-premium] .public-home-page .home-intro-grid h2 span,
-html[data-occasion-premium] .public-home-page .home-section-heading h2 span,
-html[data-occasion-premium] .public-home-page .home-start-copy h2 span,
-html[data-occasion-premium] .public-home-page .home-text-link {
+html[data-occasion-premium]:not([data-ny-edition]) .public-home-page .home-hero-copy h1 span,
+html[data-occasion-premium]:not([data-ny-edition]) .public-home-page .home-intro-grid h2 span,
+html[data-occasion-premium]:not([data-ny-edition]) .public-home-page .home-section-heading h2 span,
+html[data-occasion-premium]:not([data-ny-edition]) .public-home-page .home-start-copy h2 span,
+html[data-occasion-premium]:not([data-ny-edition]) .public-home-page .home-text-link {
     color: var(--oc-accent);
 }
-html[data-occasion-premium] .public-home-page .home-button-primary {
+html[data-occasion-premium]:not([data-ny-edition]) .public-home-page .home-button-primary {
     color: var(--oc-button-ink);
     background: var(--oc-button);
     border-color: var(--oc-line);
     box-shadow: 0 8px 24px var(--oc-glow);
 }
-html[data-occasion-premium] .public-home-page .home-button-secondary {
+html[data-occasion-premium]:not([data-ny-edition]) .public-home-page .home-button-secondary {
     color: var(--t-text);
     background: var(--oc-card);
     border-color: var(--oc-line);
 }
-html[data-occasion-premium] .public-home-page :is(.home-preview-card,.home-feature-card,.home-start-card) {
+html[data-occasion-premium]:not([data-ny-edition]) .public-home-page :is(.home-preview-card,.home-feature-card,.home-start-card) {
     background: radial-gradient(ellipse at 90% 0,var(--oc-glow),transparent 46%), var(--oc-card);
     border-color: var(--oc-line);
     box-shadow: 0 12px 38px color-mix(in srgb,var(--oc-glow) 62%,transparent);
 }
-html[data-occasion-premium] .public-home-page .home-preview-row {
+html[data-occasion-premium]:not([data-ny-edition]) .public-home-page .home-preview-row {
     background: color-mix(in srgb,var(--oc-card) 80%,var(--t-surface-muted));
     border-color: var(--oc-line);
 }
-html[data-occasion-premium] .public-home-page .home-features-section {
+html[data-occasion-premium]:not([data-ny-edition]) .public-home-page .home-features-section {
     background: linear-gradient(180deg,var(--oc-base),var(--t-surface));
     border-color: var(--oc-line);
 }
-html[data-occasion-premium] .public-home-page .home-start-card {
+html[data-occasion-premium]:not([data-ny-edition]) .public-home-page .home-start-card {
     background-image: radial-gradient(ellipse at 90% 10%,var(--oc-glow),transparent 65%), linear-gradient(90deg,var(--oc-card),color-mix(in srgb,var(--oc-card) 86%,transparent)), var(--oc-scene);
     background-size: cover, cover, cover;
     background-position: center, center, right center;
@@ -120,7 +120,7 @@ html[data-occasion-premium] .public-home-page .special-day-top-ornament--center 
     }
 }
 @media(max-width:760px) {
-    html[data-occasion-premium] .public-home-page .home-landing {
+    html[data-occasion-premium]:not([data-ny-edition]) .public-home-page .home-landing {
         background-size: cover, auto 66%;
         background-position: center, right bottom;
         background-image: linear-gradient(180deg,var(--oc-base) 0%,color-mix(in srgb,var(--oc-base) 96%,transparent) 48%,color-mix(in srgb,var(--oc-base) 65%,transparent) 100%), var(--oc-scene);
