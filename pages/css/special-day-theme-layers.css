@@ -464,13 +464,13 @@ html[data-special-day~="new-year"] body:not(.public-home-page) main#library {
     background-size:100% 100%;
     background-repeat:no-repeat;
 }
-html[data-special-day~="new-year"] body:not(.public-home-page) :is(.overview-hero,.site-page-hero,.content-hero,.account-hero,.student-auth-story) {
+html[data-special-day~="new-year"] body:not(.public-home-page) :is(.info-hero,.services-hero,.overview-hero,.site-page-hero,.content-hero,.account-hero,.student-auth-story) {
     position:relative;
     isolation:isolate;
     overflow:hidden;
     box-shadow:0 16px 42px color-mix(in srgb,var(--t-warning) 11%,transparent),0 1px 0 color-mix(in srgb,var(--t-warning) 25%,var(--t-border));
 }
-html[data-special-day~="new-year"] body:not(.public-home-page) :is(.overview-hero,.site-page-hero,.content-hero,.account-hero,.student-auth-story)::after {
+html[data-special-day~="new-year"] body:not(.public-home-page) :is(.info-hero,.services-hero,.overview-hero,.site-page-hero,.content-hero,.account-hero,.student-auth-story)::after {
     content:"";
     position:absolute;
     z-index:0;
@@ -484,7 +484,7 @@ html[data-special-day~="new-year"] body:not(.public-home-page) :is(.overview-her
     background-size:100% 100%;
     animation:ny-public-glimmer 9s ease-in-out infinite alternate;
 }
-html[data-special-day~="new-year"] body:not(.public-home-page) :is(.overview-hero,.site-page-hero,.content-hero,.account-hero,.student-auth-story) > * {
+html[data-special-day~="new-year"] body:not(.public-home-page) :is(.info-hero,.services-hero,.overview-hero,.site-page-hero,.content-hero,.account-hero,.student-auth-story) > * {
     position:relative;
     z-index:1;
 }
@@ -499,13 +499,13 @@ html[data-special-day~="new-year"] body:not(.public-home-page) .special-day-bann
     from { opacity:.48; background-position:0 0,0 0,0 0,0 0; }
     to { opacity:.92; background-position:2px -3px,-3px 2px,2px 3px,0 0; }
 }
-html.festive-effects-off[data-special-day~="new-year"] body:not(.public-home-page) :is(.overview-hero,.site-page-hero,.content-hero,.account-hero,.student-auth-story)::after {
+html.festive-effects-off[data-special-day~="new-year"] body:not(.public-home-page) :is(.info-hero,.services-hero,.overview-hero,.site-page-hero,.content-hero,.account-hero,.student-auth-story)::after {
     animation:none;
     opacity:.55;
 }
-html.avurudu-document-hidden[data-special-day~="new-year"] body:not(.public-home-page) :is(.overview-hero,.site-page-hero,.content-hero,.account-hero,.student-auth-story)::after {
+html.avurudu-document-hidden[data-special-day~="new-year"] body:not(.public-home-page) :is(.info-hero,.services-hero,.overview-hero,.site-page-hero,.content-hero,.account-hero,.student-auth-story)::after {
     animation-play-state:paused;
 }
 @media(prefers-reduced-motion:reduce) {
-    html[data-special-day~="new-year"] body:not(.public-home-page) :is(.overview-hero,.site-page-hero,.content-hero,.account-hero,.student-auth-story)::after { animation:none; }
+    html[data-special-day~="new-year"] body:not(.public-home-page) :is(.info-hero,.services-hero,.overview-hero,.site-page-hero,.content-hero,.account-hero,.student-auth-story)::after { animation:none; }
 }
