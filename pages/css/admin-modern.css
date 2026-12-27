@@ -656,3 +656,8 @@ html[data-tone] a.admin-secondary-button:hover { color: var(--t-accent-dark, #1d
     #admin-main.qa-translations .qa-language-settings form.phrase-filters { grid-template-columns: minmax(0,1fr); }
     #admin-main.qa-translations .qa-editor-actions .admin-secondary-button { flex:1 1 auto; }
 }
+
+/* Keep the inline translation workspace's optional controls and notices hidden. */
+#admin-main.qa-translations [data-phrase-skip][hidden],
+#admin-main.qa-translations [data-phrase-feedback][hidden],
+#admin-main.qa-translations [data-phrase-editor-feedback][hidden] { display: none !important; }
