@@ -7,7 +7,7 @@
 .public-home-page .ny-experience-countdown__intro span:first-child{color:var(--t-warning,rgb(185 135 69));font-size:1rem}
 .public-home-page .ny-experience-countdown__intro strong{margin-left:auto;color:var(--t-warning-text,var(--t-warning,rgb(154 107 38)));font-variant-numeric:tabular-nums}
 .public-home-page .ny-experience-countdown__units{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.48rem}
-.public-home-page .ny-experience-countdown__unit{display:grid;justify-items:center;gap:.15rem;min-width:0;padding:.46rem .2rem;border:1px solid color-mix(in srgb,var(--t-warning,rgb(185 135 69)) 24%,var(--t-border));border-radius:.65rem;background:color-mix(in srgb,var(--t-surface,rgba(255,255,255,.45)) 86%,var(--t-warning-soft,#f5ead4))}
+.public-home-page .ny-experience-countdown__unit{display:grid;justify-items:center;gap:.15rem;min-width:0;padding:.46rem .2rem;border:1px solid color-mix(in srgb,var(--t-warning,rgb(185 135 69)) 24%,var(--t-border));border-radius:.65rem;background:color-mix(in srgb,var(--t-surface,rgba(255,255,255,.45)) 86%,var(--t-warning-soft,rgb(245 234 212)))}
 .public-home-page .ny-experience-countdown__unit strong{color:var(--t-text);font-size:clamp(1.15rem,2.4vw,1.65rem);font-weight:780;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.035em}
 .public-home-page .ny-experience-countdown__unit span{color:var(--t-muted,var(--t-text));font-size:.62rem;letter-spacing:.04em;text-transform:uppercase}
 .public-home-page .ny-experience-countdown__greeting{margin:.62rem 0 0;color:var(--t-muted,var(--t-text));font-size:.78rem;line-height:1.5}
