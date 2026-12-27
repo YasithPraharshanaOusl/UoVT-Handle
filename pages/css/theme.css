@@ -1349,3 +1349,45 @@ html body:not(.is-tv-focus) #library .resource-tools input { margin-top: 4px; }
     html body:not(.is-tv-focus) #library.portal-content > .account-hero { align-items: flex-start; text-align: start; padding-inline-start: var(--resource-hero-gutter); }
     html body:not(.is-tv-focus) #library.portal-content > .account-hero h1 { margin: 0; max-inline-size: calc(100% - 240px); }
 }
+
+
+/* Special-occasion controls live inside the shared display-settings gear. */
+.site-special-theme-settings {
+    display: grid;
+    gap: 9px;
+    padding-top: 12px;
+    border-top: 1px solid var(--t-border, #dbe3ee);
+}
+.site-special-theme-settings .site-preference-title { margin: 0; }
+.site-special-theme-option {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--t-text, #334e68);
+    font-size: 12px;
+    font-weight: 650;
+    line-height: 1.4;
+    cursor: pointer;
+}
+.site-special-theme-option input {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--t-accent, #2563eb);
+}
+.site-special-theme-music {
+    min-height: 40px;
+    padding: 8px 11px;
+    border: 1px solid var(--t-border, #cbd5e1);
+    border-radius: 10px;
+    background: var(--t-surface-muted, #eff6ff);
+    color: var(--t-text, #17324d);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+}
+.site-special-theme-music:hover {
+    border-color: var(--t-accent, #93c5fd);
+}

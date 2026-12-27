@@ -20,10 +20,30 @@ export function mountNewYearExperience(event, adminPreview, banner) {
     const music = new Audio("https://ullms-asset.t3.tigrisfiles.io/dreaming-big-48k-stereo.mp3?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=tid_xYSRXZeolZCtiZhWuJWhIslIHtGkEJVtuOtdroebsnXa_kVaTk%2F20261227%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261227T100424Z&X-Amz-Expires=7776000&X-Amz-SignedHeaders=host&X-Amz-Signature=045efda00427a8fad1bf503eaaaa5bc0f192c83c874c4e4b2b4aa367fd3b972c");
     music.preload = 'none';
     music.loop = true;
-    music.volume = 0.42;
-    let musicButton = null, musicPlaying = false;
+    const musicBaseVolume = 0.42;
+    music.volume = musicBaseVolume;
+    let musicButton = null, musicPlaying = false, musicFadeTimer = 0;
+    function fadeOutMusic(duration = 900) {
+        clearInterval(musicFadeTimer);
+        if (music.paused) return;
+        const startVolume = music.volume;
+        const startedAt = performance.now();
+        musicFadeTimer = setInterval(() => {
+            const progress = Math.min(1, (performance.now() - startedAt) / duration);
+            music.volume = Math.max(0, startVolume * (1 - progress));
+            if (progress >= 1) {
+                clearInterval(musicFadeTimer);
+                musicFadeTimer = 0;
+                music.pause();
+                music.volume = musicBaseVolume;
+            }
+        }, 20);
+    }
     async function toggleMusic(forcePlay = false) {
         if (forcePlay || music.paused) {
+            clearInterval(musicFadeTimer);
+            musicFadeTimer = 0;
+            music.volume = musicBaseVolume;
             try {
                 await music.play();
                 musicPlaying = true;
@@ -44,6 +64,11 @@ export function mountNewYearExperience(event, adminPreview, banner) {
     music.addEventListener('play', () => { musicPlaying = true; if (musicButton) { musicButton.textContent = '♫ Music: On'; musicButton.setAttribute('aria-pressed','true'); } });
     music.addEventListener('pause', () => { musicPlaying = false; if (musicButton) { musicButton.textContent = '♫ Play music'; musicButton.setAttribute('aria-pressed','false'); } });
     music.addEventListener('error', () => { if (status) status.textContent = 'Music could not load. Please try again.'; });
+    window.addEventListener('ullms:special-theme-music', event => {
+        if (event.detail?.enabled) toggleMusic(true);
+        else { music.pause(); musicPlaying = false; }
+    });
+
 
     const active = () => hero && inView && !paused && !motion.matches &&
         document.visibilityState !== 'hidden' && !root.classList.contains('festive-effects-off');
@@ -283,14 +308,6 @@ export function mountNewYearExperience(event, adminPreview, banner) {
   toolbar=document.createElement('aside');toolbar.className='ny-admin-toolbar';toolbar.setAttribute('aria-label','Authorized New Year preview controls');
   toolbar.innerHTML='<div class="ny-admin-toolbar__heading"><span>✦ New Year preview</span><b>ADMIN</b><button type="button" data-ny-collapse aria-expanded="true" aria-label="Collapse controls">−</button></div><div class="ny-admin-toolbar__actions"><button type="button" data-ny-action="countdown-30">Test 30s countdown</button><button type="button" data-ny-action="countdown-60">Test 60s countdown</button><button type="button" data-ny-action="midnight">Test midnight</button><button type="button" data-ny-action="fireworks">Fireworks FX</button><button type="button" data-ny-action="confetti">Confetti</button><button type="button" data-ny-action="sound" aria-pressed="true">Sound: On</button><button type="button" data-ny-action="ambient">Golden particles</button><button type="button" data-ny-action="pause">Pause effects</button><button type="button" data-ny-action="reset">Reset preview</button><label>Theme <select data-ny-skin><option value="auto">Current</option><option value="light">Light</option><option value="dark">Dark</option><option value="night">Night</option></select></label></div><p role="status" aria-live="polite">Authorized preview · simulations do not change the real schedule.</p>';
   document.body.append(toolbar);
-  musicButton = document.createElement('button');
-  musicButton.type = 'button';
-  musicButton.className = 'ny-music-toggle';
-  musicButton.textContent = '♫ Play music';
-  musicButton.setAttribute('aria-label','Play or pause New Year background music');
-  musicButton.setAttribute('aria-pressed','false');
-  musicButton.addEventListener('click', () => toggleMusic());
-  document.body.append(musicButton);
 
     // Drag only from the title text so controls remain clickable and selectable.
     const dragHandle = q(toolbar,'.ny-admin-toolbar__heading > span');
@@ -373,7 +390,9 @@ export function mountNewYearExperience(event, adminPreview, banner) {
             status.textContent = 'Happy New Year! · සුබ නව වසරක් වේවා! · இனிய புத்தாண்டு நல்வாழ்த்துகள்!';
             launchFinale();
             setTimeout(() => {
+                // Fade the soundtrack in sync with the "HAPPY NEW YEAR" overlay fade-out.
                 countdownOverlay?.classList.add('is-leaving');
+                fadeOutMusic(900);
                 setTimeout(() => { countdownOverlay?.remove(); countdownOverlay = null; countdownNode = null; stopPremiereMusic(); }, 900);
             }, 2200);
         },1000);
@@ -420,10 +439,11 @@ export function mountNewYearExperience(event, adminPreview, banner) {
         clearTimeout(timer);
         clearInterval(simTimer);
         stopPremiereMusic();
+        clearInterval(musicFadeTimer);
+        musicFadeTimer = 0;
         music.pause();
         music.removeAttribute('src');
         music.load();
-        musicButton?.remove();
         cancelAnimationFrame(frame);
         changes.disconnect();
         io?.disconnect();
