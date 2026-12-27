@@ -14,7 +14,7 @@ export function mountNewYearExperience(event, adminPreview, banner) {
     art.append(canvas);
     const ctx = canvas.getContext('2d');
     let hero, toolbar, toolbarResizeHandler, frame, timer, simTimer, last, w, h, palette, rocket;
-    let paused = false, inView = true, ambient = true, side = false, parts = [], goldParticles = [], goldSpawn = 0;
+    let paused = false, inView = true, ambient = true, side = false, soundEnabled = true, audioContext = null, parts = [], goldParticles = [], goldSpawn = 0;
     const active = () => hero && inView && !paused && !motion.matches &&
         document.visibilityState !== 'hidden' && !root.classList.contains('festive-effects-off');
 
@@ -111,7 +111,37 @@ export function mountNewYearExperience(event, adminPreview, banner) {
     }
     function fireworks() { burst(.74); burst(.92); }
     function confetti() { burst(.08, true); burst(.87, true); }
-    function midnight() { fireworks(); confetti(); }
+    function playTone(frequency, duration, type = 'sine', volume = .08, endFrequency = frequency) {
+        if (!soundEnabled || !audioContext || audioContext.state !== 'running') return;
+        const now = audioContext.currentTime;
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        oscillator.type = type;
+        oscillator.frequency.setValueAtTime(frequency, now);
+        oscillator.frequency.exponentialRampToValueAtTime(Math.max(30,endFrequency), now + duration);
+        gain.gain.setValueAtTime(.0001, now);
+        gain.gain.exponentialRampToValueAtTime(volume, now + Math.min(.025,duration/3));
+        gain.gain.exponentialRampToValueAtTime(.0001, now + duration);
+        oscillator.connect(gain).connect(audioContext.destination);
+        oscillator.start(now);
+        oscillator.stop(now + duration + .02);
+    }
+    function countdownTick(value) {
+        if (!soundEnabled) return;
+        const base = value === 0 ? 880 : 420 + (10 - value) * 34;
+        playTone(base, value === 0 ? .85 : .16, 'sine', value === 0 ? .13 : .055, base * (value === 0 ? 1.8 : 1.12));
+        if (value === 0) {
+            setTimeout(() => playTone(1320,.95,'sine',.09,1760),110);
+            setTimeout(() => playTone(1760,1.15,'triangle',.055,1320),260);
+        }
+    }
+    function fireworksSound() {
+        if (!soundEnabled) return;
+        playTone(115,.48,'sawtooth',.045,48);
+        setTimeout(() => playTone(620,.72,'triangle',.055,180),100);
+        setTimeout(() => playTone(1040,.9,'sine',.045,480),155);
+    }
+    function midnight() { fireworks(); confetti(); fireworksSound(); }
     function pulse() {
         if (!active() || !ambient) return;
         rocket = { at: side ? .73 : .91, t: 0 };
@@ -172,7 +202,7 @@ export function mountNewYearExperience(event, adminPreview, banner) {
     attach();
  if(adminPreview&&document.documentElement.dataset.specialDayPreview==='admin'){
   toolbar=document.createElement('aside');toolbar.className='ny-admin-toolbar';toolbar.setAttribute('aria-label','Authorized New Year preview controls');
-  toolbar.innerHTML='<div class="ny-admin-toolbar__heading"><span>✦ New Year preview</span><b>ADMIN</b><button type="button" data-ny-collapse aria-expanded="true" aria-label="Collapse controls">−</button></div><div class="ny-admin-toolbar__actions"><button type="button" data-ny-action="countdown">Test 10s countdown</button><button type="button" data-ny-action="midnight">Test midnight</button><button type="button" data-ny-action="fireworks">Fireworks FX</button><button type="button" data-ny-action="confetti">Confetti</button><button type="button" data-ny-action="ambient">Golden particles</button><button type="button" data-ny-action="pause">Pause effects</button><button type="button" data-ny-action="reset">Reset preview</button><label>Theme <select data-ny-skin><option value="auto">Current</option><option value="light">Light</option><option value="dark">Dark</option><option value="night">Night</option></select></label></div><p role="status" aria-live="polite">Authorized preview · simulations do not change the real schedule.</p>';
+  toolbar.innerHTML='<div class="ny-admin-toolbar__heading"><span>✦ New Year preview</span><b>ADMIN</b><button type="button" data-ny-collapse aria-expanded="true" aria-label="Collapse controls">−</button></div><div class="ny-admin-toolbar__actions"><button type="button" data-ny-action="countdown">Test 10s countdown</button><button type="button" data-ny-action="midnight">Test midnight</button><button type="button" data-ny-action="fireworks">Fireworks FX</button><button type="button" data-ny-action="confetti">Confetti</button><button type="button" data-ny-action="sound" aria-pressed="true">Sound: On</button><button type="button" data-ny-action="ambient">Golden particles</button><button type="button" data-ny-action="pause">Pause effects</button><button type="button" data-ny-action="reset">Reset preview</button><label>Theme <select data-ny-skin><option value="auto">Current</option><option value="light">Light</option><option value="dark">Dark</option><option value="night">Night</option></select></label></div><p role="status" aria-live="polite">Authorized preview · simulations do not change the real schedule.</p>';
   document.body.append(toolbar);
     // Drag only from the title text so controls remain clickable and selectable.
     const dragHandle = q(toolbar,'.ny-admin-toolbar__heading > span');
@@ -239,16 +269,19 @@ export function mountNewYearExperience(event, adminPreview, banner) {
         clearInterval(simTimer);
         let left = seconds;
         showCountdownNumber(left);
+        countdownTick(left);
         status.textContent = 'Full-screen countdown · ' + left;
         simTimer = setInterval(() => {
             left -= 1;
             if (left >= 0) {
                 showCountdownNumber(left);
+                countdownTick(left);
                 status.textContent = 'Full-screen countdown · ' + left;
                 return;
             }
             clearInterval(simTimer);
             showCountdownNumber('go');
+            countdownTick(0);
             status.textContent = 'Happy New Year! · සුබ නව වසරක් වේවා! · இனிய புத்தாண்டு நல்வாழ்த்துகள்!';
             midnight();
             setTimeout(() => {
@@ -260,7 +293,18 @@ export function mountNewYearExperience(event, adminPreview, banner) {
     toolbar.addEventListener('click', e => {
         const b = e.target.closest('[data-ny-action]');
         if (!b) return;
+        if (!audioContext && (window.AudioContext || window.webkitAudioContext)) {
+            const AudioCtor = window.AudioContext || window.webkitAudioContext;
+            audioContext = new AudioCtor();
+        }
+        if (audioContext?.state === 'suspended') audioContext.resume().catch(() => {});
         switch (b.dataset.nyAction) {
+            case 'sound':
+                soundEnabled = !soundEnabled;
+                b.textContent = soundEnabled ? 'Sound: On' : 'Sound: Off';
+                b.setAttribute('aria-pressed',String(soundEnabled));
+                status.textContent = soundEnabled ? 'Sound effects enabled.' : 'Sound effects muted.';
+                break;
             case 'countdown': simulate(10); break;
             case 'midnight': simulate(0); break;
             case 'fireworks': fireworks(); break;
@@ -299,6 +343,7 @@ export function mountNewYearExperience(event, adminPreview, banner) {
         countdownOverlay?.remove();
         countdownOverlay = null;
         countdownNode = null;
+        if (audioContext) { audioContext.close().catch(() => {}); audioContext = null; }
         delete root.dataset.nyPreviewSkin;
         delete window.ullmsNewYearExperience;
     }};
