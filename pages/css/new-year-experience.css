@@ -380,3 +380,83 @@ html[data-ny-edition] .ny-edition .special-day-countdown.ny-arrived {
 .ny-music-toggle:focus-visible {outline:2px solid #f5d69a;outline-offset:3px}
 .ny-music-toggle[aria-pressed="true"] {background:rgba(118,79,31,.88);border-color:rgba(255,218,151,.82)}
 @media(max-width:600px) {.ny-music-toggle{right:12px;bottom:max(12px,env(safe-area-inset-bottom));min-height:40px;padding:0 14px}}
+
+
+/* Happy New Year finale: falling flower petals and four celebratory fireworks. */
+.ny-finale-effects {
+    position:absolute; inset:0; z-index:1; overflow:hidden; pointer-events:none;
+    opacity:0; transition:opacity .35s ease;
+}
+.ny-countdown-overlay.is-new-year-go .ny-finale-effects {opacity:1}
+.ny-countdown-content {z-index:2}
+.ny-finale-petal {
+    position:absolute; top:-7vh; left:var(--petal-left,50%);
+    width:clamp(7px,.85vw,12px); height:clamp(12px,1.35vw,19px);
+    border-radius:80% 8% 75% 12%;
+    background:linear-gradient(145deg,#fff0c7 0%,#efbd72 58%,#c98743 100%);
+    opacity:0; filter:drop-shadow(0 0 5px rgba(255,198,112,.34));
+    transform:rotate(var(--petal-rotate,0deg));
+}
+.ny-countdown-overlay.is-new-year-go .ny-finale-petal {
+    animation:ny-finale-petal-fall var(--petal-duration,6s) var(--petal-delay,0s) ease-in infinite;
+}
+.ny-finale-petal:nth-child(1){--petal-left:4%;--petal-delay:0s;--petal-duration:6.4s;--petal-rotate:12deg}
+.ny-finale-petal:nth-child(2){--petal-left:10%;--petal-delay:1.1s;--petal-duration:7.2s;--petal-rotate:74deg}
+.ny-finale-petal:nth-child(3){--petal-left:16%;--petal-delay:2.4s;--petal-duration:6.8s;--petal-rotate:138deg}
+.ny-finale-petal:nth-child(4){--petal-left:23%;--petal-delay:.6s;--petal-duration:7.8s;--petal-rotate:205deg}
+.ny-finale-petal:nth-child(5){--petal-left:29%;--petal-delay:3s;--petal-duration:6.6s;--petal-rotate:32deg}
+.ny-finale-petal:nth-child(6){--petal-left:36%;--petal-delay:1.8s;--petal-duration:7.4s;--petal-rotate:112deg}
+.ny-finale-petal:nth-child(7){--petal-left:43%;--petal-delay:2.8s;--petal-duration:6.2s;--petal-rotate:178deg}
+.ny-finale-petal:nth-child(8){--petal-left:49%;--petal-delay:.3s;--petal-duration:7.6s;--petal-rotate:248deg}
+.ny-finale-petal:nth-child(9){--petal-left:56%;--petal-delay:2s;--petal-duration:6.9s;--petal-rotate:48deg}
+.ny-finale-petal:nth-child(10){--petal-left:62%;--petal-delay:3.4s;--petal-duration:7.3s;--petal-rotate:126deg}
+.ny-finale-petal:nth-child(11){--petal-left:68%;--petal-delay:1.4s;--petal-duration:6.5s;--petal-rotate:194deg}
+.ny-finale-petal:nth-child(12){--petal-left:74%;--petal-delay:2.7s;--petal-duration:7.7s;--petal-rotate:286deg}
+.ny-finale-petal:nth-child(13){--petal-left:80%;--petal-delay:.8s;--petal-duration:6.7s;--petal-rotate:66deg}
+.ny-finale-petal:nth-child(14){--petal-left:86%;--petal-delay:3.1s;--petal-duration:7.1s;--petal-rotate:154deg}
+.ny-finale-petal:nth-child(15){--petal-left:92%;--petal-delay:1.7s;--petal-duration:6.3s;--petal-rotate:226deg}
+.ny-finale-petal:nth-child(16){--petal-left:97%;--petal-delay:2.2s;--petal-duration:7.5s;--petal-rotate:318deg}
+.ny-finale-petal:nth-child(17){--petal-left:38%;--petal-delay:4s;--petal-duration:7.9s;--petal-rotate:92deg}
+.ny-finale-petal:nth-child(18){--petal-left:64%;--petal-delay:4.5s;--petal-duration:6.8s;--petal-rotate:270deg}
+@keyframes ny-finale-petal-fall {
+    0%{opacity:0;transform:translate3d(0,-4vh,0) rotate(0) scale(.72)}
+    12%{opacity:.9}
+    82%{opacity:.78}
+    100%{opacity:0;transform:translate3d(7vw,112vh,0) rotate(620deg) scale(1.08)}
+}
+.ny-finale-burst {
+    position:absolute; width:clamp(90px,13vw,190px); aspect-ratio:1;
+    border-radius:50%; opacity:0; transform:scale(.15);
+    background:repeating-conic-gradient(from 0deg,rgba(255,220,151,0) 0deg 8deg,rgba(255,220,151,.95) 8.5deg 9.5deg,rgba(255,174,76,0) 10deg 18deg);
+    -webkit-mask-image:radial-gradient(circle,transparent 0 8%,#000 13% 52%,transparent 72%);
+    mask-image:radial-gradient(circle,transparent 0 8%,#000 13% 52%,transparent 72%);
+    filter:drop-shadow(0 0 9px rgba(255,190,95,.75));
+}
+.ny-finale-burst::after {
+    content:""; position:absolute; inset:35%; border-radius:50%;
+    background:radial-gradient(circle,#fff4d6 0 8%,rgba(255,196,105,.85) 25%,transparent 72%);
+    box-shadow:0 0 22px 8px rgba(255,188,91,.48);
+}
+.ny-countdown-overlay.is-new-year-go .ny-finale-burst {animation:ny-finale-firework 1.9s ease-out infinite}
+.ny-finale-burst--label-left {left:calc(50% - clamp(210px,27vw,350px));top:43%;animation-delay:.1s!important}
+.ny-finale-burst--label-right {right:calc(50% - clamp(210px,27vw,350px));top:43%;animation-delay:.75s!important}
+.ny-finale-burst--corner-left {left:3%;bottom:5%;width:clamp(85px,11vw,155px);animation-delay:1.15s!important}
+.ny-finale-burst--corner-right {right:3%;bottom:5%;width:clamp(85px,11vw,155px);animation-delay:1.55s!important}
+@keyframes ny-finale-firework {
+    0%{opacity:0;transform:scale(.12) rotate(-12deg)}
+    12%{opacity:.95}
+    65%{opacity:.8;transform:scale(1) rotate(8deg)}
+    100%{opacity:0;transform:scale(1.28) rotate(18deg)}
+}
+@media(max-width:600px) {
+    .ny-finale-burst {width:clamp(66px,20vw,105px)}
+    .ny-finale-burst--label-left {left:1%;top:34%}
+    .ny-finale-burst--label-right {right:1%;top:34%}
+    .ny-finale-burst--corner-left {left:-3%;bottom:8%}
+    .ny-finale-burst--corner-right {right:-3%;bottom:8%}
+    .ny-finale-petal {width:8px;height:13px}
+}
+@media(prefers-reduced-motion:reduce) {
+    .ny-countdown-overlay.is-new-year-go .ny-finale-petal,
+    .ny-countdown-overlay.is-new-year-go .ny-finale-burst {animation:none;opacity:.55}
+}
