@@ -380,7 +380,7 @@ html.avurudu-document-hidden .special-day-top-art--new-year::before,html.avurudu
 .public-home-page .special-day-top-art--new-year .sd-new-year-rocket::after {
     content: "";
     position: absolute;
-    top: -31px;
+    top: 0;
     left: 1px;
     width: 2px;
     height: 2px;
@@ -403,7 +403,7 @@ html.avurudu-document-hidden .special-day-top-art--new-year::before,html.avurudu
     0%, 8% { opacity: 0; transform: translate3d(0, 0, 0); }
     12% { opacity: .95; }
     36% { opacity: 1; transform: translate3d(0, -31px, 0); }
-    43%, 100% { opacity: 0; transform: translate3d(0, -34px, 0); }
+    58%, 100% { opacity: 0; transform: translate3d(0, -34px, 0); }
 }
 @keyframes sd-new-year-rocket-burst {
     0%, 34% { opacity: 0; transform: scale(.15); }
@@ -434,7 +434,7 @@ html.avurudu-document-hidden[data-occasion-premium="new-year"] .special-day-bann
 }
 @media (max-width: 760px) {
     .public-home-page .special-day-top-art--new-year .sd-new-year-rocket::before { height: 17px; }
-    .public-home-page .special-day-top-art--new-year .sd-new-year-rocket::after { top: -22px; }
+    .public-home-page .special-day-top-art--new-year .sd-new-year-rocket::after { top: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
     .public-home-page .special-day-top-art--new-year .sd-new-year-rocket,

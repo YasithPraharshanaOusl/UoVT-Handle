@@ -1,0 +1,174 @@
+// The shared banner owns the real Colombo clock. Simulations only update the admin panel.
+const selector = '.public-home-page .home-landing, .info-page .info-hero, .services-page .services-hero, #dashboard > .account-hero, .student-auth-story';
+const q = (root, selector) => root.querySelector(selector);
+
+export function mountNewYearExperience(event, adminPreview, banner) {
+    if (window.ullmsNewYearExperience || event.id !== 'new-year') return;
+    const root = document.documentElement;
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const clock = q(banner, '.special-day-countdown');
+    const art = document.createElement('div');
+    art.className = 'ny-sky';
+    art.setAttribute('aria-hidden', 'true');
+    const canvas = document.createElement('canvas');
+    art.append(canvas);
+    const ctx = canvas.getContext('2d');
+    let hero, toolbar, frame, timer, simTimer, last, w, h, palette;
+    let paused = false, inView = true, ambient = true, side = false, parts = [];
+    const active = () => hero && inView && !paused && !motion.matches &&
+        document.visibilityState !== 'hidden' && !root.classList.contains('festive-effects-off');
+
+    function draw(now) {
+        frame = 0;
+        if (!active()) return;
+        if (now - last >= 32 || !last) {
+            const dt = Math.min(50, now - last || 32) / 1000;
+            last = now;
+            ctx.clearRect(0, 0, w, h);
+            parts = parts.filter(p => {
+                p.t += dt;
+                if (p.t >= p.life) return false;
+                const x = p.x, y = p.y;
+                p.vy += dt * 42;
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                ctx.globalAlpha = (1 - p.t / p.life) ** 1.4;
+                ctx.strokeStyle = p.color;
+                ctx.lineWidth = p.paper ? 3 : 1.45;
+                ctx.beginPath();
+                ctx.moveTo(p.x, p.y);
+                if (p.paper) ctx.lineTo(p.x + 5*Math.sin(p.t*9), p.y + 4);
+                else ctx.lineTo(x + (x-p.x)*2, y + (y-p.y)*2);
+                ctx.stroke();
+                return true;
+            });
+        }
+        if (parts.length) frame = requestAnimationFrame(draw);
+    }
+
+    function burst(at, paper = false) {
+        if (!ctx || !active()) return;
+        const n = w < 600 ? 18 : 36;
+        for (let i = 0; i < n && parts.length < 144; i++) {
+            const a = i * 2 * Math.PI / n;
+            const speed = (i % 2 ? 1 : .62) * Math.min(115, w*.16, h*.52);
+            parts.push({ x: w*at, y: h*(at < .5 ? .31 : .24), t: 0,
+                vx: Math.cos(a)*speed, vy: Math.sin(a)*speed - 16,
+                color: palette[i%3], paper, life: paper ? 2.3 : 1.55 });
+        }
+        if (!frame) { last = 0; frame = requestAnimationFrame(draw); }
+    }
+    function fireworks() { burst(.09); burst(.91); }
+    function confetti() { burst(.16, true); burst(.84, true); }
+    function midnight() { fireworks(); confetti(); }
+    function pulse() {
+        burst(side ? .085 : .915);
+        side = !side;
+        timer = setTimeout(pulse, w < 600 ? 8500 : 6200);
+    }
+    function sync() {
+        clearTimeout(timer);
+        cancelAnimationFrame(frame);
+        frame = 0;
+        parts = [];
+        ctx?.clearRect(0,0,w || 0,h || 0);
+        art.classList.toggle('ny-still', !active() || !ambient);
+        if (!active() || !ctx) return;
+        const css = getComputedStyle(art);
+        palette = ['--ny-gold','--ny-ice','--ny-light'].map(key => css.getPropertyValue(key).trim());
+        if (ambient) timer = setTimeout(pulse, 650);
+    }
+    function resize() {
+        const scale = Math.min(window.devicePixelRatio || 1, 1.5);
+        w = art.clientWidth;
+        h = art.clientHeight;
+        canvas.width = Math.round(w*scale);
+        canvas.height = Math.round(h*scale);
+        ctx?.setTransform(scale,0,0,scale,0,0);
+        sync();
+    }
+    const io = window.IntersectionObserver && new IntersectionObserver(([entry]) => {
+        inView = entry.isIntersecting;
+        sync();
+    });
+    const ro = window.ResizeObserver && new ResizeObserver(resize);
+    function attach() {
+        const next = document.querySelector(selector);
+        if (hero === next && art.isConnected) return;
+        io?.disconnect();
+        hero = next;
+        if (!hero) { sync(); return; }
+        hero.append(art);
+        io?.observe(hero);
+        resize();
+    }
+    const changes = new MutationObserver(sync);
+    changes.observe(root,{attributes:true,attributeFilter:['class','data-theme','data-tone','data-ny-preview-skin']});
+    ro?.observe(art);
+    if (!ro) window.addEventListener('resize',resize);
+    motion.addListener(sync);
+    document.addEventListener('visibilitychange',sync);
+    document.addEventListener('site-main-ready',attach);
+    clock?.addEventListener('ny-midnight',midnight);
+    attach();
+ if(adminPreview&&document.documentElement.dataset.specialDayPreview==='admin'){
+  toolbar=document.createElement('aside');toolbar.className='ny-admin-toolbar';toolbar.setAttribute('aria-label','Authorized New Year preview controls');
+  toolbar.innerHTML='<div class="ny-admin-toolbar__heading"><span>✦ New Year preview</span><b>ADMIN</b><button type="button" data-ny-collapse aria-expanded="true" aria-label="Collapse controls">−</button></div><div class="ny-admin-toolbar__actions"><button type="button" data-ny-action="countdown">Test 10s countdown</button><button type="button" data-ny-action="midnight">Test midnight</button><button type="button" data-ny-action="fireworks">Fireworks FX</button><button type="button" data-ny-action="confetti">Confetti</button><button type="button" data-ny-action="ambient">Golden particles</button><button type="button" data-ny-action="pause">Pause effects</button><button type="button" data-ny-action="reset">Reset preview</button><label>Theme <select data-ny-skin><option value="auto">Current</option><option value="light">Light</option><option value="dark">Dark</option><option value="night">Night</option></select></label></div><p role="status" aria-live="polite">Authorized preview · simulations do not change the real schedule.</p>';
+  document.body.append(toolbar);
+    const status = q(toolbar,'p');
+    const toggle = q(toolbar,'[data-ny-action="pause"]');
+    function simulate(seconds) {
+        clearInterval(simTimer);
+        const end = Date.now() + seconds * 1000;
+        function tick() {
+            const left = Math.ceil((end-Date.now())/1000);
+            status.textContent = left > 0 ? 'Preview · 00:00:' + String(left).padStart(2,'0') :
+                'Happy New Year! · සුබ නව වසරක් වේවා! · இனிய புத்தாண்டு நல்வாழ்த்துகள்!';
+            if (left <= 0) { clearInterval(simTimer); midnight(); }
+        }
+        simTimer = setInterval(tick,1000);
+        tick();
+    }
+    toolbar.addEventListener('click', e => {
+        const b = e.target.closest('[data-ny-action]');
+        if (!b) return;
+        switch (b.dataset.nyAction) {
+            case 'countdown': simulate(10); break;
+            case 'midnight': simulate(0); break;
+            case 'fireworks': fireworks(); break;
+            case 'confetti': confetti(); break;
+            case 'ambient': ambient = !ambient; sync(); break;
+            case 'pause': paused = !paused; sync(); break;
+            case 'reset':
+                clearInterval(simTimer);
+                status.textContent = 'Preview reset · real event schedule unchanged.';
+                q(toolbar,'select').value = 'auto';
+                delete root.dataset.nyPreviewSkin;
+                paused = false;
+                ambient = true;
+                sync();
+        }
+        toggle.textContent = paused ? 'Resume effects' : 'Pause effects';
+        q(toolbar,'[data-ny-action="ambient"]').setAttribute('aria-pressed', String(ambient));
+    });
+  q(toolbar,'[data-ny-collapse]').addEventListener('click',e=>{const c=toolbar.classList.toggle('is-collapsed');e.currentTarget.textContent=c?'+':'−';e.currentTarget.setAttribute('aria-expanded',String(!c));});
+  q(toolbar,'[data-ny-skin]').addEventListener('change',e=>{if(e.target.value==='auto')delete document.documentElement.dataset.nyPreviewSkin;else document.documentElement.dataset.nyPreviewSkin=e.target.value;});
+ }
+    window.ullmsNewYearExperience = { destroy() {
+        clearTimeout(timer);
+        clearInterval(simTimer);
+        cancelAnimationFrame(frame);
+        changes.disconnect();
+        io?.disconnect();
+        ro?.disconnect();
+        motion.removeListener(sync);
+        window.removeEventListener('resize',resize);
+        document.removeEventListener('visibilitychange',sync);
+        document.removeEventListener('site-main-ready',attach);
+        clock?.removeEventListener('ny-midnight',midnight);
+        art.remove();
+        toolbar?.remove();
+        delete root.dataset.nyPreviewSkin;
+        delete window.ullmsNewYearExperience;
+    }};
+}
