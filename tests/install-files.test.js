@@ -102,7 +102,7 @@ test('the MySQL files are made for phpMyAdmin: database creation first, then tab
     const managementUpgrade = read('database/install/mysql/005-management-workspace.sql');
     const translatorUpgrade = read('database/install/mysql/008-translator-workspace.sql');
     assert.match(managementUpgrade, /portal_staff_role_check[\s\S]*role IN \('admin', 'developer', 'support', 'manager'\)/i);
-    assert.match(managementUpgrade, /portal_sessions_session_type_check[\s\S]*session_type IN \('student', 'admin', 'developer', 'staff', 'manager', 'moderator', 'lecturer'\)/i);
+    assert.match(managementUpgrade, /portal_sessions_session_type_check[\s\S]*session_type IN \('student', 'admin', 'developer', 'staff', 'manager', 'moderator', 'lecturer', 'translator'\)/i);
     assert.match(translatorUpgrade, /portal_sessions_session_type_check[\s\S]*session_type IN \('student','admin','developer','staff','manager','moderator','lecturer','translator'\)/i);
     for (const table of ['portal_translators', 'portal_translator_languages', 'portal_translation_batches', 'portal_translation_work', 'portal_translation_revisions']) assert.ok(translatorUpgrade.includes('CREATE TABLE IF NOT EXISTS `' + table + '`'), 'Translator upgrade includes ' + table);
     assert.match(upgrade, /portal_degree_courses_duration_years_check CHECK \(duration_years IS NULL OR duration_years BETWEEN 1 AND 6\)/);

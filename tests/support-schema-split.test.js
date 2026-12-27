@@ -62,7 +62,7 @@ test('a new database: one transaction with lock, table, unique index, session ty
     assert.match(sql[2], /role IN \('admin', 'developer', 'support', 'manager'\)/);
     assert.match(sql[3], /^CREATE UNIQUE INDEX IF NOT EXISTS portal_staff_username_unique ON public\.portal_staff \(LOWER\(username\)\)/);
     assert.match(sql[4], /DROP CONSTRAINT/);
-    assert.match(sql[4], /session_type IN \('student', 'admin', 'developer', 'staff', 'manager'\)/);
+    assert.match(sql[4], /session_type IN \('student', 'admin', 'developer', 'staff', 'manager', 'moderator', 'lecturer', 'translator'\)/);
     assert.equal(sql[5], 'ALTER TABLE IF EXISTS public.portal_staff ENABLE ROW LEVEL SECURITY');
     assert.match(sql[6], /INSERT INTO public\.portal_migrations/);
     assert.deepEqual(made.clientQueries[6].params, ['support-schema-v1']);

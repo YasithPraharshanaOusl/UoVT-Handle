@@ -91,3 +91,42 @@ test('Admin, Manager and Moderator have their own guarded Lecturer controls', ()
     assert.match(moderator, /review_lecturer_resource/);
     assert.match(moderator, /within\(summary,scope\)/);
 });
+
+test('every session CHECK definition preserves all eight roles, including historical upgrades', () => {
+    for (const path of [
+        'lib/platform-schema.js', 'lib/support-schema.js', 'supabase/schema.sql',
+        'database/install/postgres/002-schema.sql', 'database/install/postgres/003-moderator-workspace.sql',
+        'database/install/postgres/010-session-types.sql', 'database/install/mysql/002-schema.sql',
+        'database/install/mysql/005-management-workspace.sql', 'database/install/mysql/006-moderator-workspace.sql',
+        'database/install/mysql/007-lecturer-workspace.sql', 'database/install/mysql/008-translator-workspace.sql'
+    ]) {
+        const matches = [...read(path).matchAll(/CHECK\s*\(\s*\(?session_type IN \(([^)]+)\)/gi)];
+        assert.ok(matches.length, path);
+        for (const match of matches) assert.deepEqual([...match[1].matchAll(/'([^']+)'/g)].map(x => x[1]), ['student','admin','developer','staff','manager','moderator','lecturer','translator'], path);
+    }
+});
+
+test('pending collections are viewable, locked, and show an empty optional batch', async () => {
+    const { createPageRenderer } = await import('../lib/page-renderer.js');
+    const { fileURLToPath } = await import('node:url');
+    const renderer = createPageRenderer({ rootDir: fileURLToPath(new URL('..', import.meta.url)) });
+    const user = { name: 'QA Lecturer', username: 'qa' };
+    const row = { id: 42, status: 'pending', revision_status: 'pending', batch: null, title: 'Example', subject_title: 'Course', assignment_id: 1, semester: 1, category: 'notes' };
+    const req = { lecturer: { user, sets: [row], linkSet: row, assignments: [{ id: 1, department: 'Engineering' }], categories: [{ slug: 'notes', label: 'Lecture notes' }], editorItemsText: 'Example | https://example.com' } };
+    let html;
+    const res = { send(body) { html = body; } };
+    await (await renderer.load('team/lecturer/link-sets'))(req, res);
+    assert.match(html, /View details/);
+    assert.match(html, /Lecture notes/);
+    assert.match(html, /Semester 1/);
+    await (await renderer.load('team/lecturer/link-set-editor'))(req, res);
+    assert.match(html, /name="batch" value=""[^>]*readonly/);
+    for (const name of ['title','subjectTitle','semester']) assert.match(html, new RegExp('name="' + name + '"[^>]*readonly'));
+    assert.doesNotMatch(html, /value="submit"/);
+    assert.match(html, /Back to Link Sets/);
+    assert.match(html, /Account security/);
+    req.lecturer.linkSet = null;
+    await (await renderer.load('team/lecturer/link-set-editor'))(req, res);
+    assert.match(html, /lecturer-link-rows\.js/);
+    assert.match(html, /name="links"/);
+});
