@@ -1,4 +1,5 @@
 import { escapeHtml as e } from '../../../lib/html.js';
+import { isNonTranslatableSource } from '../../../lib/translation-source.js';
 import { adminMay, adminUsername } from '../../../lib/admin-auth.js';
 import { adminHead, adminTopbar, adminErrorPage } from '../../../lib/admin-layout.js';
 import { loadPhraseLibrary, phraseEditor, phraseFilters, phraseId, phraseLibraryUrl, phrasePagination, phraseQueue, publishPhrase } from '../../../lib/phrase-library.js';
@@ -46,8 +47,7 @@ export default async function translationsPage(req, res) {
             if (wantsJson) return res.status(result.status).json({ ok: result.status === 200, message: result.message });
             if (result.status === 200) {
                 if (body.action === 'save-next' && unsaved?.trim()) {
-                    const next = await store.getTranslations({language:query.language, combinedSearch:typeof query.q === 'string' ? query.q : '', status:'missing', limit:1});
-                    return res.redirect(303, phraseLibraryUrl(path, {language:query.language,q:query.q,status:'missing',page:1,phrase:next.items[0]?.id,saved}));
+                    return res.redirect(303, phraseLibraryUrl(path, {language:query.language,q:query.q,status:'missing',page:1,saved}) + '#phrase-edit');
                 }
                 const { language, q, status, page, phrase } = query;
                 return res.redirect(303, phraseLibraryUrl(path, { language, q, status, page, phrase, saved }));
@@ -61,25 +61,25 @@ export default async function translationsPage(req, res) {
         const library = await loadPhraseLibrary(store, languages, query, false);
         const { selected, state } = library;
         const index = library.result.items.findIndex(item=>item.id === selected?.id);
-        const nextItem = library.result.items[index+1];
+        const nextItem = library.result.items.slice(index + 1).find(item => !isNonTranslatableSource(item.source_text));
         const skip = nextItem ? phraseLibraryUrl(path,state,{phrase:nextItem.id}) : state.page < library.pageCount ? phraseLibraryUrl(path,state,{page:state.page+1,phrase:null}) : "";
-        const editor = selected ? `<section class="trn-panel phrase-editor"><h2>Edit translation</h2>
+        const editor = selected ? `<section class="trn-panel phrase-editor" id="phrase-edit"><div class="qa-editor-head"><h2>Edit translation</h2><a class="qa-editor-jump admin-secondary-button" href="#phrase-list">Choose phrase ↑</a></div>
             <form class="trn-form" method="POST" data-phrase-edit data-original="${e(selected.translations?.[state.language] || '')}"
                 action="${e(phraseLibraryUrl(path, state, { phrase: selected.id }))}">${csrf}
                 ${phraseEditor({ source: selected.source_text, target: result?.status >= 400 && Number(selected.id) === phraseId(query.phrase)
                     ? unsaved ?? selected.translations?.[state.language] : selected.translations?.[state.language], language: state.language })}
-                <button class="admin-button" name="action" value="save-phrase" data-save-phrase type="submit">Save</button><button class="admin-secondary-button" name="action" value="save-next" type="submit">Save &amp; next untranslated</button>${skip ? `<a class="admin-secondary-button" href="${e(skip)}">Skip</a>` : ""}
+                <div class="qa-editor-actions"><button class="admin-button" name="action" value="save-phrase" data-save-phrase type="submit">Save</button><button class="admin-secondary-button" name="action" value="save-next" type="submit">Save &amp; next untranslated</button>${skip ? `<a class="admin-secondary-button" href="${e(skip)}#phrase-edit">Skip</a>` : ""}</div>
             </form></section>` : '';
         return res.send(`<!doctype html><html lang="en" translate="no"><head>
             <link href="/css/translator-workspace.css" rel="stylesheet">${adminHead('Translations')}</head><body>
-            ${adminTopbar('translator')}<main id="admin-main" tabindex="-1" class="admin-container admin-translator-container">
-                <header class="admin-translator-heading"><h1>Translations</h1>
-                    <a class="admin-button" href="/team/translator/phrases?workspace=reviewer&amp;language=${encodeURIComponent(state.language)}">Advanced: open in translator workspace</a>
+            ${adminTopbar('translator')}<main id="admin-main" tabindex="-1" class="admin-container admin-translator-container qa-translations">
+                <header class="admin-translator-heading"><div><h1>Translations</h1><p>Manage website languages and publish translated phrases.</p></div>
+                    <a class="admin-button" href="/team/translator/phrases?workspace=reviewer&amp;language=${encodeURIComponent(state.language)}">Open translator workspace</a>
                 </header>
                 ${result ? `<p class="trn-notice ${result.status === 200 ? 'is-success' : 'is-error'}" role="${result.status === 200 ? 'status' : 'alert'}">${e(result.message)}</p>` : ''}
                 ${languageControls(languages, csrf)}
                 ${phraseFilters(path, library, false)}
-                <div class="phrase-workspace">${phraseQueue(path, library, false)}${editor}</div>
+                <div class="phrase-workspace">${phraseQueue(path, library, false, { editorAnchor: true })}${editor}</div>
                 ${phrasePagination(path, library)}
             </main><script src="/js/translator-phrases.js" defer></script></body></html>`);
     } catch (error) {
@@ -106,7 +106,7 @@ async function updateLanguage(store, body, actor) {
 }
 
 function languageControls(languages, csrf) {
-    return `<details class="trn-panel phrase-editor"><summary>Manage languages</summary>
+    return `<details class="trn-panel phrase-editor qa-language-settings"><summary>Manage languages</summary>
         <form class="trn-filterbar phrase-filters" method="POST" action="${path}">${csrf}
             <input type="hidden" name="action" value="add-language">
             <label>Language code<input name="code" maxlength="32" pattern="[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*" placeholder="fr or zh-Hant" required></label>

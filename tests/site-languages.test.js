@@ -225,7 +225,7 @@ test('admin translator renders configurable languages and long translation field
         assert.match(response.body, /<progress max="100" value="61">/);
         assert.equal(store.translationQuery.combinedSearch, 'home');
         assert.doesNotMatch(response.body, /Recently updated|Delete selected|name="sort"|name="pageSize"/);
-        assert.match(response.body, /Advanced: open in translator workspace/);
+        assert.match(response.body, /Open translator workspace/);
         assert.equal((response.body.match(/aria-label="Phrase pages"/g) || []).length, 1);
     } finally {
         if (previousAdmin === undefined) delete process.env.ADMIN_USERNAME;
