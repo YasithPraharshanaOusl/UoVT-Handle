@@ -380,6 +380,25 @@ html .site-preference-controls > .floating-tool-button:is(:hover, [aria-expanded
 html .site-preference-controls > .site-preference-trigger[aria-expanded="true"] {
     background: var(--pub-tool-soft);
 }
+
+/* The settings gear itself responds to the shared special-theme audio analyser. */
+html[data-special-day] .site-preference-controls > .site-preference-trigger {
+    filter:
+        brightness(calc(1 + var(--special-audio-energy, 0) * .42))
+        drop-shadow(0 0 calc(var(--special-audio-energy, 0) * 13px)
+            rgba(255, 190, 88, .72));
+    transition:
+        transform var(--dur-fast) var(--ease),
+        background-color var(--dur-fast) var(--ease),
+        border-color var(--dur-fast) var(--ease),
+        filter 80ms linear,
+        box-shadow 80ms linear;
+}
+html[data-special-day] .site-preference-controls > .site-preference-trigger svg {
+    filter: drop-shadow(0 0 calc(var(--special-audio-energy, 0) * 5px)
+        rgba(255, 211, 135, .85));
+}
+
 html .site-preference-controls > .floating-tool-button:focus-visible {
     outline: 3px solid var(--pub-tool-focus);
     outline-offset: 3px;
