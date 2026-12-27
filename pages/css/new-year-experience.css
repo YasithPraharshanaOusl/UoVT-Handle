@@ -242,3 +242,24 @@ html[data-ny-edition] .ny-edition .special-day-countdown.ny-arrived {
 @keyframes ny-countdown-stars {to{background-position:53px 106px}}
 @media(max-width:600px){.ny-countdown-kicker,.ny-countdown-caption{letter-spacing:.2em}.ny-countdown-content{gap:1.4rem}}
 @media(prefers-reduced-motion:reduce){.ny-countdown-overlay::before,.ny-countdown-overlay::after,.ny-countdown-orbit{animation:none}.ny-countdown-overlay.is-entering .ny-countdown-number{animation:none;opacity:1;transform:none;filter:none}}
+
+/* Premium split-flap scoreboard treatment for the full-screen countdown. */
+.ny-countdown-number {
+    min-width:1.55em; padding:.12em .22em .18em; border:1px solid rgba(255,218,151,.34);
+    border-radius:clamp(12px,2vw,26px);
+    background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.025) 48%,rgba(0,0,0,.2) 51%,rgba(0,0,0,.08));
+    box-shadow:inset 0 1px rgba(255,255,255,.2),inset 0 -2px rgba(0,0,0,.18),0 22px 70px rgba(0,0,0,.28),0 0 70px rgba(255,190,85,.16);
+    -webkit-box-reflect:below .08em linear-gradient(transparent 55%,rgba(255,220,160,.12));
+    text-shadow:0 0 16px rgba(255,205,111,.5),0 0 55px rgba(255,171,57,.4);
+}
+.ny-countdown-number::after {
+    content:""; position:absolute; left:0; right:0; top:50%; height:1px;
+    background:rgba(255,231,190,.25); box-shadow:0 1px 0 rgba(0,0,0,.25);
+}
+.ny-countdown-overlay.is-entering .ny-countdown-number {transform-origin:50% 50%;animation:ny-countdown-score-flip .82s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes ny-countdown-score-flip {
+    0%{opacity:0;transform:perspective(900px) rotateX(-72deg) scale(.86);filter:blur(7px)}
+    48%{opacity:1;transform:perspective(900px) rotateX(12deg) scale(1.025);filter:blur(0)}
+    100%{opacity:1;transform:perspective(900px) rotateX(0) scale(1);filter:blur(0)}
+}
+@media(prefers-reduced-motion:reduce){.ny-countdown-overlay.is-entering .ny-countdown-number{animation:none;opacity:1;transform:none;filter:none}}
