@@ -20,10 +20,30 @@ export function mountNewYearExperience(event, adminPreview, banner) {
     const music = new Audio("https://ullms-asset.t3.tigrisfiles.io/dreaming-big-48k-stereo.mp3?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=tid_xYSRXZeolZCtiZhWuJWhIslIHtGkEJVtuOtdroebsnXa_kVaTk%2F20261227%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261227T100424Z&X-Amz-Expires=7776000&X-Amz-SignedHeaders=host&X-Amz-Signature=045efda00427a8fad1bf503eaaaa5bc0f192c83c874c4e4b2b4aa367fd3b972c");
     music.preload = 'none';
     music.loop = true;
-    music.volume = 0.42;
-    let musicButton = null, musicPlaying = false;
+    const musicBaseVolume = 0.42;
+    music.volume = musicBaseVolume;
+    let musicButton = null, musicPlaying = false, musicFadeTimer = 0;
+    function fadeOutMusic(duration = 900) {
+        clearInterval(musicFadeTimer);
+        if (music.paused) return;
+        const startVolume = music.volume;
+        const startedAt = performance.now();
+        musicFadeTimer = setInterval(() => {
+            const progress = Math.min(1, (performance.now() - startedAt) / duration);
+            music.volume = Math.max(0, startVolume * (1 - progress));
+            if (progress >= 1) {
+                clearInterval(musicFadeTimer);
+                musicFadeTimer = 0;
+                music.pause();
+                music.volume = musicBaseVolume;
+            }
+        }, 20);
+    }
     async function toggleMusic(forcePlay = false) {
         if (forcePlay || music.paused) {
+            clearInterval(musicFadeTimer);
+            musicFadeTimer = 0;
+            music.volume = musicBaseVolume;
             try {
                 await music.play();
                 musicPlaying = true;
@@ -370,7 +390,9 @@ export function mountNewYearExperience(event, adminPreview, banner) {
             status.textContent = 'Happy New Year! · සුබ නව වසරක් වේවා! · இனிய புத்தாண்டு நல்வாழ்த்துகள்!';
             launchFinale();
             setTimeout(() => {
+                // Fade the soundtrack in sync with the "HAPPY NEW YEAR" overlay fade-out.
                 countdownOverlay?.classList.add('is-leaving');
+                fadeOutMusic(900);
                 setTimeout(() => { countdownOverlay?.remove(); countdownOverlay = null; countdownNode = null; stopPremiereMusic(); }, 900);
             }, 2200);
         },1000);
@@ -417,6 +439,8 @@ export function mountNewYearExperience(event, adminPreview, banner) {
         clearTimeout(timer);
         clearInterval(simTimer);
         stopPremiereMusic();
+        clearInterval(musicFadeTimer);
+        musicFadeTimer = 0;
         music.pause();
         music.removeAttribute('src');
         music.load();
