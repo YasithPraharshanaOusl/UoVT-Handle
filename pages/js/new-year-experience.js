@@ -22,6 +22,27 @@ export function mountNewYearExperience(event, adminPreview, banner) {
     music.loop = true;
     music.volume = 0.42;
     let musicButton = null, musicPlaying = false;
+    const gearIcon = document.querySelector('.site-preference-trigger svg');
+    let gearFrame = 0;
+    function animateGear() {
+        if (!musicPlaying || music.paused || !gearIcon?.isConnected) { gearFrame = 0; return; }
+        // Follow the track's playback clock, so the gear stays in time instead of using an unrelated CSS timer.
+        const beatBpm = 120;
+        const degrees = (music.currentTime * beatBpm / 60 * 360) % 360;
+        gearIcon.style.transformOrigin = '50% 50%';
+        gearIcon.style.transform = 'rotate(' + degrees.toFixed(1) + 'deg)';
+        gearFrame = requestAnimationFrame(animateGear);
+    }
+    function syncGearMotion() {
+        if (musicPlaying && !music.paused) {
+            if (!gearFrame) gearFrame = requestAnimationFrame(animateGear);
+        } else {
+            cancelAnimationFrame(gearFrame);
+            gearFrame = 0;
+            if (gearIcon) gearIcon.style.transform = '';
+        }
+    }
+
     async function toggleMusic(forcePlay = false) {
         if (forcePlay || music.paused) {
             try {
@@ -41,8 +62,8 @@ export function mountNewYearExperience(event, adminPreview, banner) {
         }
         return musicPlaying;
     }
-    music.addEventListener('play', () => { musicPlaying = true; if (musicButton) { musicButton.textContent = '♫ Music: On'; musicButton.setAttribute('aria-pressed','true'); } });
-    music.addEventListener('pause', () => { musicPlaying = false; if (musicButton) { musicButton.textContent = '♫ Play music'; musicButton.setAttribute('aria-pressed','false'); } });
+    music.addEventListener('play', () => { musicPlaying = true; syncGearMotion(); if (musicButton) { musicButton.textContent = '♫ Music: On'; musicButton.setAttribute('aria-pressed','true'); } });
+    music.addEventListener('pause', () => { musicPlaying = false; syncGearMotion(); if (musicButton) { musicButton.textContent = '♫ Play music'; musicButton.setAttribute('aria-pressed','false'); } });
     music.addEventListener('error', () => { if (status) status.textContent = 'Music could not load. Please try again.'; });
 
     const active = () => hero && inView && !paused && !motion.matches &&
@@ -425,6 +446,8 @@ export function mountNewYearExperience(event, adminPreview, banner) {
         music.load();
         musicButton?.remove();
         cancelAnimationFrame(frame);
+        cancelAnimationFrame(gearFrame);
+        if (gearIcon) gearIcon.style.transform = '';
         changes.disconnect();
         io?.disconnect();
         ro?.disconnect();
