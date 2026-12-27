@@ -46,7 +46,7 @@ export function mountNewYearExperience(event, adminPreview, banner) {
     music.addEventListener('error', () => { if (status) status.textContent = 'Music could not load. Please try again.'; });
     window.addEventListener('ullms:special-theme-music', event => {
         if (event.detail?.enabled) toggleMusic(true);
-        else toggleMusic(false);
+        else { music.pause(); musicPlaying = false; }
     });
 
 
