@@ -66,6 +66,16 @@
                     <option value="xlarge">Extra large</option>
                 </select>
             </label>
+            <section class="site-special-theme-settings" data-special-theme-settings hidden aria-label="Special theme settings">
+                <div class="site-special-theme-heading">
+                    <span class="site-special-theme-kicker">Seasonal experience</span>
+                    <strong data-special-theme-name>Special theme</strong>
+                </div>
+                <label class="site-special-theme-toggle">
+                    <input type="checkbox" data-special-theme-effects checked>
+                    <span><strong>Animations & effects</strong><small>Show the seasonal visual effects</small></span>
+                </label>
+            </section>
         </section>`;
     const trigger = controls.querySelector('.site-preference-trigger');
     const supportTrigger = controls.querySelector('.support-bot-trigger');
@@ -196,6 +206,38 @@
         themeSelect = panel.querySelector('.site-theme-select');
         sizeSelect = panel.querySelector('.site-size-select');
         styleSelect = panel.querySelector('.site-style-select');
+        const specialSettings = panel.querySelector('[data-special-theme-settings]');
+        const specialName = panel.querySelector('[data-special-theme-name]');
+        const specialEffects = panel.querySelector('[data-special-theme-effects]');
+        const specialLabels = {
+            'new-year': 'New Year', 'sinhala-tamil-new-year': 'Sinhala & Tamil New Year',
+            'vesak': 'Vesak', 'poson': 'Poson', 'asala': 'Esala',
+            'christmas': 'Christmas', 'christmas-day': 'Christmas',
+            'ramadan': 'Ramadan', 'deepavali': 'Deepavali', 'diwali': 'Deepavali',
+            'maha-shivaratri': 'Maha Shivaratri', 'teachers-day': "Teachers' Day",
+            'womens-day': "Women's Day", 'mens-day': "Men's Day", 'valentines-day': "Valentine's Day"
+        };
+        function syncSpecialThemeSettings() {
+            const active = (root.dataset.specialDay || '').split(/\\s+/).filter(Boolean);
+            const preview = new URLSearchParams(location.search).get('ullmsThemePreview');
+            const eventId = active[0] || (preview && preview !== '0' ? preview : '');
+            const label = specialLabels[eventId];
+            specialSettings.hidden = !label;
+            if (label) {
+                specialName.textContent = label + ' settings';
+                try { specialEffects.checked = localStorage.getItem('ullms-festive-effects') !== 'off'; }
+                catch { specialEffects.checked = true; }
+            }
+        }
+        specialEffects.addEventListener('change', () => {
+            try { localStorage.setItem('ullms-festive-effects', specialEffects.checked ? 'on' : 'off'); } catch { /* session-only fallback */ }
+            root.classList.toggle('festive-effects-off', !specialEffects.checked);
+            window.dispatchEvent(new CustomEvent('ullms:special-theme-effects', { detail: { enabled: specialEffects.checked } }));
+        });
+        syncSpecialThemeSettings();
+        const specialThemeObserver = new MutationObserver(syncSpecialThemeSettings);
+        specialThemeObserver.observe(root, { attributes: true, attributeFilter: ['data-special-day'] });
+
         language.add(new Option('English', 'en'));
         language.value = currentLocale;
         themeSelect.value = boot.applyTheme(getPreference(storage.theme, 'auto'));
