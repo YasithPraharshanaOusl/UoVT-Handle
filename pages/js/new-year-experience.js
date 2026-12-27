@@ -218,17 +218,44 @@ export function mountNewYearExperience(event, adminPreview, banner) {
     window.addEventListener('resize', toolbarResizeHandler);
     const status = q(toolbar,'p');
     const toggle = q(toolbar,'[data-ny-action="pause"]');
+    let countdownOverlay, countdownNode;
+    function showCountdownNumber(value) {
+        if (!countdownOverlay) {
+            countdownOverlay = document.createElement('div');
+            countdownOverlay.className = 'ny-countdown-overlay';
+            countdownOverlay.setAttribute('role','status');
+            countdownOverlay.setAttribute('aria-live','assertive');
+            countdownOverlay.innerHTML = '<div class="ny-countdown-orbit" aria-hidden="true"></div><div class="ny-countdown-content"><span class="ny-countdown-kicker">A NEW BEGINNING</span><strong class="ny-countdown-number"></strong><span class="ny-countdown-caption">GET READY TO CELEBRATE</span></div>';
+            document.body.append(countdownOverlay);
+            countdownNode = q(countdownOverlay,'.ny-countdown-number');
+        }
+        countdownOverlay.classList.remove('is-entering');
+        countdownNode.textContent = value === 'go' ? 'HAPPY NEW YEAR' : String(value);
+        countdownOverlay.setAttribute('aria-label', value === 'go' ? 'Happy New Year' : String(value));
+        void countdownNode.offsetWidth;
+        countdownOverlay.classList.add('is-entering');
+    }
     function simulate(seconds) {
         clearInterval(simTimer);
-        const end = Date.now() + seconds * 1000;
-        function tick() {
-            const left = Math.ceil((end-Date.now())/1000);
-            status.textContent = left > 0 ? 'Preview · 00:00:' + String(left).padStart(2,'0') :
-                'Happy New Year! · සුබ නව වසරක් වේවා! · இனிய புத்தாண்டு நல்வாழ்த்துகள்!';
-            if (left <= 0) { clearInterval(simTimer); midnight(); }
-        }
-        simTimer = setInterval(tick,1000);
-        tick();
+        let left = seconds;
+        showCountdownNumber(left);
+        status.textContent = 'Full-screen countdown · ' + left;
+        simTimer = setInterval(() => {
+            left -= 1;
+            if (left >= 0) {
+                showCountdownNumber(left);
+                status.textContent = 'Full-screen countdown · ' + left;
+                return;
+            }
+            clearInterval(simTimer);
+            showCountdownNumber('go');
+            status.textContent = 'Happy New Year! · සුබ නව වසරක් වේවා! · இனிய புத்தாண்டு நல்வாழ்த்துகள்!';
+            midnight();
+            setTimeout(() => {
+                countdownOverlay?.classList.add('is-leaving');
+                setTimeout(() => { countdownOverlay?.remove(); countdownOverlay = null; countdownNode = null; }, 900);
+            }, 2200);
+        },1000);
     }
     toolbar.addEventListener('click', e => {
         const b = e.target.closest('[data-ny-action]');
@@ -269,6 +296,9 @@ export function mountNewYearExperience(event, adminPreview, banner) {
         art.remove();
         if (toolbarResizeHandler) window.removeEventListener('resize', toolbarResizeHandler);
         toolbar?.remove();
+        countdownOverlay?.remove();
+        countdownOverlay = null;
+        countdownNode = null;
         delete root.dataset.nyPreviewSkin;
         delete window.ullmsNewYearExperience;
     }};
