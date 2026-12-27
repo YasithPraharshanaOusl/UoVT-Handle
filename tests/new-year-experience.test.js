@@ -9,3 +9,43 @@ test('countdown uses Asia Colombo and simulation is isolated from actual schedul
 test('Canvas respects particle caps, visibility and reduced motion',()=>{assert.match(js,/parts\.length < 144/);assert.match(js,/document\.visibilityState/);assert.match(js,/prefers-reduced-motion/);assert.match(js,/IntersectionObserver/);});
 test('admin preview exposes required test actions and theme variants',()=>{for(const a of ['countdown','midnight','fireworks','confetti','ambient','pause','reset'])assert.ok(js.includes('data-ny-action="'+a+'"'));for(const s of ['light','dark','night'])assert.ok(js.includes('value="'+s+'"'));});
 test('styles remain scoped and responsive',()=>{assert.match(css,/\.special-day-countdown/);assert.match(css,/@media\(max-width:760px\)/);assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);assert.doesNotMatch(css,/(^|\n)\s*(body|header|nav|footer)\s*\{/m);});
+
+test('segmented countdown renders once, advances from server time and welcomes the next year', async () => {
+    const {runInNewContext} = await import('node:vm');
+    const start = effects.indexOf('    function newYearCountdown(');
+    const end = effects.indexOf('    function buildBanner(', start);
+    const source = effects.slice(start,end);
+    const target = Date.parse('2028-01-01T00:00:00+05:30');
+    let now = target - 86407000, tick, stopped = false, midnight = 0;
+    class Element {
+        constructor() {
+            this.children = [];
+            this.attributes = {};
+            this.classList = {toggle(name,value) { this[name] = value; }};
+            this._text = '';
+        }
+        append(...nodes) { this.children.push(...nodes); }
+        setAttribute(name,value) { this.attributes[name] = value; }
+        get textContent() { return this._text; }
+        set textContent(value) { this._text = value; this.children = []; }
+        dispatchEvent(event) { if (event.type === 'ny-midnight') midnight++; }
+    }
+    class Clock extends Date { static now() { return now; } }
+    const timer = runInNewContext(source + '\nnewYearCountdown(target,true)', {
+        target, Date: Clock, Intl, serverOffset: 2000, countdownTimer: null,
+        setInterval(fn) { tick=fn; return 1; }, clearInterval() { stopped=true; },
+        Event: class { constructor(type) { this.type = type; } },
+        document: {createElement:() => new Element(), visibilityState:'visible'}
+    });
+    assert.deepEqual(timer.children.map(cell => cell.children[0].textContent), ['01','00','00','05']);
+    assert.match(timer.attributes['aria-label'],/2028/);
+    now = target - 4000;
+    tick();
+    assert.deepEqual(timer.children.map(cell => cell.children[0].textContent), ['00','00','00','02']);
+    now = target;
+    tick();
+    assert.equal(timer.textContent,'Welcome 2028');
+    assert.equal(timer.children.length,0);
+    assert.equal(midnight,1);
+    assert.ok(stopped);
+});

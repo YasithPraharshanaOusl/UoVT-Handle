@@ -1,5 +1,5 @@
 // The shared banner owns the real Colombo clock. Simulations only update the admin panel.
-const selector = '.public-home-page .home-landing, .info-page .info-hero, .services-page .services-hero, #dashboard > .account-hero, .student-auth-story';
+
 const q = (root, selector) => root.querySelector(selector);
 
 export function mountNewYearExperience(event, adminPreview, banner) {
@@ -13,7 +13,7 @@ export function mountNewYearExperience(event, adminPreview, banner) {
     const canvas = document.createElement('canvas');
     art.append(canvas);
     const ctx = canvas.getContext('2d');
-    let hero, toolbar, frame, timer, simTimer, last, w, h, palette;
+    let hero, toolbar, frame, timer, simTimer, last, w, h, palette, rocket;
     let paused = false, inView = true, ambient = true, side = false, parts = [];
     const active = () => hero && inView && !paused && !motion.matches &&
         document.visibilityState !== 'hidden' && !root.classList.contains('festive-effects-off');
@@ -25,6 +25,23 @@ export function mountNewYearExperience(event, adminPreview, banner) {
             const dt = Math.min(50, now - last || 32) / 1000;
             last = now;
             ctx.clearRect(0, 0, w, h);
+            if (rocket) {
+                rocket.t += dt;
+                const progress = Math.min(1, rocket.t / .78);
+                const x = w * rocket.at + Math.sin(progress * Math.PI) * 12;
+                const y = h * (1 - .74 * progress);
+                ctx.globalAlpha = .85;
+                ctx.strokeStyle = palette[0];
+                ctx.lineWidth = 1.8;
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                ctx.lineTo(x - 4, Math.min(h, y + 25));
+                ctx.stroke();
+                if (progress >= 1) {
+                    burst(rocket.at, false, false);
+                    rocket = null;
+                }
+            }
             parts = parts.filter(p => {
                 p.t += dt;
                 if (p.t >= p.life) return false;
@@ -43,34 +60,37 @@ export function mountNewYearExperience(event, adminPreview, banner) {
                 return true;
             });
         }
-        if (parts.length) frame = requestAnimationFrame(draw);
+        if (parts.length || rocket) frame = requestAnimationFrame(draw);
     }
 
-    function burst(at, paper = false) {
+    function burst(at, paper = false, schedule = true) {
         if (!ctx || !active()) return;
-        const n = w < 600 ? 18 : 36;
+        const n = w < 600 ? 18 : 42;
         for (let i = 0; i < n && parts.length < 144; i++) {
             const a = i * 2 * Math.PI / n;
-            const speed = (i % 2 ? 1 : .62) * Math.min(115, w*.16, h*.52);
+            const speed = (i % 2 ? 1 : .62) * Math.min(158, w*.16, h*.48);
             parts.push({ x: w*at, y: h*(at < .5 ? .31 : .24), t: 0,
                 vx: Math.cos(a)*speed, vy: Math.sin(a)*speed - 16,
                 color: palette[i%3], paper, life: paper ? 2.3 : 1.55 });
         }
-        if (!frame) { last = 0; frame = requestAnimationFrame(draw); }
+        if (schedule && !frame) { last = 0; frame = requestAnimationFrame(draw); }
     }
-    function fireworks() { burst(.09); burst(.91); }
-    function confetti() { burst(.16, true); burst(.84, true); }
+    function fireworks() { burst(.74); burst(.92); }
+    function confetti() { burst(.08, true); burst(.87, true); }
     function midnight() { fireworks(); confetti(); }
     function pulse() {
-        burst(side ? .085 : .915);
+        if (!active() || !ambient) return;
+        rocket = { at: side ? .73 : .91, t: 0 };
         side = !side;
-        timer = setTimeout(pulse, w < 600 ? 8500 : 6200);
+        if (!frame) { last = 0; frame = requestAnimationFrame(draw); }
+        timer = setTimeout(pulse, w < 600 ? 8500 : 4400);
     }
     function sync() {
         clearTimeout(timer);
         cancelAnimationFrame(frame);
         frame = 0;
         parts = [];
+        rocket = null;
         ctx?.clearRect(0,0,w || 0,h || 0);
         art.classList.toggle('ny-still', !active() || !ambient);
         if (!active() || !ctx) return;
@@ -93,7 +113,7 @@ export function mountNewYearExperience(event, adminPreview, banner) {
     });
     const ro = window.ResizeObserver && new ResizeObserver(resize);
     function attach() {
-        const next = document.querySelector(selector);
+        const next = banner.isConnected ? banner : null;
         if (hero === next && art.isConnected) return;
         io?.disconnect();
         hero = next;
@@ -108,7 +128,6 @@ export function mountNewYearExperience(event, adminPreview, banner) {
     if (!ro) window.addEventListener('resize',resize);
     motion.addListener(sync);
     document.addEventListener('visibilitychange',sync);
-    document.addEventListener('site-main-ready',attach);
     clock?.addEventListener('ny-midnight',midnight);
     attach();
  if(adminPreview&&document.documentElement.dataset.specialDayPreview==='admin'){
@@ -164,7 +183,6 @@ export function mountNewYearExperience(event, adminPreview, banner) {
         motion.removeListener(sync);
         window.removeEventListener('resize',resize);
         document.removeEventListener('visibilitychange',sync);
-        document.removeEventListener('site-main-ready',attach);
         clock?.removeEventListener('ny-midnight',midnight);
         art.remove();
         toolbar?.remove();
