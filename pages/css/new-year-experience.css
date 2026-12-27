@@ -239,6 +239,22 @@ html[data-ny-edition] .ny-edition .special-day-countdown.ny-arrived {
 .ny-countdown-overlay.is-entering .ny-countdown-number {animation:ny-countdown-pop .88s cubic-bezier(.16,1,.3,1) forwards}
 .ny-countdown-orbit {position:absolute;width:min(76vw,76vh);aspect-ratio:1;border:1px solid rgba(255,210,132,.18);border-radius:50%;box-shadow:0 0 80px rgba(255,183,76,.08),inset 0 0 80px rgba(255,183,76,.06);animation:ny-countdown-orbit 12s linear infinite}
 .ny-countdown-overlay.is-leaving {opacity:0;pointer-events:none}
+
+/* At the New Year reveal, clear the scoreboard frame and orbit for a clean title moment. */
+.ny-countdown-overlay.is-new-year-go .ny-countdown-orbit {display:none}
+.ny-countdown-overlay.is-new-year-go .ny-countdown-number {
+    min-width:0;
+    max-width:90vw;
+    padding:0;
+    border:0;
+    border-radius:0;
+    background:none;
+    box-shadow:none;
+    -webkit-box-reflect:none;
+    text-shadow:0 0 18px rgba(255,220,155,.62),0 0 58px rgba(255,176,70,.48),0 12px 45px rgba(0,0,0,.35);
+}
+.ny-countdown-overlay.is-new-year-go .ny-countdown-number::after {display:none}
+
 @keyframes ny-countdown-pop {0%{opacity:0;transform:scale(1.35);filter:blur(12px)}55%{opacity:1;transform:scale(.94);filter:blur(0)}100%{opacity:1;transform:scale(1)}}
 @keyframes ny-countdown-orbit {to{transform:rotate(360deg)}}
 @keyframes ny-countdown-stars {to{background-position:53px 106px}}
