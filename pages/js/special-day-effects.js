@@ -760,7 +760,13 @@
         const newYearEvent = safe.find(event => event.id === 'new-year' && Number.isFinite(event.countdownAt));
         if (newYearEvent) {
             inner.classList.add('has-countdown');
-            inner.append(newYearCountdown(newYearEvent.countdownAt, newYearEdition));
+            const newYearStatus = newYearCountdown(newYearEvent.countdownAt, newYearEdition);
+            inner.append(newYearStatus);
+            // The target may already have passed before the banner is attached to the DOM.
+            if (newYearStatus.classList.contains('ny-arrived')) {
+                inner.classList.remove('has-countdown');
+                inner.classList.add('has-arrived');
+            }
         }
         inner.append(createEffectsToggle());
         banner.append(inner);
