@@ -14,7 +14,7 @@ export function mountNewYearExperience(event, adminPreview, banner) {
     art.append(canvas);
     const ctx = canvas.getContext('2d');
     let hero, toolbar, toolbarResizeHandler, frame, timer, simTimer, last, w, h, palette, rocket;
-    let paused = false, inView = true, ambient = true, side = false, soundEnabled = true, audioContext = null, parts = [], goldParticles = [], goldSpawn = 0;
+    let paused = false, inView = true, ambient = true, side = false, soundEnabled = true, audioContext = null, musicTimers = [], finaleTimer = 0, parts = [], goldParticles = [], goldSpawn = 0;
     const active = () => hero && inView && !paused && !motion.matches &&
         document.visibilityState !== 'hidden' && !root.classList.contains('festive-effects-off');
 
@@ -140,6 +140,55 @@ export function mountNewYearExperience(event, adminPreview, banner) {
         playTone(115,.48,'sawtooth',.045,48);
         setTimeout(() => playTone(620,.72,'triangle',.055,180),100);
         setTimeout(() => playTone(1040,.9,'sine',.045,480),155);
+    }
+    // Original, royalty-free synthesized cinematic New Year theme (no external recording).
+    function startPremiereMusic() {
+        if (!soundEnabled || !audioContext || audioContext.state !== 'running') return;
+        stopPremiereMusic();
+        const chords = [
+            [261.63,329.63,392.00,493.88],
+            [220.00,261.63,329.63,392.00],
+            [174.61,220.00,261.63,349.23],
+            [196.00,246.94,293.66,392.00]
+        ];
+        const melody = [523.25,587.33,659.25,783.99,659.25,587.33,523.25,493.88];
+        const startAt = audioContext.currentTime + .08;
+        const beat = .48;
+        chords.forEach((chord, ci) => chord.forEach((hz, ni) => {
+            const osc=audioContext.createOscillator(), gain=audioContext.createGain(), filter=audioContext.createBiquadFilter();
+            osc.type='sine'; osc.frequency.value=hz; filter.type='lowpass'; filter.frequency.value=900;
+            const at=startAt+ci*beat*4;
+            gain.gain.setValueAtTime(.0001,at); gain.gain.linearRampToValueAtTime(.018,at+.45);
+            gain.gain.setValueAtTime(.014,at+1.35); gain.gain.exponentialRampToValueAtTime(.0001,at+1.9);
+            osc.connect(filter).connect(gain).connect(audioContext.destination); osc.start(at); osc.stop(at+2);
+        }));
+        melody.forEach((hz,i) => {
+            const at=startAt+i*beat*.5, osc=audioContext.createOscillator(), gain=audioContext.createGain();
+            osc.type='triangle'; osc.frequency.setValueAtTime(hz,at);
+            gain.gain.setValueAtTime(.0001,at); gain.gain.linearRampToValueAtTime(.045,at+.025);
+            gain.gain.exponentialRampToValueAtTime(.0001,at+.42);
+            osc.connect(gain).connect(audioContext.destination); osc.start(at); osc.stop(at+.45);
+        });
+        // Gentle pulse under the final seconds.
+        for(let i=0;i<10;i++){
+            const id=setTimeout(()=>playTone(82.41,.22,'sine',.035,65),i*950);
+            musicTimers.push(id);
+        }
+    }
+    function stopPremiereMusic() {
+        musicTimers.forEach(clearTimeout); musicTimers=[];
+        clearInterval(finaleTimer); finaleTimer=0;
+    }
+    function launchFinale() {
+        midnight();
+        clearInterval(finaleTimer);
+        let count=0;
+        finaleTimer=setInterval(()=>{
+            if(!countdownOverlay?.isConnected || count++>8){clearInterval(finaleTimer);finaleTimer=0;return;}
+            burst(.18+Math.random()*.64,false);
+            if(count%2===0) burst(.12+Math.random()*.76,true);
+            fireworksSound();
+        },520);
     }
     function midnight() { fireworks(); confetti(); fireworksSound(); }
     function pulse() {
@@ -270,6 +319,7 @@ export function mountNewYearExperience(event, adminPreview, banner) {
         let left = seconds;
         showCountdownNumber(left);
         countdownTick(left);
+        startPremiereMusic();
         status.textContent = 'Full-screen countdown · ' + left;
         simTimer = setInterval(() => {
             left -= 1;
@@ -283,10 +333,10 @@ export function mountNewYearExperience(event, adminPreview, banner) {
             showCountdownNumber('go');
             countdownTick(0);
             status.textContent = 'Happy New Year! · සුබ නව වසරක් වේවා! · இனிய புத்தாண்டு நல்வாழ்த்துகள்!';
-            midnight();
+            launchFinale();
             setTimeout(() => {
                 countdownOverlay?.classList.add('is-leaving');
-                setTimeout(() => { countdownOverlay?.remove(); countdownOverlay = null; countdownNode = null; }, 900);
+                setTimeout(() => { countdownOverlay?.remove(); countdownOverlay = null; countdownNode = null; stopPremiereMusic(); }, 900);
             }, 2200);
         },1000);
     }
@@ -301,6 +351,7 @@ export function mountNewYearExperience(event, adminPreview, banner) {
         switch (b.dataset.nyAction) {
             case 'sound':
                 soundEnabled = !soundEnabled;
+                if (!soundEnabled) stopPremiereMusic();
                 b.textContent = soundEnabled ? 'Sound: On' : 'Sound: Off';
                 b.setAttribute('aria-pressed',String(soundEnabled));
                 status.textContent = soundEnabled ? 'Sound effects enabled.' : 'Sound effects muted.';
@@ -329,6 +380,7 @@ export function mountNewYearExperience(event, adminPreview, banner) {
     window.ullmsNewYearExperience = { destroy() {
         clearTimeout(timer);
         clearInterval(simTimer);
+        stopPremiereMusic();
         cancelAnimationFrame(frame);
         changes.disconnect();
         io?.disconnect();
