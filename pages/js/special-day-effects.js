@@ -15,7 +15,6 @@
     const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } };
     const write = value => { try { localStorage.setItem(KEY, JSON.stringify(value)); } catch { /* effects work without storage */ } };
     const effectsPaused = () => { try { return localStorage.getItem(FX_KEY) === 'off'; } catch { return false; } };
-
     let stylesReady = null;
     let themeStylesReady = null;
     let avuruduStylesReady = null;
