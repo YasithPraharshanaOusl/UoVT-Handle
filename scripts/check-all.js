@@ -17,7 +17,7 @@ function testFiles() {
 export const STEPS = [
     { name: 'Brand spelling (ULLMS)', cmd: process.execPath, args: ['scripts/check-brand.js'], quick: true },
     { name: 'Theme contrast', cmd: process.execPath, args: ['scripts/check-theme-contrast.js'], quick: true },
-    { name: 'Tests', cmd: process.execPath, args: ['--test', ...testFiles()], quick: false }
+    { name: 'Tests', cmd: process.execPath, args: ['--test', '--test-reporter=tap', ...testFiles()], quick: false }
 ];
 
 // `run(step)` returns { status, output }. Injected so a test can use fake steps.

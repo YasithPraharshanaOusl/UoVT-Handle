@@ -49,6 +49,7 @@ test('public menu marks the current section, opens, dismisses, and resets on vie
     const destinations = ['/', '/about', '/services', '/contact', '/account'].map(href => mockElement({ href }));
     const document = mockElement(), window = mockElement(), mobile = mockElement();
     mobile.matches = true;
+    document.querySelector = () => null;
     document.getElementById = id => ({ mobileMenu: button, navLinks: links })[id] ?? null;
     button.closest = () => nav;
     links.querySelectorAll = () => destinations;
@@ -133,6 +134,7 @@ test('native mobile sheet reuses the links, locks the page, dismisses and restor
     const document = mockElement(), window = mockElement(), mobile = mockElement();
     mobile.matches = true;
     document.documentElement = root;
+    document.querySelector = () => null;
     document.getElementById = id => ({ mobileMenu: button, navLinks: links, publicMobileSheet: sheet, publicSheetClose: closeButton, publicSheetGrip: grip })[id] ?? null;
     button.closest = () => nav;
     links.querySelectorAll = () => destinations;

@@ -18,3 +18,12 @@ P3 is stacked on the P2 admin UX review branch. It keeps the shared admin shell,
 - Verify authenticated admin desktop and mobile views with real data, both supported database engines where available, and light/dark themes.
 - Exercise date ranges quickly, blocked representative counts, reviewed history, translator due dates, support counts, scoped presets including stale IDs, resource link copying, month filters and saved theme previews.
 - Review and merge P1, P2, P3 in order. Main and production are not changed by the P3 implementation.
+
+## Follow-up: remaining regression tests
+
+- Restored the empty-section icon treatment without dimming active categories or text.
+- Extracted the sidebar quick-jump controller to its own deferred asset; added tests for correct loading, accessibility, and reduced-motion scrolling.
+- Updated DOM fixtures for existing SVG icons and public navigation, preview API registration, schema migration 013, current hero/search/empty-state markup, and the existing file-size ratchet (not an increased limit).
+- CSS budget checks now gzip the existing `lowerCss` output served by the legacy-assets middleware, instead of raw source files. The existing 40 KiB limits and bundle membership remain unchanged. Approximate historic admin and student group sizes are 35.2 and 36.4 KiB. These are not total per-route CSS sizes: the broader shared admin group including modern/priority styles is about 45.2 KiB, and the learning page including birthday/public shell styles is about 42.6 KiB. Whole-page CSS optimization remains separate work.
+- No database schema, permissions, production data, or deployment changes.
+- The combined check command explicitly requests TAP output so its existing failure parser works across Node versions; no tests are filtered or skipped by this change.

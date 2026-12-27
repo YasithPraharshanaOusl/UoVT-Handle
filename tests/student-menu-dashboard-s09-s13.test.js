@@ -12,10 +12,10 @@ const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8'
 const page = read('pages/account.jsx');
 
 // ---------- S-12: the phone fold
-test('S-12: the sidebar is one <details> with a Menu button, open in the markup, and the page did not grow', () => {
-    assert.match(page, /<aside class="portal-sidebar"><details class="sidebar-fold" id="sidebarFold" open><summary class="sidebar-fold-toggle">/);
-    assert.match(page, /<\/details><\/aside>`;/);
-    assert.equal(page.split('\n').length - 1, 1601, 'account.jsx stays within its updated line budget');
+test('S-12: the sidebar scroll shell contains the native menu, open in markup, within its line budget', () => {
+    assert.match(page, /<aside class="portal-sidebar"><div class="sidebar-scroll-shell"><details class="sidebar-fold" id="sidebarFold" open><summary class="sidebar-fold-toggle">/);
+    assert.match(page, /<\/details><nav class="sidebar-dot-rail"[^>]*hidden><\/nav><\/div><\/aside>`;/);
+    assert.ok(page.split('\n').length - 1 <= JSON.parse(read('tests/file-size-baseline.json'))['pages/account.jsx'], 'account.jsx stays within its line budget');
     const links = page.match(/\/css\/portal-menu\.css/g) || [];
     assert.equal(links.length, 3, 'dashboard, learning library and settings load the menu stylesheet');
 });

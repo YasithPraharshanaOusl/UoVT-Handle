@@ -99,8 +99,8 @@ test('the filter form: four controls, applies by itself with a script, works wit
     assert.match(html, /<select name="university"><option value="">All universities<\/option><option value="1">UoVT<\/option><option value="2">OUSL<\/option>/);
     assert.match(html, /<select name="category"><option value="">All categories<\/option><option value="notes">Notes<\/option><option value="video">Video<\/option>/);
     assert.match(html, /<select name="sort"><option value="az" selected>A to Z<\/option><option value="newest">Newest first<\/option><\/select>/);
-    assert.match(html, /<input type="search" name="q" maxlength="80" value="" list="recentSearches" autocomplete="off">/);
-    assert.match(html, /<button type="submit">Apply<\/button>/, 'the button stays for anyone who wants it');
+    assert.match(html, /<input type="search" name="q" maxlength="80" value="" list="recentSearches" autocomplete="off" placeholder="Search resources">/);
+    assert.match(html, /<button type="submit"><svg[^>]*aria-hidden="true"[^>]*>[\s\S]*?<\/svg> Apply<\/button>/, 'the button stays for anyone who wants it');
     assert.match(html, /<datalist id="recentSearches"><\/datalist>/);
     assert.equal(count(html, /<option value="1">/g), 1, 'a university shared by several links is listed once');
     const chosen = render({ university: '2', category: 'video', q: 'x"y', sort: 'newest' });
@@ -190,10 +190,10 @@ test('a link the student pinned shows as pinned; rows without an id (older calle
 
 test('empty states: nothing shared yet, and nothing that matches', () => {
     const none = renderShared([], {}, { now: NOW });
-    assert.match(none, /<p class="public-empty">Nothing is shared between universities yet\./);
+    assert.match(none, /<div class="public-empty">[\s\S]*?<strong>No public resources yet<\/strong><p>Nothing is shared between universities yet\./);
     assert.doesNotMatch(none, /public-summary|public-chips/);
     const missed = render({ q: 'zzz' });
-    assert.match(missed, /<p class="public-empty">No shared resources match\. <a class="public-clear" href="\/account\/public">Clear filters<\/a><\/p>/);
+    assert.match(missed, /<div class="public-empty">[\s\S]*?<strong>No matching resources<\/strong><p>No shared resources match\. <a class="public-clear" href="\/account\/public">Clear filters<\/a><\/p><\/div>/);
     assert.match(missed, /Showing 0 of 4 resources/);
     assert.equal(count(missed, /public-card/g), 0);
 });
@@ -275,7 +275,7 @@ test('the page: private, the student\'s own department and course, the new style
     assert.match(html, /<option value="newest" selected>/, 'the address is read');
     assert.ok(html.indexOf('/css/student-responsive.css') < html.indexOf('/css/student-kit.css') && html.indexOf('/css/student-kit.css') < html.indexOf('/css/public-resources.css'));
     const scripts = [...html.matchAll(/<script src="(\/js\/[a-z-]+\.js)" defer>/g)].map(match => match[1]);
-    assert.deepEqual(scripts, ['/js/category-icons.js', '/js/portal-menu.js', '/js/portal-drawer.js', '/js/student-kit.js', '/js/public-page.js', '/js/overview-hero.js', '/js/tv-keypad.js'], 'the shared helpers load before the scripts that use them');
+    assert.deepEqual(scripts, ['/js/category-icons.js', '/js/portal-menu.js', '/js/portal-sidebar-jumps.js', '/js/portal-drawer.js', '/js/student-kit.js', '/js/public-page.js', '/js/overview-hero.js', '/js/tv-keypad.js'], 'the shared helpers load before the scripts that use them');
     assert.doesNotMatch(html, /<script src="\/js\/tv-polyfills\.js/, 'the polyfills are put first in <head> by server.js, not by the page');
     // portal-menu.js adds the announcements bell, the Focus mode / Shortcuts bar and the TV quick links to this slot, as on the other student pages
     assert.equal((html.match(/id="accountBell"/g) || []).length, 1);

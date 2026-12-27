@@ -1,10 +1,10 @@
+import { servedCssGzipSize } from './helpers/served-css-budget.js';
 // Tests for: the calm admin workspace (ADM-05 look, UXD design language) — token-only stylesheet, welcome block, size budget.
 // Run with:  npm test      (no database, no browser)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { adminHead } from '../lib/admin-layout.js';
 
@@ -72,7 +72,7 @@ test('P1 Overview uses a compact header and puts urgent actions first', () => {
 });
 
 test('admin CSS stays inside the 40 KB budget with the new file', () => {
-    const gz = (f) => zlib.gzipSync(fs.readFileSync(path.join(root, 'pages/css', f))).length;
+    const gz = (f) => servedCssGzipSize(fs.readFileSync(path.join(root, 'pages/css', f), 'utf8'));
     const injected = ['tokens.css', 'theme.css', 'styles.css', 'loading.css'].reduce((n, f) => n + gz(f), 0);
     const admin = injected + ['global.css', 'admin.css', 'admin-polish.css', 'admin-a11y.css', 'admin-calm.css'].reduce((n, f) => n + gz(f), 0);
     assert.ok(admin < 40 * 1024, `Admin CSS: ${(admin / 1024).toFixed(1)} KB`);

@@ -278,7 +278,7 @@ test('dark and night themes no longer leave white cards with light text', () => 
     for (const selector of ['.pin-board', '.student-announcement', '.public-announcement', '.settings-fieldset']) {
         assert.ok(theme.includes(`html[data-theme="dark"] ${selector}`), selector);
     }
-    assert.match(theme, /html\[data-theme="dark"\] \.account-logout button/);
+    assert.match(read('pages/css/portal-menu.css'), /html \.main-layout \.portal-sidebar \.account-logout button \{[^}]*background:var\(--t-surface-muted\)[^}]*color:var\(--t-text\)/);
     assert.match(theme, /\.dash-profile-label \{ color: var\(--t-accent-dark\); \}/, 'the selected theme owns the label contrast');
     assert.match(read('pages/css/account.css'), /\.dash-profile-label \{[^}]*color: var\(--t-accent-dark\);/);
     assert.doesNotMatch(read('pages/css/dashboard-calm.css'), /\.dash-profile-label[^}]*color:[^;}]*!important/);

@@ -10,7 +10,7 @@ const runtime = read('pages/js/special-day-effects.js');
 
 test('all three portal views reuse the common hero and its permanent decorative slot', () => {
     const views = read('pages/account.jsx');
-    assert.match(views, /<section class="account-hero">\s*<p[^>]*>ULLMS STUDENT LEARNING PORTAL/);
+    assert.match(views, /<section class="account-hero">\s*<h1>Learning library<\/h1>/);
     assert.match(views, /<section class="account-hero">\s*<p[^>]*>MY DASHBOARD/);
     assert.match(read('lib/public-resources.js'), /<section class="account-hero">/);
     assert.match(account, /\.portal-content > \.account-hero::before\s*\{[^}]*position: absolute;[^}]*pointer-events: none;[^}]*background-image: var\(--student-hero-art, none\)/);
