@@ -1,3 +1,4 @@
+import { servedCssGzipSize } from './helpers/served-css-budget.js';
 // Tests for: DEG-04 (the admin edits degree courses under a department) — the permission line, the three form actions, the block under a
 // department, the one-query list, the page wiring and the styles. No database and no browser: a fake store records every call.
 import test from 'node:test';
@@ -230,8 +231,7 @@ test('styles: tokens only, no raw hex, and the admin CSS stays inside the 40 KB 
     const css = read('pages/css/admin-calm.css').replace(/\/\*[\s\S]*?\*\//g, '');
     for (const rule of ['.admin-degree-courses {', '.admin-degree-item {', '.admin-degree-edit {', '.admin-step {', '.admin-summary {']) assert.ok(css.includes(rule), rule);
     assert.ok(!/#[0-9a-fA-F]{3,8}\b(?![\w-])/.test(css.replace(/var\(--[a-z-]+,\s*#[0-9a-fA-F]{3,8}\)/g, '')), 'no raw hex');
-    const zlib = await import('node:zlib');
-    const gz = (f) => zlib.gzipSync(fs.readFileSync(path.join(root, 'pages/css', f))).length;
+    const gz = (f) => servedCssGzipSize(fs.readFileSync(path.join(root, 'pages/css', f), 'utf8'));
     const total = ['tokens.css', 'theme.css', 'styles.css', 'loading.css', 'global.css', 'admin.css', 'admin-polish.css', 'admin-a11y.css', 'admin-calm.css'].reduce((n, f) => n + gz(f), 0);
     assert.ok(total < 40 * 1024, `Admin CSS: ${(total / 1024).toFixed(1)} KB`);
 });

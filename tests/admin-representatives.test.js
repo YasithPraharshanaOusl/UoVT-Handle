@@ -27,6 +27,7 @@ function createResponse() {
 
 test('admin dashboard stats API includes representative workflow totals', async () => {
     const handlers = new Map();
+    let requestedDays;
     const representatives = {
         pending_requests: 2,
         approved_representatives: 4,
@@ -40,22 +41,30 @@ test('admin dashboard stats API includes representative workflow totals', async 
                     return token === 'admin-token' && type === 'admin' ? 'admin-user' : null;
                 },
                 async initialize() {},
-                async getAdminDashboardStats() { return { totals: {}, representatives }; },
+                async getAdminDashboardStats({ days }) { requestedDays = days; return { totals: {}, representatives }; },
                 async getUserCapacity() { return {}; },
                 async countUnreadNotifications() { return 0; }
             }
         },
-        get(route, handler) { handlers.set(route, handler); }
+        get(route, handler) { handlers.set(route, handler); },
+        post() {}
     };
     registerAdminApi(app);
     const response = createResponse();
 
     await handlers.get('/team/admin/api/stats')({
         headers: { cookie: 'adminSessionToken=admin-token' },
-        path: '/team/admin/api/stats'
+        path: '/team/admin/api/stats',
+        query: { days: '90' }
     }, response);
 
     assert.deepEqual(response.body.representatives, representatives);
+    assert.equal(requestedDays, '90');
+    requestedDays = undefined;
+    const denied = createResponse();
+    await handlers.get('/team/admin/api/stats')({ headers: {}, query: { days: '7' } }, denied);
+    assert.equal(denied.statusCode, 401);
+    assert.equal(requestedDays, undefined);
     assert.equal(response.headers['Cache-Control'], 'no-store');
 });
 

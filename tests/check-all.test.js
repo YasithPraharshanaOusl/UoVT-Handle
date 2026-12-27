@@ -14,7 +14,7 @@ test('the steps are brand lint, contrast checker, then tests; only the tests are
     assert.match(STEPS[0].args[0], /check-brand\.js$/);
     assert.match(STEPS[1].args[0], /check-theme-contrast\.js$/);
     assert.equal(STEPS[2].args[0], '--test');
-    assert.ok(STEPS[2].args.includes('tests/check-all.test.js') && STEPS[2].args.every((arg, i) => i === 0 || /^tests\/[^/]+\.test\.js$/.test(arg)));
+    assert.ok(STEPS[2].args.includes('tests/check-all.test.js') && STEPS[2].args.every((arg, i) => i === 0 || (i === 1 && arg === '--test-reporter=tap') || /^tests\/[^/]+\.test\.js$/.test(arg)));
 });
 
 test('all passing: one PASS line per step and an all-passed summary', () => {

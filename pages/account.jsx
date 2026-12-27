@@ -96,7 +96,7 @@ export default async function(req, res) {
         </main>
     </div>
     <footer.comp></footer.comp>
-    <script src="/js/category-icons.js" defer></script><script src="/js/portal-menu.js" defer></script><script src="/js/portal-drawer.js" defer></script><script src="/js/student-kit.js" defer></script>
+    <script src="/js/category-icons.js" defer></script><script src="/js/portal-menu.js" defer></script><script src="/js/portal-sidebar-jumps.js" defer></script><script src="/js/portal-drawer.js" defer></script><script src="/js/student-kit.js" defer></script>
     <script src="/js/library-card.js" defer></script>
     <script src="/js/library.js" defer></script><script src="/js/overview-hero.js" defer></script><script src="/js/tv-keypad.js" defer></script>
 </body>
@@ -604,7 +604,7 @@ async function handleDashboard(req, res, store) {
         </main>
     </div>
     <footer.comp></footer.comp>
-    <script src="/js/category-icons.js" defer></script><script src="/js/portal-menu.js" defer></script><script src="/js/portal-drawer.js" defer></script><script src="/js/student-kit.js" defer></script>
+    <script src="/js/category-icons.js" defer></script><script src="/js/portal-menu.js" defer></script><script src="/js/portal-sidebar-jumps.js" defer></script><script src="/js/portal-drawer.js" defer></script><script src="/js/student-kit.js" defer></script>
     <script src="/js/dashboard.js" defer></script><script src="/js/overview-hero.js" defer></script><script src="/js/tv-keypad.js" defer></script>
 </body>
 </html>`);
@@ -896,7 +896,7 @@ function renderSettingsPage(res, profile, { saved = '', deviceCount = 0, session
             });
         });
     </script>
-    <script src="/js/category-icons.js" defer></script><script src="/js/portal-menu.js" defer></script><script src="/js/portal-drawer.js" defer></script><script src="/js/overview-hero.js" defer></script>
+    <script src="/js/category-icons.js" defer></script><script src="/js/portal-menu.js" defer></script><script src="/js/portal-sidebar-jumps.js" defer></script><script src="/js/portal-drawer.js" defer></script><script src="/js/overview-hero.js" defer></script>
 </body>
 </html>`);
 }

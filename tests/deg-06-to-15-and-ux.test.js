@@ -1,8 +1,8 @@
+import { servedCssGzipSize } from './helpers/served-css-budget.js';
 // Tests for DEG-06, DEG-07, DEG-08, DEG-10, DEG-11, DEG-12, DEG-13, DEG-14, DEG-15, UX-01, UX-04, UX-05, UX-06, UX-09.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import zlib from 'node:zlib';
 import vm from 'node:vm';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -229,6 +229,7 @@ test('DEG-08: library.js renders This semester, This year, Whole degree programm
         querySelector: () => makeEl('div'),
         querySelectorAll: sel => sel.includes('data-category') ? [{ dataset: { category: 'lectureVideo', label: 'Lecture videos' }, className: '', attributes: {}, setAttribute() {}, removeAttribute() {}, classList: { toggle() {} } }] : [],
         createElement: tag => makeEl(tag),
+        createElementNS: (_, tag) => makeEl(tag),
         body: makeEl('body'),
         addEventListener() {}
     };
@@ -294,7 +295,7 @@ test('DEG-10 / UX-01 / DEG-13 / DEG-14: admin resource list period/scope filters
     const dashPage = read('pages/team/admin/dashboard.jsx');
     assert.match(dashPage, /missingEssentialsLine/);
 
-    const gz = f => zlib.gzipSync(read(`pages/css/${f}`)).length;
+    const gz = f => servedCssGzipSize(read(`pages/css/${f}`));
     const studentCss = ['tokens.css', 'theme.css', 'styles.css', 'loading.css', 'account.css', 'portal-menu.css', 'library-cards.css', 'dashboard-calm.css', 'settings-tabs.css', 'account-bell.css', 'student-responsive.css']
         .reduce((n, f) => n + gz(f), 0);
     assert.ok(studentCss < 40 * 1024, `Student CSS gzip: ${(studentCss / 1024).toFixed(1)} KB`);

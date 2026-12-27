@@ -1,3 +1,4 @@
+import { servedCssGzipSize } from './helpers/served-css-budget.js';
 // Tests for birthday and representative isolation:
 // 1. Birthday styling uses semantic theme tokens and does not clash across themes (BUG-12, BDAY-03).
 // 2. Representative and staff spaces are completely isolated from birthday styling and assets (BDAY-05, THM-13, ROLE-45).
@@ -8,7 +9,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -70,7 +70,7 @@ test('all workspaces including representative pass the 40 KB gzip CSS budget (SP
     const gzipSize = name => {
         const filePath = path.join(cssDir, name);
         if (!fs.existsSync(filePath)) return 0;
-        return zlib.gzipSync(fs.readFileSync(filePath)).length;
+        return servedCssGzipSize(fs.readFileSync(filePath, 'utf8'));
     };
 
     const injectedGzip = gzipSize('tokens.css') + gzipSize('theme.css') + gzipSize('styles.css') + gzipSize('loading.css');

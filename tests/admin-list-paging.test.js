@@ -1,3 +1,4 @@
+import { servedCssGzipSize } from './helpers/served-css-budget.js';
 // Tests for server-side paging for admin resources and student lists (SPD-12),
 // and CSS budget measurements per space (SPD-07).
 // Run with:  npm test
@@ -5,7 +6,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { createPortalStore } from '../lib/portal-store.js';
 import { createPageRenderer } from '../lib/page-renderer.js';
@@ -312,7 +312,7 @@ test('CSS budget audit (SPD-07): measures loaded CSS per space against 40 KB gzi
     const gzipSize = name => {
         const filePath = path.join(cssDir, name);
         if (!fs.existsSync(filePath)) return 0;
-        return zlib.gzipSync(fs.readFileSync(filePath)).length;
+        return servedCssGzipSize(fs.readFileSync(filePath, 'utf8'));
     };
 
     // Global overhead injected by server.js on every HTML response:

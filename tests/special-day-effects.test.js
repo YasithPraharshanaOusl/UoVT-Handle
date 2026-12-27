@@ -369,7 +369,8 @@ test('Every Admin theme preview is guarded and does not update the public calend
     };
     const app = {
         locals: { portalStore: store, runtimeMonitor: { recordError() {} } },
-        get(path, handler) { routes.push({ path, handler }); }
+        get(path, handler) { routes.push({ path, handler }); },
+        post() {}
     };
     registerAdminApi(app);
     const previewRoute = routes.find(route => route.path === '/team/admin/api/special-day-preview');

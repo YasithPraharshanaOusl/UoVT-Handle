@@ -10,9 +10,25 @@
     const labels = { active: 'Active now', scheduled: 'Upcoming', completed:'Completed', draft:'Unsaved changes', missing: 'Needs a date', disabled: 'Disabled' };
     const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
+    const monthGrid = document.getElementById('sd-months');
+    const calendarToggle = document.getElementById('sd-calendar-toggle');
+    let month = 'all';
+    calendarToggle?.addEventListener('click', () => {
+        monthGrid.hidden = !monthGrid.hidden;
+        calendarToggle.setAttribute('aria-pressed', String(!monthGrid.hidden));
+        if (monthGrid.hidden) month = 'all';
+        refresh();
+    });
+    monthGrid?.addEventListener('click', event => {
+        const button = event.target.closest('[data-sd-month]');
+        if (!button) return;
+        month = button.dataset.sdMonth;
+        refresh();
+    });
     function refresh() {
         const term = search.value.trim().toLowerCase();
         let shown = 0;
+        const counts = new Map();
         for (const row of rows) {
             const date = row.querySelector('input[type=date]');
             const enabled = row.querySelector('input[name=enabled]').checked;
@@ -26,9 +42,17 @@
             row.querySelector('[data-sd-status]').textContent = labels[state];
             const parsed = effective ? new Date(effective + 'T00:00:00Z') : null;
             row.querySelector('[data-sd-effective]').textContent = unchanged ? row.dataset.windowLabel : start || end ? (start && end ? start.replace('T', ' ') + ' – ' + end.replace('T', ' ') : 'Enter both times') : parsed && Number.isFinite(parsed.getTime()) ? dateFormat.format(parsed) : 'Not configured';
-            row.hidden = !row.dataset.name.includes(term) || (filter.value !== 'all' && filter.value !== state);
+            const key = effective ? effective.slice(5,7) : 'undated';
+            const matches = row.dataset.name.includes(term) && (filter.value === 'all' || filter.value === state);
+            if (matches) counts.set(key, (counts.get(key) || 0) + 1);
+            row.hidden = !matches || (month !== 'all' && month !== key);
             if (!row.hidden) shown += 1;
         }
+        monthGrid?.querySelectorAll('[data-sd-month]').forEach(button => {
+            button.setAttribute('aria-pressed', String(button.dataset.sdMonth === month));
+            const count = button.querySelector('[data-month-count]');
+            if (count) count.textContent = '(' + (counts.get(button.dataset.sdMonth) || 0) + ')';
+        });
         results.textContent = shown + (shown === 1 ? ' occasion shown' : ' occasions shown') + (shown === 0 ? '. Clear the search or change the filter.' : '');
     }
     search.addEventListener('input', refresh);

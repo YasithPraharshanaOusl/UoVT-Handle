@@ -72,7 +72,8 @@ ${adminHead('Overview')}
             </section>
         </details>
         <details class="admin-fold">
-            <summary>Charts &amp; popular resources <small>Universities, 14-day sign-ups, faculties, departments &amp; top clicks</small></summary>
+            <summary>Charts &amp; popular resources <small>Universities, sign-ups, faculties, departments &amp; top clicks</small></summary>
+            <div class="p3-controls"><label for="analyticsRange">Activity period</label><select id="analyticsRange"><option value="7">Last 7 days</option><option selected value="30">Last 30 days</option><option value="90">Last 90 days</option></select><span id="activitySummary" role="status">Loading activity…</span></div>
             <section class="admin-dashboard-grid">
                 <article class="admin-chart-card">
                     <div class="admin-card-heading"><div><h2>Students by university</h2><p>Share of all registered accounts</p></div></div>
@@ -82,8 +83,8 @@ ${adminHead('Overview')}
                     </div>
                 </article>
                 <article class="admin-chart-card">
-                    <div class="admin-card-heading"><div><h2>New signups</h2><p>Daily totals · last 14 days</p></div></div>
-                    <div class="admin-registration-chart" id="registrationChart" role="img" aria-label="Daily student signups over the last 14 days"></div>
+                    <div class="admin-card-heading"><div><h2>New signups</h2><p id="signupPeriod">Daily totals</p></div></div>
+                    <div class="admin-registration-chart" id="registrationChart" role="img" aria-label="Daily student signups"></div>
                 </article>
                 <article class="admin-chart-card">
                     <div class="admin-card-heading"><div><h2>Largest faculties</h2><p>Student accounts by selected faculty</p></div></div>
@@ -94,7 +95,7 @@ ${adminHead('Overview')}
                     <div class="admin-bar-chart" id="departmentChart"></div>
                 </article>
                 <article class="admin-chart-card admin-chart-card-wide">
-                    <div class="admin-card-heading"><div><h2>Popular resources</h2><p>Student clicks in the last 30 days</p></div></div>
+                    <div class="admin-card-heading"><div><h2>Popular resources</h2><p id="clickPeriod">Student clicks</p></div></div>
                     <ol class="admin-popular-resources" id="popularResources"><li class="is-empty">Loading usage data…</li></ol>
                 </article>
             </section>
@@ -242,7 +243,9 @@ ${adminHead('Overview')}
             summary.textContent = rows.map(row => row.date + ': ' + row.user_count + ' signups').join('; ') || 'No registrations recorded.';
             container.append(summary);
         }
-        const statsCacheKey = 'ullms-cache-admin-stats-' + (document.documentElement.dataset.appVersion || 'dev');
+        const rangeControl = document.getElementById('analyticsRange');
+        let requestVersion = 0;
+        const rangeCache = new Map();
         function renderDashboardData(data, source = 'Live') {
             const status = document.getElementById('refreshStatus');
             const errorBox = document.getElementById('dashboardError');
@@ -269,7 +272,11 @@ ${adminHead('Overview')}
             const classifiedUsers = universityRows.reduce((sum, university) => sum + (Number(university.user_count) || 0), 0);
             if (classifiedUsers < total) universityRows.push({ name: 'University not selected', user_count: total - classifiedUsers, active: false });
             renderDonut(universityRows, total);
-            renderRegistrations(data.registrations || []);
+            const registrations = data.registrations || [];
+            renderRegistrations(registrations);
+            document.getElementById('signupPeriod').textContent = 'Daily totals · last ' + data.registrationDays + ' days';
+            document.getElementById('clickPeriod').textContent = 'Student clicks in the last ' + data.analyticsDays + ' days';
+            document.getElementById('activitySummary').textContent = numberFormat.format(registrations.reduce((sum, row) => sum + (Number(row.user_count) || 0), 0)) + ' signups in this period';
             // With one university the prefix says nothing, so it is only shown when there are several.
             const several = new Set((data.faculties || []).map(row => row.university)).size > 1;
             renderBars('facultyChart', data.faculties || [], row => row.name, several ? row => row.university : null);
@@ -280,7 +287,7 @@ ${adminHead('Overview')}
                 const row = document.createElement('li');
                 row.innerHTML = '<strong></strong><span></span>';
                 row.querySelector('strong').textContent = item.subject_title || item.link_label;
-                row.querySelector('span').textContent = numberFormat.format(Number(item.recent_clicks) || 0) + ' clicks · ' + (item.link_label || 'Resource');
+                row.querySelector('span').textContent = numberFormat.format(Number(item.clicks) || 0) + ' clicks · ' + (item.link_label || 'Resource');
                 popular.append(row);
             });
             if (!popular.children.length) popular.innerHTML = '<li class="is-empty">No resource clicks recorded yet.</li>';
@@ -299,27 +306,33 @@ ${adminHead('Overview')}
         async function refreshDashboard({ force = false } = {}) {
             const status = document.getElementById('refreshStatus');
             const errorBox = document.getElementById('dashboardError');
+            const version = ++requestVersion;
+            const days = rangeControl.value;
+            status.textContent = 'Refreshing…';
+            document.getElementById('activitySummary').textContent = 'Loading selected period…';
             try {
-                if (!force) {
-                    const cached = JSON.parse(sessionStorage.getItem(statsCacheKey) || 'null');
-                    if (cached?.savedAt && Date.now() - cached.savedAt < 60000 && cached.data) {
-                        renderDashboardData(cached.data, 'Cached');
-                        return;
-                    }
+                const cached = rangeCache.get(days);
+                if (!force && cached && Date.now() - cached.savedAt < 60000) {
+                    renderDashboardData(cached.data, 'Cached');
+                    return;
                 }
-                const response = await fetch('/team/admin/api/stats', { credentials: 'same-origin', cache: 'no-store' });
+                const response = await fetch('/team/admin/api/stats?days=' + encodeURIComponent(days), { credentials: 'same-origin', cache: 'no-store' });
                 if (!response.ok) throw new Error(response.status === 401 ? 'Admin session expired. Please sign in again.' : 'Statistics could not be loaded. Please try again.');
                 const data = await response.json();
-                sessionStorage.setItem(statsCacheKey, JSON.stringify({ savedAt: Date.now(), data }));
+                if (version !== requestVersion) return;
+                rangeCache.set(days, { data, savedAt: Date.now() });
                 renderDashboardData(data);
             } catch (error) {
+                if (version !== requestVersion) return;
                 errorBox.textContent = error.message || 'Statistics could not be loaded.';
                 errorBox.hidden = false;
+                document.getElementById('activitySummary').textContent = 'Selected period unavailable; previous figures may remain visible.';
                 status.textContent = 'Refresh failed';
             }
         }
+        rangeControl.addEventListener('change', () => refreshDashboard());
         refreshDashboard();
-        window.setInterval(() => refreshDashboard({ force: true }), 60000);
+        window.setInterval(() => { if (!document.hidden) refreshDashboard({ force: true }); }, 60000);
     </script>
 </body>
 </html>`);

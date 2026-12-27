@@ -32,6 +32,9 @@
 
 
 
+/* Empty sections remain selectable with full contrast; only the icon steps back. */
+.portal-sidebar a.is-empty:not(.active) .sidebar-icon { opacity: .42; }
+
 /* Shared student sidebar: all routes and normal themes use the same tokens. */
 html body .main-layout > aside.portal-sidebar { background:var(--t-surface); border-color:var(--t-border); color:var(--t-text); }
 html .portal-sidebar :is(.sidebar-eyebrow,.pin-board-heading > span,.pin-board-empty,.pin-board li small) { color:var(--t-muted); }

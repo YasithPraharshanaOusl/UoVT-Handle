@@ -48,11 +48,12 @@ export default async function representativeManagementPage(req, res) {
         }
         const okMsg = typeof req.query?.ok === 'string' ? req.query.ok.slice(0, 200) : '';
         const errMsg = typeof req.query?.err === 'string' ? req.query.err.slice(0, 200) : '';
-        const [requests, submissions, categories] = await Promise.all([
+        const [requests, submissions, categories, history] = await Promise.all([
             store.getAdminRepresentativeRequests(),
             store.listAdminRepresentativeSubmissions(),
             // Hidden categories too, so a link sent for one still shows its name here.
-            typeof store.getResourceCategories === 'function' ? store.getResourceCategories({ includeInactive: true }) : []
+            typeof store.getResourceCategories === 'function' ? store.getResourceCategories({ includeInactive: true }) : [],
+            typeof store.listAdminRepresentativeHistory === 'function' ? store.listAdminRepresentativeHistory().catch(() => null) : null
         ]);
         const categoryName = slug => categories.find(category => category.slug === slug)?.label || slug || 'Lecture videos';
         // The audience the representative asked for, in words, so the admin sees exactly what approving will do.
@@ -64,6 +65,15 @@ export default async function representativeManagementPage(req, res) {
         };
         const pendingRequests = requests.filter(request => request.status === 'pending').length;
         const approvedRequests = requests.filter(request => request.status === 'approved').length;
+        const coverage = new Map();
+        for (const row of requests) {
+            if (row.status !== 'approved' || !resolvePersonState(row).active || row.department_id == null) continue;
+            const entry = coverage.get(row.department_id) || { name: [row.assigned_university, row.assigned_faculty, row.assigned_department].filter(Boolean).join(' · '), count: 0 };
+            entry.count++;
+            coverage.set(row.department_id, entry);
+        }
+        const pendingLinks = requests.reduce((sum, row) => sum + (Number(row.pending_submissions) || 0), 0);
+        const historyRows = history === null ? '<p>Submission history unavailable.</p>' : history.length ? '<ul class="p3-readable-list">' + history.map(row => '<li><strong>' + escapeHtml(row.title) + '</strong><span>' + escapeHtml(row.username) + ' · ' + escapeHtml(row.status) + ' · submitted ' + escapeHtml(String(row.created_at ? new Date(row.created_at).toLocaleDateString("en-GB", {timeZone:"Asia/Colombo"}) : "Unknown")) + '</span></li>').join('') + '</ul>' : '<p>No reviewed submissions yet.</p>';
 
         const renderRequest = (request, index) => {
             const name = request.display_name || request.username;
@@ -147,10 +157,12 @@ export default async function representativeManagementPage(req, res) {
                 ${okMsg ? `<div class="admin-alert success" role="status">${escapeHtml(okMsg)}</div>` : ''}${errMsg ? `<div class="admin-alert error" role="alert">${escapeHtml(errMsg)}</div>` : ''}
                 <section class="admin-settings-section rep-admin-section" id="representative-requests" role="tabpanel" aria-labelledby="rep-tab-requests" tabindex="0">
                     <div class="rep-admin-section-heading"><div><span class="rep-admin-eyebrow">REVIEW STUDENT APPLICATIONS</span><h2>Access &amp; permissions</h2><p>Check department details before granting representative access.</p></div><span class="rep-admin-section-count">${pendingRequests} awaiting review</span></div>
+                    <details class="admin-fold"><summary>Department coverage · ${coverage.size} departments with active approved representatives</summary><ul class="p3-readable-list">${[...coverage.values()].map(row => `<li>${escapeHtml(row.name)} <strong>${row.count} active</strong></li>`).join('') || '<li>No active appointments.</li>'}</ul><p>Counts include assigned departments only; not a coverage percentage.</p></details>
                     <div class="rep-admin-request-list">${requestCards}</div>
                 </section>
                 <section class="admin-settings-section rep-admin-section" id="representative-submissions" role="tabpanel" aria-labelledby="rep-tab-submissions" tabindex="0" hidden>
                     <div class="rep-admin-section-heading"><div><span class="rep-admin-eyebrow">PUBLISH DEPARTMENT RESOURCES</span><h2>Lecture videos</h2><p>Approve a link to publish it to the department learning library, or request changes with a note.</p></div><span class="rep-admin-section-count">${submissions.length} to review</span></div>
+                    <p class="admin-helper-text">${pendingLinks} pending submissions across representative requests; up to 200 shown in the review queue.</p><details class="admin-fold"><summary>Reviewed submission history · latest 50 by submission date</summary>${historyRows}</details>
                     <div class="rep-admin-video-list">${submissionCards}</div>
                 </section>
             </main><script src="/js/representatives-admin.js" defer></script></body></html>`);
