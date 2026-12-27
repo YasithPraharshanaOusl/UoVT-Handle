@@ -648,6 +648,44 @@
         const cta = document.querySelector('.home-start-card');
         if (cta) cta.append(avuruduImage('erabadu-blossom-right.svg', 'avurudu-cta-erabadu'));
     }
+    function newYearProgress(target) {
+        const targetDate = new Date(target);
+        const year = Number(new Intl.DateTimeFormat('en', { timeZone: 'Asia/Colombo', year: 'numeric' }).format(targetDate));
+        const start = new Date(Date.UTC(year - 1, 0, 1));
+        const end = new Date(Date.UTC(year, 0, 1));
+        const progress = document.createElement('div');
+        progress.className = 'ny-year-progress';
+        progress.setAttribute('role', 'group');
+        progress.setAttribute('aria-label', '2026 to ' + year + ' year progress, divided into 360 steps');
+        const track = document.createElement('div');
+        track.className = 'ny-year-progress__track';
+        const fill = document.createElement('span');
+        fill.className = 'ny-year-progress__fill';
+        const earth = document.createElement('span');
+        earth.className = 'ny-year-progress__earth';
+        earth.setAttribute('aria-hidden', 'true');
+        earth.textContent = '🌍';
+        track.append(fill, earth);
+        const from = document.createElement('span');
+        from.className = 'ny-year-progress__year ny-year-progress__year--from';
+        from.textContent = String(year - 1);
+        const to = document.createElement('span');
+        to.className = 'ny-year-progress__year ny-year-progress__year--to';
+        to.textContent = String(year);
+        progress.append(from, track, to);
+        function refresh() {
+            const now = Date.now() + serverOffset;
+            const ratio = Math.max(0, Math.min(1, (now - start.getTime()) / (end.getTime() - start.getTime())));
+            const steps = Math.min(360, Math.floor(ratio * 360));
+            fill.style.width = (ratio * 100) + '%';
+            earth.style.left = (ratio * 100) + '%';
+            progress.style.setProperty('--ny-year-steps', String(steps));
+            progress.setAttribute('aria-label', (year - 1) + ' to ' + year + ': ' + steps + ' of 360 steps completed');
+        }
+        refresh();
+        return { element: progress, refresh };
+    }
+
     function newYearCountdown(target, edition = false) {
         const node = document.createElement('div');
         node.className = 'special-day-countdown';
@@ -768,8 +806,13 @@
         const newYearEvent = safe.find(event => event.id === 'new-year' && Number.isFinite(event.countdownAt));
         if (newYearEvent) {
             inner.classList.add('has-countdown');
+            const yearProgress = newYearProgress(newYearEvent.countdownAt);
             const newYearStatus = newYearCountdown(newYearEvent.countdownAt, newYearEdition);
-            inner.append(newYearStatus);
+            inner.append(yearProgress.element, newYearStatus);
+            const progressTimer = setInterval(() => {
+                if (!yearProgress.element.isConnected) { clearInterval(progressTimer); return; }
+                yearProgress.refresh();
+            }, 60000);
             // The target may already have passed before the banner is attached to the DOM.
             if (newYearStatus.classList.contains('ny-arrived')) {
                 inner.classList.remove('has-countdown');
