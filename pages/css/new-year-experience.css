@@ -263,3 +263,42 @@ html[data-ny-edition] .ny-edition .special-day-countdown.ny-arrived {
     100%{opacity:1;transform:perspective(900px) rotateX(0) scale(1);filter:blur(0)}
 }
 @media(prefers-reduced-motion:reduce){.ny-countdown-overlay.is-entering .ny-countdown-number{animation:none;opacity:1;transform:none;filter:none}}
+
+/* Device-aware countdown sizing: keep the scoreboard comfortably inside the viewport. */
+.ny-countdown-content {
+    width:min(100%, 58rem);
+    box-sizing:border-box;
+    gap:clamp(.75rem,2.2vh,1.5rem);
+    padding:clamp(1rem,3.5vw,2rem);
+}
+.ny-countdown-number {
+    position:relative;
+    box-sizing:border-box;
+    width:fit-content;
+    min-width:1.38em;
+    max-width:84vw;
+    padding:.10em .18em .14em;
+    font-size:clamp(3rem,min(16vw,22vh),11rem);
+    line-height:.92;
+    border-radius:clamp(10px,1.5vw,20px);
+    -webkit-box-reflect:below .04em linear-gradient(transparent 62%,rgba(255,220,160,.1));
+}
+.ny-countdown-kicker,.ny-countdown-caption {
+    font-size:clamp(.58rem,1.25vw,.82rem);
+    letter-spacing:clamp(.12em,.28vw,.28em);
+}
+.ny-countdown-orbit {width:min(68vw,68vh,42rem)}
+@media(max-width:600px) {
+    .ny-countdown-number {
+        font-size:clamp(3rem,min(18vw,17vh),6.5rem);
+        min-width:1.32em;
+        padding:.12em .16em .16em;
+    }
+    .ny-countdown-orbit {width:min(82vw,52vh)}
+    .ny-countdown-content {gap:1rem;padding:1rem}
+}
+@media(max-height:520px) and (orientation:landscape) {
+    .ny-countdown-number {font-size:clamp(2.6rem,min(12vw,24vh),6rem)}
+    .ny-countdown-content {gap:.55rem}
+    .ny-countdown-orbit {width:min(48vw,78vh)}
+}
