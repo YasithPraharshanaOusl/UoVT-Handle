@@ -662,6 +662,10 @@
             node.setAttribute('role', 'group');
             node.setAttribute('aria-label', 'Happy New Year ' + year);
             const inner = node.parentElement;
+            const heading = inner?.querySelector('.special-day-title');
+            if (heading) heading.textContent = 'Happy New Year ' + year;
+            const bannerMessage = inner?.querySelector('.special-day-message');
+            if (bannerMessage) bannerMessage.textContent = 'Wishing you a year of learning, growth and success.';
             inner?.classList.remove('has-countdown');
             inner?.classList.add('has-arrived');
             const yearMark = document.createElement('strong');
@@ -730,13 +734,15 @@
         const heading = document.createElement('strong');
         heading.className = 'special-day-title';
         heading.textContent = safe.map(event =>
-            event.id === 'christmas-day' ? 'Merry Christmas' : event.id === 'new-year' ? 'Happy New Year ' + (Number.isFinite(event.countdownAt) ? new Intl.DateTimeFormat('en', {timeZone: 'Asia/Colombo', year: 'numeric'}).format(new Date(event.countdownAt)) : today.slice(0,4)) : event.label
+            event.id === 'christmas-day' ? 'Merry Christmas' : event.id === 'new-year' ? 'New Year ' + (Number.isFinite(event.countdownAt) ? new Intl.DateTimeFormat('en', {timeZone: 'Asia/Colombo', year: 'numeric'}).format(new Date(event.countdownAt)) : today.slice(0,4)) : event.label
         ).join(' · ');
         const message = document.createElement('span');
         message.className = 'special-day-message';
         message.textContent = isAvurudu
             ? 'සුභ අලුත් අවුරුද්දක් වේවා! · இனிய புத்தாண்டு நல்வாழ்த்துக்கள்!'
-            : safe.map(event => event.message).join(' ');
+            : safe.map(event => event.id === 'new-year'
+                ? 'A fresh start is just around the corner. Let’s welcome the year together.'
+                : event.message).join(' ');
         copy.append(heading, message);
 
         const markEl = document.createElement('span');
