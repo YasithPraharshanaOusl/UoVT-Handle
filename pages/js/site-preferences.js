@@ -196,6 +196,36 @@
         themeSelect = panel.querySelector('.site-theme-select');
         sizeSelect = panel.querySelector('.site-size-select');
         styleSelect = panel.querySelector('.site-style-select');
+        // Occasion-specific controls appear inside the shared gear only while a special theme is active.
+        const activeOccasions = (document.documentElement.dataset.specialDay || '').split(/\\s+/).filter(Boolean);
+        if (activeOccasions.length) {
+            const section = document.createElement('section');
+            section.className = 'site-special-theme-settings';
+            section.setAttribute('aria-label', 'Special theme settings');
+            section.innerHTML = '<p class="site-preference-title">Special theme</p><label class="site-special-theme-option"><input type="checkbox" data-festive-effects checked> <span>Animations and visual effects</span></label>';
+            const effectsInput = section.querySelector('[data-festive-effects]');
+            try { effectsInput.checked = localStorage.getItem('ullms-festive-effects') !== 'off'; } catch {}
+            effectsInput.addEventListener('change', () => {
+                const enabled = effectsInput.checked;
+                document.documentElement.classList.toggle('festive-effects-off', !enabled);
+                try { localStorage.setItem('ullms-festive-effects', enabled ? 'on' : 'off'); } catch {}
+                window.dispatchEvent(new CustomEvent('ullms:special-theme-effects', { detail: { enabled } }));
+            });
+            if (activeOccasions.includes('new-year')) {
+                const music = document.createElement('button');
+                music.type = 'button';
+                music.className = 'site-special-theme-music';
+                music.textContent = '♫ Play New Year music';
+                music.addEventListener('click', () => {
+                    const enabled = music.getAttribute('aria-pressed') !== 'true';
+                    music.setAttribute('aria-pressed', String(enabled));
+                    music.textContent = enabled ? '♫ Pause New Year music' : '♫ Play New Year music';
+                    window.dispatchEvent(new CustomEvent('ullms:special-theme-music', { detail: { enabled } }));
+                });
+                section.append(music);
+            }
+            panel.append(section);
+        }
         language.add(new Option('English', 'en'));
         language.value = currentLocale;
         themeSelect.value = boot.applyTheme(getPreference(storage.theme, 'auto'));
