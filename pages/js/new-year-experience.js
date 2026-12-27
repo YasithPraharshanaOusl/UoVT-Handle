@@ -15,6 +15,8 @@ export function mountNewYearExperience(event, adminPreview, banner) {
     const ctx = canvas.getContext('2d');
     let hero, toolbar, toolbarResizeHandler, frame, timer, simTimer, last, w, h, palette, rocket;
     let paused = false, inView = true, ambient = true, side = false, soundEnabled = true, audioContext = null, musicTimers = [], finaleTimer = 0, parts = [], goldParticles = [], goldSpawn = 0;
+    // Keep countdown nodes initialized before finale callbacks can reference them.
+    let countdownOverlay = null, countdownNode = null;
     // Tigris-hosted preview track. This presigned URL expires after 90 days;
     // replace with the server-generated URL route before that date.
     const music = new Audio("https://ullms-asset.t3.tigrisfiles.io/dreaming-big-48k-stereo.mp3?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=tid_xYSRXZeolZCtiZhWuJWhIslIHtGkEJVtuOtdroebsnXa_kVaTk%2F20261227%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261227T100424Z&X-Amz-Expires=7776000&X-Amz-SignedHeaders=host&X-Amz-Signature=045efda00427a8fad1bf503eaaaa5bc0f192c83c874c4e4b2b4aa367fd3b972c");
@@ -353,7 +355,6 @@ export function mountNewYearExperience(event, adminPreview, banner) {
     window.addEventListener('resize', toolbarResizeHandler);
     const status = q(toolbar,'p');
     const toggle = q(toolbar,'[data-ny-action="pause"]');
-    let countdownOverlay, countdownNode;
     function showCountdownNumber(value) {
         if (!countdownOverlay) {
             countdownOverlay = document.createElement('div');
