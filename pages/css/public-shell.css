@@ -398,9 +398,6 @@ html[data-special-day] .site-preference-controls > .site-preference-trigger svg 
     filter: drop-shadow(0 0 calc(var(--special-audio-energy, 0) * 5px)
         rgba(255, 211, 135, .85));
 }
-html[data-special-day] .site-preference-controls > .site-preference-trigger:not([data-audio-reactive]) {
-    --special-audio-energy: 0;
-}
 
 html .site-preference-controls > .floating-tool-button:focus-visible {
     outline: 3px solid var(--pub-tool-focus);
