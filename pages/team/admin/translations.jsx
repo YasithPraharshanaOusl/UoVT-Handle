@@ -30,7 +30,7 @@ export default async function translationsPage(req, res) {
                 if (!languages.some(item => item.code === query.language && item.code !== 'en')) {
                     result = { status: 400, message: 'Choose an available translation language.' };
                 } else {
-                    result = await publishPhrase(store, { id: phraseId(query.phrase), language: query.language, translation: body.translation, actor });
+                    result = await publishPhrase(store, { id: phraseId(query.phrase), language: query.language, translation: body.translation, actor, checkPlaceholders: true });
                     if (typeof body.translation === 'string') unsaved = body.translation.slice(0, 4000);
                     saved = unsaved?.trim() ? 'published' : 'cleared';
                 }

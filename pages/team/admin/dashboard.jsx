@@ -21,7 +21,7 @@ export default async function(req, res) {
         const todaySection = `
         <section class="admin-today" aria-labelledby="adminTodayHeading">
             <h2 id="adminTodayHeading">Today</h2>
-            <p class="admin-today-note">${allClear ? 'All caught up. Nothing needs your attention.' : 'These items are waiting for your review.'}</p>
+            <p class="admin-today-note">${allClear ? 'No locked accounts or unread alerts.' : 'These items are waiting for your review.'}</p>
             <div class="admin-today-grid">
                 <a class="admin-today-item${lockedCount ? ' needs-you' : ''}" href="/team/admin/users?scope=locked"><strong>${lockedCount}</strong><span>Locked account${lockedCount === 1 ? '' : 's'}</span></a>
                 <a class="admin-today-item${unreadCount ? ' needs-you' : ''}" href="#" data-open-bell><strong>${unreadCount}</strong><span>New alert${unreadCount === 1 ? '' : 's'}</span></a>
@@ -32,7 +32,6 @@ export default async function(req, res) {
                 <a class="admin-secondary-button" href="/team/admin/announcements">Post announcement</a>
                 <a class="admin-secondary-button" href="/team/admin/representatives#representative-requests">Representative requests</a>
             </div>
-            <p class="admin-helper-text" id="missingEssentialsLine" hidden></p>
         </section>`;
 
         return res.send(`<!DOCTYPE html>
@@ -43,23 +42,10 @@ ${adminHead('Overview')}
 <body>
     ${adminTopbar('dashboard')}
     <main id="admin-main" tabindex="-1" class="admin-container admin-dashboard-container">
-        <section class="admin-welcome" aria-label="Welcome">
-            <span class="admin-welcome-role">Administrator · ULLMS</span>
-            <h2 data-admin-greeting>Welcome back</h2>
-            <p>Student accounts, campus requests and resource activity across ULLMS. Figures refresh automatically.</p>
-        </section>
-        <script>
-            (() => {
-                const heading = document.querySelector('[data-admin-greeting]');
-                if (!heading) return;
-                const hour = new Date().getHours();
-                heading.textContent = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-            })();
-        </script>
-        ${todaySection}
         <header class="admin-dashboard-heading">
             <div>
                 <h1>Overview</h1>
+                <p class="p1-dashboard-greeting">Administrator · ULLMS</p>
                 <p>Items needing your attention sit first; detailed figures and charts fold away below.</p>
             </div>
             <div class="admin-live-status"><span class="admin-live-dot"></span><span id="refreshStatus" aria-live="polite">Loading live statistics…</span></div>
@@ -71,6 +57,8 @@ ${adminHead('Overview')}
             <a class="admin-stat-card admin-stat-card-link" href="/team/admin/representatives#representative-submissions"><span>Videos awaiting review</span><strong id="pendingRepresentativeVideos">—</strong><small>Review and publish lecture videos</small></a>
             <a class="admin-stat-card admin-stat-card-link" href="/team/admin/chat"><span>Team Chat</span><strong id="unreadRepresentativeMessages">—</strong><small>Open the shared team conversation</small></a>
         </section>
+        ${todaySection}
+        <p class="p1-coverage-warning" id="missingEssentialsLine" role="status" hidden></p>
         <details class="admin-fold">
             <summary>Student &amp; representative totals <small>Registered, active, recent sign-ups &amp; approved representatives</small></summary>
             <section class="admin-stat-grid" aria-label="Student account totals">

@@ -65,15 +65,16 @@ export default async function representativeManagementPage(req, res) {
         const pendingRequests = requests.filter(request => request.status === 'pending').length;
         const approvedRequests = requests.filter(request => request.status === 'approved').length;
 
-        const requestCards = requests.length ? requests.map(request => {
+        const renderRequest = (request, index) => {
             const name = request.display_name || request.username;
             const isPending = request.status === 'pending';
             const repState = resolvePersonState(request);
             const isBlockedOrRemoved = repState.state === 'blocked_until' || repState.state === 'blocked_permanent' || repState.state === 'removed';
             const statusClass = isBlockedOrRemoved ? 'is-rejected' : request.status === 'approved' ? 'is-approved' : request.status === 'rejected' ? 'is-rejected' : 'is-pending';
             const statusLabel = isBlockedOrRemoved ? repState.label : request.status === 'approved' ? 'Access granted' : request.status === 'rejected' ? 'Declined' : 'Needs your review';
-            const stateControls = !isPending ? `<details class="admin-fold"><summary>Representative state controls (${escapeHtml(repState.label)})</summary>
-                <div class="admin-fold-body">
+            const drawerId = 'rep-state-' + index;
+            const stateControls = !isPending ? `<button type="button" class="admin-secondary-button" data-drawer-open="${drawerId}">Manage access</button><div class="am-drawer-backdrop" data-drawer-backdrop="${drawerId}" hidden></div><div class="am-drawer" id="${drawerId}" role="dialog" aria-modal="true" aria-label="Representative state controls" hidden><header class="am-drawer-head"><h2>${escapeHtml(name)}</h2><button type="button" class="admin-secondary-button" data-drawer-close>Close</button></header>
+                <div class="am-drawer-body">
                     ${isBlockedOrRemoved
                         ? `<form method="POST" action="/team/admin/representatives"><input type="hidden" name="action" value="reset"><input type="hidden" name="username" value="${escapeHtml(request.username)}"><button class="admin-button" type="submit">Unblock / reset &amp; restore</button></form>`
                         : `<form method="POST" action="/team/admin/representatives" class="admin-inline-form">
@@ -82,13 +83,13 @@ export default async function representativeManagementPage(req, res) {
                                 <input name="reason" maxlength="200" placeholder="Reason (optional)" aria-label="Reason">
                                 <button class="admin-secondary-button" type="submit">Block</button>
                            </form>
-                           <form method="POST" action="/team/admin/representatives"><input type="hidden" name="action" value="remove"><input type="hidden" name="username" value="${escapeHtml(request.username)}"><button class="admin-secondary-button" type="submit">Remove (keep data)</button></form>`}
+                           <form method="POST" action="/team/admin/representatives"><input type="hidden" name="action" value="remove"><input type="hidden" name="username" value="${escapeHtml(request.username)}"><button class="admin-secondary-button" type="submit" data-confirm="Remove representative access? Data will be retained.">Remove (keep data)</button></form>`}
                     <form method="POST" action="/team/admin/representatives" class="admin-inline-form">
                         <input type="hidden" name="action" value="erase"><input type="hidden" name="username" value="${escapeHtml(request.username)}">
                         <label>Type ERASE to delete forever <input name="confirmErase" placeholder="ERASE" required></label>
                         <button class="admin-danger-button" type="submit">Erase representative</button>
                     </form>
-                </div></details>` : '';
+                </div><footer class="am-drawer-foot"><button type="button" class="admin-secondary-button" data-drawer-close>Close</button></footer></div>` : '';
             return `<article class="rep-admin-request-card ${isPending ? 'is-awaiting' : ''}">
                 <div class="rep-admin-request-top">
                     <span class="rep-admin-avatar" aria-hidden="true">${escapeHtml(initials(name))}</span>
@@ -102,7 +103,10 @@ export default async function representativeManagementPage(req, res) {
                 ${isPending ? `<div class="rep-admin-request-actions"><p>Granting access lets this student share lecture videos and message the admin team.</p><div><button class="admin-button rep-admin-grant" type="button" data-request-decision="approve" data-username="${escapeHtml(request.username)}">Grant representative access</button><button class="admin-danger-button" type="button" data-request-decision="reject" data-username="${escapeHtml(request.username)}">Decline request</button></div></div>` : ''}
                 ${stateControls}
             </article>`;
-        }).join('') : `<div class="rep-admin-empty"><span aria-hidden="true">✓</span><div><strong>No access requests yet</strong><p>New representative applications will appear here for review.</p></div></div>`;
+        };
+        const pendingCards = [], reviewedCards = [];
+        requests.forEach((request, index) => (request.status === 'pending' ? pendingCards : reviewedCards).push(renderRequest(request, index)));
+        const requestCards = `<section class="rep-admin-group"><h3>Awaiting review (${pendingCards.length})</h3>${pendingCards.join('') || '<p>No pending requests.</p>'}</section><section class="rep-admin-group"><h3>Reviewed representatives (${reviewedCards.length})</h3>${reviewedCards.join('') || '<p>No reviewed requests.</p>'}</section>`;
 
         const submissionCards = submissions.length ? submissions.map(submission => {
             const id = Number(submission.id);

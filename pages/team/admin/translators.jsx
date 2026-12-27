@@ -1,3 +1,4 @@
+import { isNonTranslatableSource } from '../../../lib/translation-source.js';
 import { escapeHtml as e } from '../../../lib/html.js';
 import { adminMay, adminUsername } from '../../../lib/admin-auth.js';
 import { adminHead, adminTopbar, adminErrorPage } from '../../../lib/admin-layout.js';
@@ -155,7 +156,7 @@ export default async function translatorAccountsPage(req, res) {
             </article>`;
         }).join('');
 
-        const phraseRows = phraseResult.items.map(item => {
+        const phraseRows = phraseResult.items.filter(item => !isNonTranslatableSource(item.source_text)).map(item => {
             const published = item.translations?.[selectedLanguage] || '';
             return `<label class="trn-admin-phrase"><input type="checkbox" name="phraseIds" form="translationBatchForm" value="${Number(item.id)}"><span><strong>${e(item.source_text)}</strong><small>${published ? 'Current translation: ' + e(published) : 'Not translated yet'}</small></span><code>#${Number(item.id)}</code></label>`;
         }).join('');
@@ -168,7 +169,8 @@ export default async function translatorAccountsPage(req, res) {
             <main id="admin-main" tabindex="-1" class="admin-container mgmt-page trn-admin-page">
                 <header class="mgmt-page-head"><div><p class="mgmt-eyebrow">LANGUAGE TEAM MANAGEMENT</p><h1>Translators</h1><p>Create Translator accounts, grant language access and assign phrase batches for review.</p></div><span class="trn-count">${translators.length} accounts</span></header>
                 ${notice}
-                <section class="mw-content-card trn-admin-create"><div class="mw-card-heading"><div><h2>Create a Translator account</h2><p>Translators have a separate login and can work only on the languages and tasks assigned here.</p></div></div>
+                <div data-p1-views data-p1-default="${req.query?.language || req.query?.sourceSearch ? 'translator-assign' : 'translator-accounts'}"><nav class="am-tabs p1-view-nav" aria-label="Translator management"><button type="button" data-p1-tab="translator-accounts">Accounts</button><button type="button" data-p1-tab="translator-create">Add translator</button><button type="button" data-p1-tab="translator-assign">Assignments</button></nav>
+                <section data-p1-view="translator-create" class="mw-content-card trn-admin-create"><div class="mw-card-heading"><div><h2>Create a Translator account</h2><p>Translators have a separate login and can work only on the languages and tasks assigned here.</p></div></div>
                     <form method="POST" action="${HERE}" class="trn-admin-create-grid"><input type="hidden" name="action" value="create">
                         <label>Username<input name="username" minlength="3" maxlength="40" pattern="(?:[A-Za-z0-9._]|-)+" autocomplete="off" required></label>
                         <label>Display name<input name="displayName" minlength="2" maxlength="80" required></label>
@@ -178,10 +180,10 @@ export default async function translatorAccountsPage(req, res) {
                         <button class="admin-button" type="submit">Create Translator</button>
                     </form>
                 </section>
-                <section class="mw-content-card trn-admin-accounts"><div class="mw-card-heading"><div><h2>Translator accounts</h2><p>Suspending or deactivating an account immediately revokes its Translator sessions.</p></div></div>
+                <section data-p1-view="translator-accounts" class="mw-content-card trn-admin-accounts"><div class="mw-card-heading"><div><h2>Translator accounts</h2><p>Suspending or deactivating an account immediately revokes its Translator sessions.</p></div></div>
                     ${accounts || '<p class="mw-empty">No Translator accounts have been created yet.</p>'}
                 </section>
-                <section class="mw-content-card trn-admin-assign"><div class="mw-card-heading"><div><h2>Assign translation work</h2><p>Choose one target language, select phrases and assign them to a Translator with access to that language.</p></div></div>
+                <section data-p1-view="translator-assign" class="mw-content-card trn-admin-assign"><div class="mw-card-heading"><div><h2>Assign translation work</h2><p>Choose one target language, select phrases and assign them to a Translator with access to that language.</p></div></div>
                     <form method="GET" action="${HERE}" class="trn-admin-filter"><label>Target language<select name="language" onchange="this.form.submit()">${languages.map(language => '<option value="' + e(language.code) + '"' + (language.code === selectedLanguage ? ' selected' : '') + '>' + e(language.name) + '</option>').join('')}</select></label><label>Find English source<input name="sourceSearch" maxlength="120" value="${e(sourceSearch)}" placeholder="Search phrases"></label><button class="admin-secondary-button" type="submit">Find phrases</button></form>
                     <form method="POST" action="${HERE}" id="translationBatchForm" class="trn-admin-batch-form"><input type="hidden" name="action" value="assign-batch">
                         <div class="trn-admin-batch-grid"><label>Assign to<select name="translatorId" id="translatorAssignee" required><option value="">Choose Translator</option>${translatorOptions}</select></label>
@@ -190,11 +192,12 @@ export default async function translatorAccountsPage(req, res) {
                             <label>Instructions<input name="instructions" maxlength="2000" placeholder="Optional language or context guidance"></label>
                             <input type="hidden" name="language" value="${e(selectedLanguage)}">
                         </div>
-                        <div class="trn-admin-phrase-heading"><strong>Available English phrases</strong><span>${phraseResult.total} match(es) · showing up to 100</span></div>
-                        <div class="trn-admin-phrase-list">${phraseRows || '<p class="mw-empty">No phrases match this search. Add phrases in the Admin Translator panel first.</p>'}</div>
+                        <div class="trn-admin-phrase-heading"><strong>Available English phrases</strong><span>${phraseResult.total} matches · up to 100 retrieved; non-translatable entries excluded</span></div>
+                        <div class="trn-admin-phrase-list">${phraseRows || '<p class="mw-empty">No eligible phrases on this result page. Search for a different source phrase.</p>'}</div>
                         <footer><label><input type="checkbox" id="selectAllTranslationPhrases"> Select all shown phrases</label><button class="admin-button" type="submit" ${!phraseRows || !translators.length ? 'disabled' : ''}>Assign selected phrases →</button></footer>
                     </form>
                 </section>
+                </div>
                 <p class="trn-admin-footnote">Use Translations for website languages and Translation review to review drafts.</p>
             </main>
             <script>

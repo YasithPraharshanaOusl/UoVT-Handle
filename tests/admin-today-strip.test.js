@@ -11,9 +11,9 @@ const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const page = read('pages/team/admin/dashboard.jsx');
 const css = read('pages/css/admin-calm.css').replace(/\/\*[\s\S]*?\*\//g, '');
 
-test('the strip comes after the welcome block and before the page heading', () => {
-    assert.ok(page.indexOf('<section class="admin-welcome"') < page.indexOf('${todaySection}'));
-    assert.ok(page.indexOf('${todaySection}') < page.indexOf('<header class="admin-dashboard-heading">'));
+test('the strip follows the urgent action row and precedes detailed analytics', () => {
+    assert.ok(page.indexOf('aria-label="Items needing action"') < page.indexOf('${todaySection}'));
+    assert.ok(page.indexOf('${todaySection}') < page.indexOf('<details class="admin-fold">'));
     assert.match(page, /<section class="admin-today" aria-labelledby="adminTodayHeading">/);
     assert.match(page, /<h2 id="adminTodayHeading">Today<\/h2>/);
 });
@@ -37,7 +37,7 @@ test('every link target exists on the page or is a known admin address', () => {
 });
 
 test('when nothing is waiting the strip says so in a calm sentence; otherwise it says one at a time', () => {
-    assert.match(page, /All caught up\. Nothing needs your attention\./);
+    assert.match(page, /No locked accounts or unread alerts\./);
     assert.match(page, /These items are waiting for your review\./);
     assert.match(page, /allClear = lockedCount === 0 && unreadCount === 0/);
 });

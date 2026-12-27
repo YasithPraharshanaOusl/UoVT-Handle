@@ -59,12 +59,15 @@ test('no page script listens for unload (it switches off the back/forward cache)
     assert.deepEqual(hits, []);
 });
 
-test('beforeunload is limited to translation editors and guards unsaved text', () => {
+test('beforeunload is limited to content editors and guards unsaved text', () => {
     const hits = [];
     for (const file of sourceFiles.filter((f) => /\.(js|jsx)$/.test(f))) {
         if (/beforeunload/.test(read(file))) hits.push(file);
     }
-    assert.deepEqual(hits.sort(), ['translator-phrases.js', 'translator-studio.js'].map(name => path.join('pages', 'js', name)));
+    assert.deepEqual(hits.sort(), ['admin-priority.js', 'translator-phrases.js', 'translator-studio.js'].map(name => path.join('pages', 'js', name)));
+    const site = read('pages/js/admin-priority.js');
+    assert.match(site, /if \(!dirty\) window.addEventListener\('beforeunload', warnUnsaved\)/);
+    assert.match(site, /removeEventListener\('beforeunload', warnUnsaved\)/);
     const source = read('pages/js/translator-phrases.js');
     assert.match(source, /const warnUnsaved = event => \{\s*if \(!dirty\(\)\) return;/);
     assert.match(read('pages/js/translator-studio.js'), /if \(dirty\.size && !submitting\)/);

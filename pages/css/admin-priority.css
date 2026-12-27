@@ -1,0 +1,46 @@
+/* P1 workflow components, scoped to admin and built from existing theme tokens. */
+[data-p1-view][hidden], [data-staff-view][hidden], .cover-management [hidden] { display: none !important; }
+.p1-view-nav { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-block-end: var(--sp-3); }
+.p1-view-nav button { min-height: 40px; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--t-border); border-radius: var(--r-sm); background: var(--t-surface); color: var(--t-text); font: inherit; font-weight: 600; cursor: pointer; text-align: start; }
+.p1-view-nav button[aria-pressed="true"] { background: var(--t-soft); border-color: var(--t-accent-dark); color: var(--t-accent-dark); }
+.p1-view-nav button:focus-visible { outline: 2px solid var(--t-focus); outline-offset: 2px; }
+.p1-editor-layout { display: grid; grid-template-columns: minmax(170px, 230px) minmax(0, 1fr); align-items: start; gap: var(--sp-4); }
+.p1-site-nav { flex-direction: column; }
+.p1-site-sections { min-width: 0; }
+#admin-main .site-actions { position: sticky; bottom: 0; z-index: 3; padding: var(--sp-3); background: var(--t-surface); border: 1px solid var(--t-border); border-radius: var(--r-sm); }
+[data-p1-dirty]:empty { display: none; }
+[data-p1-dirty] { color: var(--t-warning); font-weight: 600; }
+.p1-cover-summary { margin-inline-start: var(--sp-2); color: var(--t-muted); font-weight: 500; }
+#admin-main .am-link-row .am-audience { display: flex; flex-wrap: wrap; padding: 0; border: 0; gap: var(--sp-1); }
+.p1-cover-fields { margin-block: var(--sp-2); }
+.am-drawer .p1-view-nav { position: sticky; top: 0; background: var(--t-surface); z-index: 2; padding-block: var(--sp-2); }
+.am-drawer-body { min-width: 0; }
+#admin-main .rep-admin-hero { min-height: 0; padding: var(--sp-4); background: var(--t-surface); color: var(--t-text); border: 1px solid var(--t-border); }
+#admin-main .rep-admin-hero-art { display: none; }
+#admin-main .rep-admin-hero h1, #admin-main .rep-admin-hero p { color: var(--t-text); }
+#admin-main .rep-admin-request-card { padding: var(--sp-3); background: var(--t-surface); border: 1px solid var(--t-border); }
+#admin-main .rep-admin-request-details > div { background: var(--t-surface-muted); color: var(--t-text); }
+#admin-main .rep-admin-request-details > div strong { color: var(--t-text); }
+#admin-main .rep-admin-request-details > div span, #admin-main .rep-admin-request-details > div small { color: var(--t-muted); }
+#admin-main .rep-admin-group { display: grid; gap: var(--sp-3); }
+#admin-main .rep-admin-group h3 { margin-block: var(--sp-2) 0; color: var(--t-text); }
+@media (max-width: 720px) {
+    .p1-editor-layout { grid-template-columns: minmax(0, 1fr); }
+    .p1-site-nav { flex-direction: row; }
+    .p1-cover-summary { display: block; margin-inline-start: 0; }
+    #admin-main .site-actions { position: static; }
+}
+
+#admin-main .p1-coverage-warning { padding: var(--sp-3); border: 1px solid var(--t-warning); border-radius: var(--r-sm); background: var(--t-surface); color: var(--t-text); font-weight: 600; }
+#admin-main .p1-member-row { display: flex; align-items: center; gap: var(--sp-3); justify-content: space-between; padding: var(--sp-3); }
+#admin-main .p1-member-row .admin-section-heading { flex: 1; flex-wrap: wrap; margin: 0; }
+.am-drawer .admin-toolbar-actions, .am-drawer .admin-inline-form { display: grid; gap: var(--sp-3); align-items: start; min-width: 0; }
+.am-drawer .admin-inline-form input, .am-drawer .admin-inline-form select { width: 100%; min-width: 0; }
+@media (max-width: 520px) { #admin-main .p1-member-row { flex-wrap: wrap; } }
+
+#admin-main .rep-admin-metric, #admin-main .rep-admin-section-nav, #admin-main .rep-admin-section, #admin-main .rep-admin-video-card { background: var(--t-surface); border-color: var(--t-border); color: var(--t-text); }
+#admin-main .rep-admin-metric strong, #admin-main .rep-admin-section-heading h2, #admin-main .rep-admin-request-person h3, #admin-main .rep-admin-video-main h3 { color: var(--t-text); }
+#admin-main .rep-admin-section-nav a, #admin-main .rep-admin-metric small, #admin-main .rep-admin-request-person p, #admin-main .rep-admin-section-heading p { color: var(--t-muted); }
+#admin-main .rep-admin-section-nav a[aria-selected="true"], #admin-main .rep-admin-section-nav a:hover { background: var(--t-soft); color: var(--t-accent-dark); }
+#admin-main .rep-admin-section-count, #admin-main .rep-admin-section-nav b, #admin-main .rep-admin-metric-icon { background: var(--t-soft); color: var(--t-accent-dark); border-color: var(--t-border); }
+#admin-main .rep-admin-request-card.is-awaiting { box-shadow: inset 3px 0 var(--t-warning); }

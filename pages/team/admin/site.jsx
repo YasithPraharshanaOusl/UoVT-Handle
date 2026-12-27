@@ -95,10 +95,10 @@ function listMarkup(listKey, rows) {
 }
 
 function editor(key, content) {
-    const sections = SCHEMA[key].map(section => {
+    const sections = SCHEMA[key].map((section, index) => {
         const on = !section.show || content[section.show] !== false;
         return `
-        <fieldset class="site-section${on ? '' : ' is-off'}"${section.show ? ' data-toggle-box' : ''}><legend>${e(section.title)}</legend>
+        <fieldset data-p1-view="site-section-${index}" class="site-section${on ? '' : ' is-off'}"${section.show ? ' data-toggle-box' : ''}><legend>${e(section.title)}</legend>
             ${section.show ? `<div class="site-section-bar">${toggle(`c[${section.show}]`, on, 'this part')}</div>` : ''}
             ${section.note ? `<p class="site-note">${e(section.note)}</p>` : ''}
             ${section.fields.length ? `<div class="site-fields">${section.fields.map(field => control(`c[${field[0]}]`, field, content[field[0]])).join('')}</div>` : ''}
@@ -107,8 +107,11 @@ function editor(key, content) {
     }).join('');
     return `<form class="site-form" method="POST" action="/team/admin/site" data-site-form>
         <input type="hidden" name="action" value="save"><input type="hidden" name="page" value="${key}">
-        ${sections}
-        <div class="site-actions"><button class="admin-button" type="submit">Save ${e(TITLES[key].toLowerCase())}</button>
+        <div class="p1-editor-layout" data-p1-views>
+            <nav class="p1-view-nav p1-site-nav" aria-label="Page sections">${SCHEMA[key].map((section, index) => `<button type="button" data-p1-tab="site-section-${index}">${e(section.title)}</button>`).join('')}</nav>
+            <div class="p1-site-sections">${sections}</div>
+        </div>
+        <div class="site-actions"><span data-p1-dirty role="status"></span><button class="admin-button" type="submit">Save ${e(TITLES[key].toLowerCase())}</button>
             <a class="admin-secondary-button" href="/${key}" target="_blank" rel="noopener">View public page ↗</a></div>
     </form>
     <form class="site-reset" method="POST" action="/team/admin/site" onsubmit="return confirm('Put the original text back on this page? Your edits will be lost.')">

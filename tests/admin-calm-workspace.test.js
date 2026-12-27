@@ -16,7 +16,7 @@ const noComments = css.replace(/\/\*[\s\S]*?\*\//g, '');
 test('the calm stylesheet comes before the modern one, which is the last stylesheet of every admin page', () => {
     const head = adminHead('Students');
     const links = [...head.matchAll(/href="\/css\/([a-z0-9-]+\.css)"/g)].map((m) => m[1]);
-    assert.deepEqual(links, ['global.css', 'admin.css', 'admin-polish.css', 'admin-a11y.css', 'admin-calm.css', 'admin-modern.css']);
+    assert.deepEqual(links, ['global.css', 'admin.css', 'admin-polish.css', 'admin-a11y.css', 'admin-calm.css', 'admin-priority.css', 'admin-modern.css']);
 });
 
 test('it has no raw hex colour and no fixed colour function: every colour is a theme token', () => {
@@ -63,14 +63,12 @@ test('focus rings use the focus token on every control', () => {
     }
 });
 
-test('the Overview opens with a welcome block that names the role and greets by the hour', () => {
+test('P1 Overview uses a compact header and puts urgent actions first', () => {
     const page = read('pages/team/admin/dashboard.jsx');
-    assert.match(page, /<section class="admin-welcome" aria-label="Welcome">/);
     assert.match(page, /Administrator · ULLMS/);
-    assert.match(page, /data-admin-greeting/);
-    assert.match(page, /Good morning.*Good afternoon.*Good evening/s);
-    assert.ok(page.indexOf('admin-welcome') < page.indexOf('admin-dashboard-heading'), 'welcome comes first');
-    assert.ok(/\.admin-welcome \{/.test(noComments) && /\.admin-welcome-role \{/.test(noComments));
+    assert.ok(!page.includes('<section class="admin-welcome"'));
+    assert.ok(page.indexOf('<header class="admin-dashboard-heading">') < page.indexOf('aria-label="Items needing action"'));
+    assert.ok(page.indexOf('aria-label="Items needing action"') < page.indexOf('${todaySection}'));
 });
 
 test('admin CSS stays inside the 40 KB budget with the new file', () => {

@@ -1,3 +1,4 @@
+import { resolveResourcePlatform } from '../../../pages/js/resource-link-platform.js';
 import { adminMay, adminUsername } from '../../../lib/admin-auth.js';
 import { recordAdminAudit } from '../../../lib/admin-audit.js';
 import { readPeriod } from '../../../lib/library-period.js';
@@ -161,8 +162,8 @@ export default async function (req, res) {
                 const resourceId = parsePositiveId(req.body?.resourceId);
                 const subjectTitle = normalizeName(req.body?.subjectTitle, 120);
                 const linkLabel = normalizeName(req.body?.linkLabel, 100);
-                const linkType = req.body?.linkType;
                 const linkUrl = normalizeHttpsUrl(req.body?.linkUrl);
+                const linkType = resolveResourcePlatform(linkUrl, req.body?.linkType);
                 const category = typeof req.body?.category === 'string' ? req.body.category : '';
                 const period = readPeriod(String(req.body?.semester ?? ''));
                 const semester = period === null ? '' : String(period); // '0' = COM, 1-8 / 10-17 = academic terms, '9' = Pre-acad

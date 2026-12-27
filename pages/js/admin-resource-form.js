@@ -126,9 +126,10 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
         function updateProgress() {
             if (!progress) return;
             const complete = steps.map((_, index) => stepReady(index));
-            const readyCount = complete.filter(Boolean).length;
             const locked = !complete[0];
             if (locked) complete[1] = false;
+            complete[3] = activeStep === 3 && complete.slice(0, 3).every(Boolean);
+            const readyCount = complete.filter(Boolean).length;
             const hint = form.querySelector('[data-audience-first]');
             if (hint) hint.hidden = !locked;
             form.querySelectorAll('[data-resource-scope-picker]').forEach(box => { box.disabled = locked; });
@@ -167,7 +168,7 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
                     ? 'Ready to save · All required information is complete.'
                     : `Missing information · ${!complete[0] ? 'Choose an audience before saving.' : !complete[1] ? 'Choose a category and scope before saving.' : 'Add a resource title, button label, and secure URL.'}`;
             }
-            if (nextButton) nextButton.disabled = !stepReady(activeStep);
+            if (nextButton) nextButton.disabled = !complete[activeStep];
             if (saveButton) saveButton.disabled = !complete.slice(0, 3).every(Boolean);
         }
 
@@ -185,7 +186,8 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
             if (focus) {
                 const heading = steps[activeStep]?.querySelector('.admin-step-head h2');
                 heading?.setAttribute('tabindex', '-1');
-                heading?.focus();
+                heading?.focus({ preventScroll: true });
+                window.scrollTo({ top: 0, behavior: "auto" });
             }
         }
 
