@@ -309,7 +309,7 @@ export function mountNewYearExperience(event, adminPreview, banner) {
     attach();
  if(adminPreview&&document.documentElement.dataset.specialDayPreview==='admin'){
   toolbar=document.createElement('aside');toolbar.className='ny-admin-toolbar';toolbar.setAttribute('aria-label','Authorized New Year preview controls');
-  toolbar.innerHTML='<div class="ny-admin-toolbar__heading"><span>✦ New Year preview</span><b>ADMIN</b><button type="button" data-ny-collapse aria-expanded="true" aria-label="Collapse controls">−</button></div><div class="ny-admin-toolbar__actions"><button type="button" data-ny-action="countdown-30">Test 30s countdown</button><button type="button" data-ny-action="countdown-60">Test 60s countdown</button><button type="button" data-ny-action="midnight">Test midnight</button><button type="button" data-ny-action="fireworks">Fireworks FX</button><button type="button" data-ny-action="confetti">Confetti</button><button type="button" data-ny-action="sound" aria-pressed="true">Sound: On</button><button type="button" data-ny-action="ambient">Golden particles</button><button type="button" data-ny-action="pause">Pause effects</button><button type="button" data-ny-action="reset">Reset preview</button><label>Theme <select data-ny-skin><option value="auto">Current</option><option value="light">Light</option><option value="dark">Dark</option><option value="night">Night</option></select></label></div><p role="status" aria-live="polite">Authorized preview · simulations do not change the real schedule.</p>';
+  toolbar.innerHTML='<div class="ny-admin-toolbar__heading"><span>✦ New Year preview</span><b>ADMIN</b><button type="button" data-ny-collapse aria-expanded="true" aria-label="Collapse controls">−</button></div><div class="ny-admin-toolbar__actions"><button type="button" data-ny-action="countdown-30">Test 30s countdown</button><button type="button" data-ny-action="countdown-60">Test 60s countdown</button><button type="button" data-ny-action="midnight">Test midnight</button><button type="button" data-ny-action="banner-arrival">Test welcome banner</button><button type="button" data-ny-action="fireworks">Fireworks FX</button><button type="button" data-ny-action="confetti">Confetti</button><button type="button" data-ny-action="sound" aria-pressed="true">Sound: On</button><button type="button" data-ny-action="ambient">Golden particles</button><button type="button" data-ny-action="pause">Pause effects</button><button type="button" data-ny-action="reset">Reset preview</button><label>Theme <select data-ny-skin><option value="auto">Current</option><option value="light">Light</option><option value="dark">Dark</option><option value="night">Night</option></select></label></div><p role="status" aria-live="polite">Authorized preview · simulations do not change the real schedule.</p>';
   document.body.append(toolbar);
 
     // Drag only from the title text so controls remain clickable and selectable.
@@ -419,6 +419,14 @@ export function mountNewYearExperience(event, adminPreview, banner) {
             case 'countdown-30': simulate(30); break;
             case 'countdown-60': simulate(60); break;
             case 'midnight': simulate(0); break;
+            case 'banner-arrival':
+                if (clock) {
+                    clock.dispatchEvent(new Event('ny-preview-arrival'));
+                    status.textContent = 'Welcome banner preview · real New Year schedule unchanged. Refresh preview to restore the live countdown.';
+                } else {
+                    status.textContent = 'New Year banner countdown is not available on this page.';
+                }
+                break;
             case 'fireworks': fireworks(); break;
             case 'confetti': confetti(); break;
             case 'ambient': ambient = !ambient; sync(); break;
