@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const js=readFileSync(new URL('../pages/js/new-year-experience.js',import.meta.url),'utf8');
+const css=readFileSync(new URL('../pages/css/new-year-experience.css',import.meta.url),'utf8');
+const effects=readFileSync(new URL('../pages/js/special-day-effects.js',import.meta.url),'utf8');
+test('New Year module is loaded after the authenticated preview API returns',()=>{assert.match(effects,/featured\.id === 'new-year'/);assert.match(effects,/import\('\/js\/new-year-experience\.js'\)/);assert.match(effects,/root\.dataset\.specialDayPreview === 'admin'/);assert.match(effects,/window\.ullmsNewYearExperience\?\.destroy/);});
+test('countdown uses Asia Colombo and simulation is isolated from actual schedule',()=>{assert.match(js,/Asia\/Colombo/);assert.match(js,/simulationTarget|simTarget/);assert.match(js,/realPlayed/);assert.match(js,/real event schedule unchanged/i);});
+test('Canvas respects particle caps, visibility and reduced motion',()=>{assert.match(js,/parts\.length<430/);assert.match(js,/document\.visibilityState/);assert.match(js,/prefers-reduced-motion/);assert.match(js,/IntersectionObserver/);});
+test('admin preview exposes required test actions and theme variants',()=>{for(const a of ['countdown','midnight','fireworks','confetti','ambient','pause','reset'])assert.ok(js.includes('data-ny-action="'+a+'"'));for(const s of ['light','dark','night'])assert.ok(js.includes('value="'+s+'"'));});
+test('styles remain scoped and responsive',()=>{assert.match(css,/\.public-home-page \.ny-experience-countdown/);assert.match(css,/@media\(max-width:760px\)/);assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);assert.doesNotMatch(css,/(^|\n)\s*(body|header|nav|footer)\s*\{/m);});
