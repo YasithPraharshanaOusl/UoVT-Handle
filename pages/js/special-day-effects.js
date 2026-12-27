@@ -700,6 +700,8 @@
             node.setAttribute('role', 'group');
             node.setAttribute('aria-label', 'Happy New Year ' + year);
             const inner = node.parentElement;
+            // Year progression is a pre-New-Year journey only; remove it at the year boundary.
+            inner?.querySelector('.ny-year-progress')?.remove();
             const heading = inner?.querySelector('.special-day-title');
             if (heading) heading.textContent = 'Happy New Year ' + year;
             const bannerMessage = inner?.querySelector('.special-day-message');
@@ -808,6 +810,7 @@
             }, 60000);
             // The target may already have passed before the banner is attached to the DOM.
             if (newYearStatus.classList.contains('ny-arrived')) {
+                yearProgress.element.remove();
                 inner.classList.remove('has-countdown');
                 inner.classList.add('has-arrived');
             }
