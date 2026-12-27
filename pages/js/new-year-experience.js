@@ -366,6 +366,7 @@ export function mountNewYearExperience(event, adminPreview, banner) {
             document.body.append(countdownOverlay);
             countdownNode = q(countdownOverlay,'.ny-countdown-number');
         }
+        countdownOverlay.classList.toggle('is-new-year-go', value === 'go');
         countdownOverlay.classList.remove('is-entering');
         countdownNode.textContent = value === 'go' ? 'HAPPY NEW YEAR' : String(value).padStart(2,'0');
         countdownOverlay.setAttribute('aria-label', value === 'go' ? 'Happy New Year' : String(value));
