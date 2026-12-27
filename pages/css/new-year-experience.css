@@ -160,10 +160,10 @@ html[data-ny-edition] .ny-edition .christmas-fx-toggle {
 .ny-edition--home .special-day-banner__inner.has-arrived {
     display:grid;
     grid-template-columns:auto minmax(0,1fr) auto;
-    grid-template-areas:"mark copy toggle" "progress progress progress";
+    grid-template-areas:"mark copy toggle";
     align-content:center; align-items:center; gap:.65rem 1rem;
-    min-height:8.5rem;
-    padding-block:.85rem;
+    min-height:6.5rem;
+    padding-block:.75rem;
 }
 .ny-edition .special-day-countdown.ny-arrived {
     display:flex; align-items:center; justify-content:flex-start;
@@ -197,10 +197,19 @@ html[data-ny-edition] .ny-edition--home .special-day-title {
     line-height:1.12; letter-spacing:-.035em;
 }
 .ny-edition--home .special-day-message {font-size:clamp(.78rem,1.1vw,.92rem);max-width:30rem;}
-.ny-edition--home .special-day-banner__inner.has-countdown .ny-year-progress,
-.ny-edition--home .special-day-banner__inner.has-arrived .ny-year-progress {
+.ny-edition--home .special-day-banner__inner.has-countdown .ny-year-progress {
     grid-area:progress;
     width:min(100%,31rem);
+}
+/* Keep the title and greeting on distinct, readable lines. */
+.ny-edition--home .special-day-copy {
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+    gap:.3rem;
+}
+.ny-edition--home .special-day-message {
+    display:block;
 }
 html[data-ny-edition] .ny-year-progress {
     display:grid; grid-template-columns:auto minmax(5rem,1fr) auto;
@@ -268,8 +277,8 @@ html[data-ny-edition] .ny-edition .special-day-countdown.ny-arrived {
     .ny-edition--home .special-day-banner__inner.has-arrived {
         display:grid;
         grid-template-columns:auto minmax(0,1fr) auto;
-        grid-template-areas:"mark copy toggle" "progress progress progress";
-        min-height:0; padding-block:.9rem; gap:.65rem .8rem;
+        grid-template-areas:"mark copy toggle";
+        min-height:0; padding-block:.8rem; gap:.65rem .8rem;
     }
     .ny-edition .special-day-countdown.ny-arrived {gap:.3rem .75rem;padding:.7rem .9rem;}
 
