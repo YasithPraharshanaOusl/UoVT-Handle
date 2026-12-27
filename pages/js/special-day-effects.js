@@ -706,6 +706,13 @@
             if (heading) heading.textContent = 'Happy New Year ' + year;
             const bannerMessage = inner?.querySelector('.special-day-message');
             if (bannerMessage) bannerMessage.textContent = 'May the year ahead bring new ideas, steady progress and success.';
+            const copy = inner?.querySelector('.special-day-copy');
+            if (copy && !copy.querySelector('.ny-arrival-note')) {
+                const note = document.createElement('span');
+                note.className = 'ny-arrival-note';
+                note.textContent = 'NEW BEGINNINGS  ·  NEW OPPORTUNITIES  ·  ENDLESS POSSIBILITIES';
+                copy.append(note);
+            }
             inner?.classList.remove('has-countdown');
             inner?.classList.add('has-arrived');
             // The banner heading and message are the arrival celebration. Remove the timer card
