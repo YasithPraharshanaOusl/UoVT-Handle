@@ -218,7 +218,7 @@
             'womens-day': "Women's Day", 'mens-day': "Men's Day", 'valentines-day': "Valentine's Day"
         };
         function syncSpecialThemeSettings() {
-            const active = (root.dataset.specialDay || '').split(/\\s+/).filter(Boolean);
+            const active = (style.dataset.specialDay || '').split(/\\s+/).filter(Boolean);
             const preview = new URLSearchParams(location.search).get('ullmsThemePreview');
             const eventId = active[0] || (preview && preview !== '0' ? preview : '');
             const label = specialLabels[eventId];
@@ -231,7 +231,7 @@
         }
         specialEffects.addEventListener('change', () => {
             try { localStorage.setItem('ullms-festive-effects', specialEffects.checked ? 'on' : 'off'); } catch { /* session-only fallback */ }
-            root.classList.toggle('festive-effects-off', !specialEffects.checked);
+            style.classList.toggle('festive-effects-off', !specialEffects.checked);
             window.dispatchEvent(new CustomEvent('ullms:special-theme-effects', { detail: { enabled: specialEffects.checked } }));
         });
         syncSpecialThemeSettings();
