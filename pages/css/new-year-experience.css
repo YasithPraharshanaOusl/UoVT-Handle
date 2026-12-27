@@ -156,14 +156,14 @@ html[data-ny-edition] .ny-edition .christmas-fx-toggle {
     padding-block:.85rem;
 }
 
-/* After midnight, replace the timer row with a compact New Year welcome panel. */
+/* After midnight, retain the full New Year banner presence and use the lower space for a subtle celebration line. */
 .ny-edition--home .special-day-banner__inner.has-arrived {
     display:grid;
     grid-template-columns:auto minmax(0,1fr) auto;
     grid-template-areas:"mark copy toggle";
     align-content:center; align-items:center; gap:.65rem 1rem;
-    min-height:6.5rem;
-    padding-block:.75rem;
+    min-height:11.5rem;
+    padding-block:1.15rem;
 }
 .ny-edition .special-day-countdown.ny-arrived {
     display:flex; align-items:center; justify-content:flex-start;
@@ -197,6 +197,12 @@ html[data-ny-edition] .ny-edition--home .special-day-title {
     line-height:1.12; letter-spacing:-.035em;
 }
 .ny-edition--home .special-day-message {font-size:clamp(.78rem,1.1vw,.92rem);max-width:30rem;}
+.ny-edition--home .ny-arrival-note {
+    display:block; margin-top:.65rem;
+    color:color-mix(in srgb,var(--ny-clock-ink) 78%,#d5a24e);
+    font-size:clamp(.62rem,.85vw,.74rem); font-weight:750;
+    letter-spacing:.13em; line-height:1.5;
+}
 .ny-edition--home .special-day-banner__inner.has-countdown .ny-year-progress {
     grid-area:progress;
     width:min(100%,31rem);
@@ -278,7 +284,10 @@ html[data-ny-edition] .ny-edition .special-day-countdown.ny-arrived {
         display:grid;
         grid-template-columns:auto minmax(0,1fr) auto;
         grid-template-areas:"mark copy toggle";
-        min-height:0; padding-block:.8rem; gap:.65rem .8rem;
+        min-height:9rem; padding-block:1rem; gap:.65rem .8rem;
+    }
+    .ny-edition--home .ny-arrival-note {
+        margin-top:.45rem; max-width:34rem; letter-spacing:.09em;
     }
     .ny-edition .special-day-countdown.ny-arrived {gap:.3rem .75rem;padding:.7rem .9rem;}
 
