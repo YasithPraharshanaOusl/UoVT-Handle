@@ -154,6 +154,43 @@ html[data-ny-edition] .ny-edition .christmas-fx-toggle {
     min-height:17.5rem;
     padding-block:2.25rem;
 }
+
+/* After midnight, replace the timer row with a compact New Year welcome panel. */
+.ny-edition--home .special-day-banner__inner.has-arrived {
+    grid-template-columns:auto minmax(0,1fr) auto;
+    grid-template-areas:"mark copy toggle" "arrival arrival arrival";
+    align-content:center; align-items:center; gap:1rem;
+    min-height:15rem;
+    padding-block:2rem;
+}
+.ny-edition--home .special-day-banner__inner.has-arrived .special-day-countdown {
+    grid-area:arrival;
+}
+.ny-edition .special-day-countdown.ny-arrived {
+    display:flex; align-items:center; justify-content:flex-start;
+    flex-wrap:wrap; gap:.35rem 1rem;
+    width:fit-content; max-width:100%;
+    padding:.85rem 1.15rem;
+    border:1px solid color-mix(in srgb,var(--ny-line) 78%,#f4c36e);
+    border-radius:1rem;
+    background:linear-gradient(110deg,color-mix(in srgb,var(--ny-clock-face) 90%,#f4c36e 10%),var(--ny-clock-face));
+    box-shadow:0 8px 28px rgba(35,23,8,.12),0 0 24px rgba(235,177,83,.12);
+}
+.ny-arrived-year {
+    font-size:clamp(1.8rem,4vw,2.8rem);
+    line-height:1; font-weight:850; letter-spacing:-.055em;
+    color:var(--ny-clock-ink);
+    text-shadow:0 0 22px rgba(255,196,104,.25);
+}
+.ny-arrived-title {
+    font-size:clamp(.9rem,1.5vw,1.1rem);
+    font-weight:750; color:var(--ny-clock-ink);
+}
+.ny-arrived-message {
+    flex-basis:100%; font-size:.82rem; line-height:1.45;
+    color:var(--ny-muted);
+}
+
 .ny-edition--home .special-day-mark {grid-area:mark;align-self:start;}
 .ny-edition--home .special-day-copy {grid-area:copy;gap:.45rem;}
 html[data-ny-edition] .ny-edition--home .special-day-title {
@@ -195,6 +232,16 @@ html[data-ny-edition] .ny-edition .special-day-countdown.ny-arrived {
         grid-template-areas:"mark copy toggle" "clock clock clock";
         min-height:0; padding-block:1.5rem; gap:.8rem;
     }
+    .ny-edition--home .special-day-banner__inner.has-arrived {
+        grid-template-columns:auto minmax(0,1fr) auto;
+        grid-template-areas:"mark copy toggle" "arrival arrival arrival";
+        min-height:0; padding-block:1.35rem; gap:.8rem;
+    }
+    .ny-edition--home .special-day-banner__inner.has-arrived .special-day-countdown {
+        width:fit-content; max-width:100%; justify-self:start;
+    }
+    .ny-edition .special-day-countdown.ny-arrived {gap:.3rem .75rem;padding:.7rem .9rem;}
+
     .ny-edition--home::after { inset:0 0 0 54%; opacity:.22; }
     .ny-edition--home .special-day-banner__inner.has-countdown .special-day-countdown {
         width:min(100%,25rem);justify-self:stretch;
