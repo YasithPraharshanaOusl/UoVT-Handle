@@ -161,9 +161,9 @@ html[data-ny-edition] .ny-edition .christmas-fx-toggle {
     display:grid;
     grid-template-columns:auto minmax(0,1fr) auto;
     grid-template-areas:"mark copy toggle";
-    align-content:center; align-items:center; gap:.65rem 1rem;
-    min-height:11.5rem;
-    padding-block:1.15rem;
+    align-content:center; align-items:center; gap:.8rem 1rem;
+    min-height:13rem;
+    padding-block:1.45rem;
 }
 .ny-edition .special-day-countdown.ny-arrived {
     display:flex; align-items:center; justify-content:flex-start;
@@ -284,7 +284,7 @@ html[data-ny-edition] .ny-edition .special-day-countdown.ny-arrived {
         display:grid;
         grid-template-columns:auto minmax(0,1fr) auto;
         grid-template-areas:"mark copy toggle";
-        min-height:9rem; padding-block:1rem; gap:.65rem .8rem;
+        min-height:10.5rem; padding-block:1.25rem; gap:.8rem .8rem;
     }
     .ny-edition--home .ny-arrival-note {
         margin-top:.45rem; max-width:34rem; letter-spacing:.09em;
