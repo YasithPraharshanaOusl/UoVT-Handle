@@ -68,7 +68,8 @@ export default async function translationsPage(req, res) {
                 action="${e(phraseLibraryUrl(path, state, { phrase: selected.id }))}">${csrf}
                 ${phraseEditor({ source: selected.source_text, target: result?.status >= 400 && Number(selected.id) === phraseId(query.phrase)
                     ? unsaved ?? selected.translations?.[state.language] : selected.translations?.[state.language], language: state.language })}
-                <div class="qa-editor-actions"><button class="admin-button" name="action" value="save-phrase" data-save-phrase type="submit">Save</button><button class="admin-secondary-button" name="action" value="save-next" type="submit">Save &amp; next untranslated</button>${skip ? `<a class="admin-secondary-button" href="${e(skip)}#phrase-edit">Skip</a>` : ""}</div>
+                <div class="qa-editor-actions"><button class="admin-button" name="action" value="save-phrase" data-save-phrase type="submit">Save</button><button class="admin-secondary-button" name="action" value="save-next" type="submit">Save &amp; next untranslated</button><a class="admin-secondary-button" data-phrase-skip${skip ? ` href="${e(skip)}#phrase-edit"` : ' hidden'}>Skip</a></div>
+                <p data-phrase-editor-feedback role="status" aria-live="polite" hidden></p>
             </form></section>` : '';
         return res.send(`<!doctype html><html lang="en" translate="no"><head>
             <link href="/css/translator-workspace.css" rel="stylesheet">${adminHead('Translations')}</head><body>
@@ -76,12 +77,15 @@ export default async function translationsPage(req, res) {
                 <header class="admin-translator-heading"><div><h1>Translations</h1><p>Manage website languages and publish translated phrases.</p></div>
                     <a class="admin-button" href="/team/translator/phrases?workspace=reviewer&amp;language=${encodeURIComponent(state.language)}">Open translator workspace</a>
                 </header>
-                ${result ? `<p class="trn-notice ${result.status === 200 ? 'is-success' : 'is-error'}" role="${result.status === 200 ? 'status' : 'alert'}">${e(result.message)}</p>` : ''}
                 ${languageControls(languages, csrf)}
+                <div data-admin-phrase-region>
+                ${result ? `<p data-phrase-server-notice class="trn-notice ${result.status === 200 ? 'is-success' : 'is-error'}" role="${result.status === 200 ? 'status' : 'alert'}">${e(result.message)}</p>` : ''}
+                <p data-phrase-feedback role="status" aria-live="polite" hidden></p>
                 ${phraseFilters(path, library, false)}
-                <div class="phrase-workspace">${phraseQueue(path, library, false, { editorAnchor: true })}${editor}</div>
+                <div class="phrase-workspace">${phraseQueue(path, library, false, { editorAnchor: true, inlineSelection: true })}${editor}</div>
                 ${phrasePagination(path, library)}
-            </main><script src="/js/translator-phrases.js" defer></script></body></html>`);
+                </div>
+            </main><script src="/js/admin-phrase-library.js" defer></script></body></html>`);
     } catch (error) {
         console.error('Admin translation tool error:', error);
         if (!res.headersSent && wantsJson) return res.status(500).json({ ok: false, message: 'The translation could not be saved. Please try again.' });
