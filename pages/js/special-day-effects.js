@@ -45,13 +45,11 @@
         }
         return Promise.all(styles).then(results => results.every(Boolean));
     }
-
     function markup(html) {
         const template = document.createElement('template');
         template.innerHTML = html.trim();
         return template.content.firstElementChild;
     }
-
     // Every injected decoration carries one removable marker so event changes clean up consistently.
     function mark(node) {
         node.setAttribute('data-special-day-deco', '');
@@ -63,6 +61,8 @@
         delete root.dataset.specialDay;
         delete root.dataset.studentHeroEvent;
         root.classList.remove('festive-effects-off');
+        window.ullmsNewYearExperience?.destroy?.();
+        window.ullmsNewYearExperience = null;
         document.querySelector('.special-day-banner')?.remove();
         document.querySelector('.special-day-atmosphere')?.remove();
         document.querySelector('.special-day-particle-field')?.remove();
@@ -71,9 +71,7 @@
         delete root.dataset.occasionPremium;
         root.classList.remove('avurudu-document-hidden');
     }
-
     /* ---------- inline artwork (static, trusted markup; no page data is ever put into it) ---------- */
-
     const SPRITE = `
 <svg class="xm-sprite" width="0" height="0" aria-hidden="true" focusable="false">
   <defs>
@@ -103,12 +101,10 @@
 </svg>`;
 
     const SPARK = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path class="xm-fill-gold-hi" d="M12 2 C12.8 8.2 15.8 11.2 22 12 C15.8 12.8 12.8 15.8 12 22 C11.2 15.8 8.2 12.8 2 12 C8.2 11.2 11.2 8.2 12 2 Z"/></svg>';
-
     const MINI_TREE = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
   <polygon class="xm-fill-green-hi" points="12,3 7,10 17,10"/><polygon class="xm-fill-green" points="12,7.5 5.5,15.5 18.5,15.5"/>
   <polygon class="xm-fill-green xm-stroke-green-hi" stroke-width="0.6" points="12,12.5 4.2,20 19.8,20"/>
   <rect class="xm-fill-gold-lo" x="10.6" y="20" width="2.8" height="2.6" rx="0.5"/><circle class="xm-fill-gold-hi" cx="12" cy="2.6" r="1.2"/></svg>`;
-
     const HOLLY_BOW = `<svg viewBox="0 0 28 24" width="26" height="22" aria-hidden="true" focusable="false">
   <path class="xm-fill-green-hi" d="M13 13 C8 11 5 6 2 8 C4 12 2 15 1 18 C6 17 9 19 13 16 Z"/>
   <path class="xm-fill-green" d="M15 13 C20 11 23 6 26 8 C24 12 26 15 27 18 C22 17 19 19 15 16 Z"/>
@@ -116,7 +112,6 @@
 
     const LOGO_FLAKE = '<svg class="xm-logo-mark" viewBox="0 0 36 36" width="30" height="30" aria-hidden="true" focusable="false"><use href="#xm-flake"/></svg>';
     const FLAKE = size => `<svg class="xm-deco-flake" viewBox="0 0 36 36" width="${size}" height="${size}" aria-hidden="true" focusable="false"><use href="#xm-flake"/></svg>`;
-
     const ROW_ICONS = [
         // bauble
         '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="14.2" r="6.6"/><path d="M10 7.6h4M12 7.6V4.4"/><path d="M8.7 13.4c.6-1.9 2-3.1 3.5-3.3"/></svg>',
@@ -125,7 +120,6 @@
         // bell
         '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 16.5v-5.2a6 6 0 0 1 12 0v5.2l1.6 2H4.4l1.6-2Z"/><path d="M10 21a2 2 0 0 0 4 0"/><path d="M12 3.4V5.3"/></svg>'
     ];
-
     // Hanging fairy lights. [cx, cy, halo radius, halo, core fill, animation group]
     const BULBS = [
         [30.3, 27.5, 14, 'warm', 'gold-hi', 'a'], [69.6, 39, 16, 'amber', 'gold', 'b'], [111.5, 44, 15, 'red', 'red-hi', 'c'],
@@ -211,7 +205,6 @@
     </g>
   </g>
 </svg>`;
-
     const TREE = `<svg class="home-hero-tree" viewBox="0 0 280 340" width="280" height="340" aria-hidden="true" focusable="false">
   <circle cx="140" cy="48" r="64" fill="url(#xm-halo-star)"/>
   <path d="M140 165 L238 292 Q140 310 42 292 Z" fill="url(#xm-grad-tier)"/><path d="M140 124 L218 232 Q140 248 62 232 Z" fill="url(#xm-grad-tier)"/>
@@ -221,7 +214,6 @@
   <g class="xm-fill-red-hi" opacity="0.6"><circle cx="152" cy="110" r="2.8"/><circle cx="122" cy="240" r="3.2"/><circle cx="178" cy="232" r="2.8"/></g>
   <path d="M140 26 L145.6 41.2 L162 42 L149.2 52.2 L153.6 68 L140 59 L126.4 68 L130.8 52.2 L118 42 L134.4 41.2 Z" fill="url(#xm-grad-star)"/>
 </svg>`;
-
     const HOLLY_CORNER = `<svg class="home-holly-corner" viewBox="0 0 140 120" width="140" height="120" aria-hidden="true" focusable="false">
   <g class="xm-stroke-green" stroke-width="1.4" stroke-linecap="round" opacity="0.8"><line x1="78" y1="54" x2="112" y2="20"/><line x1="88" y1="44" x2="100" y2="20"/><line x1="94" y1="38" x2="118" y2="30"/><line x1="82" y1="58" x2="124" y2="74"/><line x1="96" y1="63" x2="118" y2="56"/><line x1="102" y1="66" x2="116" y2="82"/></g>
   <path d="M72 52 C60 44 48 44 44 34 C38 38 30 34 22 30 C24 38 18 44 10 46 C20 52 24 60 22 68 C32 62 42 66 48 72 C52 62 62 56 72 52 Z" fill="url(#xm-grad-leaf-a)"/>
@@ -236,7 +228,6 @@
 </svg>`;
 
     /* ---------- the greeting banner ---------- */
-
     function placeBanner(banner) {
         const birthdayRibbon = document.querySelector('.birthday-ribbon');
         if (birthdayRibbon?.parentNode === document.body) { document.body.insertBefore(banner, birthdayRibbon.nextSibling); return; }
@@ -244,7 +235,6 @@
         if (navbar) { navbar.after(banner); return; }
         document.body.prepend(banner);
     }
-
     function createChristmasScene() {
         const scene = document.createElement('div');
         scene.className = 'christmas-scene';
@@ -294,12 +284,10 @@
         sync();
         return button;
     }
-
     function showChristmasSnowfall(events) {
         document.querySelector('.special-day-atmosphere')?.remove();
         if (!events.some(event => event.id === 'christmas-day') ||
             window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
         const atmosphere = document.createElement('div');
         atmosphere.className = 'special-day-atmosphere';
         atmosphere.setAttribute('aria-hidden', 'true');
@@ -322,7 +310,6 @@
         if (!document.body.classList.contains('public-home-page')) return;
         const visual = document.querySelector('.home-hero-visual');
         if (visual) visual.prepend(mark(markup(TREE)));
-
         const landing = document.querySelector('.home-landing');
         if (landing) {
             const layer = document.createElement('div');
@@ -336,7 +323,6 @@
             layer.append(markup(FLAKE(26)), markup(FLAKE(20)), markup(FLAKE(30)));
             landing.append(mark(layer));
         }
-
         document.querySelectorAll('.home-preview-row-icon').forEach((icon, index) => {
             if (ROW_ICONS[index]) icon.prepend(mark(markup(ROW_ICONS[index])));
         });
@@ -344,7 +330,6 @@
         const startShell = document.querySelector('.home-start-section .home-shell');
         if (startShell) startShell.append(mark(markup(HOLLY_CORNER)));
     }
-
     const AVURUDU_ASSET_PATH = '/images/special-days/avurudu-2027/';
     const SPECIAL_DAY_ASSET_ROOT = '/images/special-days/';
     // Kits contribute illustrations, not page templates. All assets are positioned inside existing containers.
@@ -362,7 +347,6 @@
         deepavali: { folder: 'deepavali', mark: 'diya.svg', assets: ['hero.webp', 'rangoli-mandala.svg', 'diya.svg'] },
         'teachers-day': { folder: 'teachers-day', mark: 'teacher.svg', assets: ['hero.webp', 'knowledge-rays.svg', 'book.svg'] }
     });
-
     function specialDayImage(eventId, file, className) {
         const config = EVENT_ARTWORK[eventId];
         if (!config || !file) return null;
@@ -384,14 +368,12 @@
         const visual = document.querySelector('.home-hero-visual');
         const landing = document.querySelector('.home-landing');
         if (!config || !visual || !landing) return null;
-
         const layer = document.createElement('div');
         layer.className = 'special-day-hero-art special-day-hero-art--' + event.id;
         layer.setAttribute('aria-hidden', 'true');
         const backdrop = specialDayImage(event.id, root.dataset.occasionPremium === 'new-year' ? config.assets[1] : config.assets[0], 'special-day-hero-art__asset special-day-hero-art__asset--1');
         if (backdrop) layer.append(backdrop);
         visual.prepend(mark(layer));
-
         const strip = document.createElement('div');
         strip.className = 'special-day-top-art special-day-top-art--' + event.id;
         strip.setAttribute('aria-hidden', 'true');
@@ -451,7 +433,6 @@
         node.setAttribute('aria-hidden', 'true');
         return mark(node);
     }
-
     // The lamp body remains original local artwork; the live flame is a lightweight CSS layer.
     function avuruduPahana(className) {
         const wrap = document.createElement('span');
@@ -464,7 +445,6 @@
         wrap.append(lamp, flame);
         return mark(wrap);
     }
-
     // The approved V4 artwork is a local SVG sprite, lazy-loaded only on the active/preview homepage.
     // Each scene is cloned once as an inline SVG so shared CSS can pause every articulated part.
     const AVURUDU_STUDIO_VIEWS = {
@@ -500,7 +480,6 @@
         }
         return avuruduStudioReady;
     }
-
     function avuruduStudioArtwork(art, id) {
         const scene = art.querySelector('[data-avurudu-scene="' + id + '"]');
         const [x, y, width, height] = AVURUDU_STUDIO_VIEWS[id];
@@ -516,7 +495,6 @@
         svg.append(crop);
         return mark(svg);
     }
-
     function avuruduStudioDefinitions(art) {
         const svg = document.createElementNS(SVG_NS, 'svg');
         svg.setAttribute('class', 'avurudu-studio-defs');
@@ -543,11 +521,9 @@
         }
         ornaments.append(mark(field));
     }
-
     // The supplied Avurudu kit contributes only non-flow artwork inside existing ULLMS regions.
     function decorateAvuruduHome(studio, enabled) {
         if (!document.body.classList.contains('public-home-page')) return;
-
         const landing = document.querySelector('.home-landing');
         if (landing) {
             const layer = document.createElement('div');
@@ -585,10 +561,8 @@
             art.append(avuruduPahana('avurudu-hero-art__pahana'));
             visual.prepend(mark(art));
         }
-
         const intro = document.querySelector('.home-intro-section');
         if (intro) intro.prepend(avuruduImage('kolam-divider.svg', 'avurudu-kolam-divider'));
-
         const features = document.querySelector('.home-features-section');
         if (landing && studio && features && enabled.has('tug')) features.append(avuruduStudioArtwork(studio, 'tug'));
         const start = document.querySelector('.home-start-section');
@@ -597,7 +571,6 @@
         const cta = document.querySelector('.home-start-card');
         if (cta) cta.append(avuruduImage('erabadu-blossom-right.svg', 'avurudu-cta-erabadu'));
     }
-
     function newYearCountdown(target) {
         const node = document.createElement('span');
         node.className = 'special-day-countdown';
@@ -624,7 +597,6 @@
         banner.dataset.eventTheme = featured.id;
         banner.setAttribute('aria-label', isAvurudu ? 'Sinhala and Tamil New Year greeting' :
             isChristmas ? 'Christmas greeting' : 'Special-day greeting');
-
         const inner = document.createElement('div');
         inner.className = 'special-day-banner__inner';
         const copy = document.createElement('span');
@@ -668,7 +640,6 @@
         banner.append(inner);
         return banner;
     }
-
     async function showEffects(events) {
         if (!Array.isArray(events) || !events.length) { removeEffects(); return; }
         const safe = events.filter(event =>
@@ -677,7 +648,6 @@
             typeof event.message === 'string'
         );
         if (!safe.length) { removeEffects(); return; }
-
         const featured = safe.find(event => EVENT_ARTWORK[event.id]) || safe[0];
         const isChristmas = safe.some(event => event.id === 'christmas-day');
         const isAvurudu = safe.some(event => event.id === 'sinhala-tamil-new-year');
@@ -709,15 +679,14 @@
         if (isAvurudu) {
             decorateAvuruduHome(studio, enabledAvuruduEffects);
         }
-
         const banner = buildBanner(safe, featured, isChristmas, isAvurudu);
         placeBanner(banner);
-
         if (isChristmas) decorateHome();
         if (!isChristmas && !isAvurudu) {
             const strip = decorateEventHome(featured);
             showSpecialDayAtmosphere(featured, strip || banner);
         }
+        if (featured.id === 'new-year' && document.body.classList.contains('public-home-page')) { loadStylesheet('/css/new-year-experience.css', 'new-year-experience').then(ok => ok && import('/js/new-year-experience.js').then(module => module.mountNewYearExperience(featured, root.dataset.specialDayPreview === 'admin')).catch(() => {})); }
     }
 
     async function getEvents() {
@@ -738,7 +707,6 @@
             if (!document.title.startsWith('Admin preview · ')) document.title = 'Admin preview · ' + document.title;
             return previewData.events;
         }
-
         today = localToday();
         const cached = read();
         if (cached && cached.day === today && Date.now() - Number(cached.at || 0) < CACHE_MS &&
@@ -760,7 +728,6 @@
         write({ day: today, at: Date.now(), events, nextChangeAt, serverOffset, timeline: 1 });
         return events;
     }
-
     const previewRequested = new URLSearchParams(window.location.search).get('ullmsThemePreview');
     async function refreshCalendar() {
         if (refreshing || document.visibilityState === 'hidden') return;
