@@ -20,6 +20,81 @@
     let avuruduStylesReady = null;
     let occasionStylesReady = null;
     const PREMIUM_OCCASIONS = new Set(['new-year', 'vesak', 'poson', 'asala']);
+
+    // Shared frequency-reactive glow for every special-day theme.
+    // Audio owners dispatch: ullms:special-theme-audio { audio, active }.
+    let themeAudioContext = null, themeAudioSource = null, themeAnalyser = null;
+    let themeAudioElement = null, themeAudioFrame = 0, themeAudioOverlay = null;
+    let themeAudioEnergy = 0, themeAudioTarget = 0;
+    function stopThemeAudioGlow() {
+        cancelAnimationFrame(themeAudioFrame);
+        themeAudioFrame = 0;
+        themeAudioTarget = 0;
+        themeAudioEnergy = 0;
+        themeAudioOverlay?.remove();
+        themeAudioOverlay = null;
+        root.style.removeProperty('--special-audio-energy');
+    }
+    function ensureThemeAudioOverlay() {
+        if (themeAudioOverlay?.isConnected) return;
+        themeAudioOverlay = document.createElement('div');
+        themeAudioOverlay.className = 'special-theme-audio-glow';
+        themeAudioOverlay.setAttribute('aria-hidden', 'true');
+        document.body.append(themeAudioOverlay);
+    }
+    function animateThemeAudioGlow() {
+        if (!themeAnalyser || !themeAudioElement || themeAudioElement.paused ||
+            !root.dataset.specialDay || effectsPaused() || document.visibilityState === 'hidden') {
+            stopThemeAudioGlow();
+            return;
+        }
+        const bins = new Uint8Array(themeAnalyser.frequencyBinCount);
+        themeAnalyser.getByteFrequencyData(bins);
+        const sample = (from, to) => {
+            let sum = 0, count = 0;
+            for (let i = from; i < Math.min(to, bins.length); i++) { sum += bins[i]; count++; }
+            return count ? sum / count / 255 : 0;
+        };
+        // Bass and mid frequencies create a restrained luminance pulse, not a waveform.
+        const bass = sample(1, 12), mids = sample(12, 72), highs = sample(72, 180);
+        themeAudioTarget = Math.min(1, bass * .48 + mids * .38 + highs * .14);
+        themeAudioEnergy += (themeAudioTarget - themeAudioEnergy) * .16;
+        ensureThemeAudioOverlay();
+        root.style.setProperty('--special-audio-energy', String(themeAudioEnergy.toFixed(3)));
+        themeAudioFrame = requestAnimationFrame(animateThemeAudioGlow);
+    }
+    async function startThemeAudioGlow(audio) {
+        if (!(audio instanceof HTMLMediaElement)) return;
+        themeAudioElement = audio;
+        try {
+            if (!themeAudioContext) themeAudioContext = new (window.AudioContext || window.webkitAudioContext)();
+            if (!themeAudioSource || themeAudioElement !== audio) {
+                themeAudioSource = themeAudioContext.createMediaElementSource(audio);
+                themeAnalyser = themeAudioContext.createAnalyser();
+                themeAnalyser.fftSize = 512;
+                themeAnalyser.smoothingTimeConstant = .82;
+                themeAudioSource.connect(themeAnalyser);
+                themeAnalyser.connect(themeAudioContext.destination);
+            }
+            await themeAudioContext.resume();
+            cancelAnimationFrame(themeAudioFrame);
+            animateThemeAudioGlow();
+        } catch (error) {
+            // Cross-origin audio without bucket CORS permission cannot be analysed.
+            console.warn('[special-theme] Audio-reactive glow unavailable; music playback remains unaffected.', error);
+            stopThemeAudioGlow();
+        }
+    }
+    window.addEventListener('ullms:special-theme-audio', event => {
+        const audio = event.detail?.audio;
+        if (!event.detail?.active) { stopThemeAudioGlow(); return; }
+        startThemeAudioGlow(audio);
+    });
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') stopThemeAudioGlow();
+        else if (themeAudioElement && !themeAudioElement.paused && root.dataset.specialDay) startThemeAudioGlow(themeAudioElement);
+    });
+
     let avuruduStudioReady = null;
     function loadStylesheet(path, marker) {
         return new Promise(resolve => {
@@ -57,6 +132,7 @@
     }
 
     function removeEffects() {
+        stopThemeAudioGlow();
         clearInterval(countdownTimer);
         delete root.dataset.specialDay;
         delete root.dataset.studentHeroEvent;
