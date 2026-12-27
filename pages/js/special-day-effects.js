@@ -692,6 +692,8 @@
                 return value;
             });
         }
+        // Admin-only preview action: render the post-midnight banner without changing the real schedule.
+        node.addEventListener('ny-preview-arrival', renderCelebration);
         function update(initial = false) {
             if (!initial && document.visibilityState === 'hidden') return;
             const remaining = Math.max(0, Math.ceil((target - Date.now() - serverOffset) / 1000));
