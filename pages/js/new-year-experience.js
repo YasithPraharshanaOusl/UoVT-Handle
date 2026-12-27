@@ -13,7 +13,7 @@ export function mountNewYearExperience(event, adminPreview, banner) {
     const canvas = document.createElement('canvas');
     art.append(canvas);
     const ctx = canvas.getContext('2d');
-    let hero, toolbar, frame, timer, simTimer, last, w, h, palette, rocket;
+    let hero, toolbar, toolbarResizeHandler, frame, timer, simTimer, last, w, h, palette, rocket;
     let paused = false, inView = true, ambient = true, side = false, parts = [];
     const active = () => hero && inView && !paused && !motion.matches &&
         document.visibilityState !== 'hidden' && !root.classList.contains('festive-effects-off');
@@ -174,7 +174,8 @@ export function mountNewYearExperience(event, adminPreview, banner) {
     };
     dragHandle.addEventListener('pointerup', stopDrag);
     dragHandle.addEventListener('pointercancel', stopDrag);
-    window.addEventListener('resize', clampToolbar);
+    toolbarResizeHandler = clampToolbar;
+    window.addEventListener('resize', toolbarResizeHandler);
     const status = q(toolbar,'p');
     const toggle = q(toolbar,'[data-ny-action="pause"]');
     function simulate(seconds) {
@@ -226,6 +227,7 @@ export function mountNewYearExperience(event, adminPreview, banner) {
         document.removeEventListener('visibilitychange',sync);
         clock?.removeEventListener('ny-midnight',midnight);
         art.remove();
+        if (toolbarResizeHandler) window.removeEventListener('resize', toolbarResizeHandler);
         toolbar?.remove();
         delete root.dataset.nyPreviewSkin;
         delete window.ullmsNewYearExperience;
