@@ -583,7 +583,10 @@
             const pad = n => String(n).padStart(2, '0');
             node.textContent = remaining ? (days ? days + 'd ' : '') + pad(hours) + ':' + pad(mins) + ':' + pad(secs) : 'Welcome ' + year;
             node.setAttribute('aria-label', remaining ? days + ' days, ' + hours + ' hours, ' + mins + ' minutes, ' + secs + ' seconds until New Year ' + year : 'Happy New Year ' + year);
-            if (!remaining) clearInterval(countdownTimer);
+            if (!remaining) {
+                clearInterval(countdownTimer);
+                if (!initial) node.dispatchEvent(new Event('ny-midnight'));
+            }
             return remaining > 0;
         }
         if (update(true)) countdownTimer = setInterval(update, 1000);
@@ -686,7 +689,13 @@
             const strip = decorateEventHome(featured);
             showSpecialDayAtmosphere(featured, strip || banner);
         }
-        if (featured.id === 'new-year' && document.body.classList.contains('public-home-page')) { loadStylesheet('/css/new-year-experience.css', 'new-year-experience').then(ok => ok && import('/js/new-year-experience.js').then(module => module.mountNewYearExperience(featured, root.dataset.specialDayPreview === 'admin')).catch(() => {})); }
+        if (premiumReady && featured.id === 'new-year' &&
+            /^\/(?:(?:about|services|contact|account(?:\/(?:login|dashboard))?)\/?)?$/.test(location.pathname)) {
+            loadStylesheet('/css/new-year-experience.css', 'new-year-experience')
+                .then(ok => ok && import('/js/new-year-experience.js?v=' + encodeURIComponent(root.dataset.appVersion || 'dev')).then(module => {
+                    if (banner.isConnected) module.mountNewYearExperience(featured, root.dataset.specialDayPreview === 'admin', banner);
+                })).catch(() => {}); // Keep the shared greeting and clock if optional artwork fails.
+        }
     }
 
     async function getEvents() {

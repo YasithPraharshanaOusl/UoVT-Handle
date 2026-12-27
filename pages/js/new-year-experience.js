@@ -1,41 +1,174 @@
-const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false;
+// The shared banner owns the real Colombo clock. Simulations only update the admin panel.
+const selector = '.public-home-page .home-landing, .info-page .info-hero, .services-page .services-hero, #dashboard > .account-hero, .student-auth-story';
 const q = (root, selector) => root.querySelector(selector);
-const pad = n => String(Math.max(0,n)).padStart(2,'0');
-const yearOf = ms => Number(new Intl.DateTimeFormat('en',{timeZone:'Asia/Colombo',year:'numeric'}).format(new Date(ms)));
-const nextTarget = () => { const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Colombo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value])); const y=Number(p.year)+(p.month==='01'&&Number(p.day)<=7?0:1); return Date.parse(y+'-01-01T00:00:00+05:30'); };
 
-export function mountNewYearExperience(event, adminPreview=false) {
- const landing=document.querySelector('.public-home-page .home-landing'), copy=landing?.querySelector('.home-hero-copy'), desc=copy?.querySelector('.home-hero-description');
- if(!landing||!copy||!desc||window.ullmsNewYearExperience) return null;
- const target=Number.isFinite(event?.countdownAt)?event.countdownAt:nextTarget(), year=yearOf(target);
- const count=document.createElement('section'); count.className='ny-experience-countdown'; count.setAttribute('aria-label','New Year countdown');
- count.innerHTML='<div class="ny-experience-countdown__intro"><span aria-hidden="true">✦</span><span>A NEW YEAR OF LEARNING BEGINS IN</span><strong>'+year+'</strong></div><div class="ny-experience-countdown__units"><div class="ny-experience-countdown__unit"><strong data-ny-days>00</strong><span>Days</span></div><div class="ny-experience-countdown__unit"><strong data-ny-hours>00</strong><span>Hours</span></div><div class="ny-experience-countdown__unit"><strong data-ny-minutes>00</strong><span>Minutes</span></div><div class="ny-experience-countdown__unit"><strong data-ny-seconds>00</strong><span>Seconds</span></div></div><p class="ny-experience-countdown__greeting" data-ny-greeting>Wishing you a bright year of discovery and achievement.</p>';
- desc.insertAdjacentElement('afterend',count);
- const canvas=document.createElement('canvas'); canvas.className='ny-experience-canvas'; canvas.setAttribute('aria-hidden','true'); landing.prepend(canvas);
- const ctx=canvas.getContext('2d',{alpha:true}), mobile=()=>window.matchMedia?.('(max-width:760px)')?.matches??false, dpr=()=>Math.min(devicePixelRatio||1,mobile()?1.35:1.75);
- let w=1,h=1,frame=0,last=0,parts=[],ambient=!reduced,paused=reduced,visible=document.visibilityState!=='hidden',inView=true,simTarget=null,simPlayed=false,realPlayed=Date.now()>=target,dead=false;
- const timers=[];
- function resize(){const r=landing.getBoundingClientRect();w=Math.max(1,r.width);h=Math.max(1,r.height);canvas.width=Math.round(w*dpr());canvas.height=Math.round(h*dpr());canvas.style.width=w+'px';canvas.style.height=h+'px';ctx.setTransform(dpr(),0,0,dpr(),0,0);}
- function burst(x,y,n=64,confetti=false){if(reduced||dead)return;const colors=confetti?['#e9c982','#fff0c7','#b98745']:['#f1d69b','#d5a65d','#fff0c7'];for(let i=0;i<n&&parts.length<430;i++){const a=Math.PI*2*i/n+Math.random()*.08,s=1+Math.random()*4;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-(confetti?1:0),g:confetti?.055:.04,life:confetti?140:90,max:confetti?140:90,size:confetti?2+Math.random()*4:.8+Math.random()*1.5,color:colors[i%3],kind:confetti?'confetti':'spark',spin:Math.random()*6});}}
- function fireworks(){if(reduced)return;[.2,.5,.8].forEach((x,i)=>timers.push(setTimeout(()=>{if(!dead)burst(w*x,h*(.25+(i%2)*.1),66);},i*420)));}
- function confetti(){burst(w/2,h*.3,120,true);}
- function tick(){const simulated=simTarget!==null,end=simulated?simTarget:target,left=Math.max(0,Math.ceil((end-Date.now())/1000)),v={days:Math.floor(left/86400),hours:Math.floor(left/3600)%24,minutes:Math.floor(left/60)%60,seconds:left%60};Object.entries(v).forEach(([k,n])=>{const el=q(count,'[data-ny-'+k+']'),s=pad(n);if(el&&el.textContent!==s){el.textContent=s;el.classList.remove('is-ticking');void el.offsetWidth;el.classList.add('is-ticking');}});if(!left&&simulated&&!simPlayed){simPlayed=true;q(count,'[data-ny-greeting]').textContent='Midnight simulation · real event schedule unchanged.';fireworks();confetti();}else if(!left&&!simulated&&!realPlayed){realPlayed=true;q(count,'[data-ny-greeting]').textContent='Happy New Year '+year+' · සුභ නව වසරක් වේවා! · இனிய புத்தாண்டு நல்வாழ்த்துக்கள்!';fireworks();}}
- function draw(now){frame=0;if(dead||paused||!visible||!inView)return;const dt=Math.min(2,(now-(last||now))/16.67);last=now;ctx.clearRect(0,0,w,h);if(ambient&&parts.length<(mobile()?16:32)&&Math.random()<.035*dt)parts.push({x:Math.random()*w,y:h+3,vx:(Math.random()-.5)*.2,vy:-.25-Math.random()*.3,life:240,max:240,size:.7+Math.random(),color:'#e7c47e',kind:'mote'});parts=parts.filter(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.g||0;p.life-=dt;ctx.globalAlpha=p.kind==='mote'?Math.min(.4,p.life/p.max*.35):Math.max(0,p.life/p.max);ctx.fillStyle=p.color;if(p.kind==='confetti'){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.spin+=.08*dt);ctx.fillRect(-p.size/2,-p.size,p.size,p.size*1.8);ctx.restore();}else{ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill();}return p.life>0&&p.y<h+12;});ctx.globalAlpha=1;if(parts.length||ambient)frame=requestAnimationFrame(draw);}
- function start(){if(!dead&&!paused&&visible&&inView&&!frame)frame=requestAnimationFrame(draw);}
- function pause(v){paused=Boolean(v)||reduced;if(paused&&frame){cancelAnimationFrame(frame);frame=0;}else start();}
- let observer=null;if('IntersectionObserver'in window){observer=new IntersectionObserver(entries=>{inView=entries[0]?.isIntersecting??true;if(inView)start();else if(frame){cancelAnimationFrame(frame);frame=0;}});observer.observe(landing);}
- const ro='ResizeObserver'in window?new ResizeObserver(resize):null;ro?.observe(landing);if(!ro)window.addEventListener('resize',resize);resize();
- const onVisibility=()=>{visible=document.visibilityState!=='hidden';if(visible)start();else if(frame){cancelAnimationFrame(frame);frame=0;}};document.addEventListener('visibilitychange',onVisibility);
- const ticker=setInterval(tick,1000);tick();if(realPlayed)q(count,'[data-ny-greeting]').textContent='Welcome to '+year+' · සුභ නව වසරක් වේවා! · இனிய புத்தாண்டு நல்வாழ்த்துக்கள்!';start();
- let toolbar=null;
+export function mountNewYearExperience(event, adminPreview, banner) {
+    if (window.ullmsNewYearExperience || event.id !== 'new-year') return;
+    const root = document.documentElement;
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const clock = q(banner, '.special-day-countdown');
+    const art = document.createElement('div');
+    art.className = 'ny-sky';
+    art.setAttribute('aria-hidden', 'true');
+    const canvas = document.createElement('canvas');
+    art.append(canvas);
+    const ctx = canvas.getContext('2d');
+    let hero, toolbar, frame, timer, simTimer, last, w, h, palette;
+    let paused = false, inView = true, ambient = true, side = false, parts = [];
+    const active = () => hero && inView && !paused && !motion.matches &&
+        document.visibilityState !== 'hidden' && !root.classList.contains('festive-effects-off');
+
+    function draw(now) {
+        frame = 0;
+        if (!active()) return;
+        if (now - last >= 32 || !last) {
+            const dt = Math.min(50, now - last || 32) / 1000;
+            last = now;
+            ctx.clearRect(0, 0, w, h);
+            parts = parts.filter(p => {
+                p.t += dt;
+                if (p.t >= p.life) return false;
+                const x = p.x, y = p.y;
+                p.vy += dt * 42;
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                ctx.globalAlpha = (1 - p.t / p.life) ** 1.4;
+                ctx.strokeStyle = p.color;
+                ctx.lineWidth = p.paper ? 3 : 1.45;
+                ctx.beginPath();
+                ctx.moveTo(p.x, p.y);
+                if (p.paper) ctx.lineTo(p.x + 5*Math.sin(p.t*9), p.y + 4);
+                else ctx.lineTo(x + (x-p.x)*2, y + (y-p.y)*2);
+                ctx.stroke();
+                return true;
+            });
+        }
+        if (parts.length) frame = requestAnimationFrame(draw);
+    }
+
+    function burst(at, paper = false) {
+        if (!ctx || !active()) return;
+        const n = w < 600 ? 18 : 36;
+        for (let i = 0; i < n && parts.length < 144; i++) {
+            const a = i * 2 * Math.PI / n;
+            const speed = (i % 2 ? 1 : .62) * Math.min(115, w*.16, h*.52);
+            parts.push({ x: w*at, y: h*(at < .5 ? .31 : .24), t: 0,
+                vx: Math.cos(a)*speed, vy: Math.sin(a)*speed - 16,
+                color: palette[i%3], paper, life: paper ? 2.3 : 1.55 });
+        }
+        if (!frame) { last = 0; frame = requestAnimationFrame(draw); }
+    }
+    function fireworks() { burst(.09); burst(.91); }
+    function confetti() { burst(.16, true); burst(.84, true); }
+    function midnight() { fireworks(); confetti(); }
+    function pulse() {
+        burst(side ? .085 : .915);
+        side = !side;
+        timer = setTimeout(pulse, w < 600 ? 8500 : 6200);
+    }
+    function sync() {
+        clearTimeout(timer);
+        cancelAnimationFrame(frame);
+        frame = 0;
+        parts = [];
+        ctx?.clearRect(0,0,w || 0,h || 0);
+        art.classList.toggle('ny-still', !active() || !ambient);
+        if (!active() || !ctx) return;
+        const css = getComputedStyle(art);
+        palette = ['--ny-gold','--ny-ice','--ny-light'].map(key => css.getPropertyValue(key).trim());
+        if (ambient) timer = setTimeout(pulse, 650);
+    }
+    function resize() {
+        const scale = Math.min(window.devicePixelRatio || 1, 1.5);
+        w = art.clientWidth;
+        h = art.clientHeight;
+        canvas.width = Math.round(w*scale);
+        canvas.height = Math.round(h*scale);
+        ctx?.setTransform(scale,0,0,scale,0,0);
+        sync();
+    }
+    const io = window.IntersectionObserver && new IntersectionObserver(([entry]) => {
+        inView = entry.isIntersecting;
+        sync();
+    });
+    const ro = window.ResizeObserver && new ResizeObserver(resize);
+    function attach() {
+        const next = document.querySelector(selector);
+        if (hero === next && art.isConnected) return;
+        io?.disconnect();
+        hero = next;
+        if (!hero) { sync(); return; }
+        hero.append(art);
+        io?.observe(hero);
+        resize();
+    }
+    const changes = new MutationObserver(sync);
+    changes.observe(root,{attributes:true,attributeFilter:['class','data-theme','data-tone','data-ny-preview-skin']});
+    ro?.observe(art);
+    if (!ro) window.addEventListener('resize',resize);
+    motion.addListener(sync);
+    document.addEventListener('visibilitychange',sync);
+    document.addEventListener('site-main-ready',attach);
+    clock?.addEventListener('ny-midnight',midnight);
+    attach();
  if(adminPreview&&document.documentElement.dataset.specialDayPreview==='admin'){
   toolbar=document.createElement('aside');toolbar.className='ny-admin-toolbar';toolbar.setAttribute('aria-label','Authorized New Year preview controls');
   toolbar.innerHTML='<div class="ny-admin-toolbar__heading"><span>✦ New Year preview</span><b>ADMIN</b><button type="button" data-ny-collapse aria-expanded="true" aria-label="Collapse controls">−</button></div><div class="ny-admin-toolbar__actions"><button type="button" data-ny-action="countdown">Test 10s countdown</button><button type="button" data-ny-action="midnight">Test midnight</button><button type="button" data-ny-action="fireworks">Fireworks FX</button><button type="button" data-ny-action="confetti">Confetti</button><button type="button" data-ny-action="ambient">Golden particles</button><button type="button" data-ny-action="pause">Pause effects</button><button type="button" data-ny-action="reset">Reset preview</button><label>Theme <select data-ny-skin><option value="auto">Current</option><option value="light">Light</option><option value="dark">Dark</option><option value="night">Night</option></select></label></div><p role="status" aria-live="polite">Authorized preview · simulations do not change the real schedule.</p>';
   document.body.append(toolbar);
-  toolbar.addEventListener('click',e=>{const b=e.target.closest('[data-ny-action]');if(!b)return;switch(b.dataset.nyAction){case'countdown':simTarget=Date.now()+10000;simPlayed=false;tick();break;case'midnight':simTarget=Date.now();simPlayed=false;tick();break;case'fireworks':fireworks();break;case'confetti':confetti();break;case'ambient':ambient=!ambient;if(ambient)start();b.setAttribute('aria-pressed',String(ambient));break;case'pause':pause(!paused);b.textContent=paused?'Resume effects':'Pause effects';break;case'reset':simTarget=null;simPlayed=false;parts=[];ambient=!reduced;pause(false);tick();q(count,'[data-ny-greeting]').textContent='Wishing you a bright year of discovery and achievement.';break;}});
+    const status = q(toolbar,'p');
+    const toggle = q(toolbar,'[data-ny-action="pause"]');
+    function simulate(seconds) {
+        clearInterval(simTimer);
+        const end = Date.now() + seconds * 1000;
+        function tick() {
+            const left = Math.ceil((end-Date.now())/1000);
+            status.textContent = left > 0 ? 'Preview · 00:00:' + String(left).padStart(2,'0') :
+                'Happy New Year! · සුබ නව වසරක් වේවා! · இனிய புத்தாண்டு நல்வாழ்த்துகள்!';
+            if (left <= 0) { clearInterval(simTimer); midnight(); }
+        }
+        simTimer = setInterval(tick,1000);
+        tick();
+    }
+    toolbar.addEventListener('click', e => {
+        const b = e.target.closest('[data-ny-action]');
+        if (!b) return;
+        switch (b.dataset.nyAction) {
+            case 'countdown': simulate(10); break;
+            case 'midnight': simulate(0); break;
+            case 'fireworks': fireworks(); break;
+            case 'confetti': confetti(); break;
+            case 'ambient': ambient = !ambient; sync(); break;
+            case 'pause': paused = !paused; sync(); break;
+            case 'reset':
+                clearInterval(simTimer);
+                status.textContent = 'Preview reset · real event schedule unchanged.';
+                q(toolbar,'select').value = 'auto';
+                delete root.dataset.nyPreviewSkin;
+                paused = false;
+                ambient = true;
+                sync();
+        }
+        toggle.textContent = paused ? 'Resume effects' : 'Pause effects';
+        q(toolbar,'[data-ny-action="ambient"]').setAttribute('aria-pressed', String(ambient));
+    });
   q(toolbar,'[data-ny-collapse]').addEventListener('click',e=>{const c=toolbar.classList.toggle('is-collapsed');e.currentTarget.textContent=c?'+':'−';e.currentTarget.setAttribute('aria-expanded',String(!c));});
   q(toolbar,'[data-ny-skin]').addEventListener('change',e=>{if(e.target.value==='auto')delete document.documentElement.dataset.nyPreviewSkin;else document.documentElement.dataset.nyPreviewSkin=e.target.value;});
  }
- const api={fireworks,confetti,destroy(){if(dead)return;dead=true;clearInterval(ticker);timers.forEach(clearTimeout);if(frame)cancelAnimationFrame(frame);observer?.disconnect();ro?.disconnect();if(!ro)window.removeEventListener('resize',resize);document.removeEventListener('visibilitychange',onVisibility);count.remove();canvas.remove();toolbar?.remove();delete document.documentElement.dataset.nyPreviewSkin;}};
- window.ullmsNewYearExperience=api;return api;
+    window.ullmsNewYearExperience = { destroy() {
+        clearTimeout(timer);
+        clearInterval(simTimer);
+        cancelAnimationFrame(frame);
+        changes.disconnect();
+        io?.disconnect();
+        ro?.disconnect();
+        motion.removeListener(sync);
+        window.removeEventListener('resize',resize);
+        document.removeEventListener('visibilitychange',sync);
+        document.removeEventListener('site-main-ready',attach);
+        clock?.removeEventListener('ny-midnight',midnight);
+        art.remove();
+        toolbar?.remove();
+        delete root.dataset.nyPreviewSkin;
+        delete window.ullmsNewYearExperience;
+    }};
 }

@@ -1,23 +1,75 @@
-/* ULLMS New Year: scoped hero additions only; standard layout dimensions remain owned by ULLMS. */
-.public-home-page .home-landing{position:relative;isolation:isolate}
-.public-home-page .ny-experience-canvas{position:absolute;inset:0;z-index:1;display:block;width:100%;height:100%;pointer-events:none;user-select:none;contain:strict}
-.public-home-page .home-landing>.home-shell{position:relative;z-index:2}
-.public-home-page .ny-experience-countdown{position:relative;z-index:2;width:min(100%,31rem);margin:1.05rem 0 1.15rem;padding:.85rem 1rem .75rem;border:1px solid color-mix(in srgb,var(--t-warning,rgb(185 135 69)) 38%,var(--t-border));border-radius:1rem;background:color-mix(in srgb,var(--t-surface,rgba(255,255,255,.45)) 80%,transparent);box-shadow:0 12px 32px color-mix(in srgb,var(--t-warning,rgb(185 135 69)) 12%,transparent),inset 0 1px 0 color-mix(in srgb,white 45%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-.public-home-page .ny-experience-countdown__intro{display:flex;align-items:center;gap:.45rem;margin-bottom:.62rem;color:var(--t-muted,var(--t-text));font-size:.66rem;font-weight:750;letter-spacing:.11em;text-transform:uppercase}
-.public-home-page .ny-experience-countdown__intro span:first-child{color:var(--t-warning,rgb(185 135 69));font-size:1rem}
-.public-home-page .ny-experience-countdown__intro strong{margin-left:auto;color:var(--t-warning-text,var(--t-warning,rgb(154 107 38)));font-variant-numeric:tabular-nums}
-.public-home-page .ny-experience-countdown__units{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.48rem}
-.public-home-page .ny-experience-countdown__unit{display:grid;justify-items:center;gap:.15rem;min-width:0;padding:.46rem .2rem;border:1px solid color-mix(in srgb,var(--t-warning,rgb(185 135 69)) 24%,var(--t-border));border-radius:.65rem;background:color-mix(in srgb,var(--t-surface,rgba(255,255,255,.45)) 86%,var(--t-warning-soft,rgb(245 234 212)))}
-.public-home-page .ny-experience-countdown__unit strong{color:var(--t-text);font-size:clamp(1.15rem,2.4vw,1.65rem);font-weight:780;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.035em}
-.public-home-page .ny-experience-countdown__unit span{color:var(--t-muted,var(--t-text));font-size:.62rem;letter-spacing:.04em;text-transform:uppercase}
-.public-home-page .ny-experience-countdown__greeting{margin:.62rem 0 0;color:var(--t-muted,var(--t-text));font-size:.78rem;line-height:1.5}
-.public-home-page .ny-experience-countdown .is-ticking{animation:ny-digit-settle .28s ease-out}
-@keyframes ny-digit-settle{from{opacity:.45;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}
-html[data-ny-preview-skin="light"] .public-home-page .ny-experience-countdown{color:rgb(52 43 29);background:rgba(255,250,240,.94);border-color:rgb(185 138 66)}
-html[data-ny-preview-skin="light"] .public-home-page .ny-experience-countdown :is(strong,p,span){color:rgb(52 43 29)}
-html[data-ny-preview-skin="dark"] .public-home-page .ny-experience-countdown{background:rgba(24,31,44,.92);border-color:rgba(224,190,126,.48)}
-html[data-ny-preview-skin="night"] .public-home-page .ny-experience-countdown{background:rgba(10,18,36,.95);border-color:rgba(230,195,128,.62);box-shadow:0 14px 38px rgba(0,0,0,.35),0 0 26px rgba(230,195,128,.12)}
-.ny-admin-toolbar{position:fixed;z-index:1200;right:1rem;bottom:1rem;width:min(38rem,calc(100vw - 2rem));padding:.72rem;border:1px solid rgba(225,196,137,.42);border-radius:1rem;color:rgb(247 240 223);background:rgba(12,20,34,.96);box-shadow:0 16px 48px rgba(0,0,0,.3);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);font:500 13px/1.4 system-ui,sans-serif}
+/* Use the existing hero bounds. Login retains its sticky positioning. */
+html[data-occasion-premium="new-year"] :is(.info-page .info-hero, .services-page .services-hero) {
+    position: relative;
+}
+.ny-sky {
+    --ny-gold: rgb(202 134 34);
+    --ny-ice: var(--t-accent,rgb(83 145 225));
+    --ny-light: rgb(255 198 92);
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+    user-select: none;
+    contain: strict;
+    background:
+        radial-gradient(ellipse at 94% 0%,color-mix(in srgb,var(--ny-gold) 20%,transparent),transparent 38%),
+        radial-gradient(ellipse at 2% 100%,color-mix(in srgb,var(--t-accent) 14%,transparent),transparent 34%);
+    mask-image: linear-gradient(90deg,black,transparent 24%,transparent 65%,black 95%);
+}
+html[data-theme="dark"] .ny-sky, 
+.student-auth-story .ny-sky, html[data-ny-preview-skin="dark"] .ny-sky {
+    --ny-gold: rgb(255 203 110);
+    --ny-ice: rgb(138 214 255);
+    --ny-light: rgb(255 244 211);
+}
+html[data-ny-preview-skin="light"] .ny-sky {
+    --ny-gold: rgb(198 128 18);
+    --ny-ice: rgb(72 124 215);
+}
+html[data-tone="warm"]:not([data-ny-preview-skin]) .ny-sky, html[data-ny-preview-skin="night"] .ny-sky {
+    --ny-gold: rgb(253 214 138);
+    --ny-ice: rgb(174 146 255);
+}
+.ny-sky canvas { position:absolute; inset:0; width:100%; height:100%; }
+.ny-sky::before, .ny-sky::after {
+    content:"";
+    position:absolute;
+    pointer-events:none;
+}
+.ny-sky::before {
+    inset:0;
+    background:url('/images/special-days/new-year/radial-sparklines-backdrop.svg') 96% 32% / auto 108% no-repeat;
+}
+.ny-sky::after {
+    left:-8%;
+    bottom:-79%;
+    width:118%;
+    height:98%;
+    border-radius:50%;
+    color:color-mix(in srgb,var(--ny-gold) 44%,transparent);
+    border-top:1px solid;
+    box-shadow:0 -5px 0 -4px,0 -15px 0 -14px,0 -22px 32px -23px;
+    animation:ny-horizon 12s ease-in-out infinite alternate;
+}
+@keyframes ny-horizon {
+    from { transform:rotate(-5deg) translateY(3%); }
+    to { transform:rotate(3deg) translateY(9%); }
+}
+html[data-occasion-premium="new-year"] .special-day-countdown {
+    border-color:color-mix(in srgb,var(--t-warning) 55%,var(--t-border));
+    box-shadow:inset 0 1px 8px var(--oc-glow),0 3px 16px var(--oc-glow);
+}
+.ny-sky.ny-still::after, .festive-effects-off .ny-sky::after { animation-play-state:paused; }
+@media(max-width:760px) {
+    .ny-sky { mask-image:linear-gradient(90deg,black,transparent 14%,transparent 80%,black); }
+}
+@media(prefers-reduced-motion:reduce) {
+    .ny-sky::after { animation:none; }
+    .ny-sky canvas { display:none; }
+}
+.ny-admin-toolbar{position:fixed;z-index:1200;left:1rem;max-height:80vh;overflow:auto;box-sizing:border-box;bottom:1rem;width:min(38rem,calc(100vw - 2rem));padding:.72rem;border:1px solid rgba(225,196,137,.42);border-radius:1rem;color:rgb(247 240 223);background:rgba(12,20,34,.96);box-shadow:0 16px 48px rgba(0,0,0,.3);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);font:500 13px/1.4 system-ui,sans-serif}
 .ny-admin-toolbar__heading{display:flex;align-items:center;gap:.65rem;font-weight:750}
 .ny-admin-toolbar__heading b{padding:.16rem .42rem;border-radius:999px;color:rgb(185 244 209);background:rgba(40,150,94,.2);font-size:.62rem;letter-spacing:.08em}
 .ny-admin-toolbar__heading button{margin-left:auto;width:2rem;height:2rem;border:1px solid rgba(255,255,255,.2);border-radius:.55rem;color:inherit;background:transparent;cursor:pointer}
@@ -28,7 +80,3 @@ html[data-ny-preview-skin="night"] .public-home-page .ny-experience-countdown{ba
 .ny-admin-toolbar__actions label{display:flex;align-items:center;gap:.4rem;color:rgb(230 214 183)}
 .ny-admin-toolbar p{margin:.55rem 0 0;color:rgb(198 208 220);font-size:.72rem}
 .ny-admin-toolbar.is-collapsed .ny-admin-toolbar__actions,.ny-admin-toolbar.is-collapsed p{display:none}
-@media(max-width:760px){.public-home-page .ny-experience-countdown{margin:.85rem 0 1rem;padding:.72rem}.public-home-page .ny-experience-countdown__units{gap:.3rem}.public-home-page .ny-experience-countdown__unit{padding:.43rem .1rem}.public-home-page .ny-experience-countdown__unit strong{font-size:1.12rem}.public-home-page .ny-experience-countdown__intro{font-size:.57rem;letter-spacing:.07em}.ny-admin-toolbar{right:.55rem;bottom:.55rem;width:calc(100vw - 1.1rem);padding:.58rem}.ny-admin-toolbar__actions button,.ny-admin-toolbar__actions select{min-height:2.5rem}}
-html.festive-effects-off .public-home-page .ny-experience-canvas{display:none}
-html.avurudu-document-hidden .public-home-page .ny-experience-canvas{visibility:hidden}
-@media(prefers-reduced-motion:reduce){.public-home-page .ny-experience-countdown .is-ticking{animation:none!important}}

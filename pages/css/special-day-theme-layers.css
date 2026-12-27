@@ -380,7 +380,7 @@ html.avurudu-document-hidden .special-day-top-art--new-year::before,html.avurudu
 .public-home-page .special-day-top-art--new-year .sd-new-year-rocket::after {
     content: "";
     position: absolute;
-    top: -31px;
+    top: 0;
     left: 1px;
     width: 2px;
     height: 2px;
@@ -403,7 +403,7 @@ html.avurudu-document-hidden .special-day-top-art--new-year::before,html.avurudu
     0%, 8% { opacity: 0; transform: translate3d(0, 0, 0); }
     12% { opacity: .95; }
     36% { opacity: 1; transform: translate3d(0, -31px, 0); }
-    43%, 100% { opacity: 0; transform: translate3d(0, -34px, 0); }
+    58%, 100% { opacity: 0; transform: translate3d(0, -34px, 0); }
 }
 @keyframes sd-new-year-rocket-burst {
     0%, 34% { opacity: 0; transform: scale(.15); }
@@ -434,78 +434,11 @@ html.avurudu-document-hidden[data-occasion-premium="new-year"] .special-day-bann
 }
 @media (max-width: 760px) {
     .public-home-page .special-day-top-art--new-year .sd-new-year-rocket::before { height: 17px; }
-    .public-home-page .special-day-top-art--new-year .sd-new-year-rocket::after { top: -22px; }
+    .public-home-page .special-day-top-art--new-year .sd-new-year-rocket::after { top: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
     .public-home-page .special-day-top-art--new-year .sd-new-year-rocket,
     .public-home-page .special-day-top-art--new-year .sd-new-year-rocket::before,
     .public-home-page .special-day-top-art--new-year .sd-new-year-rocket::after,
     html[data-occasion-premium="new-year"] .special-day-banner { animation: none !important; }
-}
-
-
-/* New Year public-page edition: extend the same celebration beyond the homepage.
-   These are decorative paint layers only: no new flow content, no layout or type scale changes.
-   All colour comes from the active ULLMS semantic tokens, so every Light/Dark/tone theme stays native. */
-html[data-special-day~="new-year"] body:not(.public-home-page) {
-    background-image:
-        radial-gradient(ellipse at 8% 12%, color-mix(in srgb,var(--t-warning) 10%,transparent),transparent 27rem),
-        radial-gradient(ellipse at 92% 58%, color-mix(in srgb,var(--t-accent) 7%,transparent),transparent 30rem);
-    background-repeat:no-repeat;
-    background-attachment:scroll;
-}
-html[data-special-day~="new-year"] body:not(.public-home-page) main#siteMain,
-html[data-special-day~="new-year"] body:not(.public-home-page) main#dashboard,
-html[data-special-day~="new-year"] body:not(.public-home-page) main#library {
-    background-image:
-        radial-gradient(circle at 5% 4%,color-mix(in srgb,var(--t-warning) 9%,transparent) 0 1px,transparent 2px),
-        radial-gradient(circle at 91% 13%,color-mix(in srgb,var(--t-warning) 12%,transparent) 0 1.5px,transparent 3px),
-        radial-gradient(circle at 78% 74%,color-mix(in srgb,var(--t-accent) 8%,transparent) 0 1px,transparent 2.5px);
-    background-size:100% 100%;
-    background-repeat:no-repeat;
-}
-html[data-special-day~="new-year"] body:not(.public-home-page) :is(.info-hero,.services-hero,.overview-hero,.site-page-hero,.content-hero,.account-hero,.student-auth-story) {
-    position:relative;
-    isolation:isolate;
-    overflow:hidden;
-    box-shadow:0 16px 42px color-mix(in srgb,var(--t-warning) 11%,transparent),0 1px 0 color-mix(in srgb,var(--t-warning) 25%,var(--t-border));
-}
-html[data-special-day~="new-year"] body:not(.public-home-page) :is(.info-hero,.services-hero,.overview-hero,.site-page-hero,.content-hero,.account-hero,.student-auth-story)::after {
-    content:"";
-    position:absolute;
-    z-index:0;
-    inset:0;
-    pointer-events:none;
-    background:
-        radial-gradient(circle at 88% 18%,color-mix(in srgb,var(--t-warning) 20%,transparent) 0 1px,transparent 2px),
-        radial-gradient(circle at 94% 34%,color-mix(in srgb,var(--t-warning) 30%,transparent) 0 1.5px,transparent 3px),
-        radial-gradient(circle at 82% 72%,color-mix(in srgb,var(--t-accent) 16%,transparent) 0 1px,transparent 2px),
-        radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--t-warning) 13%,transparent),transparent 48%);
-    background-size:100% 100%;
-    animation:ny-public-glimmer 9s ease-in-out infinite alternate;
-}
-html[data-special-day~="new-year"] body:not(.public-home-page) :is(.info-hero,.services-hero,.overview-hero,.site-page-hero,.content-hero,.account-hero,.student-auth-story) > * {
-    position:relative;
-    z-index:1;
-}
-html[data-special-day~="new-year"] body:not(.public-home-page) :is(.overview-hero,.site-page-hero,.content-hero,.account-hero) {
-    outline:1px solid color-mix(in srgb,var(--t-warning) 17%,transparent);
-    outline-offset:-1px;
-}
-html[data-special-day~="new-year"] body:not(.public-home-page) .special-day-banner {
-    box-shadow:0 8px 28px color-mix(in srgb,var(--t-warning) 10%,transparent);
-}
-@keyframes ny-public-glimmer {
-    from { opacity:.48; background-position:0 0,0 0,0 0,0 0; }
-    to { opacity:.92; background-position:2px -3px,-3px 2px,2px 3px,0 0; }
-}
-html.festive-effects-off[data-special-day~="new-year"] body:not(.public-home-page) :is(.info-hero,.services-hero,.overview-hero,.site-page-hero,.content-hero,.account-hero,.student-auth-story)::after {
-    animation:none;
-    opacity:.55;
-}
-html.avurudu-document-hidden[data-special-day~="new-year"] body:not(.public-home-page) :is(.info-hero,.services-hero,.overview-hero,.site-page-hero,.content-hero,.account-hero,.student-auth-story)::after {
-    animation-play-state:paused;
-}
-@media(prefers-reduced-motion:reduce) {
-    html[data-special-day~="new-year"] body:not(.public-home-page) :is(.info-hero,.services-hero,.overview-hero,.site-page-hero,.content-hero,.account-hero,.student-auth-story)::after { animation:none; }
 }
