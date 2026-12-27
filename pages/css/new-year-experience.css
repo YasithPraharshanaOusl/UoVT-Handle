@@ -424,39 +424,48 @@ html[data-ny-edition] .ny-edition .special-day-countdown.ny-arrived {
     82%{opacity:.78}
     100%{opacity:0;transform:translate3d(7vw,112vh,0) rotate(620deg) scale(1.08)}
 }
-.ny-finale-burst {
-    position:absolute; width:clamp(90px,13vw,190px); aspect-ratio:1;
-    border-radius:50%; opacity:0; transform:scale(.15);
-    background:repeating-conic-gradient(from 0deg,rgba(255,220,151,0) 0deg 8deg,rgba(255,220,151,.95) 8.5deg 9.5deg,rgba(255,174,76,0) 10deg 18deg);
+/* Rockets travel away from the HAPPY NEW YEAR label and from both lower corners,
+   then burst only when they reach their destinations. */
+.ny-finale-shot {
+    position:absolute; width:2px; height:2px; border-radius:50%;
+    opacity:0; pointer-events:none;
+}
+.ny-finale-shot::before {
+    content:""; position:absolute; left:0; top:0; width:3px; height:clamp(22px,4vh,42px);
+    border-radius:99px; background:linear-gradient(to top,transparent,rgba(255,188,91,.18),#fff2cf);
+    box-shadow:0 0 9px 2px rgba(255,196,104,.7);
+    transform:translate(-50%,-100%);
+}
+.ny-finale-shot::after {
+    content:""; position:absolute; left:50%; top:50%;
+    width:clamp(76px,10vw,138px); aspect-ratio:1; border-radius:50%;
+    background:repeating-conic-gradient(from 0deg,rgba(255,220,151,0) 0deg 7deg,rgba(255,231,183,.98) 7.5deg 8.5deg,rgba(255,174,76,0) 9deg 17deg);
     -webkit-mask-image:radial-gradient(circle,transparent 0 8%,#000 13% 52%,transparent 72%);
     mask-image:radial-gradient(circle,transparent 0 8%,#000 13% 52%,transparent 72%);
     filter:drop-shadow(0 0 9px rgba(255,190,95,.75));
+    opacity:0; transform:translate(-50%,-50%) scale(.12);
 }
-.ny-finale-burst::after {
-    content:""; position:absolute; inset:35%; border-radius:50%;
-    background:radial-gradient(circle,#fff4d6 0 8%,rgba(255,196,105,.85) 25%,transparent 72%);
-    box-shadow:0 0 22px 8px rgba(255,188,91,.48);
+.ny-countdown-overlay.is-new-year-go .ny-finale-shot {animation:ny-finale-travel 1.65s ease-out infinite}
+.ny-countdown-overlay.is-new-year-go .ny-finale-shot::after {
+    animation:ny-finale-impact 1.65s ease-out infinite;
 }
-.ny-countdown-overlay.is-new-year-go .ny-finale-burst {animation:ny-finale-firework 1.9s ease-out infinite}
-.ny-finale-burst--label-left {left:calc(50% - clamp(210px,27vw,350px));top:43%;animation-delay:.1s!important}
-.ny-finale-burst--label-right {right:calc(50% - clamp(210px,27vw,350px));top:43%;animation-delay:.75s!important}
-.ny-finale-burst--corner-left {left:3%;bottom:5%;width:clamp(85px,11vw,155px);animation-delay:1.15s!important}
-.ny-finale-burst--corner-right {right:3%;bottom:5%;width:clamp(85px,11vw,155px);animation-delay:1.55s!important}
-@keyframes ny-finale-firework {
-    0%{opacity:0;transform:scale(.12) rotate(-12deg)}
-    12%{opacity:.95}
-    65%{opacity:.8;transform:scale(1) rotate(8deg)}
-    100%{opacity:0;transform:scale(1.28) rotate(18deg)}
+.ny-finale-shot--label-left {left:43%;top:48%;--shot-x:-34vw;--shot-y:-2vh;animation-delay:0s!important}
+.ny-finale-shot--label-right {left:57%;top:48%;--shot-x:34vw;--shot-y:-2vh;animation-delay:.42s!important}
+.ny-finale-shot--corner-left {left:4%;top:94%;--shot-x:22vw;--shot-y:-55vh;animation-delay:.84s!important}
+.ny-finale-shot--corner-right {left:96%;top:94%;--shot-x:-22vw;--shot-y:-55vh;animation-delay:1.26s!important}
+@keyframes ny-finale-travel {
+    0%,8%{opacity:0;transform:translate(0,0)}
+    12%{opacity:1}
+    62%{opacity:1;transform:translate(var(--shot-x),var(--shot-y))}
+    63%,100%{opacity:0;transform:translate(var(--shot-x),var(--shot-y))}
 }
-@media(max-width:600px) {
-    .ny-finale-burst {width:clamp(66px,20vw,105px)}
-    .ny-finale-burst--label-left {left:1%;top:34%}
-    .ny-finale-burst--label-right {right:1%;top:34%}
-    .ny-finale-burst--corner-left {left:-3%;bottom:8%}
-    .ny-finale-burst--corner-right {right:-3%;bottom:8%}
-    .ny-finale-petal {width:8px;height:13px}
+@keyframes ny-finale-impact {
+    0%,58%{opacity:0;transform:translate(-50%,-50%) scale(.12)}
+    64%{opacity:1;transform:translate(-50%,-50%) scale(.42)}
+    82%{opacity:.82;transform:translate(-50%,-50%) scale(1)}
+    100%{opacity:0;transform:translate(-50%,-50%) scale(1.28)}
 }
 @media(prefers-reduced-motion:reduce) {
     .ny-countdown-overlay.is-new-year-go .ny-finale-petal,
-    .ny-countdown-overlay.is-new-year-go .ny-finale-burst {animation:none;opacity:.55}
+    .ny-countdown-overlay.is-new-year-go .ny-finale-shot {animation:none;opacity:0}
 }
