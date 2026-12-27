@@ -77,3 +77,19 @@
 #admin-main [data-p3-copy-url]:focus-visible, #admin-main .p3-controls :focus-visible, #admin-main .p3-month-grid button:focus-visible { outline:2px solid var(--t-accent); outline-offset:2px; }
 @media (prefers-reduced-motion: no-preference) { #admin-main .p3-month-grid button, #admin-main [data-p3-copy-url] { transition:background-color 120ms ease,border-color 120ms ease; } }
 #admin-main .admin-audience-presets[hidden] { display:none!important; }
+
+/* Visual QA: keep site section navigation compact and fully readable. */
+@media (max-width: 720px) {
+    #admin-main .p1-site-nav {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+        margin: 0;
+    }
+    #admin-main .p1-site-nav button {
+        min-height: 44px;
+        padding: 7px 9px;
+        font-size: .875rem;
+        overflow-wrap: anywhere;
+    }
+}

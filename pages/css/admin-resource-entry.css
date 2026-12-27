@@ -578,3 +578,23 @@
         min-height: 48px;
     }
 }
+
+/* Two compact cards per row, with labels and progress state intact. */
+@media (max-width: 540px) {
+    .admin-add-resource .admin-resource-progress ol {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .admin-add-resource .admin-resource-progress a {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 2px 6px;
+        min-height: 52px;
+    }
+    .admin-add-resource .admin-progress-number { grid-row: span 2; }
+    .admin-add-resource .admin-progress-label {
+        white-space: normal;
+        overflow: visible;
+        line-height: 1.2;
+    }
+    .admin-add-resource .admin-progress-state { margin: 0; }
+}

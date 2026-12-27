@@ -382,11 +382,11 @@ ${adminHead('Students')}
         ${sectionTabs('students', 'students')}
         ${flash(filters.message, filters.messageType)}
         <nav class="am-chips" aria-label="Account groups">${chips}</nav>
-        <form class="am-toolbar" method="GET" action="/team/admin/users">
+        <form class="am-toolbar" method="GET" action="/team/admin/users" data-qa-compact-filters>
             <input type="hidden" name="campusScope" value="${escapeHtml(filters.campusScope || "all")}">
-            <label class="am-field"><span>Account status</span><select name="scope">${SCOPES.filter(([id])=>!["home","other"].includes(id)).map(([id,label]) => `<option value="${id}"${filters.scope === id ? " selected" : ""}>${escapeHtml(label)}</option>`).join("")}</select></label>
             <label class="am-field am-search"><span class="admin-sr-only">Search students</span>${icon('search', 16)}
                 <input type="search" name="q" value="${escapeHtml(filters.query)}" maxlength="100" placeholder="Search username, index number, e-mail, university or department" aria-label="Search students"></label>
+            <label class="am-field"><span>Account status</span><select name="scope">${SCOPES.filter(([id])=>!["home","other"].includes(id)).map(([id,label]) => `<option value="${id}"${filters.scope === id ? " selected" : ""}>${escapeHtml(label)}</option>`).join("")}</select></label>
             <label class="am-field"><span>University</span><select name="universityId" onchange="this.form.departmentId.value='';this.form.requestSubmit()"><option value="">All universities</option>${universityOptions}</select></label>
             <label class="am-field"><span>Department</span><select name="departmentId" onchange="this.form.requestSubmit()"><option value="">All departments</option>${filterDepartments.map(d => `<option value="${escapeHtml(String(d.id))}"${Number(filters.departmentId) === Number(d.id) ? ' selected' : ''}>${escapeHtml(d.faculty)} › ${escapeHtml(d.name)}</option>`).join('')}</select></label>
             <label class="am-field"><span>Rows</span><select name="pageSize" onchange="this.form.requestSubmit()">${PAGE_SIZES.map(n => `<option value="${n}"${n === filters.pageSize ? ' selected' : ''}>${n} per page</option>`).join('')}</select></label>
