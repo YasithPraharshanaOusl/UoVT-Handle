@@ -649,36 +649,61 @@
         if (cta) cta.append(avuruduImage('erabadu-blossom-right.svg', 'avurudu-cta-erabadu'));
     }
     function newYearCountdown(target, edition = false) {
-        const node = document.createElement('span');
+        const node = document.createElement('div');
         node.className = 'special-day-countdown';
         node.setAttribute('role', 'timer');
         const year = Number(new Intl.DateTimeFormat('en', { timeZone: 'Asia/Colombo', year: 'numeric' }).format(new Date(target)));
-        const cells = edition ? ['Days', 'Hours', 'Minutes', 'Seconds'].map(label => {
-            const cell = document.createElement('span');
-            cell.className = 'ny-time-unit';
-            cell.setAttribute('aria-hidden', 'true');
-            const value = document.createElement('strong');
-            const caption = document.createElement('small');
-            caption.textContent = label;
-            cell.append(value, caption);
-            node.append(cell);
-            return value;
-        }) : null;
+        let cells = null;
+        let arrived = false;
+        function renderCelebration() {
+            if (arrived) return;
+            arrived = true;
+            node.classList.add('ny-arrived');
+            node.setAttribute('role', 'group');
+            node.setAttribute('aria-label', 'Happy New Year ' + year);
+            const inner = node.parentElement;
+            inner?.classList.remove('has-countdown');
+            inner?.classList.add('has-arrived');
+            const yearMark = document.createElement('strong');
+            yearMark.className = 'ny-arrived-year';
+            yearMark.textContent = String(year);
+            const title = document.createElement('span');
+            title.className = 'ny-arrived-title';
+            title.textContent = 'A fresh chapter begins';
+            const message = document.createElement('span');
+            message.className = 'ny-arrived-message';
+            message.textContent = 'Wishing you a year of learning, growth and success.';
+            node.replaceChildren(yearMark, title, message);
+        }
+        if (edition) {
+            cells = ['Days', 'Hours', 'Minutes', 'Seconds'].map(label => {
+                const cell = document.createElement('span');
+                cell.className = 'ny-time-unit';
+                cell.setAttribute('aria-hidden', 'true');
+                const value = document.createElement('strong');
+                const caption = document.createElement('small');
+                caption.textContent = label;
+                cell.append(value, caption);
+                node.append(cell);
+                return value;
+            });
+        }
         function update(initial = false) {
             if (!initial && document.visibilityState === 'hidden') return;
             const remaining = Math.max(0, Math.ceil((target - Date.now() - serverOffset) / 1000));
             const days = Math.floor(remaining / 86400), hours = Math.floor(remaining / 3600) % 24, mins = Math.floor(remaining / 60) % 60, secs = remaining % 60;
             const pad = n => String(n).padStart(2, '0');
-            if (remaining && cells) {
+            if (remaining && cells && !arrived) {
                 [days, hours, mins, secs].forEach((value, i) => {
                     const next = pad(value);
                     if (cells[i].textContent !== next) cells[i].textContent = next;
                 });
-            } else {
-                node.classList.toggle('ny-arrived', !remaining);
-                node.textContent = remaining ? (days ? days + 'd ' : '') + pad(hours) + ':' + pad(mins) + ':' + pad(secs) : 'Welcome ' + year;
+            } else if (!remaining) {
+                renderCelebration();
+            } else if (!cells) {
+                node.textContent = (days ? days + 'd ' : '') + pad(hours) + ':' + pad(mins) + ':' + pad(secs);
             }
-            node.setAttribute('aria-label', remaining ? days + ' days, ' + hours + ' hours, ' + mins + ' minutes, ' + secs + ' seconds until New Year ' + year : 'Happy New Year ' + year);
+            if (remaining) node.setAttribute('aria-label', days + ' days, ' + hours + ' hours, ' + mins + ' minutes, ' + secs + ' seconds until New Year ' + year);
             if (!remaining) {
                 clearInterval(countdownTimer);
                 if (!initial) node.dispatchEvent(new Event('ny-midnight'));
