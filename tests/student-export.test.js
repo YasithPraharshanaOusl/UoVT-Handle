@@ -56,7 +56,7 @@ test('the page: the button keeps the filters, the download needs the same permis
     assert.match(page, /link\(\{ export: 'csv', page: 1, pageSize: 25 \}\)/);
     assert.match(page, /adminMay\(req, store, 'admin\.students\.manage'\)/);
     const handler = page.slice(page.indexOf("req.query.export === 'csv'"));
-    assert.ok(handler.indexOf('getAdminUsers({ query, scope, universityId, departmentId })') > -1, 'every matching student, not one page');
+    assert.ok(handler.indexOf('getAdminUsers({ query, scope, campusScope, universityId, departmentId })') > -1, 'every matching student, not one page');
     assert.match(handler, /eventType: 'students_exported'/);
     assert.match(handler, /Cache-Control', 'no-store'/);
     assert.match(handler, /Content-Disposition', `attachment; filename=/);

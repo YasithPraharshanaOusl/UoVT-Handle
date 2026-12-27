@@ -297,6 +297,7 @@ export default async function (req, res) {
         const resourceSearch = typeof filters?.resourceSearch === 'string' ? filters.resourceSearch.trim().slice(0, 100) : '';
         const resourceVisibility = ['all', 'public', 'selected'].includes(filters?.resourceVisibility) ? filters.resourceVisibility : 'all';
         const resourceStatus = ['all', 'active', 'inactive', 'broken'].includes(filters?.resourceStatus) ? filters.resourceStatus : 'all';
+        const resourceCover = ['pending','generated','failed','unsupported','fallback','manual'].includes(filters?.resourceCover) ? filters.resourceCover : 'all';
         const resourceSort = readSort(filters?.resourceSort);
         const resourcePage = Math.max(Number(filters?.resourcePage) || 1, 1);
         const resourcePageSize = 25;
@@ -329,7 +330,7 @@ export default async function (req, res) {
             : null;
         const resourceSemester = wantsLinks ? readSemesterFilter(filters?.resourceSemester) : null;
         const resourceFilter = {
-            query: resourceSearch, visibility: resourceVisibility, status: resourceStatus, category: resourceCategory, batch: resourceBatch,
+            query: resourceSearch, visibility: resourceVisibility, status: resourceStatus, cover: resourceCover, category: resourceCategory, batch: resourceBatch,
             audience: wantsLinks && audienceFilter.level ? { level: audienceFilter.level, id: audienceFilter.id } : null, semester: resourceSemester === null ? '' : String(resourceSemester)
         };
         const placeChoice = wantsLinks ? placeChoices({ universities, faculties, departments, degreeRows: degreeRows || [], pickableCourses }) : null;
@@ -349,7 +350,7 @@ export default async function (req, res) {
             return res.send(renderLinksPage({ categories, termLabel: siteTermLabel(degreeRows || []),
                 resources, departments, pickableCourses, universities, faculties, placeChoice,
                 filters: {
-                    search: resourceSearch, visibility: resourceVisibility, status: resourceStatus, sort: resourceSort, category: resourceCategory, batch: resourceBatch, batchChoices, audience: audienceFilter, semester: resourceSemester === null ? '' : String(resourceSemester), pageSize: resourcePageSize, total,
+                    search: resourceSearch, visibility: resourceVisibility, status: resourceStatus, cover: resourceCover, sort: resourceSort, category: resourceCategory, batch: resourceBatch, batchChoices, audience: audienceFilter, semester: resourceSemester === null ? '' : String(resourceSemester), pageSize: resourcePageSize, total,
                     page: typeof resourceData.page === 'number' ? resourceData.page : resourcePage,
                     pageCount: typeof resourceData.pageCount === 'number' ? resourceData.pageCount : Math.max(1, Math.ceil(total / resourcePageSize))
                 },

@@ -14,6 +14,22 @@
 
     form.querySelectorAll('[data-list]').forEach(list => {
         const items = list.querySelector('ol');
+        let dragged = null;
+        items.addEventListener('dragstart', event => {
+            if (!event.target.closest('[data-p2-drag-handle]')) return;
+            dragged = event.target.closest('[data-row]');
+            if (dragged) { event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', 'site-row'); }
+        });
+        items.addEventListener('dragover', event => { if (dragged && event.target.closest('[data-row]')) event.preventDefault(); });
+        items.addEventListener('drop', event => {
+            const target = event.target.closest('[data-row]');
+            if (!dragged || !target || target === dragged || target.parentElement !== items) return;
+            event.preventDefault();
+            const rect = target.getBoundingClientRect();
+            items.insertBefore(dragged, event.clientY > rect.top + rect.height/2 ? target.nextElementSibling : target);
+            dragged = null; renumber(list); form.dispatchEvent(new Event('change', {bubbles:true}));
+        });
+        items.addEventListener('dragend', () => { dragged = null; });
         renumber(list);
         list.addEventListener('click', event => {
             const button = event.target.closest('button');
@@ -70,4 +86,33 @@
     // rows added by the "Add step / Add card" buttons
     new MutationObserver(fitAll).observe(document.body, { childList: true, subtree: true });
     fitAll();
+})();
+
+(() => {
+    const form = document.querySelector('[data-site-form]');
+    const preview = form?.querySelector('[data-p2-site-preview]');
+    if (!preview) return;
+    function render() {
+        preview.replaceChildren();
+        for (const section of form.querySelectorAll('fieldset.site-section')) {
+            if (section.classList.contains('is-off')) continue;
+            const block = document.createElement('section');
+            const heading = document.createElement('h3');
+            heading.textContent = section.querySelector('legend').textContent;
+            block.append(heading);
+            for (const input of section.querySelectorAll('input[type=text],input[type=email],textarea')) {
+                if (!input.value.trim() || input.closest('.site-row.is-off')) continue;
+                const text = document.createElement('p'); text.textContent = input.value; block.append(text);
+            }
+            preview.append(block);
+        }
+    }
+    form.addEventListener('input', render);
+    form.addEventListener('change', render);
+    form.addEventListener('click', event => {
+        const size = event.target.closest('[data-p2-preview-size]');
+        if (size) preview.classList.toggle('is-mobile',size.dataset.p2PreviewSize==='mobile');
+        if (event.target.closest('[data-add],[data-remove],[data-move],[data-toggle]')) render();
+    });
+    render();
 })();

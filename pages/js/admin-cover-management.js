@@ -7,6 +7,7 @@
     const cancel = document.getElementById('cover-cancel');
     const status = document.getElementById('cover-status');
     const progress = document.getElementById('cover-progress');
+    const retry = document.getElementById('cover-retry-selected');
     const endpoint = '/team/admin/api/resource-covers';
     const key = 'ullms-admin-cover-progress-v1';
     let state = null, running = false, working = false, inFlight = false, stopping = false, counts = {};
@@ -18,6 +19,7 @@
     function persist() { try { if (state) sessionStorage.setItem(key, JSON.stringify(state)); else sessionStorage.removeItem(key); } catch {} }
     function controls() {
         start.disabled = working;
+        if (retry) retry.disabled = working || Boolean(state);
         start.textContent = state ? 'Resume generation' : 'Generate covers';
         mode.disabled = Boolean(state);
         pause.hidden = !running;
@@ -37,6 +39,11 @@
             table.replaceChildren();
             for (const item of data.issues || []) {
                 const row = document.createElement('tr');
+                const selected = document.createElement('td');
+                const option = document.createElement('input');
+                option.type = 'checkbox'; option.value = String(item.id); option.dataset.coverSelect = '';
+                option.setAttribute('aria-label', 'Select ' + (item.title || 'resource'));
+                selected.append(option); row.append(selected);
                 for (const value of [item.title || 'Untitled', [item.host, item.kind].filter(Boolean).join(' · ') || 'Unknown', {failed:'Failed check',unsupported:'Not yet retried',fallback:'Platform cover'}[item.status] || item.status]) {
                     const cell = document.createElement('td');
                     cell.textContent = value;
@@ -46,7 +53,7 @@
             }
             if (!table.children.length) {
                 const row = document.createElement('tr'), cell = document.createElement('td');
-                cell.colSpan = 3; cell.textContent = 'No failed, unsupported or fallback resources.'; row.append(cell); table.append(row);
+                cell.colSpan = 4; cell.textContent = 'No failed, unsupported or fallback resources.'; row.append(cell); table.append(row);
             }
         }
         for (const node of panel.querySelectorAll('[data-cover-count]')) node.textContent = String(counts[node.dataset.coverCount] ?? 0);
@@ -92,6 +99,20 @@
         }
     }
     panel.addEventListener('toggle', () => { if (panel.open) refresh().catch(error => { status.textContent = error.message; }); });
+    retry?.addEventListener('click', async () => {
+        if (working || state) return;
+        const selectedIds = [...panel.querySelectorAll('[data-cover-select]:checked')].map(input=>Number(input.value));
+        if (selectedIds.length < 1 || selectedIds.length > 2) { status.textContent = 'Select one or two resources to retry.'; return; }
+        working = true; controls();
+        try {
+            const response = await fetch(endpoint, {method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'selected',after:0,selectedIds})});
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || 'Retry failed.');
+            const count = stage => result.items.filter(item=>item.status===stage).length;
+            status.textContent = 'Selected retry: '+count('generated')+' generated · '+count('fallback')+' fallback · '+count('retained')+' retained · '+count('failed')+' failed · '+count('unsupported')+' unsupported · '+count('skipped')+' skipped.';
+        } catch (error) { status.textContent = error.message; }
+        finally { working=false; controls(); try { await refresh(); } catch {} }
+    });
     start.addEventListener('click', generate);
     pause.addEventListener('click', () => { running = false; status.textContent = 'Pausing after the current batch…'; controls(); });
     cancel.addEventListener('click', () => {

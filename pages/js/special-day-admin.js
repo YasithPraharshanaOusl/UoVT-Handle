@@ -7,7 +7,7 @@
     const rows = [...form.querySelectorAll('[data-sd-event]')];
     const results = document.getElementById('sd-results');
     const saveStatus = document.getElementById('sd-save-status');
-    const labels = { active: 'Active now', scheduled: 'Scheduled', missing: 'Needs a date', disabled: 'Disabled' };
+    const labels = { active: 'Active now', scheduled: 'Upcoming', completed:'Completed', draft:'Unsaved changes', missing: 'Needs a date', disabled: 'Disabled' };
     const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
     function refresh() {
@@ -20,8 +20,8 @@
             const end = row.querySelector('input[name^=end_]').value;
             const unchanged = date.value === row.dataset.originalDate && start === row.dataset.originalStart && end === row.dataset.originalEnd;
             const effective = start.slice(0,10) || date.value || row.dataset.fixedDate;
-            const active = enabled && row.dataset.activeToday === '1' && unchanged;
-            const state = !enabled ? 'disabled' : active ? 'active' : !effective ? 'missing' : 'scheduled';
+            const saved = unchanged && enabled === (row.dataset.originalEnabled === '1');
+            const state = saved ? row.dataset.originalState : !enabled ? 'disabled' : !effective ? 'missing' : 'draft';
             row.dataset.state = state;
             row.querySelector('[data-sd-status]').textContent = labels[state];
             const parsed = effective ? new Date(effective + 'T00:00:00Z') : null;

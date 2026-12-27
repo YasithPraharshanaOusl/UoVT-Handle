@@ -1,6 +1,6 @@
 // Admin JSON API (the dashboard polls this). Pages live in pages/team/admin.
 import { adminMay } from '../lib/admin-auth.js';
-import { COVER_MODES } from '../lib/resource-cover-store.js';
+import { COVER_MODES, validCoverSelection } from '../lib/resource-cover-store.js';
 import { clearLibraryCache } from '../lib/library-data.js';
 import { SPECIAL_DAYS, AVURUDU_EFFECTS, avuruduEnabledEffects, colomboDateString, localDateTimeMs } from '../lib/special-day-effects.js';
 
@@ -20,9 +20,9 @@ export function registerAdminApi(app) {
         try {
             const store = app.locals.portalStore;
             if (!await adminMay(req, store, 'admin.settings.manage')) return res.status(401).json({ error: 'Admin authentication is required.' });
-            const { mode, after } = req.body || {};
-            if (!COVER_MODES.includes(mode) || !Number.isSafeInteger(after) || after < 0) return res.status(400).json({ error: 'Invalid generation request.' });
-            const result = await store.generateResourceCoverBatch({ mode, after });
+            const { mode, after, selectedIds } = req.body || {};
+            if (!COVER_MODES.includes(mode) || !Number.isSafeInteger(after) || after < 0 || !validCoverSelection(mode, selectedIds)) return res.status(400).json({ error: 'Invalid generation request.' });
+            const result = await store.generateResourceCoverBatch({ mode, after, ...(mode === "selected" ? { selectedIds } : {}) });
             if (result.busy) return res.status(409).json({ error: 'A cover batch is already running. Wait and resume.' });
             clearLibraryCache();
             return res.json(result);

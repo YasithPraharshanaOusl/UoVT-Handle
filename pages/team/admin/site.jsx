@@ -77,7 +77,7 @@ function rowMarkup(listKey, index, row) {
     const on = row?.enabled !== false;
     const fields = def.fields.filter(field => field[0] !== 'enabled');
     return `<li class="site-row${on ? '' : ' is-off'}" data-row data-toggle-box>
-        <div class="site-row-head"><strong data-row-number></strong>
+        <div class="site-row-head"><span draggable="true" data-p2-drag-handle aria-label="Drag to reorder">↕</span><strong data-row-number></strong>
             <span>${hasSwitch ? toggle(`c[${listKey}][${index}][enabled]`, on, 'this') : ''}<button type="button" data-move="-1" aria-label="Move up">↑</button><button type="button" data-move="1" aria-label="Move down">↓</button><button type="button" data-remove class="site-remove">Remove</button></span></div>
         <div class="site-row-fields">${fields.map(field => control(`c[${listKey}][${index}][${field[0]}]`, field, row?.[field[0]] ?? '')).join('')}</div>
     </li>`;
@@ -111,7 +111,7 @@ function editor(key, content) {
             <nav class="p1-view-nav p1-site-nav" aria-label="Page sections">${SCHEMA[key].map((section, index) => `<button type="button" data-p1-tab="site-section-${index}">${e(section.title)}</button>`).join('')}</nav>
             <div class="p1-site-sections">${sections}</div>
         </div>
-        <div class="site-actions"><span data-p1-dirty role="status"></span><button class="admin-button" type="submit">Save ${e(TITLES[key].toLowerCase())}</button>
+        <details><summary>Draft content preview</summary><div class="p2-list-controls"><button type="button" class="admin-secondary-button" data-p2-preview-size="desktop">Desktop</button><button type="button" class="admin-secondary-button" data-p2-preview-size="mobile">Mobile</button></div><p class="am-hint">Content preview only — not the published page layout. Unsaved text never leaves this editor.</p><div class="p2-site-preview" data-p2-site-preview></div></details><div class="site-actions"><span data-p1-dirty role="status"></span><button class="admin-button" type="submit">Save ${e(TITLES[key].toLowerCase())}</button>
             <a class="admin-secondary-button" href="/${key}" target="_blank" rel="noopener">View public page ↗</a></div>
     </form>
     <form class="site-reset" method="POST" action="/team/admin/site" onsubmit="return confirm('Put the original text back on this page? Your edits will be lost.')">
