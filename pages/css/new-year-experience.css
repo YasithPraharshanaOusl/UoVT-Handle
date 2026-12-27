@@ -148,11 +148,11 @@ html[data-ny-edition] .ny-edition .christmas-fx-toggle {
     filter:var(--ny-photo-filter);
 }
 .ny-edition--home .special-day-banner__inner.has-countdown {
-    grid-template-columns:auto minmax(0,34rem) minmax(0,1fr) auto;
+    grid-template-columns:auto minmax(0,31rem) minmax(0,1fr) auto;
     grid-template-areas:"mark copy . toggle" "clock clock . toggle";
-    align-content:center; align-items:center; gap:1.1rem;
-    min-height:17.5rem;
-    padding-block:2.25rem;
+    align-content:center; align-items:center; gap:.75rem 1rem;
+    min-height:11.75rem;
+    padding-block:1.15rem;
 }
 
 /* After midnight, replace the timer row with a compact New Year welcome panel. */
@@ -194,10 +194,10 @@ html[data-ny-edition] .ny-edition .christmas-fx-toggle {
 .ny-edition--home .special-day-mark {grid-area:mark;align-self:start;}
 .ny-edition--home .special-day-copy {grid-area:copy;gap:.45rem;}
 html[data-ny-edition] .ny-edition--home .special-day-title {
-    font-size:clamp(1.65rem,3vw,2.8rem);
+    font-size:clamp(1.35rem,2.25vw,2.15rem);
     line-height:1.12; letter-spacing:-.035em;
 }
-.ny-edition--home .special-day-message {font-size:clamp(.9rem,1.5vw,1.05rem);max-width:30rem;}
+.ny-edition--home .special-day-message {font-size:clamp(.78rem,1.1vw,.92rem);max-width:30rem;}
 .ny-edition--home .special-day-banner__inner.has-countdown .special-day-countdown {
     grid-area:clock;justify-self:start;
 }
@@ -219,9 +219,9 @@ html[data-ny-edition] .ny-edition .special-day-countdown {
 }
 .ny-time-unit strong {font-size:1.1rem;line-height:1.15;font-variant-numeric:tabular-nums;}
 .ny-time-unit small {font-size:.62rem;line-height:1.2;font-weight:650;color:var(--ny-muted);}
-.ny-edition--home .ny-time-unit {min-inline-size:4.5rem;padding:.7rem .9rem;}
-.ny-edition--home .ny-time-unit strong {font-size:clamp(1.35rem,2.5vw,2rem);}
-.ny-edition--home .ny-time-unit small {font-size:.7rem;}
+.ny-edition--home .ny-time-unit {min-inline-size:3.65rem;padding:.45rem .65rem;}
+.ny-edition--home .ny-time-unit strong {font-size:clamp(1.05rem,1.8vw,1.5rem);}
+.ny-edition--home .ny-time-unit small {font-size:.62rem;}
 html[data-ny-edition] .ny-edition .special-day-countdown.ny-arrived {
     display:block; padding:.65rem 1rem; border:1px solid var(--ny-line);
     border-radius:.65rem; background:var(--ny-clock-face);
