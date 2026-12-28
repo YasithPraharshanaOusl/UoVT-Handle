@@ -163,3 +163,21 @@ html .support-panel .support-pill { color: var(--sw-on-brand); }
 @media (max-height: 420px) {
     html .support-panel, html[data-theme="dark"] .support-panel { min-height: 0; }
 }
+
+/* Keep header foreground and keyboard focus independent of global heading rules. */
+html .support-panel .support-head h2,
+html .support-panel .support-head .support-pill { color: var(--sw-on-brand); }
+html .support-panel { --sw-focus: var(--t-accent); }
+html .support-panel .support-msg:not(.from-student):not(.from-guest):not(.from-system):not(.from-staff) {
+    background: var(--sw-bubble);
+    border: 1px solid var(--sw-line);
+}
+html .support-panel input:focus-visible,
+html .support-panel select:focus-visible,
+html .support-panel textarea:focus-visible,
+html .support-panel button:focus-visible {
+    outline: 2px solid var(--sw-focus);
+    outline-offset: 1px;
+    box-shadow: none;
+}
+html .support-panel .support-head button:focus-visible { outline-color: var(--sw-on-brand); }
