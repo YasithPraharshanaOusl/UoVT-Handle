@@ -181,3 +181,14 @@ html .support-panel button:focus-visible {
     box-shadow: none;
 }
 html .support-panel .support-head button:focus-visible { outline-color: var(--sw-on-brand); }
+
+/* Compact, theme-aware support composer and clear panel separation. */
+html .support-panel { box-shadow: 0 16px 48px rgba(0,0,0,.22), var(--elev-3); }
+.support-field-label { display:block; margin: 4px 14px 0; font-size:12px; font-weight:600; color:var(--t-text); }
+.support-field-label + .support-email { margin-top:4px; }
+.support-actions:not(:has(button:not([hidden]))) { padding:0; }
+.support-actions [data-support-human] { border-color:var(--sw-brand); min-height:44px; }
+.support-panel .support-chip { min-height:36px; }
+.support-panel .support-send:disabled { opacity:.45; }
+.support-panel .support-foot { max-height:65%; overflow-y:auto; overscroll-behavior:contain; }
+@media (max-height:420px) { .support-panel .support-foot { max-height:none; overflow:visible; } }
