@@ -192,3 +192,13 @@ html .support-panel { box-shadow: 0 16px 48px rgba(0,0,0,.22), var(--elev-3); }
 .support-panel .support-send:disabled { opacity:.45; }
 .support-panel .support-foot { max-height:65%; overflow-y:auto; overscroll-behavior:contain; }
 @media (max-height:420px) { .support-panel .support-foot { max-height:none; overflow:visible; } }
+
+html .support-panel .support-field-label { display:block; margin:4px 14px 0; padding:0; font-size:12px; font-weight:600; line-height:1.4; color:var(--t-text); }
+html .support-panel .support-field-label[hidden] { display:none !important; }
+.support-panel[data-state="new"][data-bot="false"] .support-pill::before { background:currentColor; opacity:.65; }
+html .support-panel .support-state { padding:8px 14px 4px; }
+html .support-panel .support-chips { gap:6px; }
+html .support-panel .support-chip { border-radius:var(--r-md); padding:8px 10px; }
+html .support-panel .support-msg.is-pending .support-who { opacity:1; }
+html .support-panel .support-actions:not(:has(button:not([hidden]))) { padding:0; }
+html .support-panel .support-form { margin-bottom:12px; }
