@@ -132,3 +132,34 @@ html[data-theme="dark"] .support-msg.from-system { background: transparent; colo
     .support-body { min-height: 96px; }
 }
 @media (prefers-reduced-motion: reduce) { .support-body { scroll-behavior: auto; } }
+
+/* Follow the active site palette, including seasonal token overrides. */
+html .support-panel, html[data-theme="dark"] .support-panel {
+    --sw-brand: var(--t-accent);
+    --sw-brand-deep: color-mix(in srgb, var(--t-accent) 88%, var(--t-on-accent));
+    --sw-on-brand: var(--t-on-accent);
+    --sw-focus: var(--t-focus, var(--t-accent));
+    --sw-log: var(--t-bg);
+    --sw-bubble: var(--t-surface-muted);
+    --sw-field: var(--t-surface);
+    --sw-line: var(--t-border);
+    --sw-muted: var(--t-muted);
+    --sw-chip-hover: var(--t-soft);
+    background: var(--t-surface);
+    border-color: var(--t-border);
+    color: var(--t-text);
+    min-height: min(490px, var(--sw-room, calc(100dvh - 190px)));
+}
+html .support-panel .support-foot { background: var(--t-surface); }
+html .support-panel .support-msg.from-staff { background: var(--t-soft); color: var(--t-text); }
+html .support-panel .support-pill { color: var(--sw-on-brand); }
+.support-panel .support-avatar, .support-panel-close:hover { background: color-mix(in srgb, var(--sw-on-brand) 14%, transparent); }
+.support-panel .support-email::placeholder, .support-panel textarea::placeholder { color: var(--t-muted); opacity: 1; }
+.support-panel .support-form textarea { min-width: 0; }
+.support-panel .support-email, .support-panel .support-form textarea { min-height: 44px; }
+.support-panel .support-send, .support-panel .support-panel-close { width: 44px; height: 44px; }
+.support-panel .support-chip:hover { color: var(--t-text); }
+.support-panel .support-body { scrollbar-color: var(--t-border) transparent; }
+@media (max-height: 420px) {
+    html .support-panel, html[data-theme="dark"] .support-panel { min-height: 0; }
+}
