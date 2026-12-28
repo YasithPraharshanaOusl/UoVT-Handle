@@ -12,7 +12,7 @@
         <section class="support-panel" id="supportPanel" aria-label="Support chat" hidden>
             <header class="support-head">
                 <span class="support-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M7 9h10M7 13h6"></path><path d="M5 19.5 6.5 16H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-7.5L5 19.5Z"></path></svg></span>
-                <div class="support-head-text"><h2>Support</h2><p class="support-pill" data-support-pill>Checking…</p></div>
+                <div class="support-head-text"><h2>ULLMS Support</h2><p class="support-pill" data-support-pill>Checking…</p></div>
                 <button class="support-panel-close" type="button" aria-label="Close support chat"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
             </header>
             <div class="support-body" data-support-body>
@@ -26,13 +26,13 @@
             </div>
             <div class="support-foot">
                 <p class="support-state" data-support-message role="status">Checking support availability…</p>
-                <input class="support-email" data-support-email type="email" maxlength="200" placeholder="Your e-mail (so we can reply)" aria-label="Your e-mail" autocomplete="email" hidden>
+                <label class="support-field-label" data-support-email-label for="supportGuestEmail" hidden>Email address</label><input id="supportGuestEmail" class="support-email" data-support-email type="email" maxlength="200" placeholder="Your e-mail (so we can reply)" aria-label="Your e-mail" autocomplete="email" hidden>
                 <select class="support-email" data-support-category aria-label="Topic" hidden>
-                    <option value="other">Topic: Other</option><option value="account">Topic: Account / login</option><option value="problem">Topic: Something is not working</option><option value="resources">Topic: Notes and resources</option>
+                    <option value="other">Select a topic (optional)</option><option value="account">Topic: Account / login</option><option value="problem">Topic: Something is not working</option><option value="resources">Topic: Notes and resources</option>
                 </select>
                 <form class="support-form" data-support-form hidden>
-                    <textarea data-support-input rows="1" maxlength="1000" placeholder="Type your question…" aria-label="Your message" autocomplete="off" enterkeyhint="send"></textarea>
-                    <button class="support-send" type="submit" data-support-send aria-label="Send message"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4 18-7Z"></path></svg></button>
+                    <textarea data-support-input rows="1" maxlength="1000" placeholder="Write your message…" aria-label="Your message" autocomplete="off" enterkeyhint="send"></textarea>
+                    <button class="support-send" type="submit" data-support-send disabled aria-label="Send message"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4 18-7Z"></path></svg></button>
                 </form>
                 <p class="support-count" data-support-count hidden></p>
                 <div class="support-confirm" data-support-confirm role="group" aria-label="End this chat?" hidden><span>End this chat? You can start a new one any time.</span>
@@ -102,6 +102,8 @@
         supportConfirm.hidden = !(active && !closed && support.confirmEnd);
         supportEmail.hidden = !ready || support.signedIn || active;
         supportCategory.hidden = !ready || active;
+        pick("[data-support-email-label]").hidden = supportEmail.hidden;
+        supportSend.disabled = !ready || closed || support.sending || !supportInput.value.trim();
         supportChips.hidden = !(ready && support.bot && !active && supportChips.children.length);
         const showRating = active && closed && support.canRate;
         const ratingWasHidden = supportTeamRating.hidden;
@@ -115,7 +117,7 @@
         else if (active) text = supportLabels[status] || 'Chat in progress.';
         else text = support.signedIn ? (support.bot ? 'Ask the assistant, or talk to the team.' : 'The support team will reply here.') : 'Not signed in? Leave your e-mail and the team will reply here.';
         supportMessage.textContent = support.note || (!active && support.offlineMessage) || text;
-        supportPill.textContent = support.mode === 'off' ? 'Unavailable' : support.mode === 'loading' ? 'Checking…' : (active ? supportPills[status] : (support.bot ? 'Assistant' : 'Team')) || 'Support';
+        supportPill.textContent = support.mode === 'off' ? 'Unavailable' : support.mode === 'loading' ? 'Checking…' : (active ? supportPills[status] : (support.bot ? 'Assistant' : 'Leave a message')) || 'Support';
         supportPanel.setAttribute('data-state', support.mode === 'ready' ? (status || 'new') : support.mode);
         fitSoon();
     }
@@ -270,7 +272,7 @@
             support.note = ''; support.mode = 'ready'; support.canRetry = false;
             support.signedIn = payload.signedIn === true;
             support.bot = payload.bot === true;
-            support.greeting = payload.greeting || 'Hi! How can we help?';
+            support.greeting = support.bot ? (payload.greeting || 'Hello! How can we help?') : 'Hello! Welcome to ULLMS Support. Tell us what you need help with and the team will reply here.';
             support.offlineMessage = payload.supportOpen === false ? (payload.offlineMessage || 'Our support team is currently offline. Leave a message and we will respond during support hours.') : '';
             if (Array.isArray(payload.quick)) setChips(payload.quick);
             if (!supportLog.children.length) resetLog();
@@ -282,11 +284,12 @@
     }
     function autosize() {
         supportInput.style.height = 'auto'; supportInput.style.height = Math.min(supportInput.scrollHeight, 112) + 'px';
+        supportSend.disabled = support.mode !== 'ready' || support.status === 'closed' && support.active || support.sending || !supportInput.value.trim();
         supportCount.hidden = supportInput.value.length < 800; supportCount.textContent = supportInput.value.length + ' / 1000';
     }
     async function sendText(raw) {
         const text = String(raw).trim();
-        if (!text || support.sending) return false;
+        if (!text || support.sending || support.mode !== 'ready' || (support.active && support.status === 'closed')) return false;
         const email = supportEmail.value.trim();
         if (!support.signedIn && !support.active && !EMAIL_LOOKS_OK.test(email)) { setSupportMessage('Add your e-mail first, so the team can reply.'); supportEmail.focus(); return false; }
         support.sending = true; supportSend.disabled = true;
@@ -300,9 +303,9 @@
             if (!response.ok) { failed(data.error || 'Could not send. Please try again.'); if (data.needEmail) supportEmail.focus(); }
             else { sent = true; support.idle = 0; support.note = ''; try { if (email) sessionStorage.setItem('ullms-support-email', email); } catch { /* storage blocked */ } }
         } catch { failed('Could not send. Check your connection.'); }
-        support.sending = false; supportSend.disabled = false;
+        support.sending = false; render();
         if (sent) await pollSupport();
-        supportInput.focus();
+        if (!supportPanel.hidden) supportInput.focus();
         return sent;
     }
     supportForm.addEventListener('submit', event => { event.preventDefault(); sendText(supportInput.value); });
@@ -384,7 +387,7 @@
         if (open) {
             window.dispatchEvent(new CustomEvent('ullms:panel-open', { detail: 'support' }));
             fitPanel(); clearUnread(); support.bgIdle = 0;
-            checkSupportStatus().then(() => { fitPanel(); focusFirst(); });
+            checkSupportStatus().then(() => { if (!supportPanel.hidden) { fitPanel(); if (window.matchMedia('(pointer: fine)').matches) focusFirst(); } });
         } else pollSupport();
     });
     supportClose.addEventListener('click', () => { closePanel(); supportTrigger.focus(); });
