@@ -115,9 +115,10 @@
         if (support.mode === 'loading') text = 'Checking support availability…';
         else if (support.mode === 'off') text = support.offMessage;
         else if (active) text = supportLabels[status] || 'Chat in progress.';
-        else text = support.signedIn ? (support.bot ? 'Ask the assistant, or talk to the team.' : 'The support team will reply here.') : 'Not signed in? Leave your e-mail and the team will reply here.';
+        else text = support.signedIn ? (support.bot ? 'Ask the assistant, or talk to the team.' : 'The support team will reply here.') : 'Enter your email so we can reply to your request.';
         supportMessage.textContent = support.note || (!active && support.offlineMessage) || text;
         supportPill.textContent = support.mode === 'off' ? 'Unavailable' : support.mode === 'loading' ? 'Checking…' : (active ? supportPills[status] : (support.bot ? 'Assistant' : 'Leave a message')) || 'Support';
+        supportPanel.dataset.bot = String(support.bot);
         supportPanel.setAttribute('data-state', support.mode === 'ready' ? (status || 'new') : support.mode);
         fitSoon();
     }
@@ -201,7 +202,7 @@
     }
     function resetLog() {
         supportLog.textContent = '';
-        support.shown.clear(); addSupportBubble({ id: -1, from: 'bot', name: 'Assistant', text: support.greeting || 'Hi! How can we help?' }); supportBody.scrollTop = 0;
+        support.shown.clear(); addSupportBubble({ id: -1, from: 'bot', name: support.bot ? 'Assistant' : 'ULLMS Support', text: support.greeting || 'Hi! How can we help?' }); supportBody.scrollTop = 0;
     }
     // Show the conversation the server sent (only called when something changed).
     function applyThread(data) {
@@ -275,7 +276,7 @@
             support.greeting = support.bot ? (payload.greeting || 'Hello! How can we help?') : 'Hello! Welcome to ULLMS Support. Tell us what you need help with and the team will reply here.';
             support.offlineMessage = payload.supportOpen === false ? (payload.offlineMessage || 'Our support team is currently offline. Leave a message and we will respond during support hours.') : '';
             if (Array.isArray(payload.quick)) setChips(payload.quick);
-            if (!supportLog.children.length) resetLog();
+            if (!supportLog.children.length || (!support.active && supportLog.children.length === 1 && support.shown.has(-1))) resetLog();
             render();
             pollSupport();
         } catch {
@@ -304,8 +305,8 @@
             else { sent = true; support.idle = 0; support.note = ''; try { if (email) sessionStorage.setItem('ullms-support-email', email); } catch { /* storage blocked */ } }
         } catch { failed('Could not send. Check your connection.'); }
         support.sending = false; render();
-        if (sent) await pollSupport();
-        if (!supportPanel.hidden) supportInput.focus();
+        if (sent) { pending.querySelector('.support-who').textContent = 'Sent'; await pollSupport(); }
+        if (!supportPanel.hidden && (sent || !supportEmail.matches(':focus'))) supportInput.focus();
         return sent;
     }
     supportForm.addEventListener('submit', event => { event.preventDefault(); sendText(supportInput.value); });
