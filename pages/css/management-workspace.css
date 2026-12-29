@@ -266,3 +266,7 @@
     #admin-main .mw-admin-manager-row { grid-template-columns: minmax(0,1fr) auto; }
     #admin-main .mw-admin-manager-row details { grid-column: 1 / -1; }
 }
+
+/* Account tiles in the standalone Management workspace. */
+html[data-theme] #management-workspace .mw-account-icon { background: var(--t-soft); color: var(--t-accent-dark); }
+#management-workspace .mw-account-grid .admin-button { text-decoration: none; }

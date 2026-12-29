@@ -187,7 +187,7 @@
     justify-content: space-between;
     padding: 0 11px 17px;
     color: var(--mws-muted);
-    font-size: 11px;
+    font-size: .875rem;
     font-weight: 700;
 }
 #management-workspace .mw-sidebar-heading button {
@@ -203,7 +203,7 @@
 #management-workspace .mw-nav-caption {
     padding: 0 11px 5px;
     color: var(--mws-muted);
-    font-size: 11px;
+    font-size: .875rem;
     font-weight: 750;
     letter-spacing: .025em;
 }
@@ -215,7 +215,7 @@
     padding: 0 11px;
     border-radius: 8px;
     color: var(--mws-muted);
-    font-size: 13px;
+    font-size: .9375rem; overflow-wrap: anywhere;
     font-weight: 650;
     text-decoration: none;
     transition: background-color 140ms ease, color 140ms ease;
@@ -251,7 +251,7 @@
     padding: 15px 11px 2px;
     border-top: 1px solid var(--mws-border);
     color: var(--mws-muted);
-    font-size: 11px;
+    font-size: .875rem;
 }
 #management-workspace .mw-status-dot {
     width: 7px;
@@ -308,13 +308,13 @@
     max-width: 68ch;
     margin: 8px 0 0;
     color: var(--mws-muted);
-    font-size: 14px;
+    font-size: 1rem;
     line-height: 1.6;
 }
 #management-workspace .mgmt-eyebrow {
     margin: 0 0 7px;
     color: var(--mws-accent);
-    font-size: 11px;
+    font-size: .875rem;
     font-weight: 750;
     letter-spacing: .035em;
     text-transform: none;
@@ -763,8 +763,8 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
 }
-#management-workspace .mw-account-grid h2 { margin: 4px 0 10px; color: var(--mws-ink); font-size: 19px; }
-#management-workspace .mw-account-grid p { color: var(--mws-muted); font-size: 13px; line-height: 1.6; }
+#management-workspace .mw-account-grid h2 { margin: 4px 0 10px; color: var(--mws-ink); font-size: 1.25rem; }
+#management-workspace .mw-account-grid p { color: var(--mws-muted); font-size: .9375rem; line-height: 1.6; }
 #management-workspace .mw-account-grid dl { display: grid; gap: 10px; margin: 19px 0 0; }
 #management-workspace .mw-account-grid dl div {
     display: flex;
@@ -772,7 +772,7 @@
     gap: 12px;
     padding-top: 10px;
     border-top: 1px solid var(--mws-border);
-    font-size: 12px;
+    font-size: .9375rem;
 }
 #management-workspace .mw-account-grid dt { color: var(--mws-muted); }
 #management-workspace .mw-account-grid dd { margin: 0; color: var(--mws-ink); font-weight: 700; text-align: right; overflow-wrap: anywhere; }
@@ -1089,14 +1089,3 @@
         transition-duration: .01ms !important;
     }
 }
-
-/* Account icon tiles and copy follow the workspace palette and root text size. */
-html[data-theme] #management-workspace .mw-account-icon { background: var(--t-soft); color: var(--t-accent-dark); }
-#management-workspace .mw-account-grid h2 { font-size: 1.25rem; }
-#management-workspace .mw-account-grid p, #management-workspace .mw-account-grid dl div { font-size: .9375rem; }
-#management-workspace .mw-account-grid .admin-button { text-decoration: none; }
-
-/* Shared navigation and page descriptions respond to the site text-size preference. */
-#management-workspace .mw-nav-link { font-size: .9375rem; overflow-wrap: anywhere; }
-#management-workspace :is(.mw-sidebar-heading,.mw-nav-caption,.mw-sidebar-foot,.mgmt-eyebrow) { font-size: .875rem; }
-#management-workspace .mgmt-page-head p:not(.mgmt-eyebrow) { font-size: 1rem; }
