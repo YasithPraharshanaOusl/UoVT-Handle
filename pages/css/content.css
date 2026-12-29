@@ -1005,3 +1005,105 @@ html[data-theme="dark"] :is(.services-button,.info-button,.home-button.primary) 
     text-decoration: underline;
     text-underline-offset: .2em;
 }
+
+/* Services: one semantic palette for the entire page. Scope above legacy
+   dark/link selectors in theme.css, which the server loads after content.css. */
+html[data-theme] body main.services-page {
+    background: var(--t-bg);
+    color: var(--t-text);
+    --services-text-scale: 1;
+}
+html[data-text-size="large"] body main.services-page { --services-text-scale: 1.125; }
+html[data-text-size="xlarge"] body main.services-page { --services-text-scale: 1.25; }
+html:lang(en):not([data-style]) body main.services-page {
+    font-family: Inter, "Segoe UI", system-ui, Arial, sans-serif;
+}
+html[data-theme] body main.services-page :is(.services-card, .services-steps li) {
+    background: var(--t-surface);
+    border-color: var(--t-border);
+    color: var(--t-text);
+}
+html[data-theme] body main.services-page .services-cta {
+    background: linear-gradient(120deg, var(--t-soft), var(--t-surface));
+    border-color: var(--t-border);
+    color: var(--t-text);
+    flex-wrap: wrap;
+}
+html[data-theme] body main.services-page .services-cta > div {
+    flex: 1 1 24rem;
+    min-width: 0;
+}
+html[data-theme] body main.services-page :is(h1, h2, h3) {
+    color: var(--t-text);
+}
+html[data-theme] body main.services-page :is(.services-eyebrow, .services-steps li > span) {
+    color: var(--t-accent-dark);
+    font-size: .8125rem;
+}
+html[data-theme] body main.services-page :is(.services-section-heading > p:not(.services-eyebrow), .services-card > p:not(.services-card-label), .services-card-label, .services-steps p, .services-access-note, .services-cta > div > p:not(.services-eyebrow), .services-hero-note) {
+    color: var(--t-muted);
+}
+html[data-theme] body main.services-page .services-icon {
+    background: var(--t-soft);
+    color: var(--t-accent-dark);
+    font-size: 1.25rem;
+}
+html[data-theme] body main.services-page :is(.services-card > a, .services-custom .info-text-link) {
+    color: var(--t-accent-dark);
+    font-size: .9375rem;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: .2em;
+    overflow-wrap: anywhere;
+}
+html[data-theme] body main.services-page :is(.services-hero, .services-cta) > a.services-button,
+html[data-theme] body main.services-page :is(.services-hero, .services-cta) > a.services-button:is(:hover, :focus-visible, :visited, :active) {
+    background: var(--t-accent);
+    color: var(--t-on-accent);
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.45;
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
+}
+html[data-theme] body main.services-page a:focus-visible {
+    outline: 2px solid var(--t-focus);
+    outline-offset: 3px;
+}
+/* Keep the existing grid, margins and heading hierarchy while allowing the
+   global text-size setting to scale even labels, counts and mobile text. */
+html[data-theme] body main.services-page .services-hero h1 {
+    font-size: clamp(2.375rem, calc(6vw * var(--services-text-scale)), 4rem);
+}
+html[data-theme] body main.services-page .services-hero > p:not(.services-eyebrow) {
+    font-size: 1.0625rem;
+}
+html[data-theme] body main.services-page .services-section-heading h2 {
+    font-size: clamp(1.6875rem, calc(4vw * var(--services-text-scale)), 2.375rem);
+}
+html[data-theme] body main.services-page .services-cta h2 {
+    font-size: clamp(1.5rem, calc(3vw * var(--services-text-scale)), 1.875rem);
+}
+html[data-theme] body main.services-page .services-card h3 { font-size: 1.25rem; }
+html[data-theme] body main.services-page .services-steps h3 { font-size: 1.0625rem; }
+html[data-theme] body main.services-page :is(.services-section-heading > p:not(.services-eyebrow), .services-card > p:not(.services-card-label), .services-steps p, .services-cta > div > p:not(.services-eyebrow)) {
+    font-size: 1rem;
+    line-height: 1.65;
+}
+html[data-theme] body main.services-page :is(.services-card-label, .services-access-note, .services-hero-note) {
+    font-size: .875rem;
+    line-height: 1.6;
+}
+html[data-theme] body main.services-page .services-card > .services-count {
+    font-size: .9375rem;
+    min-height: 0;
+    margin: 0 0 1rem;
+    opacity: 1;
+}
+html[data-theme] body main.services-page .services-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+html[data-theme] body main.services-page .services-card > a { margin-top: auto; }
