@@ -30,6 +30,18 @@
     function translateText(text) {
         const exact = lookup(text);
         if (exact) return exact;
+        const patterns = [
+            [/^(\d+) (days?|study links for you)$/, m => '{count} ' + m[2], 'count'],
+            [/^opened (\d+) (days?) ago$/, m => 'opened {count} ' + m[2] + ' ago', 'count'],
+            [/^Since (.+)$/, () => 'Since {date}', 'date'],
+            [/^Last time: (.+)$/, () => 'Last time: {date}', 'date']
+        ];
+        for (const [pattern, key, token] of patterns) {
+            const match = pattern.exec(text);
+            if (!match) continue;
+            const template = lookup(key(match));
+            if (template && template.includes('{' + token + '}')) return template.replace('{' + token + '}', () => match[1]);
+        }
         // Only explicitly structured dashboard text: never translate arbitrary substrings of names.
         const greeting = /^Hi, (.+)!$/.exec(text);
         if (greeting) { const prefix = lookup('Hi,'); if (prefix) return prefix + ' ' + greeting[1] + '!'; }
