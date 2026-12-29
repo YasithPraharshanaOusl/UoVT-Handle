@@ -30,6 +30,10 @@
     function translateText(text) {
         const exact = lookup(text);
         if (exact) return exact;
+        // Only explicitly structured dashboard text: never translate arbitrary substrings of names.
+        const greeting = /^Hi, (.+)!$/.exec(text);
+        if (greeting) { const prefix = lookup('Hi,'); if (prefix) return prefix + ' ' + greeting[1] + '!'; }
+        if (text.includes(' · ')) { const parts = text.split(' · '); const translated = parts.map(part => translateText(part) || part); if (translated.some((part, i) => part !== parts[i])) return translated.join(' · '); }
         const decorated = /^([?✓→←•]\s*)(.+?)(\s*[→←])?$/.exec(text) || /^()(.+?)(\s*[→←])$/.exec(text);
         if (decorated) { const translated = translateText(decorated[2]); if (translated) return decorated[1] + translated + (decorated[3] || ''); }
         const queues = { period: [], term: [] };
