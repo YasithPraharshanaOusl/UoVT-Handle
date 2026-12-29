@@ -1,8 +1,10 @@
 // The shared banner owns the real Colombo clock. Simulations only update the admin panel.
 
+import { selectNewYearTrack } from './new-year-music-clock.js';
+
 const q = (root, selector) => root.querySelector(selector);
 
-export function mountNewYearExperience(event, adminPreview, banner) {
+export function mountNewYearExperience(event, adminPreview, banner, now = Date.now) {
     if (window.ullmsNewYearExperience || event.id !== 'new-year') return;
     const root = document.documentElement;
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -17,9 +19,8 @@ export function mountNewYearExperience(event, adminPreview, banner) {
     let paused = false, inView = true, ambient = true, side = false, soundEnabled = true, audioContext = null, musicTimers = [], finaleTimer = 0, parts = [], goldParticles = [], goldSpawn = 0;
     // Initialize countdown nodes before any event or finale callback can access them.
     let countdownOverlay = null, countdownNode = null;
-    // Tigris-hosted preview track. This presigned URL expires after 90 days;
-    // replace with the server-generated URL route before that date.
-    const music = new Audio("https://ullms-asset.t3.tigrisfiles.io/dreaming-big-48k-stereo.mp3?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=tid_xYSRXZeolZCtiZhWuJWhIslIHtGkEJVtuOtdroebsnXa_kVaTk%2F20261227%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261227T100424Z&X-Amz-Expires=7776000&X-Amz-SignedHeaders=host&X-Amz-Signature=045efda00427a8fad1bf503eaaaa5bc0f192c83c874c4e4b2b4aa367fd3b972c");
+    // No network request until the visitor enables audio.
+    const music = new Audio();
     music.preload = 'none';
     music.crossOrigin = 'anonymous'; // Required for Web Audio frequency analysis of the cross-origin Tigris stream.
     music.loop = true;
@@ -27,7 +28,9 @@ export function mountNewYearExperience(event, adminPreview, banner) {
     try { const saved = localStorage.getItem('ullms-festive-volume'); if (saved !== null && saved.trim() && Number.isFinite(Number(saved))) musicBaseVolume = Math.min(1, Math.max(0, Number(saved))); } catch {}
     music.volume = musicBaseVolume;
     let musicButton = null, musicPlaying = false, musicFadeTimer = 0, musicPending = false, musicError = false, musicRequest = 0;
-    const getMusicState = () => ({ playing: !music.paused && musicPlaying, pending: musicPending, volume: musicBaseVolume, error: musicError });
+    let musicEnabled = false, musicTrack = null, musicPhaseTimer = 0, musicRetry = 0;
+    let previewTrack = null, previewHadMusic = false, previewGeneration = 0;
+    const getMusicState = () => ({ playing: !music.paused && musicPlaying, pending: musicPending, volume: musicBaseVolume, error: musicError, track: musicTrack });
     const publishMusicState = () => window.dispatchEvent(new CustomEvent('ullms:special-theme-music-state', { detail: getMusicState() }));
     function setMusicVolume(value) {
         if (!Number.isFinite(value)) return;
@@ -52,54 +55,84 @@ export function mountNewYearExperience(event, adminPreview, banner) {
             }
         }, 20);
     }
-    async function toggleMusic(forcePlay = false) {
-        const request = ++musicRequest;
-        musicError = false;
-        if (forcePlay || music.paused) {
-            musicPending = true;
-            publishMusicState();
-            clearInterval(musicFadeTimer);
-            musicFadeTimer = 0;
-            music.volume = musicBaseVolume;
-            try {
-                await music.play();
-                if (request !== musicRequest) return false;
-                musicPlaying = !music.paused;
-            } catch (error) {
-                if (request !== musicRequest) return false;
-                musicPlaying = false;
-                musicError = true;
-                console.warn('[new-year] Music playback could not start:', error);
-            }
-        } else {
-            music.pause();
-            musicPlaying = false;
-        }
+    function desiredMusicTrack() {
+        return previewTrack || selectNewYearTrack(now(), event.countdownAt);
+    }
+    function stopMusic() {
+        ++musicRequest;
+        musicEnabled = false;
+        clearInterval(musicPhaseTimer);
+        musicPhaseTimer = 0;
+        clearInterval(musicFadeTimer);
+        musicFadeTimer = 0;
+        music.pause();
+        musicPlaying = false;
         musicPending = false;
+        musicError = false;
         publishMusicState();
-        if (musicButton) {
-            musicButton.textContent = musicPlaying ? '♫ Music: On' : '♫ Play music';
-            musicButton.setAttribute('aria-pressed', String(musicPlaying));
+    }
+    async function playMusicTrack(track, retry = 0) {
+        const request = ++musicRequest;
+        musicTrack = track;
+        musicRetry = retry;
+        musicPending = true;
+        musicError = false;
+        musicPlaying = false;
+        clearInterval(musicFadeTimer);
+        musicFadeTimer = 0;
+        music.volume = musicBaseVolume;
+        // A stable same-origin URL redirects to a fresh, short-lived GET signature.
+        // Calling play directly (without awaiting fetch) retains the user's activation.
+        music.src = '/api/seasonal-music?track=' + track + '&attempt=' + request;
+        publishMusicState();
+        try {
+            await music.play();
+            if (request !== musicRequest || !musicEnabled) return false;
+            musicPending = false;
+            musicPlaying = !music.paused;
+            publishMusicState();
+            return musicPlaying;
+        } catch (error) {
+            if (request !== musicRequest || !musicEnabled) return false;
+            // Autoplay denials need another user gesture, not a network retry.
+            if (error?.name !== 'NotAllowedError' && retry < 2 && track === desiredMusicTrack()) {
+                return playMusicTrack(track, retry + 1);
+            }
+            musicPending = false;
+            musicPlaying = false;
+            musicError = true;
+            publishMusicState();
+            return false;
         }
-        return musicPlaying;
+    }
+    function syncMusicPhase() {
+        if (!musicEnabled) return;
+        const next = desiredMusicTrack();
+        if (next !== musicTrack) void playMusicTrack(next);
+    }
+    function toggleMusic(forcePlay = false) {
+        if (!forcePlay && musicEnabled && !musicError) {
+            stopMusic();
+            return Promise.resolve(false);
+        }
+        musicEnabled = true;
+        if (!musicPhaseTimer) musicPhaseTimer = setInterval(syncMusicPhase, 1000);
+        return playMusicTrack(desiredMusicTrack());
     }
     music.addEventListener('play', () => { window.dispatchEvent(new CustomEvent('ullms:special-theme-audio', { detail: { audio: music, active: true } })); musicPlaying = true; if (musicButton) { musicButton.textContent = '♫ Music: On'; musicButton.setAttribute('aria-pressed','true'); } publishMusicState(); });
     music.addEventListener('pause', () => { window.dispatchEvent(new CustomEvent('ullms:special-theme-audio', { detail: { audio: music, active: false } })); musicPlaying = false; if (musicButton) { musicButton.textContent = '♫ Play music'; musicButton.setAttribute('aria-pressed','false'); } publishMusicState(); });
-    music.addEventListener('error', () => { musicPending = false; musicError = true; musicPlaying = false; publishMusicState(); });
+    music.addEventListener('error', () => {
+        if (!musicEnabled || musicPending || !music.error) return;
+        if (musicRetry < 2) void playMusicTrack(desiredMusicTrack(), musicRetry + 1);
+        else { musicError = true; musicPlaying = false; publishMusicState(); }
+    });
     const onMusicRequest = event => {
         if (event.detail?.enabled) toggleMusic(true);
-        else {
-            ++musicRequest;
-            clearInterval(musicFadeTimer);
-            musicFadeTimer = 0;
-            music.pause();
-            musicPlaying = false;
-            musicPending = false;
-            musicError = false;
-            publishMusicState();
-        }
+        else { previewHadMusic = false; stopMusic(); }
     };
     window.addEventListener('ullms:special-theme-music', onMusicRequest);
+    document.addEventListener('visibilitychange', syncMusicPhase);
+    clock?.addEventListener('ny-midnight', syncMusicPhase);
 
 
     const active = () => hero && inView && !paused && !motion.matches &&
@@ -404,6 +437,9 @@ export function mountNewYearExperience(event, adminPreview, banner) {
     }
     function simulate(seconds) {
         // The click on a countdown control is a user gesture, so browsers allow audio playback.
+        if (!previewTrack) previewHadMusic = musicEnabled;
+        const generation = ++previewGeneration;
+        previewTrack = 'countdown';
         toggleMusic(true);
 
         clearInterval(simTimer);
@@ -419,13 +455,22 @@ export function mountNewYearExperience(event, adminPreview, banner) {
             }
             clearInterval(simTimer);
             showCountdownNumber('go');
+            previewTrack = 'after';
+            syncMusicPhase();
             status.textContent = 'Happy New Year! · සුබ නව වසරක් වේවා! · இனிய புத்தாண்டு நல்வாழ்த்துகள்!';
             launchFinale();
             setTimeout(() => {
-                // Fade the soundtrack in sync with the "HAPPY NEW YEAR" overlay fade-out.
+                if (generation !== previewGeneration) return;
                 countdownOverlay?.classList.add('is-leaving');
-                fadeOutMusic(900);
-                setTimeout(() => { countdownOverlay?.remove(); countdownOverlay = null; countdownNode = null; stopPremiereMusic(); }, 900);
+                if (!previewHadMusic && musicEnabled) fadeOutMusic(900);
+                setTimeout(() => {
+                    if (generation !== previewGeneration) return;
+                    countdownOverlay?.remove(); countdownOverlay = null; countdownNode = null;
+                    stopPremiereMusic();
+                    previewTrack = null;
+                    if (previewHadMusic && musicEnabled) syncMusicPhase();
+                    else stopMusic();
+                }, 900);
             }, 2200);
         },1000);
     }
@@ -462,6 +507,9 @@ export function mountNewYearExperience(event, adminPreview, banner) {
             case 'pause': paused = !paused; sync(); break;
             case 'reset':
                 clearInterval(simTimer);
+                ++previewGeneration;
+                if (previewTrack) { previewTrack = null; if (previewHadMusic && musicEnabled) syncMusicPhase(); else stopMusic(); }
+                countdownOverlay?.remove(); countdownOverlay = null; countdownNode = null;
                 status.textContent = 'Preview reset · real event schedule unchanged.';
                 q(toolbar,'select').value = 'auto';
                 delete root.dataset.nyPreviewSkin;
@@ -476,8 +524,11 @@ export function mountNewYearExperience(event, adminPreview, banner) {
   q(toolbar,'[data-ny-skin]').addEventListener('change',e=>{if(e.target.value==='auto')delete document.documentElement.dataset.nyPreviewSkin;else document.documentElement.dataset.nyPreviewSkin=e.target.value;});
  }
     window.ullmsNewYearExperience = { getMusicState, setMusicVolume, destroy() {
-        ++musicRequest;
+        ++previewGeneration;
+        stopMusic();
         window.removeEventListener('ullms:special-theme-music', onMusicRequest);
+        document.removeEventListener('visibilitychange', syncMusicPhase);
+        clock?.removeEventListener('ny-midnight', syncMusicPhase);
         clearTimeout(timer);
         clearInterval(simTimer);
         stopPremiereMusic();

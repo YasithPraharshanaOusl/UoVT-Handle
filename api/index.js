@@ -13,6 +13,7 @@
 //
 // Rule: a browser script reaches the database only through these routes (tests/api-contract.test.js checks every address a script calls).
 // Shared middleware (security headers, device gate, rate limit, maintenance mode, body parsing) still runs first in server.js.
+import { registerSeasonalMusicApi } from './seasonal-music.js';
 import { registerPublicApi } from './public.js';
 import { registerStudentApi } from './student.js';
 import { registerSupportApi } from './support.js';
@@ -27,6 +28,7 @@ import { apiNotFound, apiErrors } from './guards.js';
 
 export function registerApi(app, { renderPage } = {}) {
     registerPublicApi(app);
+    registerSeasonalMusicApi(app);
     registerStudentApi(app);
     registerSupportApi(app);
     registerAdminApi(app);

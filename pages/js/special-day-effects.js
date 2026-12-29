@@ -878,7 +878,7 @@
         }
         if (newYearEdition) {
             import('/js/new-year-experience.js?v=' + encodeURIComponent(root.dataset.appVersion || 'dev')).then(module => {
-                if (banner.isConnected) module.mountNewYearExperience(featured, root.dataset.specialDayPreview === 'admin', banner);
+                if (banner.isConnected) module.mountNewYearExperience(featured, root.dataset.specialDayPreview === 'admin', banner, () => Date.now() + serverOffset);
             }).catch(() => {}); // The static greeting, photograph and clock still work.
         }
     }
