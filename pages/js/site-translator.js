@@ -71,7 +71,12 @@
         }
         const custom = CUSTOM_PERIOD.exec(text);
         const customWord = custom ? lookup(custom[1]) : '';
-        return customWord ? customWord + ' ' + custom[2] : '';
+        if (customWord) return customWord + ' ' + custom[2];
+        // Any other sentence with exactly one number: matched only if that {count} template was saved and translated.
+        const numbers = text.match(/\d+(?:[.,]\d+)*/g) || [];
+        if (numbers.length !== 1) return '';
+        const counted = lookup(text.replace(numbers[0], () => '{count}'));
+        return counted.includes('{count}') ? counted.split('{count}').join(numbers[0]) : '';
     }
 
     function currentText(node) {
@@ -110,7 +115,7 @@
         if (node.nodeType !== Node.ELEMENT_NODE) return;
         const element = node;
         if (element.closest('script, style, textarea, [data-no-translate]')) return;
-        ['placeholder', 'title', 'aria-label'].forEach(attribute => {
+        ['placeholder', 'title', 'aria-label', 'alt'].forEach(attribute => {
             if (element.hasAttribute(attribute)) translateAttribute(element, attribute);
         });
         if (element.matches('input[type="submit"], input[type="button"]') && element.hasAttribute('value')) {
@@ -186,8 +191,8 @@
                 save(locale);
                 document.documentElement.lang = locale;
             }
-            activeTranslations = payload.translations || {};
-            normalizedTranslations = new Map(Object.entries(activeTranslations).filter(([, value]) => typeof value === 'string' && value).map(([key, value]) => [normalize(key), value]));
+            activeTranslations = Object.fromEntries(Object.entries(payload.translations || {}).filter(([, value]) => String(value).trim()));
+            normalizedTranslations = new Map(Object.entries(activeTranslations).filter(([, value]) => typeof value === 'string' && value.trim()).map(([key, value]) => [normalize(key), value]));
             if (ui) {
                 ui.select.removeAttribute('aria-invalid');
                 if (!listUnavailable) ui.message.hidden = true;
@@ -204,7 +209,7 @@
                 subtree: true,
                 characterData: true,
                 attributes: true,
-                attributeFilter: ['placeholder', 'title', 'aria-label', 'value']
+                attributeFilter: ['placeholder', 'title', 'aria-label', 'alt', 'value']
             });
         } catch (error) {
             if (requestId !== languageRequest) return;

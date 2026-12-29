@@ -1,3 +1,4 @@
+import { TRANSLATOR_COOKIE } from '../lib/translator-auth.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { registerTranslatorTeam } from '../lib/translator-team.js';
@@ -55,7 +56,7 @@ function fixture({ row = activeRow, languages = [language], adminMustChange = fa
     const renderer = createPageRenderer({ rootDir: fileURLToPath(new URL('..', import.meta.url)) });
     registerTranslatorTeam(app, { renderPage: async (page, req, res) => {
         res.page = page; res.translator = req.translator;
-        if (renderPhrases && page === 'team/translator/phrases') return (await renderer.load(page))(req, res);
+        if (renderPhrases && page.endsWith('phrases')) return (await renderer.load(page))(req, res);
         return res.send('<form method="POST"></form>');
     } });
     async function request(path, { method = 'GET', cookie = '', body = {}, query = {} } = {}) {
@@ -328,4 +329,15 @@ test('toolkit and correction workspace enforce translator auth and never route a
     assert.doesNotMatch(shell,/href="\/css\/admin\.css"/);
     assert.match(shell,/href="\/team\/translator\/corrections"/);
     assert.match(shell,/href="\/team\/translator\/toolkit"/);
+});
+
+test('missing phrase queue: sign-in, CSRF, reviewer-only changes and assigned languages are enforced', async () => {
+    const { request } = fixture({ renderPhrases: true });
+    const cookie = `${TRANSLATOR_COOKIE}=${token}`, path = '/team/translator/missing-phrases';
+    assert.equal((await request(path)).code, 303);
+    const body = { action: 'import' };
+    assert.equal((await request(path, { method: 'POST', cookie, body })).code, 403); // no CSRF token
+    const signed = await request(path, { method: 'POST', cookie, body: { ...body, _csrf: csrf('translator:translator1') } });
+    assert.equal(signed.code, 403); // a Translator is not a Reviewer
+    assert.equal((await request(path, { cookie, query: { language: 'ta' } })).code, 403);
 });
