@@ -108,6 +108,39 @@
         }
     });
 
+    // Helper tabs. Without JavaScript every pane stays visible, one below the other.
+    const tabList = document.querySelector('[data-helper-tabs]');
+    if (tabList) {
+        const tabs = [...tabList.querySelectorAll('[data-helper-tab]')];
+        const panes = [...document.querySelectorAll('[data-helper-pane]')];
+        const show = id => {
+            for (const tab of tabs) {
+                const active = tab.dataset.helperTab === id;
+                tab.setAttribute('aria-selected', active); tab.tabIndex = active ? 0 : -1;
+            }
+            for (const pane of panes) { pane.hidden = pane.dataset.helperPane !== id; pane.setAttribute('role', 'tabpanel'); pane.setAttribute('aria-labelledby', 'helper-tab-' + pane.dataset.helperPane); }
+        };
+        let chosen = 'suggestions';
+        try { chosen = sessionStorage.getItem('ullms-phrase-helper') || chosen; } catch { /* Tabs still switch on this page. */ }
+        const choose = id => { show(id); try { sessionStorage.setItem('ullms-phrase-helper', id); } catch { /* Not remembered. */ } };
+        for (const [index, tab] of tabs.entries()) {
+            tab.addEventListener('click', () => choose(tab.dataset.helperTab));
+            tab.addEventListener('keydown', event => {
+                const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+                if (!step) return;
+                event.preventDefault();
+                const next = tabs[(index + step + tabs.length) % tabs.length];
+                choose(next.dataset.helperTab); next.focus();
+            });
+        }
+        tabList.hidden = false;
+        show(tabs.some(tab => tab.dataset.helperTab === chosen) ? chosen : 'suggestions');
+    }
+    // Keep the open phrase in view inside the list after each page load.
+    const current = document.querySelector('.phrase-queue [aria-current]');
+    const list = current?.closest('.trn-queue-list');
+    if (list) list.scrollTop += current.getBoundingClientRect().top - list.getBoundingClientRect().top - list.clientHeight / 3;
+
     const form = document.querySelector('[data-phrase-edit]');
     const target = form?.querySelector('[data-toolkit-target]');
     if (!target || target.readOnly) return;

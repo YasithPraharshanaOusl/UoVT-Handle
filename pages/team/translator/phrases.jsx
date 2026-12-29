@@ -2,7 +2,7 @@ import { escapeHtml as e } from '../../../lib/html.js';
 import { translatorShell } from '../../../lib/translator-layout.js';
 import { isNonTranslatableSource } from '../../../lib/translation-source.js';
 import { decodeReviewFeedback } from '../../../lib/translator-review-feedback.js';
-import { toolkitDictionary, toolkitInputTools, toolkitLookup, toolkitQuality } from '../../../lib/translator-toolkit-view.js';
+import { toolkitDictionary, toolkitInputTools, toolkitLookup, toolkitQuality, toolkitSuggestions } from '../../../lib/translator-toolkit-view.js';
 import { loadPhraseLibrary, phraseEditor, phraseFilters, phraseId, phraseLibraryUrl, phrasePagination, phraseQueue, publishPhrase } from '../../../lib/phrase-library.js';
 import { parsePhraseCsv, phraseCsv, similarNumberedPhrases } from '../../../lib/translator-phrase-batch.js';
 
@@ -145,20 +145,23 @@ export default async function translatorPhrases(req, res) {
                 data-owner="${e((canPublish ? 'reviewer:' : 'translator:') + user.username)}" data-revision="${work?.revision_no || 0}">
                 <input type="hidden" name="workId" value="${e(work?.id || '')}"><input type="hidden" name="revision" value="${work?.revision_no || 0}">
                 <input type="hidden" data-toolkit-language value="${e(state.language)}">
-                ${phraseEditor({ source: selected.source_text, target, published: canPublish ? '' : published, language: state.language, readOnly: locked, advanced: true })}
-                ${toolkitQuality()}
-                ${toolkitInputTools()}
-
                 <div data-draft-recovery hidden><p data-recovery-status role="status"></p>
                     <button type="button" class="trn-secondary" data-restore-recovery>Restore browser copy</button>
                     <button type="button" class="trn-secondary" data-discard-recovery>Discard browser copy</button></div>
+                ${phraseEditor({ source: selected.source_text, target, published: canPublish || published === target ? '' : published, language: state.language, readOnly: locked, advanced: true })}
                 <div class="trn-editor-actions">${locked ? '<p>This draft is waiting for review.</p>' : `
                     <button class="trn-primary" type="submit" name="action" value="${canPublish ? 'publish' : 'save-draft'}" data-save-phrase>${canPublish ? 'Save and publish' : 'Save draft'}</button>
-                    ${!canPublish && work?.draft_text && ['in_progress', 'changes_requested'].includes(work.status) ? '<button class="trn-secondary" type="submit" name="action" value="submit-draft" data-submit-phrase>Submit for review</button>' : ''}`}</div>
+                    ${!canPublish && work?.draft_text && ['in_progress', 'changes_requested'].includes(work.status) ? '<button class="trn-secondary" type="submit" name="action" value="submit-draft" data-submit-phrase>Submit for review</button>' : ''}
+                    <span class="trn-save-hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> to save</span>`}</div>
+                ${toolkitQuality()}
+                <p class="trn-term-note" data-consistency role="status"></p><p class="trn-term-note" data-glossary-warning role="status"></p>
+                ${toolkitInputTools()}
             </form>
-            ${canPublish ? `<form method="POST" action="${action}" data-confirm="Delete this phrase and all of its translations?"><button class="trn-secondary" type="submit" name="action" value="delete-phrase">Delete phrase</button></form>` : ''}
-            ${canPublish ? '' : `<a class="trn-secondary" href="/team/translator/messages?language=${encodeURIComponent(state.language)}&amp;phrase=${e(selected.id)}">Ask Reviewer</a>`}
-            ${canPublish ? '' : `<details class="phrase-history" data-private-note data-note-url="/team/translator/notes?language=${encodeURIComponent(state.language)}&amp;phrase=${e(selected.id)}">
+            <div class="trn-phrase-extras">
+            ${canPublish ? `<details class="trn-phrase-more"><summary>More options</summary>
+                <form method="POST" action="${action}" data-confirm="Delete this phrase and all of its translations?"><button class="trn-secondary" type="submit" name="action" value="delete-phrase">Delete phrase</button></form></details>` : `
+            <a class="trn-secondary" href="/team/translator/messages?language=${encodeURIComponent(state.language)}&amp;phrase=${e(selected.id)}">Ask Reviewer</a>
+            <details class="phrase-history" data-private-note data-note-url="/team/translator/notes?language=${encodeURIComponent(state.language)}&amp;phrase=${e(selected.id)}">
                 <summary>Private note</summary><form class="trn-form" data-note-form>
                     <label>Note<textarea name="note" dir="auto" maxlength="2000" rows="3" disabled></textarea></label>
                     <button type="submit" class="trn-secondary" disabled>Save note</button><p data-note-status role="status"></p></form></details>`}
@@ -166,44 +169,53 @@ export default async function translatorPhrases(req, res) {
                 <form class="trn-form" method="POST" action="${action}"><p>Replace the number for each selected phrase. Existing work stays in place.</p>
                     ${similar.map(item => `<label><input type="checkbox" name="phraseIds" value="${item.id}"> ${e(item.source)}</label>`).join('')}
                     <button class="trn-secondary" name="action" value="apply-similar" type="submit">Create drafts</button></form></details>` : ''}
+            </div>
         </section>
         </div>
         <aside class="trn-workbench-helper" id="translation-helpers" aria-label="Context and linguistic helpers">
-        ${toolkitLookup({ suggestions: true })}
-        ${templatePreview}
-        <details data-phrase-preview class="trn-panel phrase-history"><summary>Phone-width preview</summary>
+        <div class="trn-helper-tabs" data-helper-tabs role="tablist" aria-label="Helpers" hidden>
+            ${[['suggestions', 'Suggestions'], ['search', 'Search'], ['preview', 'Preview'], ['history', 'History']].map(([id, label]) =>
+                `<button type="button" role="tab" id="helper-tab-${id}" aria-controls="helper-${id}" data-helper-tab="${id}">${label}</button>`).join('')}
+        </div>
+        <div class="trn-helper-pane" id="helper-suggestions" data-helper-pane="suggestions">${toolkitSuggestions()}</div>
+        <div class="trn-helper-pane" id="helper-search" data-helper-pane="search">${toolkitLookup()}${toolkitDictionary()}</div>
+        <div class="trn-helper-pane" id="helper-preview" data-helper-pane="preview">
+        <section class="trn-panel" aria-label="Phone-width preview"><h3>Phone-width preview</h3>
             <div class="phrase-phone"><h3 data-preview-text lang="${e(state.language)}" dir="auto"></h3><article class="trn-panel" data-preview-text lang="${e(state.language)}" dir="auto"></article>
-            <span class="trn-primary" data-preview-text lang="${e(state.language)}" dir="auto"></span></div></details>
-        ${toolkitDictionary()}
+            <span class="trn-primary" data-preview-text lang="${e(state.language)}" dir="auto"></span></div></section>
+        ${templatePreview}
+        </div>
+        <div class="trn-helper-pane" id="helper-history" data-helper-pane="history">
         ${reviewed && approval.translation_text !== reviewed.translation_text ? `<details class="trn-panel phrase-history"><summary>Reviewer changes</summary>
             <div class="trn-editor-columns"><div><strong>You submitted</strong><p dir="auto">${e(reviewed.translation_text)}</p></div><div><strong>Reviewer published</strong><p dir="auto">${e(approval.translation_text)}</p></div></div></details>` : ''}
-        <details class="trn-panel phrase-history"><summary>Version history</summary>
+        <section class="trn-panel phrase-history"><h3>Version history</h3>
             ${history.length ? history.map(version => `<details><summary>${e(workStatus[version.state] || version.state)} · ${e(new Date(version.created_at).toLocaleString('en-GB'))}</summary>
                 <div class="trn-editor-columns"><div><strong>Earlier version</strong><p dir="auto" data-history-text>${e(version.translation_text)}</p></div>
                 <div><strong>Current saved text</strong><p dir="auto">${e(draft)}</p></div></div>
                 ${locked ? '' : `<button class="trn-secondary" type="button" data-use-history>${canPublish ? 'Load into editor' : 'Load as draft'}</button>`}</details>`).join('') : '<p>No review or draft revisions yet.</p>'}
-        </details>
+        </section>
+        </div>
         </aside>
     </div>` : '';
     const body = `${notice}${batchErrors.length ? `<ul>${batchErrors.map(error => `<li>${e(error)}</li>`).join('')}</ul>` : ''}
-        ${phraseFilters(path, library, true)}
+        <div class="trn-phrase-head">${phraseFilters(path, library, true)}
         <div class="trn-phrase-actions-bar"><div class="trn-phrase-toolbar">
-        ${state.language ? `<details class="trn-panel phrase-editor"><summary class="trn-secondary">+ Add Phrase</summary>
-            <form class="trn-form" method="POST" action="${e(phraseLibraryUrl(path, { language: state.language }))}">
+        ${state.language ? `<details class="phrase-editor" name="phrase-tools"><summary>+ Add phrase</summary>
+            <div class="trn-menu"><form class="trn-form" method="POST" action="${e(phraseLibraryUrl(path, { language: state.language }))}">
                 <label>English source text<input name="sourceText" maxlength="200" required placeholder="e.g. Other Session"></label>
                 <p>Enter the exact public UI text. Existing phrases are reused. Do not include student details, passwords or private messages.</p>
                 <button class="trn-primary" type="submit" name="action" value="add-phrase">Add and open editor</button>
-            </form></details>` : ''}
-        <details class="trn-panel phrase-editor" data-phrase-bookmarks hidden><summary>Bookmarked phrases</summary><ul></ul></details>
-        ${canPublish ? '' : '<p><a href="/team/translator/drafts">Find and replace draft text</a></p>'}
-        ${state.language ? `<details class="trn-panel phrase-editor"><summary>Offline CSV</summary>
+            </form></div></details>` : ''}
+        <details class="phrase-editor" name="phrase-tools" data-phrase-bookmarks hidden><summary>Bookmarks</summary><div class="trn-menu"><ul></ul></div></details>
+        ${state.language ? `<details class="phrase-editor" name="phrase-tools"><summary>CSV</summary><div class="trn-menu">
             <a class="trn-secondary" href="${e(phraseLibraryUrl(path, state, { export: 'csv' }))}">Export visible phrases</a>
             ${canPublish ? '' : `<form class="trn-form" method="POST" action="${e(phraseLibraryUrl(path, state))}" data-csv-import>
                 <label>Choose CSV file<input type="file" accept=".csv,text/csv" data-csv-file></label>
                 <label>CSV contents<textarea name="csv" rows="5" maxlength="9000" required></textarea></label>
-                <button type="submit" class="trn-secondary" name="action" value="import-csv">Import drafts</button><p data-csv-status role="status"></p></form>`}</details>` : ''}
+                <button type="submit" class="trn-secondary" name="action" value="import-csv">Import drafts</button><p data-csv-status role="status"></p></form>`}</div></details>` : ''}
+        ${canPublish ? '' : '<a class="trn-tool-link" href="/team/translator/drafts">Find and replace</a>'}
         </div>
-        ${phrasePagination(path, library)}</div>
-        <div class="phrase-workspace">${phraseQueue(path, library, canPublish)}${editor}</div>${result.items.length ? phrasePagination(path, library) : ''}`;
-    return res.send(translatorShell({ title: 'Phrase library', user, active: 'phrases', body, csrfToken, scripts: ['/js/translator-toolkit.js', '/js/translator-phrases.js', '/js/translator-input-tools.js'] }));
+        ${phrasePagination(path, library)}</div></div>
+        <div class="phrase-workspace">${phraseQueue(path, library, canPublish)}${editor}</div>`;
+    return res.send(translatorShell({ title: 'Phrase library', user, active: 'phrases', body, csrfToken, styles: ['/css/translator-phrases.css'], scripts: ['/js/translator-toolkit.js', '/js/translator-phrases.js', '/js/translator-input-tools.js'] }));
 }
