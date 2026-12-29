@@ -245,10 +245,21 @@ footer.site-footer[data-public-footer] small {
     font-size: .8125rem;
     line-height: 1.65;
 }
+footer.site-footer[data-public-footer] .public-footer-full-name {
+    display: block;
+    max-width: 100%;
+    margin: var(--sp-2) 0 0;
+    color: var(--pub-footer-text);
+    font-size: .9375rem;
+    font-weight: 700;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
 footer.site-footer[data-public-footer] .footer-built-by {
     display: block;
     max-width: 55ch;
-    margin-top: var(--sp-2);
+    margin-top: var(--sp-1);
+    overflow-wrap: anywhere;
 }
 footer.site-footer[data-public-footer] .footer-built-by [lang="si"] {
     display: block;

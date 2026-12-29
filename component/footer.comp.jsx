@@ -8,6 +8,7 @@ export default function Footer() {
             <div class="public-footer-main">
                 <div class="public-footer-brand">
                     <a href="/" class="public-brand"><span class="public-brand-mark" aria-hidden="true">${safeMark}</span><span>${safeName}</span></a>
+                    <p class="public-footer-full-name" lang="en" data-no-translate>University Learning Links Management Space</p>
                     <small class="footer-built-by">Built by a university student, for university students.</small>
                 </div>
                 <nav class="footer-links" aria-label="Footer navigation">
