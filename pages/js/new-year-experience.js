@@ -1,7 +1,7 @@
 // The shared banner owns the real Colombo clock. Simulations only update the admin panel.
 
 import { selectNewYearTrack } from './new-year-music-clock.js';
-import { createMusicPositionStore } from './new-year-music-position.js';
+import { createMusicPositionStore } from './new-year-music-position.js?v=sequence-1';
 import { MUSIC_BREAK_MS, sequenceAsset, nextSequenceStep, isSequenceBreak } from './new-year-music-sequence.js';
 
 const q = (root, selector) => root.querySelector(selector);
