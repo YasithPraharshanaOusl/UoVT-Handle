@@ -26,16 +26,17 @@
         </button>`;
     const PANEL_HTML = `<section class="site-preference-panel" id="sitePreferencePanel" aria-label="Display preferences" hidden>
             <header class="site-pref-head">
-                <p class="site-preference-title">Display preferences</p>
+                <span class="site-pref-heading-icon"><svg class="site-pref-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 17h16M8 4v6M16 14v6"></path></svg></span><p class="site-preference-title">Display preferences</p>
                 <button class="site-pref-close" type="button" aria-label="Close display settings"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
             </header>
             <label class="site-language-control">
-                <span>Language</span>
+                <span class="site-pref-label"><svg class="site-pref-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 4h10M10 2v2M5 8c2 4 5 6 9 8M15 4c-1 6-5 10-11 13M14 20l4-10 4 10M16 16h4"></path></svg><span>Language</span></span>
                 <select class="site-language-select" aria-label="Choose language"></select>
                 <span class="site-language-error" data-language-message role="status" hidden></span>
             </label>
-            <label class="site-language-control">
-                <span>Style</span>
+            <p class="site-pref-section-title">Appearance</p>
+            <label class="site-language-control site-pref-style-row">
+                <span class="site-pref-label"><svg class="site-pref-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 5h18v14H3zM3 10h18M9 10v9"></path></svg><span>Style</span></span>
                 <select class="site-style-select" aria-label="Choose style">
                     <option value="standard">Standard</option>
                     <option value="classic">Classic (serif, traditional)</option>
@@ -46,7 +47,7 @@
                 </select>
             </label>
             <label class="site-language-control">
-                <span>Theme</span>
+                <span class="site-pref-label"><svg class="site-pref-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 0 18h2a2 2 0 0 0 1-4 1 1 0 0 1 0-2h2a4 4 0 0 0 4-4 9 9 0 0 0-9-8Z M7 10h.01M10 7h.01M15 7h.01"></path></svg><span>Theme</span></span>
                 <select class="site-theme-select" aria-label="Choose theme">
                     <option value="auto">Auto (time of day)</option>
                     <option value="light">Light</option>
@@ -62,7 +63,7 @@
                 </select>
             </label>
             <label class="site-language-control">
-                <span>Text size</span>
+                <span class="site-pref-label"><svg class="site-pref-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h16M12 5v14M8 19h8"></path></svg><span>Text size</span></span>
                 <select class="site-size-select" aria-label="Choose text size">
                     <option value="normal">Normal</option>
                     <option value="large">Large</option>
@@ -146,12 +147,12 @@
 
     function renderTheme(theme, animate) {
         theme = animate && boot.switchTheme ? boot.switchTheme(theme) : boot.applyTheme(theme);
-        if (themeSelect) themeSelect.value = theme;
+        if (themeSelect) { themeSelect.value = theme; syncChoiceControls(); }
     }
 
     function renderSize(size) {
         size = boot.applySize(size);
-        if (sizeSelect) sizeSelect.value = size;
+        if (sizeSelect) { sizeSelect.value = size; syncChoiceControls(); }
     }
 
     // Storage is optional: private modes and blocked-storage settings make it throw, and the page must work without it.
@@ -191,6 +192,167 @@
             });
     }
 
+    function syncChoiceControls() {
+        if (!panel) return;
+        const current = themeSelect?.selectedOptions[0];
+        const themeButton = panel.querySelector('.site-pref-theme-trigger');
+        if (current && themeButton) {
+            themeButton.querySelector('.site-pref-swatch').dataset.swatch = current.value;
+            themeButton.querySelector('[data-pref-theme-label]').textContent = current.textContent.split(' (')[0];
+        }
+        panel.querySelectorAll('[data-pref-theme]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.prefTheme === themeSelect.value)));
+        panel.querySelectorAll('[data-pref-size]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.prefSize === sizeSelect.value)));
+    }
+    function setThemeMenu(open) {
+        const menu = panel?.querySelector('.site-pref-theme-menu');
+        const button = panel?.querySelector('.site-pref-theme-trigger');
+        if (!menu || !button) return;
+        menu.hidden = !open;
+        button.setAttribute('aria-expanded', String(open));
+    }
+    function buildChoiceControls() {
+        const themeRow = themeSelect.closest('label');
+        const sizeRow = sizeSelect.closest('label');
+        // Keep the existing selects as the source of truth. Move the labels and selects
+        // into accessible groups before creating buttons; never nest buttons in labels.
+        function asGroup(row, name) {
+            const group = document.createElement('div');
+            group.className = row.className;
+            group.setAttribute('role', 'group');
+            group.setAttribute('aria-label', name);
+            group.append(...row.childNodes);
+            row.replaceWith(group);
+            return group;
+        }
+        const themeGroup = asGroup(themeRow, 'Theme');
+        const sizeGroup = asGroup(sizeRow, 'Text size');
+        themeGroup.classList.add('site-pref-theme-row');
+        panel.querySelector('.site-pref-style-row').before(themeGroup);
+        const menu = document.createElement('div');
+        menu.className = 'site-pref-theme-menu';
+        menu.id = 'sitePrefThemeMenu';
+        menu.setAttribute('role', 'group');
+        menu.setAttribute('aria-label', 'Choose theme');
+        menu.hidden = true;
+        const themeButton = document.createElement('button');
+        themeButton.type = 'button';
+        themeButton.className = 'site-pref-theme-trigger';
+        themeButton.setAttribute('aria-label', 'Choose theme');
+        themeButton.setAttribute('aria-expanded', 'false');
+        themeButton.setAttribute('aria-controls', menu.id);
+        themeButton.innerHTML = '<span class="site-pref-swatch" aria-hidden="true"></span><span data-pref-theme-label></span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"></path></svg>';
+        for (const option of themeSelect.options) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'site-pref-theme-choice';
+            button.dataset.prefTheme = option.value;
+            const swatch = document.createElement('span');
+            swatch.className = 'site-pref-swatch';
+            swatch.dataset.swatch = option.value;
+            swatch.setAttribute('aria-hidden', 'true');
+            const label = document.createElement('span');
+            label.textContent = option.textContent.split(' (')[0];
+            button.append(swatch, label);
+            button.setAttribute('aria-label', option.textContent);
+            button.addEventListener('click', () => {
+                themeSelect.value = option.value;
+                themeSelect.dispatchEvent(new Event('change', { bubbles: true }));
+                setThemeMenu(false);
+                themeButton.focus();
+            });
+            menu.append(button);
+        }
+        themeButton.addEventListener('click', () => setThemeMenu(menu.hidden));
+        themeGroup.append(themeButton);
+        themeGroup.after(menu);
+        themeSelect.hidden = true;
+        const sizes = document.createElement('div');
+        sizes.className = 'site-pref-sizes';
+        for (const option of sizeSelect.options) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.dataset.prefSize = option.value;
+            button.setAttribute('aria-label', option.textContent);
+            const sample = document.createElement('span');
+            sample.className = 'site-pref-size-sample';
+            sample.textContent = 'Aa';
+            sample.setAttribute('aria-hidden', 'true');
+            sample.setAttribute('data-no-translate', '');
+            const label = document.createElement('span');
+            label.textContent = option.value === 'xlarge' ? 'XL' : option.textContent;
+            button.append(sample, label);
+            button.addEventListener('click', () => {
+                sizeSelect.value = option.value;
+                sizeSelect.dispatchEvent(new Event('change', { bubbles: true }));
+            });
+            sizes.append(button);
+        }
+        sizeGroup.append(sizes);
+        sizeSelect.hidden = true;
+        syncChoiceControls();
+    }
+    function syncMusicControls(state = window.ullmsNewYearExperience?.getMusicState?.()) {
+        const input = panel?.querySelector('[data-pref-music]');
+        if (!input) return;
+        input.disabled = !state || state.pending;
+        input.checked = Boolean(state?.playing);
+        const volume = panel.querySelector('[data-pref-volume]');
+        const volumeRow = panel.querySelector('.site-pref-volume');
+        volumeRow.hidden = !state?.playing;
+        if (state) {
+            volume.value = String(Math.round(state.volume * 100));
+            volume.setAttribute('aria-valuetext', volume.value + '%');
+            volumeRow.querySelector('output').textContent = volume.value + '%';
+        }
+        panel.querySelector('[data-pref-music-status]').textContent = state?.error ? 'Music could not start. Please try again.' : state?.pending ? 'Loading music…' : !state ? 'Music is not available yet.' : '';
+    }
+    window.addEventListener('ullms:special-theme-music-state', event => syncMusicControls(event.detail));
+
+    function syncSeasonSettings() {
+        if (!panel) return;
+        // Occasion-specific controls appear inside the shared gear only while a special theme is active.
+        const activeOccasions = (document.documentElement.dataset.specialDay || '').split(/\s+/).filter(Boolean);
+        const signature = activeOccasions.join(' ');
+        const previous = panel.querySelector('.site-special-theme-settings');
+        if (previous && previous.dataset.occasions === signature) { syncMusicControls(); return; }
+        if (previous) previous.remove();
+        if (activeOccasions.length) {
+            const section = document.createElement('section');
+            section.className = 'site-special-theme-settings';
+            section.dataset.occasions = signature;
+            section.setAttribute('aria-label', 'Special theme settings');
+            section.innerHTML = '<p class="site-preference-title"></p><label class="site-special-theme-option site-pref-switch"><span>Visual effects</span><input type="checkbox" role="switch" data-festive-effects checked><span class="site-pref-switch-track" aria-hidden="true"></span></label>';
+            section.querySelector('.site-preference-title').textContent = activeOccasions.includes('new-year') ? 'New Year' : 'Special theme';
+            const effectsInput = section.querySelector('[data-festive-effects]');
+            try { effectsInput.checked = localStorage.getItem('ullms-festive-effects') !== 'off'; } catch {}
+            effectsInput.addEventListener('change', () => {
+                const enabled = effectsInput.checked;
+                document.documentElement.classList.toggle('festive-effects-off', !enabled);
+                try { localStorage.setItem('ullms-festive-effects', enabled ? 'on' : 'off'); } catch {}
+                window.dispatchEvent(new CustomEvent('ullms:special-theme-effects', { detail: { enabled } }));
+            });
+            if (activeOccasions.includes('new-year')) {
+                const music = document.createElement('div');
+                music.className = 'site-pref-music-controls';
+                music.innerHTML = '<label class="site-pref-switch"><span>New Year music</span><input type="checkbox" role="switch" data-pref-music disabled><span class="site-pref-switch-track" aria-hidden="true"></span></label><label class="site-pref-volume" hidden><span>Volume</span><input type="range" min="0" max="100" step="1" data-pref-volume aria-label="Music volume"><output data-no-translate></output></label><p class="site-pref-music-status" data-pref-music-status role="status"></p>';
+                music.querySelector('[data-pref-music]').addEventListener('change', event => {
+                    window.dispatchEvent(new CustomEvent('ullms:special-theme-music', { detail: { enabled: event.target.checked } }));
+                    syncMusicControls();
+                });
+                music.querySelector('[data-pref-volume]').addEventListener('input', event => {
+                    window.ullmsNewYearExperience?.setMusicVolume?.(Number(event.target.value) / 100);
+                    syncMusicControls();
+                });
+                section.append(music);
+            }
+            panel.querySelector('.site-pref-footer').before(section);
+            syncMusicControls();
+        }
+    }
+    if (typeof MutationObserver === 'function') new MutationObserver(() => {
+        if (panel && !panel.hidden) syncSeasonSettings();
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-special-day'] });
+
     function buildPanel() {
         const holder = document.createElement('div');
         holder.innerHTML = PANEL_HTML;
@@ -213,46 +375,24 @@
             renderStyle('standard');
             renderSize('normal');
         });
-        panel.querySelector('.site-pref-close').addEventListener('click', () => {
-            closePanel();
-            trigger.focus();
-        });
-        // Occasion-specific controls appear inside the shared gear only while a special theme is active.
-        const activeOccasions = (document.documentElement.dataset.specialDay || '').split(/\s+/).filter(Boolean);
-        if (activeOccasions.length) {
-            const section = document.createElement('section');
-            section.className = 'site-special-theme-settings';
-            section.setAttribute('aria-label', 'Special theme settings');
-            section.innerHTML = '<p class="site-preference-title">Special theme</p><label class="site-special-theme-option"><input type="checkbox" data-festive-effects checked> <span>Animations and visual effects</span></label>';
-            const effectsInput = section.querySelector('[data-festive-effects]');
-            try { effectsInput.checked = localStorage.getItem('ullms-festive-effects') !== 'off'; } catch {}
-            effectsInput.addEventListener('change', () => {
-                const enabled = effectsInput.checked;
-                document.documentElement.classList.toggle('festive-effects-off', !enabled);
-                try { localStorage.setItem('ullms-festive-effects', enabled ? 'on' : 'off'); } catch {}
-                window.dispatchEvent(new CustomEvent('ullms:special-theme-effects', { detail: { enabled } }));
-            });
-            if (activeOccasions.includes('new-year')) {
-                const music = document.createElement('button');
-                music.type = 'button';
-                music.className = 'site-special-theme-music';
-                music.textContent = '♫ Play New Year music';
-                music.addEventListener('click', () => {
-                    const enabled = music.getAttribute('aria-pressed') !== 'true';
-                    music.setAttribute('aria-pressed', String(enabled));
-                    music.textContent = enabled ? '♫ Pause New Year music' : '♫ Play New Year music';
-                    window.dispatchEvent(new CustomEvent('ullms:special-theme-music', { detail: { enabled } }));
-                });
-                section.append(music);
-            }
-            panel.append(section);
-        }
-        panel.append(reset);
+        const closeAndFocus = () => { closePanel(); trigger.focus(); };
+        panel.querySelector('.site-pref-close').addEventListener('click', closeAndFocus);
+        const footer = document.createElement('footer');
+        footer.className = 'site-pref-footer';
+        const done = document.createElement('button');
+        done.type = 'button';
+        done.className = 'site-pref-done';
+        done.textContent = 'Done';
+        done.addEventListener('click', closeAndFocus);
+        footer.append(reset, done);
+        panel.append(footer);
+        syncSeasonSettings();
         language.add(new Option('English', 'en'));
         language.value = currentLocale;
         themeSelect.value = boot.applyTheme(getPreference(storage.theme, 'auto'));
         sizeSelect.value = boot.applySize(getPreference(storage.size, 'normal'));
         styleSelect.value = boot.applyStyle(getPreference(storage.style, 'standard'));
+        buildChoiceControls();
         language.addEventListener('change', () => applyLanguage(language.value));
         themeSelect.addEventListener('change', () => {
             setPreference(storage.theme, themeSelect.value);
@@ -295,6 +435,7 @@
     if (typeof ResizeObserver === 'function') new ResizeObserver(fitPreferencesSoon).observe(controls);
     function closePanel() {
         if (!panel) return;
+        setThemeMenu(false);
         panel.hidden = true;
         trigger.setAttribute('aria-expanded', 'false');
         controls.classList.remove('is-open');
@@ -307,7 +448,9 @@
         controls.classList.toggle('is-open', open);
         if (open) {
             window.dispatchEvent(new CustomEvent('ullms:panel-open', { detail: 'display' }));
+            syncSeasonSettings();
             fitPreferences();
+            syncMusicControls();
             panel.querySelector('.site-pref-close').focus({ preventScroll: true });
         }
         if (open && !(window.ullmsTranslator && language.options.length > 1)) connectLanguageList();
@@ -318,8 +461,13 @@
     });
     document.addEventListener('keydown', event => {
         if (event.key === 'Escape' && panel && !panel.hidden) {
-            closePanel();
-            trigger.focus();
+            if (panel.querySelector('.site-pref-theme-trigger')?.getAttribute('aria-expanded') === 'true') {
+                setThemeMenu(false);
+                panel.querySelector('.site-pref-theme-trigger').focus();
+            } else {
+                closePanel();
+                trigger.focus();
+            }
         }
     });
 

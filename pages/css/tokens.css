@@ -113,3 +113,16 @@ html[data-tone="sunset"] {
 @media (prefers-reduced-motion: reduce) {
     :root { --dur-fast: 0.01ms; --dur-base: 0.01ms; --dur-slow: 0.01ms; }
 }
+
+/* Fixed theme-choice previews, independent of the palette currently active. */
+.site-pref-swatch[data-swatch="auto"] { --pref-swatch: linear-gradient(135deg, #f8fafc 50%, #171e2e 50%); }
+.site-pref-swatch[data-swatch="light"] { --pref-swatch: #f8fafc; }
+.site-pref-swatch[data-swatch="dark"] { --pref-swatch: #171e2e; }
+.site-pref-swatch[data-swatch="night"] { --pref-swatch: linear-gradient(135deg, #1f1912 50%, #f0a24a 50%); }
+.site-pref-swatch[data-swatch="ocean"] { --pref-swatch: #0e7490; }
+.site-pref-swatch[data-swatch="forest"] { --pref-swatch: #15803d; }
+.site-pref-swatch[data-swatch="sunset"] { --pref-swatch: #c2410c; }
+.site-pref-swatch[data-swatch="rose"] { --pref-swatch: #d6336c; }
+.site-pref-swatch[data-swatch="lavender"] { --pref-swatch: #7950f2; }
+.site-pref-swatch[data-swatch="eyecare"] { --pref-swatch: #f0c987; }
+.site-pref-swatch[data-swatch="sepia"] { --pref-swatch: #d7bd93; }

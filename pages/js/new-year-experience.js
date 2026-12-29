@@ -23,9 +23,19 @@ export function mountNewYearExperience(event, adminPreview, banner) {
     music.preload = 'none';
     music.crossOrigin = 'anonymous'; // Required for Web Audio frequency analysis of the cross-origin Tigris stream.
     music.loop = true;
-    const musicBaseVolume = 0.42;
+    let musicBaseVolume = 0.42;
+    try { const saved = localStorage.getItem('ullms-festive-volume'); if (saved !== null && saved.trim() && Number.isFinite(Number(saved))) musicBaseVolume = Math.min(1, Math.max(0, Number(saved))); } catch {}
     music.volume = musicBaseVolume;
-    let musicButton = null, musicPlaying = false, musicFadeTimer = 0;
+    let musicButton = null, musicPlaying = false, musicFadeTimer = 0, musicPending = false, musicError = false, musicRequest = 0;
+    const getMusicState = () => ({ playing: !music.paused && musicPlaying, pending: musicPending, volume: musicBaseVolume, error: musicError });
+    const publishMusicState = () => window.dispatchEvent(new CustomEvent('ullms:special-theme-music-state', { detail: getMusicState() }));
+    function setMusicVolume(value) {
+        if (!Number.isFinite(value)) return;
+        musicBaseVolume = Math.min(1, Math.max(0, value));
+        if (!musicFadeTimer) music.volume = musicBaseVolume;
+        try { localStorage.setItem('ullms-festive-volume', String(musicBaseVolume)); } catch {}
+        publishMusicState();
+    }
     function fadeOutMusic(duration = 900) {
         clearInterval(musicFadeTimer);
         if (music.paused) return;
@@ -43,34 +53,53 @@ export function mountNewYearExperience(event, adminPreview, banner) {
         }, 20);
     }
     async function toggleMusic(forcePlay = false) {
+        const request = ++musicRequest;
+        musicError = false;
         if (forcePlay || music.paused) {
+            musicPending = true;
+            publishMusicState();
             clearInterval(musicFadeTimer);
             musicFadeTimer = 0;
             music.volume = musicBaseVolume;
             try {
                 await music.play();
-                musicPlaying = true;
+                if (request !== musicRequest) return false;
+                musicPlaying = !music.paused;
             } catch (error) {
+                if (request !== musicRequest) return false;
                 musicPlaying = false;
+                musicError = true;
                 console.warn('[new-year] Music playback could not start:', error);
             }
         } else {
             music.pause();
             musicPlaying = false;
         }
+        musicPending = false;
+        publishMusicState();
         if (musicButton) {
             musicButton.textContent = musicPlaying ? '♫ Music: On' : '♫ Play music';
             musicButton.setAttribute('aria-pressed', String(musicPlaying));
         }
         return musicPlaying;
     }
-    music.addEventListener('play', () => { window.dispatchEvent(new CustomEvent('ullms:special-theme-audio', { detail: { audio: music, active: true } })); musicPlaying = true; if (musicButton) { musicButton.textContent = '♫ Music: On'; musicButton.setAttribute('aria-pressed','true'); } });
-    music.addEventListener('pause', () => { window.dispatchEvent(new CustomEvent('ullms:special-theme-audio', { detail: { audio: music, active: false } })); musicPlaying = false; if (musicButton) { musicButton.textContent = '♫ Play music'; musicButton.setAttribute('aria-pressed','false'); } });
-    music.addEventListener('error', () => { if (status) status.textContent = 'Music could not load. Please try again.'; });
-    window.addEventListener('ullms:special-theme-music', event => {
+    music.addEventListener('play', () => { window.dispatchEvent(new CustomEvent('ullms:special-theme-audio', { detail: { audio: music, active: true } })); musicPlaying = true; if (musicButton) { musicButton.textContent = '♫ Music: On'; musicButton.setAttribute('aria-pressed','true'); } publishMusicState(); });
+    music.addEventListener('pause', () => { window.dispatchEvent(new CustomEvent('ullms:special-theme-audio', { detail: { audio: music, active: false } })); musicPlaying = false; if (musicButton) { musicButton.textContent = '♫ Play music'; musicButton.setAttribute('aria-pressed','false'); } publishMusicState(); });
+    music.addEventListener('error', () => { musicPending = false; musicError = true; musicPlaying = false; publishMusicState(); });
+    const onMusicRequest = event => {
         if (event.detail?.enabled) toggleMusic(true);
-        else { music.pause(); musicPlaying = false; }
-    });
+        else {
+            ++musicRequest;
+            clearInterval(musicFadeTimer);
+            musicFadeTimer = 0;
+            music.pause();
+            musicPlaying = false;
+            musicPending = false;
+            musicError = false;
+            publishMusicState();
+        }
+    };
+    window.addEventListener('ullms:special-theme-music', onMusicRequest);
 
 
     const active = () => hero && inView && !paused && !motion.matches &&
@@ -446,7 +475,9 @@ export function mountNewYearExperience(event, adminPreview, banner) {
   q(toolbar,'[data-ny-collapse]').addEventListener('click',e=>{const c=toolbar.classList.toggle('is-collapsed');e.currentTarget.textContent=c?'+':'−';e.currentTarget.setAttribute('aria-expanded',String(!c));});
   q(toolbar,'[data-ny-skin]').addEventListener('change',e=>{if(e.target.value==='auto')delete document.documentElement.dataset.nyPreviewSkin;else document.documentElement.dataset.nyPreviewSkin=e.target.value;});
  }
-    window.ullmsNewYearExperience = { destroy() {
+    window.ullmsNewYearExperience = { getMusicState, setMusicVolume, destroy() {
+        ++musicRequest;
+        window.removeEventListener('ullms:special-theme-music', onMusicRequest);
         clearTimeout(timer);
         clearInterval(simTimer);
         stopPremiereMusic();
@@ -472,5 +503,7 @@ export function mountNewYearExperience(event, adminPreview, banner) {
         if (audioContext) { audioContext.close().catch(() => {}); audioContext = null; }
         delete root.dataset.nyPreviewSkin;
         delete window.ullmsNewYearExperience;
+        window.dispatchEvent(new CustomEvent('ullms:special-theme-music-state', { detail: null }));
     }};
+    publishMusicState();
 }

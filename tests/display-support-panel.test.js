@@ -69,3 +69,45 @@ test('seasonal occasion list splits whitespace correctly', () => {
     const result = vm.runInNewContext(expression, { document: { documentElement: { dataset: { specialDay: 'new-year christmas-day' } } } });
     assert.deepEqual(Array.from(result), ['new-year', 'christmas-day']);
 });
+
+test('visual theme and text-size choices track the existing selects', () => {
+    const code = between(preferences, '    function syncChoiceControls() {', '    function setThemeMenu(open)');
+    const swatch = { dataset: {} }, label = { textContent: '' };
+    const themeButton = { querySelector: selector => selector === '.site-pref-swatch' ? swatch : label };
+    const button = (key, value) => ({ dataset: { [key]: value }, attrs: {}, setAttribute(k,v) { this.attrs[k]=v; } });
+    const themes = ['light','night'].map(v => button('prefTheme',v));
+    const sizes = ['normal','large'].map(v => button('prefSize',v));
+    const themeSelect = { value:'night', selectedOptions:[{ value:'night', textContent:'Night (dark + warm)' }] };
+    const sizeSelect = { value:'large' };
+    const panel = { querySelector: () => themeButton, querySelectorAll: selector => selector === '[data-pref-theme]' ? themes : sizes };
+    vm.runInNewContext(code + '\nsyncChoiceControls();', { panel, themeSelect, sizeSelect });
+    assert.equal(swatch.dataset.swatch,'night');
+    assert.equal(label.textContent,'Night');
+    assert.deepEqual(themes.map(b=>b.attrs['aria-pressed']),['false','true']);
+    assert.deepEqual(sizes.map(b=>b.attrs['aria-pressed']),['false','true']);
+});
+test('music switch reflects the player state, including failure and loading', () => {
+    const code = between(preferences, '    function syncMusicControls(', "    window.addEventListener('ullms:special-theme-music-state'");
+    const input={}, volume={ setAttribute() {} }, output={}, status={}, row={ querySelector:()=>output };
+    const nodes={'[data-pref-music]':input,'[data-pref-volume]':volume,'.site-pref-volume':row,'[data-pref-music-status]':status};
+    const panel={querySelector:s=>nodes[s]};
+    const sync=vm.runInNewContext(code+'\nsyncMusicControls;', {panel});
+    sync({playing:true,pending:false,volume:.42});
+    assert.equal(input.checked,true); assert.equal(row.hidden,false); assert.equal(volume.value,'42'); assert.equal(output.textContent,'42%');
+    sync({playing:false,pending:true,volume:.42});
+    assert.equal(input.disabled,true); assert.equal(row.hidden,true);
+    sync({playing:false,pending:false,volume:.42,error:true});
+    assert.equal(input.disabled,false); assert.equal(input.checked,false); assert.match(status.textContent,/try again/);
+    sync(null); assert.equal(input.disabled,true);
+});
+test('player volume persists, clamps bounds, and does not change playback state', () => {
+    const source = fs.readFileSync(new URL('../pages/js/new-year-experience.js', import.meta.url), 'utf8');
+    const code = between(source, '    function setMusicVolume(value) {', '    function fadeOutMusic(');
+    const music={volume:.42}; const saved={}; let events=0;
+    const state=vm.createContext({music,musicBaseVolume:.42,musicFadeTimer:0,localStorage:{setItem(k,v){saved[k]=v;}},publishMusicState(){events++;}});
+    vm.runInContext(code+'\nsetMusicVolume(.67);setMusicVolume(2);setMusicVolume(NaN);',state);
+    assert.equal(music.volume,1);
+    assert.equal(saved['ullms-festive-volume'],'1');
+    assert.equal(events,2);
+    assert.ok(!code.includes('music.play('));
+});
