@@ -483,6 +483,10 @@
         }
     });
 
+    // A theme changed in another ULLMS workspace/tab should update this open page too.
+    window.addEventListener('storage', event => {
+        if (event.key === storage.theme || event.key === null) renderTheme(getPreference(storage.theme, 'auto'));
+    });
     renderTheme(getPreference(storage.theme, 'auto'));
     renderSize(getPreference(storage.size, 'normal'));
     renderStyle(getPreference(storage.style, 'standard'));

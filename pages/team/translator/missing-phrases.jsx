@@ -45,6 +45,9 @@ export default async function missingPhrases(req, res) {
     ].map(([label, value, filter]) => filter === null
         ? `<article class="mq-metric"><span>${label}</span><strong>${value}</strong></article>`
         : `<a class="mq-metric" href="${e(base)}&status=${filter}"${status === filter ? ' aria-current="true"' : ''}><span>${label}</span><strong>${value}</strong></a>`).join('');
+    const emptyMessage = total === 0
+        ? (manage ? 'No discovered phrases yet. Import the latest source scan to populate this queue.' : 'No discovered phrases yet. A reviewer can import the latest source scan.')
+        : 'No phrases match the selected filters.';
     const editor = id => `/team/translator/phrases?language=${encodeURIComponent(language)}&phrase=${encodeURIComponent(id)}${manage ? '&workspace=reviewer' : ''}`;
     const translators = manage ? (await store.listTranslators()).filter(t => t.status === 'active' && t.languages?.some(l => l.language_code === language)) : [];
     const work = i => !i.batch_id ? '' : manage && i.status === 'review' ? '<a href="/team/admin/translation-review">Review</a>'
@@ -90,7 +93,7 @@ export default async function missingPhrases(req, res) {
             </div>` : ''}
             <div class="mq-scroll" tabindex="0" role="region" aria-label="Phrase results table">
                 <table class="mq-table"><thead><tr><th scope="col" class="mq-check">${manage ? '<input type="checkbox" data-all aria-label="Select all on this page">' : ''}</th><th scope="col">English phrase / source</th><th scope="col">Status</th><th scope="col">Seen</th><th scope="col">Actions</th></tr></thead>
-                <tbody>${rows || '<tr><td colspan="5" class="mq-empty">No phrases match the selected filters.</td></tr>'}</tbody></table>
+                <tbody>${rows || '<tr><td colspan="5" class="mq-empty">' + e(emptyMessage) + '</td></tr>'}</tbody></table>
             </div>
             <nav class="mq-pagination" aria-label="Phrase result pages"><span>Page ${data.page} of ${data.pages} · ${data.total} results</span><div>${data.page > 1 ? link(data.page - 1, 'Previous') : ''}${data.page < data.pages ? link(data.page + 1, 'Next') : ''}</div></nav>
         </form>

@@ -3,7 +3,7 @@
     if (!shell) return;
     const owner = shell.dataset.translatorOwner;
     const key = 'ullms-translator-settings:' + owner;
-    const defaults = { theme: 'light', density: 'compact', locale: 'en', panelSize: 'normal', font: 'system', editorSize: 'normal', layout: 'side', focus: false,
+    const defaults = { highContrast: false, density: 'compact', locale: 'en', panelSize: 'normal', font: 'system', editorSize: 'normal', layout: 'side', focus: false,
         language: '', status: 'all', advance: false, shortcuts: true, assignment: true, changes_requested: true, published: true, goal: '' };
     function read(key, fallback) {
         try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
@@ -11,19 +11,46 @@
     function write(key, value) {
         try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; }
     }
-    const settings = { ...defaults, ...read(key, {}) };
+    const stored = read(key, {});
+    const savedSettings = stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {};
+    const settings = { ...defaults, ...savedSettings };
+    // Keep accessibility preferences, but never copy a legacy workspace theme over the site's preference.
+    if (!Object.hasOwn(savedSettings, 'highContrast') && savedSettings.theme === 'contrast') settings.highContrast = true;
+    delete settings.theme;
     window.ullmsTranslatorSettings = settings;
     const focus = shell.querySelector('[data-focus-toggle]');
     const densityToggle = shell.querySelector('[data-density-toggle]');
     const themeToggle = shell.querySelector('[data-theme-toggle]');
-    const themeNames = { light: 'Light', dark: 'Dark', contrast: 'High contrast', eyecare: 'Eye care' };
+    const boot = window.ullmsTheme;
+    const sharedThemeKey = 'ullms-theme';
+    const themeNames = { auto: 'Auto', light: 'Light', ocean: 'Ocean', forest: 'Forest', sunset: 'Sunset', rose: 'Rose', lavender: 'Lavender', eyecare: 'Eye care', sepia: 'Sepia', dark: 'Dark', night: 'Night' };
+    const validThemes = boot?.THEMES || Object.keys(themeNames);
+    const themeField = shell.querySelector('[data-translator-settings] [name=theme]');
+    const themeControls = [themeToggle, themeField].filter(Boolean);
+    const normalizeTheme = value => validThemes.includes(value) ? value : 'auto';
+    let sharedTheme = normalizeTheme(boot?.read(sharedThemeKey, 'auto'));
+    for (const control of themeControls) {
+        control.replaceChildren(...validThemes.map(value => new Option(themeNames[value] || value, value)));
+        control.hidden = false;
+    }
+    function renderSharedTheme(value, animate = false) {
+        sharedTheme = normalizeTheme(value);
+        if (animate && boot?.switchTheme) boot.switchTheme(sharedTheme);
+        else boot?.applyTheme(sharedTheme);
+        for (const control of themeControls) control.value = sharedTheme;
+    }
+    function saveSharedTheme(value) {
+        renderSharedTheme(value, true);
+        try { localStorage.setItem(sharedThemeKey, sharedTheme); return true; } catch { return false; }
+    }
+    renderSharedTheme(sharedTheme);
+    window.addEventListener('storage', event => {
+        if (event.key === sharedThemeKey || event.key === null) renderSharedTheme(boot?.read(sharedThemeKey, 'auto'));
+    });
     const editing = ['phrases', 'toolkit'].includes(shell.dataset.translatorPage) || Boolean(shell.querySelector('[data-studio]'));
     function apply() {
-        const theme = Object.hasOwn(themeNames, settings.theme) ? settings.theme : 'light';
-        window.ullmsTheme?.applyTheme(theme === 'contrast' ? 'light' : theme);
-        shell.dataset.workspaceTheme = theme;
+        shell.dataset.highContrast = Boolean(settings.highContrast);
         shell.dataset.density = settings.density === 'comfortable' ? 'comfortable' : 'compact';
-        if (themeToggle) { themeToggle.hidden = false; themeToggle.textContent = themeNames[theme]; themeToggle.setAttribute('aria-label', 'Workspace theme: ' + themeNames[theme] + '. Cycle theme'); }
         if (densityToggle) { densityToggle.hidden = false; densityToggle.textContent = shell.dataset.density === 'comfortable' ? 'Comfortable' : 'Compact'; densityToggle.setAttribute('aria-pressed', shell.dataset.density === 'comfortable'); }
         shell.dataset.panelSize = settings.panelSize;
         shell.dataset.editorFont = settings.font;
@@ -44,7 +71,7 @@
     }
     apply();
     focus.addEventListener('click', () => { settings.focus = !settings.focus; write(key, settings); apply(); });
-    themeToggle?.addEventListener('click', () => { const values = Object.keys(themeNames); settings.theme = values[(values.indexOf(shell.dataset.workspaceTheme) + 1) % values.length]; write(key, settings); apply(); const field = shell.querySelector('[data-translator-settings] [name=theme]'); if (field) field.value = settings.theme; });
+    themeToggle?.addEventListener('change', () => { saveSharedTheme(themeToggle.value); });
     densityToggle?.addEventListener('click', () => { settings.density = shell.dataset.density === 'comfortable' ? 'compact' : 'comfortable'; write(key, settings); apply(); const field = shell.querySelector('[data-translator-settings] [name=density]'); if (field) field.value = settings.density; });
 
     const form = shell.querySelector('[data-translator-settings]');
@@ -59,7 +86,9 @@
             for (const field of form.elements) {
                 if (Object.hasOwn(defaults, field.name)) settings[field.name] = field.type === 'checkbox' ? field.checked : field.value;
             }
-            form.querySelector('[data-settings-status]').textContent = write(key, settings)
+            const sharedSaved = themeField?.value === sharedTheme || saveSharedTheme(themeField?.value || sharedTheme);
+            const workspaceSaved = write(key, settings);
+            form.querySelector('[data-settings-status]').textContent = sharedSaved && workspaceSaved
                 ? 'Settings saved for this browser.' : 'Settings applied for this page. Browser storage is unavailable.';
             apply();
         });

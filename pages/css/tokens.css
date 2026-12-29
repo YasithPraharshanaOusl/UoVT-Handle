@@ -127,13 +127,9 @@ html[data-tone="sunset"] {
 .site-pref-swatch[data-swatch="eyecare"] { --pref-swatch: #f0c987; }
 .site-pref-swatch[data-swatch="sepia"] { --pref-swatch: #d7bd93; }
 
-/* Translator workspace palettes are scoped to its V2 shell only. */
-.trn-v2 {
-    --t-bg:#f4f6f9;--t-surface:#fff;--t-surface-muted:#f8fafc;--t-text:#0f172a;--t-muted:#475569;
-    --t-border:#dce3ec;--t-accent:#1d4e89;--t-accent-dark:#163d6c;--t-soft:#e6effa;--t-on-accent:#fff;--t-focus:#2563eb;
-    --t-success-soft:#ecfdf5;--t-success-text:#047857;--t-warning-soft:#fffbeb;--t-warning-text:#92400e;
-    --t-danger-soft:#fef2f2;--t-danger-text:#b91c1c;--t-warning:#b45309;--t-danger:#b91c1c;--t-success:#047857;
+/* Translator uses the shared site palette. High contrast is an optional
+   workspace-only accessibility override, not a second saved theme. */
+.trn-v2[data-high-contrast="true"] {
+    --t-bg:#fff;--t-surface:#fff;--t-surface-muted:#eee;--t-text:#000;--t-muted:#222;--t-border:#111;--t-soft:#e5efff;--t-accent:#003d91;--t-accent-dark:#00266b;--t-on-accent:#fff;--t-focus:#000;
+    --t-success:#005b25;--t-success-soft:#dcfce7;--t-success-text:#005b25;--t-danger:#950000;--t-danger-soft:#fee2e2;--t-danger-text:#950000;--t-warning:#6f3900;--t-warning-soft:#fef3c7;--t-warning-text:#6f3900;
 }
-.trn-v2[data-workspace-theme="dark"]{--t-bg:#0c1220;--t-surface:#131c2e;--t-surface-muted:#182236;--t-text:#e9eff9;--t-muted:#abbad0;--t-border:#33435d;--t-soft:#1c3557;--t-accent:#8eb9fb;--t-accent-dark:#b2d0ff;--t-on-accent:#101a2b;--t-focus:#a8caff;--t-success-soft:#123b2b;--t-success-text:#a7f3d0;--t-warning-soft:#3c2b11;--t-warning-text:#fcd34d;--t-danger-soft:#431e22;--t-danger-text:#fecaca;}
-.trn-v2[data-workspace-theme="eyecare"]{--t-bg:#fffaf0;--t-surface:#fffdf7;--t-surface-muted:#fff8eb;--t-text:#3f2d1f;--t-muted:#755f4a;--t-border:#e8c898;--t-soft:#fff0d2;--t-accent:#9a5b13;--t-accent-dark:#713f12;--t-on-accent:#fff;--t-focus:#713f12;}
-.trn-v2[data-workspace-theme="contrast"]{--t-bg:#fff;--t-surface:#fff;--t-surface-muted:#eee;--t-text:#000;--t-muted:#222;--t-border:#111;--t-soft:#e5efff;--t-accent:#003d91;--t-accent-dark:#00266b;--t-on-accent:#fff;--t-focus:#000;--t-success-text:#005b25;--t-danger-text:#950000;--t-warning-text:#6f3900;}
