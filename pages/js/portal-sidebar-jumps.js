@@ -11,7 +11,7 @@
     const definitions = [
         ['Overview', () => shell.querySelector('.sidebar-nav-zone > ul a')],
         ['Library', () => category(/^(timetable|lecture videos?|lecture notes?)$/i)],
-        ['Notes', () => category(/^(short notes?|kuppi classes)$/i)],
+        ['Notes', () => category(/^(short notes?|kuppi (?:classes|sessions)|කුප්පි සැසි)$/i)],
         ['Papers', () => category(/past paper|student handbook|other documents|other session/i)],
         ['Pin Board', () => shell.querySelector('#menuPins')],
         ['Account', () => shell.querySelector('.sidebar-account-zone > .sidebar-eyebrow')]
