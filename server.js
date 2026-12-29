@@ -13,6 +13,7 @@ import { fileURLToPath } from 'url';
 import fs from 'fs';
 import { renderErrorPage } from './lib/error-pages.js';
 import { requestContext, installRequestLogging } from './lib/request-context.js';
+import { setContentSecurityPolicy } from './lib/content-security-policy.js';
 import crypto from 'crypto';
 import compression from 'compression';
 import multer from 'multer';
@@ -98,8 +99,8 @@ app.use((req, res, next) => {
     res.setHeader('Referrer-Policy', 'same-origin');
     const translatorVoice = /^\/(?:team\/)?translator\/(?:phrases|toolkit)\/?$/.test(req.path);
     res.setHeader('Permissions-Policy', `camera=(), microphone=${translatorVoice ? '(self)' : '()'}, geolocation=(), payment=()`);
-    // Report-only for now: it logs violations in the browser console without breaking any page. Tighten later.
-    res.setHeader('Content-Security-Policy-Report-Only', "default-src 'self'; img-src 'self' data: https:; media-src 'self' https://ullms-asset.t3.tigrisfiles.io; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' 'inline-speculation-rules' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
+    // Keep report-only mode until compatibility has been verified across public and staff pages.
+    setContentSecurityPolicy(res);
     if (req.secure || req.headers['x-forwarded-proto'] === 'https') res.setHeader('Strict-Transport-Security', 'max-age=15552000; includeSubDomains');
     if (req.path.startsWith('/team/develop') || req.path.startsWith('/team/admin') || req.path.startsWith('/team')) {
         res.setHeader('Cache-Control', 'no-store');

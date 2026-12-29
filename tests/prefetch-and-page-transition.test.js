@@ -52,7 +52,14 @@ test('a student or public page carries the speculation rules and the scroll scri
     const html = await response.text();
     assert.equal((html.match(/<script type="speculationrules">/g) || []).length, 1);
     assert.match(html, /<script src="\/js\/scroll-memory\.js(?:\?v=[^"]*)?" defer><\/script>/);
-    assert.match(response.headers.get('content-security-policy-report-only') || '', /script-src[^;]*'inline-speculation-rules'/);
+    const csp = response.headers.get('content-security-policy-report-only') || '';
+    assert.match(csp, /script-src[^;]*'inline-speculation-rules'/);
+    assert.match(csp, /(?:^|; )script-src-elem 'self'[^;]*static\.cloudflareinsights\.com/);
+    assert.match(csp, /(?:^|; )worker-src 'self'(?:;|$)/);
+    assert.match(csp, /(?:^|; )connect-src 'self'[^;]*cloudflareinsights\.com/);
+    assert.match(csp, /(?:^|; )media-src 'self' https:\/\/ullms-asset\.t3\.tigrisfiles\.io/);
+    assert.ok(!csp.includes("'unsafe-eval'"));
+    assert.equal(response.headers.get('content-security-policy'), null);
 });
 
 test('staff pages never carry the speculation rules or the student scroll script', async () => {
