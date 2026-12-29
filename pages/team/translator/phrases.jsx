@@ -1,5 +1,6 @@
 import { escapeHtml as e } from '../../../lib/html.js';
 import { translatorShell } from '../../../lib/translator-layout.js';
+import { isNonTranslatableSource } from '../../../lib/translation-source.js';
 import { decodeReviewFeedback } from '../../../lib/translator-review-feedback.js';
 import { toolkitDictionary, toolkitInputTools, toolkitLookup, toolkitQuality } from '../../../lib/translator-toolkit-view.js';
 import { loadPhraseLibrary, phraseEditor, phraseFilters, phraseId, phraseLibraryUrl, phrasePagination, phraseQueue, publishPhrase } from '../../../lib/phrase-library.js';
@@ -131,13 +132,14 @@ export default async function translatorPhrases(req, res) {
         <small>Sample values only. Preview does not save or change your phrase.</small>
         ${variables.map(token => `<label>${e(token)}<input type="text" maxlength="80" data-template-value="${e(token.slice(1,-1))}" value="${token === '{count}' ? '2' : 'Sample'}"></label>`).join('')}
         <strong>Source</strong><p data-template-source lang="en"></p><strong>Target</strong><p data-template-target lang="${e(state.language)}" dir="auto"></p></section>` : '';
-    const editor = selected ? `<div class="trn-workbench" data-toolkit data-phrase-toolkit data-workspace="${canPublish ? 'reviewer' : ''}">
+    const editor = selected ? `<div class="trn-workbench" data-toolkit data-phrase-toolkit data-technical="${isNonTranslatableSource(selected.source_text)}" data-workspace="${canPublish ? 'reviewer' : ''}">
         <nav class="trn-workbench-jump" aria-label="Editor panels"><a href="#translation-workbench">Translate</a><a href="#translation-helpers">Language helpers</a></nav>
         <div class="trn-workbench-main" id="translation-workbench">
         <section class="trn-panel phrase-editor">
-            <div class="trn-editor-nav"><span>Phrase #${e(selected.id)}</span>${neighbor(-1,'← Previous')}${neighbor(1,'Next →')}</div>
-            <header class="trn-panel-heading"><h2>Phrase editor</h2>${work ? `<span class="trn-count">${workStatus[work.status]}</span>` : ''}
-                <button type="button" class="trn-secondary" data-bookmark-phrase data-bookmark-id="${e(selected.id)}" data-bookmark-language="${e(state.language)}" data-bookmark-label="${e(selected.source_text)}" hidden aria-pressed="false">Bookmark</button></header>
+            <header class="trn-panel-heading trn-phrase-editor-heading">
+                <div><h2>Phrase editor</h2><small class="trn-phrase-id">Phrase #${e(selected.id)}</small>${work ? ` <span class="trn-count">${workStatus[work.status]}</span>` : ''}</div>
+                <div class="trn-editor-nav" aria-label="Phrase actions">${neighbor(-1,'← Previous')}${neighbor(1,'Next →')}
+                <button type="button" class="trn-secondary" data-bookmark-phrase data-bookmark-id="${e(selected.id)}" data-bookmark-language="${e(state.language)}" data-bookmark-label="${e(selected.source_text)}" hidden aria-pressed="false">Bookmark</button></div></header>
             ${feedback.note ? `<div class="trn-review-note"><strong>Reviewer correction request</strong>${feedback.excerpt ? `<blockquote dir="auto"><mark>${e(feedback.excerpt)}</mark></blockquote>` : ''}<p>${e(feedback.note)}</p></div>` : ''}
             <form class="trn-form" method="POST" action="${action}" data-phrase-edit data-original="${e(draft)}" data-phrase="${e(selected.id)}"
                 data-owner="${e((canPublish ? 'reviewer:' : 'translator:') + user.username)}" data-revision="${work?.revision_no || 0}">
@@ -185,7 +187,7 @@ export default async function translatorPhrases(req, res) {
     </div>` : '';
     const body = `${notice}${batchErrors.length ? `<ul>${batchErrors.map(error => `<li>${e(error)}</li>`).join('')}</ul>` : ''}
         ${phraseFilters(path, library, true)}
-        <div class="trn-phrase-toolbar">
+        <div class="trn-phrase-actions-bar"><div class="trn-phrase-toolbar">
         ${state.language ? `<details class="trn-panel phrase-editor"><summary class="trn-secondary">+ Add Phrase</summary>
             <form class="trn-form" method="POST" action="${e(phraseLibraryUrl(path, { language: state.language }))}">
                 <label>English source text<input name="sourceText" maxlength="200" required placeholder="e.g. Other Session"></label>
@@ -201,7 +203,7 @@ export default async function translatorPhrases(req, res) {
                 <label>CSV contents<textarea name="csv" rows="5" maxlength="9000" required></textarea></label>
                 <button type="submit" class="trn-secondary" name="action" value="import-csv">Import drafts</button><p data-csv-status role="status"></p></form>`}</details>` : ''}
         </div>
-        ${phrasePagination(path, library)}
+        ${phrasePagination(path, library)}</div>
         <div class="phrase-workspace">${phraseQueue(path, library, canPublish)}${editor}</div>${result.items.length ? phrasePagination(path, library) : ''}`;
     return res.send(translatorShell({ title: 'Phrase library', user, active: 'phrases', body, csrfToken, scripts: ['/js/translator-toolkit.js', '/js/translator-phrases.js', '/js/translator-input-tools.js'] }));
 }

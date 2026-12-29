@@ -208,7 +208,7 @@ html[data-theme="dark"] .navbar .logo:focus-visible {
     outline-offset: 4px;
 }
 
-html[data-theme="dark"] body,
+html[data-theme="dark"] body:where(:not(.trn-body)),
 html[data-theme="dark"] .services-page,
 html[data-theme="dark"] .info-page,
 html[data-theme="dark"] .error-page {
@@ -226,10 +226,10 @@ html[data-theme="dark"] .admin-navigation {
 html[data-theme="dark"] .logo,
 html[data-theme="dark"] .nav-links li a,
 html[data-theme="dark"] .menu-toggle span,
-html[data-theme="dark"] h1,
-html[data-theme="dark"] h2,
-html[data-theme="dark"] h3,
-html[data-theme="dark"] h4,
+html[data-theme="dark"] :where(body:not(.trn-body)) h1,
+html[data-theme="dark"] :where(body:not(.trn-body)) h2,
+html[data-theme="dark"] :where(body:not(.trn-body)) h3,
+html[data-theme="dark"] :where(body:not(.trn-body)) h4,
 html[data-theme="dark"] .admin-container h1,
 html[data-theme="dark"] .admin-container h2,
 html[data-theme="dark"] .auth-card h2,
@@ -255,7 +255,7 @@ html[data-theme="dark"] .admin-donut::before {
     color: #e2e8f0;
 }
 
-html[data-theme="dark"] aside:not(.site-preference-controls),
+html[data-theme="dark"] :where(body:not(.trn-body)) aside:not(.site-preference-controls),
 html[data-theme="dark"] .admin-setup-grid .admin-add-department,
 html[data-theme="dark"] .admin-department-row,
 html[data-theme="dark"] .admin-user-filters,
@@ -515,7 +515,7 @@ html[data-theme="dark"] .auth-message:not(.success) {
     color: #fecaca;
 }
 
-html[data-theme="dark"] a {
+html[data-theme="dark"] :where(body:not(.trn-body)) a {
     color: #93c5fd;
 }
 
@@ -539,11 +539,11 @@ html[data-theme="dark"] .site-footer a {
     color: inherit;
 }
 
-html[data-theme="dark"] button:focus-visible,
-html[data-theme="dark"] a:focus-visible,
-html[data-theme="dark"] input:focus-visible,
-html[data-theme="dark"] select:focus-visible,
-html[data-theme="dark"] textarea:focus-visible {
+html[data-theme="dark"] :where(body:not(.trn-body)) button:focus-visible,
+html[data-theme="dark"] :where(body:not(.trn-body)) a:focus-visible,
+html[data-theme="dark"] :where(body:not(.trn-body)) input:focus-visible,
+html[data-theme="dark"] :where(body:not(.trn-body)) select:focus-visible,
+html[data-theme="dark"] :where(body:not(.trn-body)) textarea:focus-visible {
     outline-color: #60a5fa;
 }
 
@@ -849,8 +849,8 @@ html[data-tone="sepia"] body::after { background: rgba(214, 170, 110, 0.30); }
 html[data-warmth="warm"][data-theme="dark"] body::after { background: rgba(255, 190, 110, 0.55); }
 html[data-tone="sepia"] body { background-color: #f4ecd8; }
 html[data-tone="sepia"] body,
-html[data-tone="sepia"] p,
-html[data-tone="sepia"] li { color: #3b2f20; }
+html[data-tone="sepia"] :where(body:not(.trn-body)) p,
+html[data-tone="sepia"] :where(body:not(.trn-body)) li { color: #3b2f20; }
 
 html[data-tone="sepia"] .support-panel,
 html[data-tone="sepia"] .site-preference-panel {
@@ -967,8 +967,8 @@ html[data-tone="rose"] .logo,
 html[data-tone="lavender"] .logo { color: var(--t-accent-dark); }
 html[data-tone="rose"] .nav-links li a:hover,
 html[data-tone="lavender"] .nav-links li a:hover { color: var(--t-accent); }
-html[data-tone="rose"] aside:not(.site-preference-controls),
-html[data-tone="lavender"] aside:not(.site-preference-controls) { background: rgba(255, 255, 255, 0.85); border-right-color: var(--t-border); }
+html[data-tone="rose"] :where(body:not(.trn-body)) aside:not(.site-preference-controls),
+html[data-tone="lavender"] :where(body:not(.trn-body)) aside:not(.site-preference-controls) { background: rgba(255, 255, 255, 0.85); border-right-color: var(--t-border); }
 html[data-tone="rose"] .sidebar-eyebrow, html[data-tone="rose"] .account-eyebrow,
 html[data-tone="lavender"] .sidebar-eyebrow, html[data-tone="lavender"] .account-eyebrow { color: var(--t-accent); }
 html[data-tone="rose"] .sidebar-title, html[data-tone="rose"] .content-heading h2, html[data-tone="rose"] .auth-card h2,

@@ -97,3 +97,30 @@ test('settings form uses a full-row action footer and fixed-size inline checkbox
     assert.match(css, /\.trn-settings-actions\{grid-column:1\/-1;display:flex/);
     assert.match(css, /label\.trn-check-label input\[type=checkbox\]\{[^}]*inline-size:18px;block-size:18px/);
 });
+
+test('legacy portal palette does not override translator asides or text in shared themes', () => {
+    const theme = read('pages/css/theme.css');
+    const css = read('pages/css/translator-workspace-v2.css');
+    for (const selector of ['html[data-theme="dark"]', 'html[data-tone="rose"]', 'html[data-tone="lavender"]']) {
+        assert.ok(theme.includes(selector + ' :where(body:not(.trn-body)) aside:not(.site-preference-controls)'));
+        assert.ok(!theme.includes(selector + ' aside:not(.site-preference-controls)'));
+    }
+    assert.ok(theme.includes('html[data-theme="dark"] body:where(:not(.trn-body))'));
+    assert.ok(theme.includes('html[data-tone="sepia"] :where(body:not(.trn-body)) li'));
+    assert.match(css, /\.trn-v2 \.trn-sidebar\{[^}]*background:var\(--t-surface\)/);
+    assert.match(css, /\.trn-v2 aside\.trn-workbench-helper\{border:0;background:transparent/);
+    assert.match(css, /body\.trn-body:has\(\.trn-v2\)\{background:var\(--t-bg\)/);
+});
+
+test('phrase workspace keeps navigation and actions compact with responsive filters', () => {
+    const markup = read('pages/team/translator/phrases.jsx');
+    const css = read('pages/css/translator-workspace-v2.css');
+    const js = read('pages/js/translator-toolkit.js');
+    assert.match(markup, /trn-phrase-editor-heading[\s\S]*?trn-editor-nav[\s\S]*?data-bookmark-phrase/);
+    assert.match(markup, /trn-phrase-actions-bar[\s\S]*?phrasePagination\(path, library\)\}<\/div>/);
+    assert.match(markup, /data-technical="\$\{isNonTranslatableSource\(selected.source_text\)\}"/);
+    assert.match(css, /@media\(max-width:650px\)\{\.trn-v2 \.trn-filterbar\.phrase-filters\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+    assert.match(js, /Technical phrase — no translation required/);
+    assert.match(js, /Source is too short for similarity matching/);
+    assert.match(js, /Intl\.Segmenter/);
+});

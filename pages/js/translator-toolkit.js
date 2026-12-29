@@ -16,7 +16,11 @@
         for (const token of text.match(/\{[A-Za-z][A-Za-z0-9_-]*\}/g) || []) map.set(token, (map.get(token) || 0) + 1);
         return map;
     };
-    const size = text => Array.from(text).length + ' characters';
+    const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+    const size = text => {
+        const count = segmenter ? Array.from(segmenter.segment(text)).length : Array.from(text).length;
+        return count + (count === 1 ? ' character' : ' characters');
+    };
     const tokensIn = (text, pattern) => (text.match(pattern) || []).sort();
     function qualityWarnings(original, translated) {
         const unmarked = text => text.replace(/\{[A-Za-z][A-Za-z0-9_-]*\}/g, '');
@@ -42,8 +46,8 @@
         const extra = [...b].filter(([key, n]) => (a.get(key) || 0) < n).map(([key]) => key);
         check.textContent = !source.value.trim() || !target.value.trim() ? 'Enter both texts to check.'
             : missing.length || extra.length ? [missing.length ? 'Missing: ' + missing.join(', ') : '', extra.length ? 'Unexpected: ' + extra.join(', ') : ''].filter(Boolean).join(' · ')
-                : source.value.trim() === target.value.trim() ? 'Translation is identical to the source.' : 'Placeholders match.';
-        if (source.value.trim() && target.value.trim()) {
+                : source.value.trim() === target.value.trim() ? (root.dataset.technical === 'true' ? 'Technical phrase — no translation required.' : 'Translation is identical to the source.') : 'Placeholders match.';
+        if (source.value.trim() && target.value.trim() && !(root.dataset.technical === 'true' && source.value.trim() === target.value.trim())) {
             const warnings = qualityWarnings(source.value, target.value);
             if (warnings.length) check.textContent += ' ' + warnings.join(' ');
         }
@@ -164,6 +168,8 @@
             get('[data-source-highlights]')?.replaceChildren();
             update();
         }).catch(() => {});
+    } else if (suggestions) {
+        get('[data-suggestions-status]').textContent = 'Source is too short for similarity matching.';
     }
     update();
 })();

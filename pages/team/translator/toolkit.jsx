@@ -6,7 +6,7 @@ export default async function translatorToolkit(req, res) {
     const { user, languages = [] } = req.translator;
     const options = languages.map(item => `<option value="${e(item.code)}">${e(item.name)}</option>`).join('');
     const workspace = user.role === 'admin' ? 'reviewer' : '';
-    const body = `<section class="trn-page-intro"><div><h2>Language tools</h2><p>Prepare text, check placeholders and search published translations.</p></div><a class="trn-secondary" href="/team/translator/phrases${workspace ? '?workspace=reviewer' : ''}">Open phrase library →</a></section>
+    const body = `<section class="trn-page-intro"><p>Prepare text, check placeholders and search published translations.</p><a class="trn-secondary" href="/team/translator/phrases${workspace ? '?workspace=reviewer' : ''}">Open phrase library →</a></section>
         <div class="trn-toolkit" data-toolkit data-workspace="${workspace}">
             <section class="trn-panel trn-toolkit-editor"><header class="trn-panel-heading"><div><h2>Scratch editor</h2><p>Compare source and target side by side.</p></div><label class="trn-toolkit-language">Target language<select data-toolkit-language>${options}</select></label></header>
                 <div class="trn-editor-columns">
