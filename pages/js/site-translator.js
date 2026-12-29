@@ -28,10 +28,10 @@
     const wordTranslation = word => activeTranslations[word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()] || '';
 
     function translateText(text) {
-        const exact = lookup(text);
+        const exact = lookup(text) || (/\u2026$/.test(text) ? lookup(text.replace(/\u2026$/, '...')) : /\.\.\.$/.test(text) ? lookup(text.replace(/\.\.\.$/, '\u2026')) : '');
         if (exact) return exact;
         const patterns = [
-            [/^(\d+) (days?|study links for you)$/, m => '{count} ' + m[2], 'count'],
+            [/^(\d+) (days?|subjects?|links?|study links for you)$/, m => '{count} ' + m[2], 'count'],
             [/^opened (\d+) (days?) ago$/, m => 'opened {count} ' + m[2] + ' ago', 'count'],
             [/^Since (.+)$/, () => 'Since {date}', 'date'],
             [/^Last time: (.+)$/, () => 'Last time: {date}', 'date']
