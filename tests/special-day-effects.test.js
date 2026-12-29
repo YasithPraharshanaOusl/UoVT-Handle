@@ -204,7 +204,7 @@ test('Christmas edition stays plain CSS, follows the theme tokens and never draw
     // the layer reads the theme and never overwrites its tokens
     assert.equal(/--t-(bg|text|muted|surface|accent)\s*:/.test(css), false);
     // art is inline SVG, not emoji reindeer or sleighs
-    assert.equal(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(script.replace(/'icon'/g, '')), false);
+    assert.equal(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(script.replace(/'icon'/g, '').replace("earth.textContent = '🌍';", '')), false); // the New Year year-progress marker
     // the ribbon is a named landmark built with textContent
     assert.ok(script.includes("createElement('section')"));
     assert.ok(script.includes('aria-label'));

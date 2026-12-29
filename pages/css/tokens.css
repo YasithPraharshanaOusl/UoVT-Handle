@@ -97,23 +97,6 @@ html[data-tone="sunset"] {
 }
 
 
-/* Shape, space, motion and layers (never colours). Components should read these instead of writing numbers.
-   Spacing is a 4 px scale; radii are 6 / 10 / 16 px; motion is 120 / 200 / 320 ms with one easing. */
-:root {
-    --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px; --sp-7: 48px; --sp-8: 64px;
-    --r-sm: 6px; --r-md: 10px; --r-lg: 16px; --r-pill: 999px;
-    --elev-1: 0 1px 2px rgba(15, 23, 42, 0.08);
-    --elev-2: 0 4px 12px rgba(15, 23, 42, 0.12);
-    --elev-3: 0 12px 32px rgba(15, 23, 42, 0.18);
-    --dur-fast: 120ms; --dur-base: 200ms; --dur-slow: 320ms;
-    --ease: cubic-bezier(0.2, 0, 0, 1);
-    --z-sticky: 100; --z-drawer: 300; --z-modal: 400; --z-toast: 500; --z-loader: 900;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    :root { --dur-fast: 0.01ms; --dur-base: 0.01ms; --dur-slow: 0.01ms; }
-}
-
 /* Fixed theme-choice previews, independent of the palette currently active. */
 .site-pref-swatch[data-swatch="auto"] { --pref-swatch: linear-gradient(135deg, #f8fafc 50%, #171e2e 50%); }
 .site-pref-swatch[data-swatch="light"] { --pref-swatch: #f8fafc; }
@@ -132,4 +115,21 @@ html[data-tone="sunset"] {
 .trn-v2[data-high-contrast="true"] {
     --t-bg:#fff;--t-surface:#fff;--t-surface-muted:#eee;--t-text:#000;--t-muted:#222;--t-border:#111;--t-soft:#e5efff;--t-accent:#003d91;--t-accent-dark:#00266b;--t-on-accent:#fff;--t-focus:#000;
     --t-success:#005b25;--t-success-soft:#dcfce7;--t-success-text:#005b25;--t-danger:#950000;--t-danger-soft:#fee2e2;--t-danger-text:#950000;--t-warning:#6f3900;--t-warning-soft:#fef3c7;--t-warning-text:#6f3900;
+}
+
+/* Shape, space, motion and layers (never colours). Components should read these instead of writing numbers.
+   Spacing is a 4 px scale; radii are 6 / 10 / 16 px; motion is 120 / 200 / 320 ms with one easing. */
+:root {
+    --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px; --sp-7: 48px; --sp-8: 64px;
+    --r-sm: 6px; --r-md: 10px; --r-lg: 16px; --r-pill: 999px;
+    --elev-1: 0 1px 2px rgba(15, 23, 42, 0.08);
+    --elev-2: 0 4px 12px rgba(15, 23, 42, 0.12);
+    --elev-3: 0 12px 32px rgba(15, 23, 42, 0.18);
+    --dur-fast: 120ms; --dur-base: 200ms; --dur-slow: 320ms;
+    --ease: cubic-bezier(0.2, 0, 0, 1);
+    --z-sticky: 100; --z-drawer: 300; --z-modal: 400; --z-toast: 500; --z-loader: 900;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root { --dur-fast: 0.01ms; --dur-base: 0.01ms; --dur-slow: 0.01ms; }
 }

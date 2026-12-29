@@ -7,7 +7,7 @@ const effects=readFileSync(new URL('../pages/js/special-day-effects.js',import.m
 test('New Year module is loaded after the authenticated preview API returns',()=>{assert.match(effects,/featured\.id === 'new-year'/);assert.match(effects,/import\('\/js\/new-year-experience\.js\?v=/);assert.match(effects,/root\.dataset\.specialDayPreview === 'admin'/);assert.match(effects,/window\.ullmsNewYearExperience\?\.destroy/);});
 test('countdown uses Asia Colombo and simulation is isolated from actual schedule',()=>{assert.match(effects,/Asia\/Colombo/);assert.ok(effects.includes("target - Date.now() - serverOffset"));assert.match(js,/real event schedule unchanged/i);assert.doesNotMatch(js,/countdownAt\s*=/);});
 test('Canvas respects particle caps, visibility and reduced motion',()=>{assert.match(js,/parts\.length < 144/);assert.match(js,/document\.visibilityState/);assert.match(js,/prefers-reduced-motion/);assert.match(js,/IntersectionObserver/);});
-test('admin preview exposes required test actions and theme variants',()=>{for(const a of ['countdown','midnight','fireworks','confetti','ambient','pause','reset'])assert.ok(js.includes('data-ny-action="'+a+'"'));for(const s of ['light','dark','night'])assert.ok(js.includes('value="'+s+'"'));});
+test('admin preview exposes required test actions and theme variants',()=>{for(const a of ['countdown-30','countdown-60','midnight','fireworks','confetti','ambient','pause','reset'])assert.ok(js.includes('data-ny-action="'+a+'"'));for(const s of ['light','dark','night'])assert.ok(js.includes('value="'+s+'"'));});
 test('styles remain scoped and responsive',()=>{assert.match(css,/\.special-day-countdown/);assert.match(css,/@media\(max-width:760px\)/);assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);assert.doesNotMatch(css,/(^|\n)\s*(body|header|nav|footer)\s*\{/m);});
 
 test('segmented countdown renders once, advances from server time and welcomes the next year', async () => {
@@ -21,10 +21,12 @@ test('segmented countdown renders once, advances from server time and welcomes t
         constructor() {
             this.children = [];
             this.attributes = {};
-            this.classList = {toggle(name,value) { this[name] = value; }};
+            this.classList = {toggle(name,value) { this[name] = value; }, add(name) { this[name] = true; }};
             this._text = '';
         }
         append(...nodes) { this.children.push(...nodes); }
+        addEventListener() {}
+        remove() { this.removed = true; }
         setAttribute(name,value) { this.attributes[name] = value; }
         get textContent() { return this._text; }
         set textContent(value) { this._text = value; this.children = []; }
@@ -42,10 +44,15 @@ test('segmented countdown renders once, advances from server time and welcomes t
     now = target - 4000;
     tick();
     assert.deepEqual(timer.children.map(cell => cell.children[0].textContent), ['00','00','00','02']);
+    // At midnight the banner heading becomes the greeting and the timer card is removed.
+    const heading = new Element();
+    timer.parentElement = {querySelector: selector => selector === '.special-day-title' ? heading : null, classList: timer.classList};
+    timer.classList.remove = name => { delete timer.classList[name]; };
     now = target;
     tick();
-    assert.equal(timer.textContent,'Welcome 2028');
-    assert.equal(timer.children.length,0);
+    assert.equal(heading.textContent,'Happy New Year 2028');
+    assert.equal(timer.attributes['aria-label'],'Happy New Year 2028');
+    assert.ok(timer.removed);
     assert.equal(midnight,1);
     assert.ok(stopped);
 });

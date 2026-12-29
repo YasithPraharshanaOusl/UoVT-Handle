@@ -96,10 +96,10 @@ test('the story has a language switch that starts from the saved language and wo
     assert.match(read('pages/css/content.css'), /\.info-story-text\[hidden\]/);
 });
 
-test('footer carries the credit line in both languages (STY-04)', () => {
+test('footer carries the credit line (STY-04)', () => {
     const footer = read('component/footer.comp.jsx');
-    assert.ok(footer.includes('Built by a UoVT student, for fellow students.'));
-    assert.ok(footer.includes('lang="si"') && footer.includes('UoVT සිසුවෙකු විසින්, සෙසු සිසුන් වෙනුවෙන්'));
+    // One plain phrase, so the page translator can translate it as a whole.
+    assert.ok(footer.includes('<small class="footer-built-by">Built by a university student, for university students.</small>'));
 });
 
 test('admin sign-in counts the lock down and enables the button at the end (BUG-20, ADM-02)', () => {

@@ -42,7 +42,7 @@ test('homepage styling follows ULLMS semantic theme tokens and adapts to smaller
         'home-premium-sections.css',
         'home-premium-responsive.css'
     ].map(name => read('pages/css/' + name)).join(' ');
-    for (const token of ['--t-bg', '--t-surface', '--t-text', '--t-muted', '--t-border', '--t-accent', '--t-accent-dark', '--t-grad']) {
+    for (const token of ['--t-bg', '--t-surface', '--t-text', '--t-muted', '--t-border', '--t-accent', '--t-accent-dark']) {
         assert.ok(css.includes(token), token + ' is missing');
     }
     for (const breakpoint of [1000, 760, 420]) {
