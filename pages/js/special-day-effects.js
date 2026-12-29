@@ -4,6 +4,7 @@
 (() => {
     const KEY = 'ullms-special-days-v7';
     const FX_KEY = 'ullms-festive-effects';
+    const MUSIC_KEY = 'ullms-festive-music';
     const CACHE_MS = 15 * 60 * 1000;
     const root = document.documentElement;
     const dayFormatter = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Colombo', year: 'numeric', month: '2-digit', day: '2-digit' });
@@ -15,6 +16,7 @@
     const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } };
     const write = value => { try { localStorage.setItem(KEY, JSON.stringify(value)); } catch { /* effects work without storage */ } };
     const effectsPaused = () => { try { return localStorage.getItem(FX_KEY) === 'off'; } catch { return false; } };
+    let bannerMusicEnabled = (() => { try { return localStorage.getItem(MUSIC_KEY) !== 'off'; } catch { return true; } })();
     let stylesReady = null;
     let themeStylesReady = null;
     let avuruduStylesReady = null;
@@ -99,14 +101,26 @@
         if (!event.detail?.active) { stopThemeAudioGlow(); return; }
         startThemeAudioGlow(audio);
     });
+    function syncBannerToggle(button, includesMusic) {
+        const paused = root.classList.contains('festive-effects-off') && (!includesMusic || !bannerMusicEnabled);
+        const subject = includesMusic ? 'festive animations and music' : 'festive animations';
+        const label = (paused ? 'Resume ' : 'Pause ') + subject;
+        button.setAttribute('aria-pressed', String(paused));
+        button.setAttribute('aria-label', label);
+        button.title = label;
+    }
+    function syncBannerToggles() {
+        document.querySelectorAll('.christmas-fx-toggle').forEach(button => {
+            syncBannerToggle(button, button.dataset.includesMusic === 'true');
+        });
+    }
+    window.addEventListener('ullms:special-theme-music', event => {
+        bannerMusicEnabled = event.detail?.enabled === true;
+        syncBannerToggles();
+    });
     window.addEventListener('ullms:special-theme-effects', () => {
         const paused = root.classList.contains('festive-effects-off');
-        document.querySelectorAll('.christmas-fx-toggle').forEach(button => {
-            const label = paused ? 'Resume festive animations' : 'Pause festive animations';
-            button.setAttribute('aria-pressed', String(paused));
-            button.setAttribute('aria-label', label);
-            button.title = label;
-        });
+        syncBannerToggles();
         if (paused) stopThemeAudioGlow();
         else if (themeAudioElement && !themeAudioElement.paused) startThemeAudioGlow(themeAudioElement);
     });
@@ -361,21 +375,24 @@
     }
 
     // A small switch so a visitor can stop all motion on the page; the choice is kept in this browser only.
-    function createEffectsToggle() {
+    function createEffectsToggle(includesMusic = false) {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'christmas-fx-toggle';
-        const sync = () => {
-            const paused = root.classList.contains('festive-effects-off');
-            button.setAttribute('aria-pressed', String(paused));
-            const label = paused ? 'Resume festive animations' : 'Pause festive animations';
-            button.setAttribute('aria-label', label);
-            button.title = label;
-        };
+        if (includesMusic) button.dataset.includesMusic = 'true';
+        const sync = () => syncBannerToggle(button, includesMusic);
         button.append(markup('<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path class="fx-pause" d="M9 5v14M15 5v14"/><path class="fx-play" d="m9 5 11 7-11 7z"/></svg>'));
         button.addEventListener('click', () => {
-            const paused = root.classList.toggle('festive-effects-off');
+            // If either feature is active, pause both; if both are off, resume both.
+            const paused = !root.classList.contains('festive-effects-off') || (includesMusic && bannerMusicEnabled);
+            root.classList.toggle('festive-effects-off', paused);
             try { localStorage.setItem(FX_KEY, paused ? 'off' : 'on'); } catch { /* the choice just is not remembered */ }
+            if (includesMusic) {
+                bannerMusicEnabled = !paused;
+                // Store before dispatch so a still-loading audio module honors the choice.
+                try { localStorage.setItem(MUSIC_KEY, paused ? 'off' : 'on'); } catch {}
+                window.dispatchEvent(new CustomEvent('ullms:special-theme-music', { detail: { enabled: !paused } }));
+            }
             sync();
             window.dispatchEvent(new CustomEvent('ullms:special-theme-effects', { detail: { enabled: !paused } }));
         });
@@ -843,7 +860,7 @@
                 inner.classList.add('has-arrived');
             }
         }
-        inner.append(createEffectsToggle());
+        inner.append(createEffectsToggle(newYearEdition));
         banner.append(inner);
         return banner;
     }

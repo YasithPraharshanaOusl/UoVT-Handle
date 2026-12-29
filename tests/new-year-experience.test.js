@@ -49,3 +49,15 @@ test('segmented countdown renders once, advances from server time and welcomes t
     assert.equal(midnight,1);
     assert.ok(stopped);
 });
+
+test('the General Light compact banner has a colour-only seasonal override', () => {
+    const block = css.slice(css.indexOf('/* Compact New Year greeting'), css.indexOf('/* Specificity of the source rule'));
+    assert.ok(block.length > 0);
+    const rules = [...block.matchAll(/([^{}]+)\{([^{}]+)\}/g)];
+    assert.ok(rules.length >= 5);
+    for (const [, selector, declarations] of rules) {
+        assert.ok(selector.includes('[data-theme="light"][data-tone="none"]'));
+        assert.ok(selector.includes('.special-day-banner.ny-edition:not(.ny-edition--home)'));
+        assert.doesNotMatch(declarations, /(?:^|;)\s*(?:width|height|padding|margin|display|gap|font(?:-size|-weight)?|grid(?:-[\w-]+)?|line-height|position)\s*:/);
+    }
+});

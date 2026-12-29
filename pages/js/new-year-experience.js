@@ -106,6 +106,11 @@ export function mountNewYearExperience(event, adminPreview, banner, now = Date.n
         music.removeAttribute('src');
         music.load();
     }
+    function pauseMusic() {
+        // Checkpoint the current track or remaining silence before releasing the source.
+        saveMusicPosition(true);
+        stopMusic();
+    }
     function stopMusic() {
         musicEnabled = false;
         musicWaitingForGesture = false;
@@ -246,7 +251,7 @@ export function mountNewYearExperience(event, adminPreview, banner, now = Date.n
     function onMusicGesture(event) {
         if (!event.isTrusted || !musicEnabled || !musicWaitingForGesture) return;
         // A user deliberately switching music off must never be treated as consent to play.
-        if (event.target?.closest?.('.site-pref-music-controls')) return;
+        if (event.target?.closest?.('.site-pref-music-controls, .christmas-fx-toggle')) return;
         if (event.type === 'keydown' && (event.repeat || !['Enter', ' '].includes(event.key))) return;
         void startMusicStep();
     }
@@ -292,8 +297,12 @@ export function mountNewYearExperience(event, adminPreview, banner, now = Date.n
         const enabled = event.detail?.enabled === true;
         musicAutoStarted = true;
         try { localStorage.setItem(MUSIC_KEY, enabled ? 'on' : 'off'); } catch {}
-        if (enabled) toggleMusic(true);
-        else { previewHadMusic = false; musicPosition.clear(); stopMusic(); }
+        if (enabled) {
+            if (!musicEnabled || musicError || musicWaitingForGesture) toggleMusic(true);
+        } else {
+            previewHadMusic = false;
+            pauseMusic();
+        }
     };
     window.addEventListener('ullms:special-theme-music', onMusicRequest);
     window.addEventListener('pagehide', onMusicPageHide);

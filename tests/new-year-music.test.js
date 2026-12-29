@@ -170,3 +170,61 @@ test('tab cursor is isolated by track and New Year edition; clear removes both r
     assert.equal(next.readSequence('before',midnight).step,4);
     next.clear(); assert.equal(first.read('before',midnight),0); assert.equal(first.readSequence('before',midnight),null);
 });
+
+test('pausing from the banner keeps the track and remaining quiet interval', async () => {
+    const p = makePage();
+    await p.run('toggleMusic(true)');
+    await p.end();
+    p.music.currentTime = 27.5;
+    p.run('pauseMusic()');
+    assert.equal(p.context.musicEnabled, false);
+    assert.equal(p.music.paused, true);
+    assert.equal(p.context.musicPhaseTimer, 0);
+    await p.run('toggleMusic(true)');
+    assert.equal(p.context.musicTrack, 'before');
+    assert.equal(p.music.currentTime, 27.5);
+    await p.end();
+    p.context.gapUntil = Date.now() + 2400;
+    p.run('pauseMusic()');
+    assert.equal(p.context.gapTimer, 0);
+    const count = p.requests.length;
+    await p.run('toggleMusic(true)');
+    assert.equal(p.context.cycleStep, 2);
+    assert.equal(p.requests.length, count);
+    assert.ok(p.timers.get(p.context.gapTimer).delay <= 2400);
+});
+
+test('the combined banner toggle controls both preferences and updates its accessible label', () => {
+    const effects = readFileSync(new URL('../pages/js/special-day-effects.js', import.meta.url), 'utf8');
+    const functions = ['syncBannerToggle', 'createEffectsToggle'].map((name, i) => {
+        const start = effects.indexOf('    function ' + name + '(');
+        const end = effects.indexOf(i === 0 ? '    function syncBannerToggles(' : '    function showChristmasSnowfall(', start);
+        return effects.slice(start, end);
+    }).join('\n');
+    const prefs = new Map(), events = [], classes = new Set(), attributes = {};
+    const button = {dataset:{}, append(){}, setAttribute(key,value){attributes[key]=value;}, addEventListener(name,fn){this[name]=fn;}};
+    const ctx = vm.createContext({
+        root: {classList:{contains:key=>classes.has(key), toggle(key,force){if(force)classes.add(key);else classes.delete(key);}}},
+        document:{createElement:()=>button},
+        localStorage:{setItem:(key,value)=>prefs.set(key,value)}, FX_KEY:'ullms-festive-effects', MUSIC_KEY:'ullms-festive-music',
+        window:{dispatchEvent:event=>events.push(event)}, CustomEvent:class {constructor(type,options){this.type=type;this.detail=options.detail;}},
+        markup:()=>null, bannerMusicEnabled:true
+    });
+    vm.runInContext(functions + '\ncreateEffectsToggle(true)',ctx);
+    assert.equal(attributes['aria-label'],'Pause festive animations and music');
+    button.click();
+    assert.equal(prefs.get('ullms-festive-effects'),'off');
+    assert.equal(prefs.get('ullms-festive-music'),'off');
+    assert.equal(events[0].detail.enabled,false);
+    assert.equal(attributes['aria-pressed'],'true');
+    button.click();
+    assert.equal(prefs.get('ullms-festive-effects'),'on');
+    assert.equal(prefs.get('ullms-festive-music'),'on');
+    assert.equal(attributes['aria-label'],'Pause festive animations and music');
+    // Other occasions retain their animation-only action.
+    events.length=0;
+    vm.runInContext('createEffectsToggle(false)',ctx);
+    button.click();
+    assert.equal(events.length,1);
+    assert.equal(events[0].type,'ullms:special-theme-effects');
+});
