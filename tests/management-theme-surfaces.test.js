@@ -20,6 +20,7 @@ test('Manager moderator forms pair themed input and button colours and preserve 
 });
 test('Management account icon tiles use themed colours and accessible existing icons',()=>{
  assert.match(css('management-workspace'),/\.mw-account-icon \{ background: var\(--t-soft\); color: var\(--t-accent-dark\);/);
+ assert.match(css('management-workspace'),/a\.admin-button \{ background: var\(--t-accent\); border-color: var\(--t-accent\); color: var\(--t-on-accent\)/);
  assert.match(read('pages/team/management/account.jsx'),/managementIcon\('permissions', 22\)/);
  assert.match(read('pages/team/management/account.jsx'),/managementIcon\('account', 22\)/);
 });

@@ -269,4 +269,5 @@
 
 /* Account tiles in the standalone Management workspace. */
 html[data-theme] #management-workspace .mw-account-icon { background: var(--t-soft); color: var(--t-accent-dark); }
-#management-workspace .mw-account-grid .admin-button { text-decoration: none; }
+html[data-theme] #management-workspace .mw-account-grid a.admin-button { background: var(--t-accent); border-color: var(--t-accent); color: var(--t-on-accent); text-decoration: none; font-size: .9375rem; }
+html[data-theme] #management-workspace .mw-account-grid a.admin-button:hover { color: var(--t-on-accent); filter: brightness(.92); }
