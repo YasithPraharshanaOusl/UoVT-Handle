@@ -626,3 +626,21 @@ html:lang(en) .public-home-page .home-trust-icon { font-size: .75rem; }
 html:lang(en) .public-home-page .home-preview-row-icon,
 html:lang(en) .public-home-page .home-preview-arrow { font-size: .9375rem; }
 html:lang(en) .public-home-page .home-preview-sparkle { font-size: 1.0625rem; }
+
+/* Readable English typography across all homepage sections and preferences. */
+html:lang(en) .public-home-page { font-family: Inter, "Segoe UI", system-ui, sans-serif; }
+html:lang(en) .public-home-page :is(button,input,select,textarea) { font-family: inherit; }
+html:lang(en) .public-home-page :is(.home-intro-grid h2,.home-section-heading h2,.home-start-copy h2) {
+    font-size: clamp(1.8125rem, calc(3.4vw * var(--home-text-scale, 1)), 2.6875rem);
+    font-weight: 750; line-height: 1.2;
+}
+html:lang(en) .public-home-page :is(.home-intro-copy p,.home-section-heading > p,.home-feature-card > p:not(.home-feature-number),.home-start-copy p:last-child,.home-hero-description) {
+    font-size: 1rem; line-height: 1.65; font-weight: 400; overflow-wrap: anywhere;
+}
+html:lang(en) .public-home-page .home-feature-card h3 { font-size: 1.25rem; font-weight: 700; line-height: 1.35; }
+html:lang(en) .public-home-page :is(.home-text-link,.home-feature-card > a,.home-button,.nav-links li a,.home-preview-row strong,.home-floating-note strong) { font-size: .9375rem; font-weight: 650; line-height: 1.45; }
+html:lang(en) .public-home-page :is(.home-feature-number,.home-eyebrow,.home-section-eyebrow,.home-preview-status,.home-preview-overline,.home-preview-footer,.home-visual-caption) { font-size: .8125rem; letter-spacing: .045em; line-height: 1.5; font-weight: 650; }
+html:lang(en) .public-home-page :is(.home-signin-note,.home-trust-note,.home-start-actions > p,.site-footer small,.site-footer a,.home-preview-row small,.home-floating-note small) { font-size: .875rem; line-height: 1.5; }
+html:lang(en) .public-home-page .home-feature-card > a span { font-size: 1rem; }
+html:lang(en) .public-home-page :is(.home-feature-card,.home-preview-row,.home-preview-heading,.home-start-copy) { min-width: 0; overflow-wrap: anywhere; }
+html:lang(en) .public-home-page .home-floating-note { max-width: 65%; }
