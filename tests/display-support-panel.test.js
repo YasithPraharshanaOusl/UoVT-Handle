@@ -91,7 +91,10 @@ test('music switch reflects the player state, including failure and loading', ()
     const input={}, volume={ setAttribute() {} }, output={}, status={}, row={ querySelector:()=>output };
     const nodes={'[data-pref-music]':input,'[data-pref-volume]':volume,'.site-pref-volume':row,'[data-pref-music-status]':status};
     const panel={querySelector:s=>nodes[s]};
-    const sync=vm.runInNewContext(code+'\nsyncMusicControls;', {panel});
+    const window = { ullmsNewYearExperience: { getMusicState() { return { playing: true, pending: false, volume: .42 }; } } };
+    const sync=vm.runInNewContext(code+'\nsyncMusicControls;', {panel, window});
+    sync();
+    assert.equal(input.checked,true); assert.equal(volume.value,'42');
     sync({playing:true,pending:false,volume:.42});
     assert.equal(input.checked,true); assert.equal(row.hidden,false); assert.equal(volume.value,'42'); assert.equal(output.textContent,'42%');
     sync({playing:false,pending:true,volume:.42});
@@ -99,6 +102,8 @@ test('music switch reflects the player state, including failure and loading', ()
     sync({playing:false,pending:false,volume:.42,error:true});
     assert.equal(input.disabled,false); assert.equal(input.checked,false); assert.match(status.textContent,/try again/);
     sync(null); assert.equal(input.disabled,true);
+    delete window.ullmsNewYearExperience;
+    sync(); assert.equal(input.disabled,true); assert.match(status.textContent,/not available/);
 });
 test('player volume persists, clamps bounds, and does not change playback state', () => {
     const source = fs.readFileSync(new URL('../pages/js/new-year-experience.js', import.meta.url), 'utf8');

@@ -291,7 +291,13 @@
         sizeSelect.hidden = true;
         syncChoiceControls();
     }
-    function syncMusicControls(state = window.ullmsNewYearExperience?.getMusicState?.()) {
+    function syncMusicControls(state) {
+        // Resolve the default inside the body. Nested optional calls in parameter
+        // initializers can be emitted with an out-of-scope receiver by the TV transpiler.
+        if (state === undefined) {
+            const player = window.ullmsNewYearExperience;
+            state = player && typeof player.getMusicState === 'function' ? player.getMusicState() : null;
+        }
         const input = panel?.querySelector('[data-pref-music]');
         if (!input) return;
         input.disabled = !state || state.pending;

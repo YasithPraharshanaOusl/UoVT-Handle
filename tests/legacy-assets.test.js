@@ -406,3 +406,25 @@ test('the class no-flex-gap is set only when the browser puts no space between f
     const modern = oldBrowser({ gapWorks: true });
     assert.deepEqual(modern.documentElement.classList.added, []);
 });
+
+test('legacy-converted settings panel can read music state with no explicit argument', () => {
+    const source = read('pages/js/site-preferences.js');
+    const start = source.indexOf('    function syncMusicControls(');
+    const end = source.indexOf("    window.addEventListener('ullms:special-theme-music-state'", start);
+    assert.ok(start >= 0 && end > start);
+    const code = lowerJs(source.slice(start, end));
+    const input = {}, volume = { setAttribute() {} }, output = {}, status = {};
+    const row = { querySelector: () => output };
+    const nodes = { '[data-pref-music]': input, '[data-pref-volume]': volume, '.site-pref-volume': row, '[data-pref-music-status]': status };
+    const player = { volume: .42, getMusicState() { return { playing: true, pending: false, volume: this.volume }; } };
+    const window = { ullmsNewYearExperience: player };
+    const sync = vm.runInNewContext(code + '\nsyncMusicControls;', { panel: { querySelector: s => nodes[s] }, window });
+    sync();
+    assert.equal(input.checked, true);
+    assert.equal(volume.value, '42');
+    sync(null);
+    assert.equal(input.disabled, true);
+    delete window.ullmsNewYearExperience;
+    sync();
+    assert.equal(input.disabled, true);
+});
