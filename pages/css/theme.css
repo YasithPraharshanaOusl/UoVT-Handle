@@ -516,7 +516,7 @@ html[data-theme="dark"] .auth-message:not(.success) {
 }
 
 html[data-theme="dark"] :where(body:not(.trn-body)) a {
-    color: #93c5fd;
+    color: var(--t-accent-dark);
 }
 
 html[data-theme="dark"] .home-hero .home-button.primary {
@@ -846,7 +846,7 @@ html[data-tone="sepia"] body::after {
 }
 html[data-warmth="warm"] body::after { background: rgba(255, 178, 90, 0.16); }
 html[data-tone="sepia"] body::after { background: rgba(214, 170, 110, 0.30); }
-html[data-warmth="warm"][data-theme="dark"] body::after { background: rgba(255, 190, 110, 0.55); }
+html[data-warmth="warm"][data-theme="dark"] body::after { background: rgba(255, 190, 110, 0.12); }
 html[data-tone="sepia"] body { background-color: #f4ecd8; }
 html[data-tone="sepia"] body,
 html[data-tone="sepia"] :where(body:not(.trn-body)) p,
