@@ -9,6 +9,11 @@
     let listLoaded = null; // promise of the language list, fetched once
     let listUnavailable = false;
     let activeTranslations = {};
+    let normalizedTranslations = new Map();
+    const lastText = new WeakMap();
+    const lastAttributes = new WeakMap();
+    const normalize = value => value.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+    const lookup = value => (Object.hasOwn(activeTranslations, value) ? activeTranslations[value] : '') || normalizedTranslations.get(normalize(value)) || '';
     let observer;
     let languageRequest = 0;
     let ui = null; // { select, message } once the display panel exists
@@ -23,8 +28,10 @@
     const wordTranslation = word => activeTranslations[word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()] || '';
 
     function translateText(text) {
-        const exact = activeTranslations[text];
+        const exact = lookup(text);
         if (exact) return exact;
+        const decorated = /^([?✓→←•]\s*)(.+?)(\s*[→←])?$/.exec(text) || /^()(.+?)(\s*[→←])$/.exec(text);
+        if (decorated) { const translated = translateText(decorated[2]); if (translated) return decorated[1] + translated + (decorated[3] || ''); }
         const queues = { period: [], term: [] };
         const masked = text.replace(PERIOD_OR_WORD, (all, word, number) => {
             const translated = wordTranslation(word);
@@ -37,7 +44,7 @@
             return '{term}';
         });
         if (masked === '{period}') return queues.period[0]; // the text is only the numbered period
-        const template = masked === text ? '' : activeTranslations[masked];
+        const template = masked === text ? '' : lookup(masked);
         if (template) {
             let complete = true;
             const filled = template.replace(/\{(period|term)\}/g, (all, kind) => {
@@ -47,28 +54,35 @@
             if (complete) return filled;
         }
         const custom = CUSTOM_PERIOD.exec(text);
-        const customWord = custom ? activeTranslations[custom[1]] : '';
+        const customWord = custom ? lookup(custom[1]) : '';
         return customWord ? customWord + ' ' + custom[2] : '';
     }
 
     function currentText(node) {
-        if (!originalText.has(node)) originalText.set(node, node.nodeValue);
+        if (node.parentElement?.closest('script, style, textarea, [data-no-translate], [contenteditable]')) return;
+        if (!originalText.has(node) || (lastText.has(node) && node.nodeValue !== lastText.get(node))) originalText.set(node, node.nodeValue);
         const source = originalText.get(node);
         const trimmed = source.trim();
         if (!trimmed) return;
         const translated = translateText(trimmed);
         const value = translated ? source.replace(trimmed, translated) : source;
+        lastText.set(node, value);
         if (node.nodeValue !== value) node.nodeValue = value;
     }
 
     function translateAttribute(element, attribute) {
+        if (element.closest('script, style, textarea, [data-no-translate], [contenteditable]')) return;
+        if (attribute === 'value' && !element.matches('input[type="submit"], input[type="button"]')) return;
+        if (!lastAttributes.has(element)) lastAttributes.set(element, {});
+        const last = lastAttributes.get(element);
         if (!originalAttributes.has(element)) originalAttributes.set(element, {});
         const attributes = originalAttributes.get(element);
-        if (!(attribute in attributes)) attributes[attribute] = element.getAttribute(attribute);
+        if (!(attribute in attributes) || (attribute in last && element.getAttribute(attribute) !== last[attribute])) attributes[attribute] = element.getAttribute(attribute);
         const source = attributes[attribute];
         if (!source) return;
         const translated = translateText(source.trim());
         const value = translated ? source.replace(source.trim(), translated) : source;
+        last[attribute] = value;
         if (element.getAttribute(attribute) !== value) element.setAttribute(attribute, value);
     }
 
@@ -138,13 +152,14 @@
         if (options.disabledOnPage) {
             document.documentElement.lang = 'en';
             activeTranslations = {};
+            normalizedTranslations.clear();
             if (observer) observer.disconnect();
             return;
         }
         document.documentElement.lang = locale;
         try {
             const response = await fetch('/api/translations?locale=' + encodeURIComponent(locale), {
-                headers: { Accept: 'application/json' }
+                headers: { Accept: 'application/json' }, cache: 'no-cache'
             });
             if (!response.ok) throw new Error('Language translations could not be loaded.');
             const payload = await response.json();
@@ -156,6 +171,7 @@
                 document.documentElement.lang = locale;
             }
             activeTranslations = payload.translations || {};
+            normalizedTranslations = new Map(Object.entries(activeTranslations).filter(([, value]) => typeof value === 'string' && value).map(([key, value]) => [normalize(key), value]));
             if (ui) {
                 ui.select.removeAttribute('aria-invalid');
                 if (!listUnavailable) ui.message.hidden = true;
