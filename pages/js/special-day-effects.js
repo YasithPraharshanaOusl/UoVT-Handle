@@ -24,8 +24,9 @@
     // Shared frequency-reactive glow for every special-day theme.
     // Audio owners dispatch: ullms:special-theme-audio { audio, active }.
     let themeAudioContext = null, themeAudioSource = null, themeAnalyser = null;
-    let themeAudioElement = null, themeAudioFrame = 0, themeAudioOverlay = null;
+    let themeAudioElement = null, themeAudioSourceElement = null, themeAudioFrame = 0, themeAudioOverlay = null;
     let themeAudioEnergy = 0, themeAudioTarget = 0;
+    const audioMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     function stopThemeAudioGlow() {
         cancelAnimationFrame(themeAudioFrame);
         themeAudioFrame = 0;
@@ -44,7 +45,8 @@
     }
     function animateThemeAudioGlow() {
         if (!themeAnalyser || !themeAudioElement || themeAudioElement.paused ||
-            !root.dataset.specialDay || effectsPaused() || document.visibilityState === 'hidden') {
+            !root.dataset.specialDay || root.classList.contains('festive-effects-off') ||
+            audioMotion.matches || document.visibilityState === 'hidden') {
             stopThemeAudioGlow();
             return;
         }
@@ -68,15 +70,22 @@
         themeAudioElement = audio;
         try {
             if (!themeAudioContext) themeAudioContext = new (window.AudioContext || window.webkitAudioContext)();
-            if (!themeAudioSource || themeAudioElement !== audio) {
+            // Do not reroute a playing element through a suspended context: native playback
+            // must remain audible until the browser allows Web Audio.
+            if (themeAudioContext.state !== 'running') await themeAudioContext.resume();
+            if (themeAudioElement !== audio || audio.paused) return;
+            if (!themeAudioSource || themeAudioSourceElement !== audio) {
+                // An event change can mount a new player. Disconnect the old graph first.
+                themeAudioSource?.disconnect();
+                themeAnalyser?.disconnect();
                 themeAudioSource = themeAudioContext.createMediaElementSource(audio);
+                themeAudioSourceElement = audio;
                 themeAnalyser = themeAudioContext.createAnalyser();
                 themeAnalyser.fftSize = 512;
                 themeAnalyser.smoothingTimeConstant = .82;
                 themeAudioSource.connect(themeAnalyser);
                 themeAnalyser.connect(themeAudioContext.destination);
             }
-            await themeAudioContext.resume();
             cancelAnimationFrame(themeAudioFrame);
             animateThemeAudioGlow();
         } catch (error) {
@@ -89,6 +98,17 @@
         const audio = event.detail?.audio;
         if (!event.detail?.active) { stopThemeAudioGlow(); return; }
         startThemeAudioGlow(audio);
+    });
+    window.addEventListener('ullms:special-theme-effects', () => {
+        const paused = root.classList.contains('festive-effects-off');
+        document.querySelectorAll('.christmas-fx-toggle').forEach(button => {
+            const label = paused ? 'Resume festive animations' : 'Pause festive animations';
+            button.setAttribute('aria-pressed', String(paused));
+            button.setAttribute('aria-label', label);
+            button.title = label;
+        });
+        if (paused) stopThemeAudioGlow();
+        else if (themeAudioElement && !themeAudioElement.paused) startThemeAudioGlow(themeAudioElement);
     });
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden') stopThemeAudioGlow();
@@ -357,6 +377,7 @@
             const paused = root.classList.toggle('festive-effects-off');
             try { localStorage.setItem(FX_KEY, paused ? 'off' : 'on'); } catch { /* the choice just is not remembered */ }
             sync();
+            window.dispatchEvent(new CustomEvent('ullms:special-theme-effects', { detail: { enabled: !paused } }));
         });
         sync();
         return button;

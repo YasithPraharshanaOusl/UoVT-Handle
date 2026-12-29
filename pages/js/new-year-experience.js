@@ -19,7 +19,7 @@ export function mountNewYearExperience(event, adminPreview, banner, now = Date.n
     let paused = false, inView = true, ambient = true, side = false, soundEnabled = true, audioContext = null, musicTimers = [], finaleTimer = 0, parts = [], goldParticles = [], goldSpawn = 0;
     // Initialize countdown nodes before any event or finale callback can access them.
     let countdownOverlay = null, countdownNode = null;
-    // No network request until the visitor enables audio.
+    // Audio starts automatically when permitted; a saved Off choice prevents loading.
     const music = new Audio();
     music.preload = 'none';
     music.crossOrigin = 'anonymous'; // Required for Web Audio frequency analysis of the cross-origin Tigris stream.
@@ -28,9 +28,10 @@ export function mountNewYearExperience(event, adminPreview, banner, now = Date.n
     try { const saved = localStorage.getItem('ullms-festive-volume'); if (saved !== null && saved.trim() && Number.isFinite(Number(saved))) musicBaseVolume = Math.min(1, Math.max(0, Number(saved))); } catch {}
     music.volume = musicBaseVolume;
     let musicButton = null, musicPlaying = false, musicFadeTimer = 0, musicPending = false, musicError = false, musicRequest = 0;
-    let musicEnabled = false, musicTrack = null, musicPhaseTimer = 0, musicRetry = 0;
+    let musicEnabled = false, musicTrack = null, musicPhaseTimer = 0, musicRetry = 0, musicWaitingForGesture = false, musicAutoStarted = false;
+    const MUSIC_KEY = 'ullms-festive-music';
     let previewTrack = null, previewHadMusic = false, previewGeneration = 0;
-    const getMusicState = () => ({ playing: !music.paused && musicPlaying, pending: musicPending, volume: musicBaseVolume, error: musicError, track: musicTrack });
+    const getMusicState = () => ({ enabled: musicEnabled, playing: !music.paused && musicPlaying, pending: musicPending, waitingForGesture: musicWaitingForGesture, volume: musicBaseVolume, error: musicError, track: musicTrack });
     const publishMusicState = () => window.dispatchEvent(new CustomEvent('ullms:special-theme-music-state', { detail: getMusicState() }));
     function setMusicVolume(value) {
         if (!Number.isFinite(value)) return;
@@ -61,11 +62,14 @@ export function mountNewYearExperience(event, adminPreview, banner, now = Date.n
     function stopMusic() {
         ++musicRequest;
         musicEnabled = false;
+        musicWaitingForGesture = false;
         clearInterval(musicPhaseTimer);
         musicPhaseTimer = 0;
         clearInterval(musicFadeTimer);
         musicFadeTimer = 0;
         music.pause();
+        music.removeAttribute('src');
+        music.load();
         musicPlaying = false;
         musicPending = false;
         musicError = false;
@@ -76,6 +80,7 @@ export function mountNewYearExperience(event, adminPreview, banner, now = Date.n
         musicTrack = track;
         musicRetry = retry;
         musicPending = true;
+        musicWaitingForGesture = false;
         musicError = false;
         musicPlaying = false;
         clearInterval(musicFadeTimer);
@@ -100,13 +105,14 @@ export function mountNewYearExperience(event, adminPreview, banner, now = Date.n
             }
             musicPending = false;
             musicPlaying = false;
-            musicError = true;
+            musicWaitingForGesture = error?.name === 'NotAllowedError';
+            musicError = !musicWaitingForGesture;
             publishMusicState();
             return false;
         }
     }
     function syncMusicPhase() {
-        if (!musicEnabled) return;
+        if (!musicEnabled || musicWaitingForGesture) return;
         const next = desiredMusicTrack();
         if (next !== musicTrack) void playMusicTrack(next);
     }
@@ -119,19 +125,43 @@ export function mountNewYearExperience(event, adminPreview, banner, now = Date.n
         if (!musicPhaseTimer) musicPhaseTimer = setInterval(syncMusicPhase, 1000);
         return playMusicTrack(desiredMusicTrack());
     }
+    function defaultMusicEnabled() {
+        try { return localStorage.getItem(MUSIC_KEY) !== 'off'; } catch { return true; }
+    }
+    function startDefaultMusic() {
+        if (adminPreview || musicAutoStarted || document.visibilityState === 'hidden') return;
+        musicAutoStarted = true;
+        if (defaultMusicEnabled()) void toggleMusic(true);
+    }
+    function onMusicGesture(event) {
+        if (!event.isTrusted || !musicEnabled || !musicWaitingForGesture) return;
+        // A user deliberately switching music off must never be treated as consent to play.
+        if (event.target?.closest?.('.site-pref-music-controls')) return;
+        if (event.type === 'keydown' && (event.repeat || !['Enter', ' '].includes(event.key))) return;
+        void playMusicTrack(desiredMusicTrack());
+    }
+    function onMusicVisibility() {
+        startDefaultMusic();
+        syncMusicPhase();
+    }
     music.addEventListener('play', () => { window.dispatchEvent(new CustomEvent('ullms:special-theme-audio', { detail: { audio: music, active: true } })); musicPlaying = true; if (musicButton) { musicButton.textContent = '♫ Music: On'; musicButton.setAttribute('aria-pressed','true'); } publishMusicState(); });
     music.addEventListener('pause', () => { window.dispatchEvent(new CustomEvent('ullms:special-theme-audio', { detail: { audio: music, active: false } })); musicPlaying = false; if (musicButton) { musicButton.textContent = '♫ Play music'; musicButton.setAttribute('aria-pressed','false'); } publishMusicState(); });
     music.addEventListener('error', () => {
-        if (!musicEnabled || musicPending || !music.error) return;
+        if (!musicEnabled || musicPending || musicWaitingForGesture || !music.error) return;
         if (musicRetry < 2) void playMusicTrack(desiredMusicTrack(), musicRetry + 1);
         else { musicError = true; musicPlaying = false; publishMusicState(); }
     });
     const onMusicRequest = event => {
-        if (event.detail?.enabled) toggleMusic(true);
+        const enabled = event.detail?.enabled === true;
+        musicAutoStarted = true;
+        try { localStorage.setItem(MUSIC_KEY, enabled ? 'on' : 'off'); } catch {}
+        if (enabled) toggleMusic(true);
         else { previewHadMusic = false; stopMusic(); }
     };
     window.addEventListener('ullms:special-theme-music', onMusicRequest);
-    document.addEventListener('visibilitychange', syncMusicPhase);
+    document.addEventListener('visibilitychange', onMusicVisibility);
+    document.addEventListener('click', onMusicGesture);
+    document.addEventListener('keydown', onMusicGesture);
     clock?.addEventListener('ny-midnight', syncMusicPhase);
 
 
@@ -527,7 +557,9 @@ export function mountNewYearExperience(event, adminPreview, banner, now = Date.n
         ++previewGeneration;
         stopMusic();
         window.removeEventListener('ullms:special-theme-music', onMusicRequest);
-        document.removeEventListener('visibilitychange', syncMusicPhase);
+        document.removeEventListener('visibilitychange', onMusicVisibility);
+        document.removeEventListener('click', onMusicGesture);
+        document.removeEventListener('keydown', onMusicGesture);
         clock?.removeEventListener('ny-midnight', syncMusicPhase);
         clearTimeout(timer);
         clearInterval(simTimer);
@@ -557,4 +589,5 @@ export function mountNewYearExperience(event, adminPreview, banner, now = Date.n
         window.dispatchEvent(new CustomEvent('ullms:special-theme-music-state', { detail: null }));
     }};
     publishMusicState();
+    startDefaultMusic();
 }

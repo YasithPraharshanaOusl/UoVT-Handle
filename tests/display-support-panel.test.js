@@ -97,10 +97,14 @@ test('music switch reflects the player state, including failure and loading', ()
     assert.equal(input.checked,true); assert.equal(volume.value,'42');
     sync({playing:true,pending:false,volume:.42});
     assert.equal(input.checked,true); assert.equal(row.hidden,false); assert.equal(volume.value,'42'); assert.equal(output.textContent,'42%');
-    sync({playing:false,pending:true,volume:.42});
-    assert.equal(input.disabled,true); assert.equal(row.hidden,true);
-    sync({playing:false,pending:false,volume:.42,error:true});
-    assert.equal(input.disabled,false); assert.equal(input.checked,false); assert.match(status.textContent,/try again/);
+    sync({enabled:true,playing:false,pending:true,volume:.42});
+    assert.equal(input.disabled,false); assert.equal(input.checked,true); assert.equal(row.hidden,false);
+    sync({enabled:true,playing:false,waitingForGesture:true,volume:.42});
+    assert.equal(input.checked,true); assert.match(status.textContent,/interact/);
+    sync({enabled:true,playing:false,pending:false,volume:.42,error:true});
+    assert.equal(input.disabled,false); assert.equal(input.checked,true); assert.match(status.textContent,/try again/);
+    sync({enabled:false,playing:false,pending:false,volume:.42});
+    assert.equal(input.checked,false); assert.equal(row.hidden,true);
     sync(null); assert.equal(input.disabled,true);
     delete window.ullmsNewYearExperience;
     sync(); assert.equal(input.disabled,true); assert.match(status.textContent,/not available/);

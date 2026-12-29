@@ -54,14 +54,14 @@ test('registered route allows only named assets and fails closed without credent
     }
 });
 
-test('opt-in player switches phases, renews failed requests twice, and stops cleanly', async () => {
+test('enabled player switches phases, renews failed requests twice, and stops cleanly', async () => {
     const source = readFileSync(new URL('../pages/js/new-year-experience.js', import.meta.url), 'utf8');
     const start = source.indexOf('    function desiredMusicTrack()');
     const end = source.indexOf("    music.addEventListener('play'", start);
     const code = source.slice(start, end);
     let time = midnight - 120000, requests = [], reject = false;
-    const music = { paused: true, volume: .42, set src(value) { requests.push(value); }, async play() { if (reject) throw new Error('network'); this.paused = false; }, pause() { this.paused = true; } };
-    const context = vm.createContext({ selectNewYearTrack, now: () => time, event: { countdownAt: midnight }, previewTrack: null, music, musicEnabled: false, musicTrack: null, musicPhaseTimer: 0, musicRetry: 0, musicRequest: 0, musicPending: false, musicError: false, musicPlaying: false, musicFadeTimer: 0, musicBaseVolume: .42, clearInterval() {}, setInterval() { return 1; }, publishMusicState() {} });
+    const music = { paused: true, volume: .42, set src(value) { requests.push(value); }, async play() { if (reject) throw new Error('network'); this.paused = false; }, pause() { this.paused = true; }, removeAttribute() {}, load() {} };
+    const context = vm.createContext({ selectNewYearTrack, now: () => time, event: { countdownAt: midnight }, previewTrack: null, music, musicEnabled: false, musicTrack: null, musicPhaseTimer: 0, musicRetry: 0, musicWaitingForGesture: false, musicRequest: 0, musicPending: false, musicError: false, musicPlaying: false, musicFadeTimer: 0, musicBaseVolume: .42, clearInterval() {}, setInterval() { return 1; }, publishMusicState() {} });
     vm.runInContext(code, context);
     vm.runInContext('syncMusicPhase()', context);
     assert.equal(requests.length, 0);
@@ -79,4 +79,40 @@ test('opt-in player switches phases, renews failed requests twice, and stops cle
     vm.runInContext('stopMusic(); syncMusicPhase()', context);
     assert.equal(requests.length - previous, 3);
     assert.equal(music.paused, true);
+});
+
+test('music defaults on, respects a saved off choice, and waits for real user interaction after autoplay denial', async () => {
+    const source = readFileSync(new URL('../pages/js/new-year-experience.js', import.meta.url), 'utf8');
+    const start = source.indexOf('    function desiredMusicTrack()');
+    const end = source.indexOf("    music.addEventListener('play'", start);
+    const code = source.slice(start, end);
+    let saved = 'off', denied = true, plays = 0;
+    const music = { paused: true, volume: .42, async play() { plays++; if (denied) throw Object.assign(new Error('blocked'), { name: 'NotAllowedError' }); this.paused = false; }, pause() { this.paused = true; }, removeAttribute() {}, load() {} };
+    const context = vm.createContext({ selectNewYearTrack, now: () => midnight - 120000, event: { countdownAt: midnight }, previewTrack: null, music, musicEnabled: false, musicTrack: null, musicPhaseTimer: 0, musicRetry: 0, musicWaitingForGesture: false, musicAutoStarted: false, musicRequest: 0, musicPending: false, musicError: false, musicPlaying: false, musicFadeTimer: 0, musicBaseVolume: .42, MUSIC_KEY: 'ullms-festive-music', adminPreview: false, document: { visibilityState: 'visible' }, localStorage: { getItem() { return saved; } }, clearInterval() {}, setInterval() { return 1; }, publishMusicState() {} });
+    vm.runInContext(code, context);
+    vm.runInContext('startDefaultMusic()', context);
+    assert.equal(plays, 0);
+    saved = null; context.musicAutoStarted = false;
+    context.document.visibilityState = 'hidden';
+    vm.runInContext('startDefaultMusic()', context);
+    assert.equal(plays, 0);
+    context.document.visibilityState = 'visible';
+    vm.runInContext('startDefaultMusic()', context);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(plays, 1);
+    assert.equal(context.musicEnabled, true);
+    assert.equal(context.musicWaitingForGesture, true);
+    assert.equal(context.musicError, false);
+    vm.runInContext("onMusicGesture({isTrusted:false,type:'click'}); syncMusicPhase()", context);
+    assert.equal(plays, 1);
+    vm.runInContext("onMusicGesture({isTrusted:true,type:'click',target:{closest:()=>true}})", context);
+    assert.equal(plays, 1);
+    denied = false;
+    vm.runInContext("onMusicGesture({isTrusted:true,type:'click'})", context);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(plays, 2);
+    assert.equal(context.musicWaitingForGesture, false);
+    vm.runInContext("stopMusic(); onMusicGesture({isTrusted:true,type:'click'})", context);
+    assert.equal(plays, 2);
+    assert.equal(context.musicEnabled, false);
 });

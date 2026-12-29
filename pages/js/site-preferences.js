@@ -300,17 +300,17 @@
         }
         const input = panel?.querySelector('[data-pref-music]');
         if (!input) return;
-        input.disabled = !state || state.pending;
-        input.checked = Boolean(state?.playing);
+        input.disabled = !state;
+        input.checked = Boolean(state && (state.enabled ?? state.playing));
         const volume = panel.querySelector('[data-pref-volume]');
         const volumeRow = panel.querySelector('.site-pref-volume');
-        volumeRow.hidden = !state?.playing;
+        volumeRow.hidden = !input.checked;
         if (state) {
             volume.value = String(Math.round(state.volume * 100));
             volume.setAttribute('aria-valuetext', volume.value + '%');
             volumeRow.querySelector('output').textContent = volume.value + '%';
         }
-        panel.querySelector('[data-pref-music-status]').textContent = state?.error ? 'Music could not start. Please try again.' : state?.pending ? 'Loading music…' : !state ? 'Music is not available yet.' : '';
+        panel.querySelector('[data-pref-music-status]').textContent = state?.waitingForGesture ? 'Music will start after you interact with the page.' : state?.error ? 'Music could not start. Switch off and on to try again.' : state?.pending ? 'Loading music…' : !state ? 'Music is not available yet.' : '';
     }
     window.addEventListener('ullms:special-theme-music-state', event => syncMusicControls(event.detail));
 
@@ -320,7 +320,12 @@
         const activeOccasions = (document.documentElement.dataset.specialDay || '').split(/\s+/).filter(Boolean);
         const signature = activeOccasions.join(' ');
         const previous = panel.querySelector('.site-special-theme-settings');
-        if (previous && previous.dataset.occasions === signature) { syncMusicControls(); return; }
+        if (previous && previous.dataset.occasions === signature) {
+            const effects = previous.querySelector('[data-festive-effects]');
+            if (effects) effects.checked = !document.documentElement.classList.contains('festive-effects-off');
+            syncMusicControls();
+            return;
+        }
         if (previous) previous.remove();
         if (activeOccasions.length) {
             const section = document.createElement('section');
@@ -330,7 +335,7 @@
             section.innerHTML = '<p class="site-preference-title"></p><label class="site-special-theme-option site-pref-switch"><span>Visual effects</span><input type="checkbox" role="switch" data-festive-effects checked><span class="site-pref-switch-track" aria-hidden="true"></span></label>';
             section.querySelector('.site-preference-title').textContent = activeOccasions.includes('new-year') ? 'New Year' : 'Special theme';
             const effectsInput = section.querySelector('[data-festive-effects]');
-            try { effectsInput.checked = localStorage.getItem('ullms-festive-effects') !== 'off'; } catch {}
+            effectsInput.checked = !document.documentElement.classList.contains('festive-effects-off');
             effectsInput.addEventListener('change', () => {
                 const enabled = effectsInput.checked;
                 document.documentElement.classList.toggle('festive-effects-off', !enabled);
@@ -355,6 +360,7 @@
             syncMusicControls();
         }
     }
+    window.addEventListener('ullms:special-theme-effects', () => { if (panel && !panel.hidden) syncSeasonSettings(); });
     if (typeof MutationObserver === 'function') new MutationObserver(() => {
         if (panel && !panel.hidden) syncSeasonSettings();
     }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-special-day'] });
