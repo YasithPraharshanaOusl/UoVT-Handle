@@ -1,6 +1,7 @@
 // The shared banner owns the real Colombo clock. Simulations only update the admin panel.
 
 import { selectNewYearTrack } from './new-year-music-clock.js';
+import { createMusicPositionStore } from './new-year-music-position.js';
 
 const q = (root, selector) => root.querySelector(selector);
 
@@ -30,6 +31,8 @@ export function mountNewYearExperience(event, adminPreview, banner, now = Date.n
     let musicButton = null, musicPlaying = false, musicFadeTimer = 0, musicPending = false, musicError = false, musicRequest = 0;
     let musicEnabled = false, musicTrack = null, musicPhaseTimer = 0, musicRetry = 0, musicWaitingForGesture = false, musicAutoStarted = false;
     const MUSIC_KEY = 'ullms-festive-music';
+    const musicPosition = createMusicPositionStore(() => sessionStorage);
+    let pendingMusicSeek = null, lastMusicCheckpoint = 0;
     let previewTrack = null, previewHadMusic = false, previewGeneration = 0;
     const getMusicState = () => ({ enabled: musicEnabled, playing: !music.paused && musicPlaying, pending: musicPending, waitingForGesture: musicWaitingForGesture, volume: musicBaseVolume, error: musicError, track: musicTrack });
     const publishMusicState = () => window.dispatchEvent(new CustomEvent('ullms:special-theme-music-state', { detail: getMusicState() }));
@@ -59,8 +62,27 @@ export function mountNewYearExperience(event, adminPreview, banner, now = Date.n
     function desiredMusicTrack() {
         return previewTrack || selectNewYearTrack(now(), event.countdownAt);
     }
+    function saveMusicPosition(force = false) {
+        if (adminPreview || previewTrack || !musicEnabled || musicPending || musicWaitingForGesture ||
+            music.readyState < 1 || !Number.isFinite(music.currentTime)) return;
+        const timestamp = Date.now();
+        if (!force && timestamp - lastMusicCheckpoint < 2000) return;
+        musicPosition.write(musicTrack, event.countdownAt, music.currentTime);
+        lastMusicCheckpoint = timestamp;
+    }
+    function applyMusicSeek() {
+        if (!pendingMusicSeek || pendingMusicSeek.request !== musicRequest || music.readyState < 1) return;
+        const position = pendingMusicSeek.position;
+        pendingMusicSeek = null;
+        const duration = music.duration;
+        const target = Number.isFinite(duration) && duration > 0 ? position % duration : position;
+        if (Math.abs(music.currentTime - target) > .15) {
+            try { music.currentTime = target; } catch {}
+        }
+    }
     function stopMusic() {
         ++musicRequest;
+        pendingMusicSeek = null;
         musicEnabled = false;
         musicWaitingForGesture = false;
         clearInterval(musicPhaseTimer);
@@ -76,7 +98,10 @@ export function mountNewYearExperience(event, adminPreview, banner, now = Date.n
         publishMusicState();
     }
     async function playMusicTrack(track, retry = 0) {
+        saveMusicPosition(true);
         const request = ++musicRequest;
+        const position = adminPreview || previewTrack ? 0 : musicPosition.read(track, event.countdownAt);
+        pendingMusicSeek = position > 0 ? { request, position } : null;
         musicTrack = track;
         musicRetry = retry;
         musicPending = true;
@@ -89,6 +114,11 @@ export function mountNewYearExperience(event, adminPreview, banner, now = Date.n
         // A stable same-origin URL redirects to a fresh, short-lived GET signature.
         // Calling play directly (without awaiting fetch) retains the user's activation.
         music.src = '/api/seasonal-music?track=' + track + '&attempt=' + request;
+        // Most browsers accept the default start position before metadata; the
+        // loadedmetadata listener handles browsers that need a known duration.
+        if (pendingMusicSeek) {
+            try { music.currentTime = position; } catch {}
+        }
         publishMusicState();
         try {
             await music.play();
@@ -141,9 +171,23 @@ export function mountNewYearExperience(event, adminPreview, banner, now = Date.n
         void playMusicTrack(desiredMusicTrack());
     }
     function onMusicVisibility() {
-        startDefaultMusic();
-        syncMusicPhase();
+        if (document.visibilityState === 'hidden') saveMusicPosition(true);
+        else { startDefaultMusic(); syncMusicPhase(); }
     }
+    function onMusicPageHide() {
+        saveMusicPosition(true);
+        // Prevent two documents from playing simultaneously during a transition.
+        stopMusic();
+    }
+    function onMusicPageShow(event) {
+        if (!event.persisted) return;
+        // Back/forward cache restores an old document; read the latest tab cursor.
+        musicAutoStarted = false;
+        startDefaultMusic();
+    }
+    function onMusicTimeUpdate() { saveMusicPosition(); }
+    music.addEventListener('loadedmetadata', applyMusicSeek);
+    music.addEventListener('timeupdate', onMusicTimeUpdate);
     music.addEventListener('play', () => { window.dispatchEvent(new CustomEvent('ullms:special-theme-audio', { detail: { audio: music, active: true } })); musicPlaying = true; if (musicButton) { musicButton.textContent = '♫ Music: On'; musicButton.setAttribute('aria-pressed','true'); } publishMusicState(); });
     music.addEventListener('pause', () => { window.dispatchEvent(new CustomEvent('ullms:special-theme-audio', { detail: { audio: music, active: false } })); musicPlaying = false; if (musicButton) { musicButton.textContent = '♫ Play music'; musicButton.setAttribute('aria-pressed','false'); } publishMusicState(); });
     music.addEventListener('error', () => {
@@ -156,9 +200,11 @@ export function mountNewYearExperience(event, adminPreview, banner, now = Date.n
         musicAutoStarted = true;
         try { localStorage.setItem(MUSIC_KEY, enabled ? 'on' : 'off'); } catch {}
         if (enabled) toggleMusic(true);
-        else { previewHadMusic = false; stopMusic(); }
+        else { previewHadMusic = false; musicPosition.clear(); stopMusic(); }
     };
     window.addEventListener('ullms:special-theme-music', onMusicRequest);
+    window.addEventListener('pagehide', onMusicPageHide);
+    window.addEventListener('pageshow', onMusicPageShow);
     document.addEventListener('visibilitychange', onMusicVisibility);
     document.addEventListener('click', onMusicGesture);
     document.addEventListener('keydown', onMusicGesture);
@@ -555,7 +601,12 @@ export function mountNewYearExperience(event, adminPreview, banner, now = Date.n
  }
     window.ullmsNewYearExperience = { getMusicState, setMusicVolume, destroy() {
         ++previewGeneration;
+        saveMusicPosition(true);
         stopMusic();
+        music.removeEventListener('loadedmetadata', applyMusicSeek);
+        music.removeEventListener('timeupdate', onMusicTimeUpdate);
+        window.removeEventListener('pagehide', onMusicPageHide);
+        window.removeEventListener('pageshow', onMusicPageShow);
         window.removeEventListener('ullms:special-theme-music', onMusicRequest);
         document.removeEventListener('visibilitychange', onMusicVisibility);
         document.removeEventListener('click', onMusicGesture);
