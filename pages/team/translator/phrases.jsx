@@ -7,7 +7,7 @@ import { parsePhraseCsv, phraseCsv, similarNumberedPhrases } from '../../../lib/
 
 const path = '/team/translator/phrases';
 const workStatus = { assigned: 'Assigned', draft: 'Draft', in_progress: 'Draft saved', submitted: 'Under review', changes_requested: 'Correction requested', published: 'Published' };
-const notices = { draft: 'Draft saved.', submitted: 'Submitted for review.', published: 'Translation saved.', deleted: 'Selected phrases removed.' };
+const notices = { added: 'Phrase registered. You can now translate it.', draft: 'Draft saved.', submitted: 'Submitted for review.', published: 'Translation saved.', deleted: 'Selected phrases removed.' };
 
 export default async function translatorPhrases(req, res) {
     const { user, languages, csrfToken, store } = req.translator;
@@ -26,7 +26,19 @@ export default async function translatorPhrases(req, res) {
         const id = phraseId(query.phrase);
         let result;
         let saved;
-        if (canPublish && (action === 'delete-phrase' || action === 'bulk-delete')) {
+        if (action === 'add-phrase') {
+            const source = typeof req.body?.sourceText === 'string' ? req.body.sourceText.trim() : '';
+            if (!source || source.length > 200 || !/[A-Za-z]/.test(source) || /[\u0D80-\u0DFF<>\u0000-\u001F]/.test(source) || /https?:\/\/|[^\s@]+@[^\s@]+/.test(source)) {
+                result = { status: 400, message: 'Enter a plain English UI phrase (1–200 characters), without private information, URLs or HTML.' };
+            } else {
+                const pool = store.getPool();
+                await pool.query(`INSERT INTO portal_translations (source_text, english_text, sinhala_text, combined_text, translations, updated_by)
+                    VALUES ($1, $1, '', '', jsonb_build_object('en', $1::text), $2)
+                    ON CONFLICT (LOWER(BTRIM(source_text))) DO NOTHING`, [source, user.username]);
+                const found = await pool.query('SELECT id FROM portal_translations WHERE LOWER(BTRIM(source_text)) = LOWER(BTRIM($1::text))', [source]);
+                return res.redirect(303, phraseLibraryUrl(path, { language: query.language, phrase: found.rows[0]?.id, q: source, saved: 'added' }));
+            }
+        } else if (canPublish && (action === 'delete-phrase' || action === 'bulk-delete')) {
             const values = action === 'delete-phrase' ? [id] : Array.isArray(phraseIds) ? phraseIds : [phraseIds];
             const ids = values.map(phraseId);
             if (!ids.length || ids.length > 100 || ids.some(value => !value)) return res.status(400).send('Select between 1 and 100 valid phrases to delete.');
@@ -155,6 +167,12 @@ export default async function translatorPhrases(req, res) {
     </div>` : '';
     const body = `${notice}${batchErrors.length ? `<ul>${batchErrors.map(error => `<li>${e(error)}</li>`).join('')}</ul>` : ''}
         ${phraseFilters(path, library, true)}
+        ${state.language ? `<details class="trn-panel phrase-editor"><summary class="trn-secondary">+ Add Phrase</summary>
+            <form class="trn-form" method="POST" action="${e(phraseLibraryUrl(path, { language: state.language }))}">
+                <label>English source text<input name="sourceText" maxlength="200" required placeholder="e.g. Other Session"></label>
+                <p>Enter the exact public UI text. Existing phrases are reused. Do not include student details, passwords or private messages.</p>
+                <button class="trn-primary" type="submit" name="action" value="add-phrase">Add and open editor</button>
+            </form></details>` : ''}
         <details class="trn-panel phrase-editor" data-phrase-bookmarks hidden><summary>Bookmarked phrases</summary><ul></ul></details>
         ${canPublish ? '' : '<p><a href="/team/translator/drafts">Find and replace draft text</a></p>'}
         ${state.language ? `<details class="trn-panel phrase-editor"><summary>Offline CSV</summary>
