@@ -1227,3 +1227,23 @@ html[data-theme] body main.info-page .info-journey-text small {
     opacity: 1;
     font-size: .875rem;
 }
+
+/* Apply the active palette even before public page content loads, and
+   contain the last section's margin so the old body colour cannot show. */
+html[data-theme] body:has(main[data-site-page="services"], main[data-site-page="about"], main[data-site-page="contact"], main.services-page, main.info-page > .info-hero:not(.info-hero-compact)) {
+    background-color: var(--t-bg);
+    color: var(--t-text);
+}
+html[data-theme] body main.services-page { display: flow-root; }
+html[data-theme] body main[data-site-page]:is([data-site-page="services"], [data-site-page="about"], [data-site-page="contact"]) .site-main-status {
+    color: var(--t-muted);
+    font-size: 1rem;
+    padding: 1rem 1.5rem;
+    margin: 0;
+}
+/* The generic portal aside palette must not leak into this public card. */
+html[data-theme] body main.info-page .contact-content > aside.contact-side-note {
+    background: var(--t-surface);
+    border-color: var(--t-border);
+    color: var(--t-text);
+}
