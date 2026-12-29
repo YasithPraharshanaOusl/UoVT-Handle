@@ -978,3 +978,30 @@ html[data-tone="sepia"] .home-button.secondary {
 .status-word { font-weight: 700; }
 .status-note { margin: 0; color: var(--t-muted); font-size: .92rem; }
 @media (max-width: 480px) { .status-row { grid-template-columns: auto 1fr; } .status-word { grid-column: 2; } }
+
+/* Public CTA foreground and background must use the same theme pair. */
+:is(.services-button,.info-button,.home-button.primary) {
+    background: var(--t-accent, #1d4ed8);
+    color: var(--t-on-accent, #fff);
+    font-size: .9375rem;
+    font-weight: 700;
+    white-space: normal;
+    text-align: center;
+}
+html[data-theme="dark"] :is(.services-button,.info-button,.home-button.primary) {
+    background: var(--t-accent, #f0a24a);
+    color: var(--t-on-accent, #1a1208);
+}
+:is(.services-button,.info-button,.home-button.primary):is(:hover,:visited) {
+    color: var(--t-on-accent, #fff);
+}
+:is(.services-button,.info-button,.home-button.primary):focus-visible {
+    outline: 2px solid var(--t-focus, var(--t-accent));
+    outline-offset: 4px;
+}
+.services-cta { background: var(--t-surface, #fff); }
+.info-cta-links > a:not(.info-button) {
+    color: var(--t-accent-dark, #1d4ed8);
+    text-decoration: underline;
+    text-underline-offset: .2em;
+}
