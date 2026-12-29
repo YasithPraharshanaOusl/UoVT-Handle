@@ -587,3 +587,31 @@ html[data-theme] .public-home-page .home-start-actions p a {
     background: var(--t-accent, #2563eb);
 }
 
+
+/* Readable homepage typography; retain shared Sinhala font and text-size preference. */
+html:lang(en) .public-home-page .home-main {
+    font-family: Inter, "Segoe UI", system-ui, sans-serif;
+}
+html .public-home-page .home-hero-copy h1 {
+    font-size: clamp(2.5rem, 4.7vw, 4rem);
+    font-weight: 750;
+    letter-spacing: -.045em;
+    line-height: 1.12;
+}
+html .public-home-page .home-hero-description { font-size: 1rem; line-height: 1.75; }
+html .public-home-page .home-button { font-size: .875rem; font-weight: 650; }
+html .public-home-page :is(.home-signin-note,.home-trust-note) { font-size: .8125rem; }
+html .public-home-page :is(.home-eyebrow,.home-section-eyebrow) { font-size: .75rem; letter-spacing: .09em; font-weight: 700; }
+html .public-home-page .home-preview-heading h2 { font-size: 2rem; font-weight: 750; line-height: 1.16; letter-spacing: -.035em; }
+html .public-home-page :is(.home-preview-row strong,.home-floating-note strong) { font-size: .8125rem; font-weight: 650; }
+html .public-home-page :is(.home-preview-row small,.home-floating-note small) { font-size: .6875rem; line-height: 1.45; }
+html .public-home-page :is(.home-preview-status,.home-preview-overline,.home-preview-footer,.home-visual-caption) { font-size: .6875rem; letter-spacing: .06em; }
+html:lang(si) .public-home-page :is(.home-hero-copy h1,.home-preview-heading h2) { letter-spacing: normal; line-height: 1.35; }
+@media (max-width: 760px) {
+    html .public-home-page .home-hero-copy h1 { font-size: clamp(2.25rem, 8vw, 3.5rem); }
+    html .public-home-page .home-hero-description { font-size: .9375rem; }
+}
+@media (max-width: 420px) {
+    html .public-home-page .home-preview-heading h2 { font-size: 1.75rem; }
+    html .public-home-page .home-floating-note strong { font-size: .75rem; }
+}
