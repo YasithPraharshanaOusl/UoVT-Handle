@@ -341,3 +341,38 @@ test('missing phrase queue: sign-in, CSRF, reviewer-only changes and assigned la
     assert.equal(signed.code, 403); // a Translator is not a Reviewer
     assert.equal((await request(path, { cookie, query: { language: 'ta' } })).code, 403);
 });
+
+test('integrated workspace V2 uses real role-specific navigation and search controls', () => {
+    const translator = translatorShell({title:'Phrase library', user:{name:'Test <Translator>',username:'test'}, active:'phrases',body:''});
+    const reviewer = translatorShell({title:'Phrase library', user:{name:'Reviewer',role:'admin'}, active:'phrases',body:''});
+    for (const html of [translator,reviewer]) {
+        assert.match(html,/translator-workspace-v2\.css/);
+        assert.match(html,/translator-workspace-v2\.js/);
+        assert.match(html,/data-command-dialog/);
+        assert.match(html,/action="\/team\/translator\/phrases"/);
+        assert.match(html,/data-density-toggle/);
+        assert.match(html,/data-theme-toggle/);
+        assert.match(html,/aria-current="page"/);
+        assert.doesNotMatch(html,/Synthetic v2|State: Live Demo|Translator A \(Demo\)/);
+    }
+    assert.match(translator,/Test &lt;Translator&gt;/);
+    assert.doesNotMatch(translator,/href="\/team\/admin\//);
+    assert.match(reviewer,/name="workspace" value="reviewer"/);
+    assert.match(reviewer,/href="\/team\/admin\/translation-review"/);
+});
+
+test('phrase workbench retains the actual editor form and role boundaries', async () => {
+    const {request}=fixture({renderPhrases:true});
+    const path='/team/translator/phrases', query={language:'si',phrase:'9'};
+    const translator=await request(path,{cookie:TRANSLATOR_COOKIE+'='+token,query});
+    assert.match(translator.body,/class="trn-workbench"/);
+    assert.match(translator.body,/id="translation-workbench"/);
+    assert.match(translator.body,/id="translation-helpers"/);
+    assert.match(translator.body,/data-phrase-edit/);
+    assert.match(translator.body,/name="action" value="save-draft"/);
+    assert.doesNotMatch(translator.body,/name="action" value="publish"/);
+    const reviewer=await request(path,{cookie:'adminSessionToken=admin-token',query:{...query,workspace:'reviewer'}});
+    assert.equal(reviewer.code,200);
+    assert.match(reviewer.body,/name="action" value="publish"/);
+    assert.doesNotMatch(reviewer.body,/name="action" value="submit-draft"/);
+});

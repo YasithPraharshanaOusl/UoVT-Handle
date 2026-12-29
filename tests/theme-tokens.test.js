@@ -77,3 +77,16 @@ test('theme-boot page colours are the --t-bg of each tone in tokens.css', () => 
     const colours = Object.fromEntries([...map.matchAll(/(\w+):\s*'(#[0-9a-f]{6})'/g)].map((m) => [m[1], m[2]]));
     for (const tone of TONES) assert.equal(colours[tone], resolveTheme(blocks, tone).bg, tone);
 });
+
+test('translator V2 scoped palettes meet the same contrast contract', () => {
+    const blocks = parseBlocks(read('pages/css/tokens.css'));
+    const find = selector => blocks.find(([name]) => name === selector)?.[1];
+    const base = find('.trn-v2');
+    assert.ok(base);
+    for (const theme of ['light','dark','eyecare','contrast']) {
+        const overrides = theme === 'light' ? {} : find(`.trn-v2[data-workspace-theme="${theme}"]`);
+        assert.ok(overrides, theme);
+        const tokens = {...resolveTheme(blocks,'light'), ...base, ...overrides};
+        for (const pair of PAIRS) assert.ok(contrastRatio(tokens[pair.fg],tokens[pair.bg]) >= pair.min, `${theme}: ${pair.fg} on ${pair.bg}`);
+    }
+});

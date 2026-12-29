@@ -3,7 +3,7 @@
     if (!shell) return;
     const owner = shell.dataset.translatorOwner;
     const key = 'ullms-translator-settings:' + owner;
-    const defaults = { theme: '', locale: 'en', panelSize: 'normal', font: 'system', editorSize: 'normal', layout: 'side', focus: false,
+    const defaults = { theme: 'light', density: 'compact', locale: 'en', panelSize: 'normal', font: 'system', editorSize: 'normal', layout: 'side', focus: false,
         language: '', status: 'all', advance: false, shortcuts: true, assignment: true, changes_requested: true, published: true, goal: '' };
     function read(key, fallback) {
         try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
@@ -14,9 +14,17 @@
     const settings = { ...defaults, ...read(key, {}) };
     window.ullmsTranslatorSettings = settings;
     const focus = shell.querySelector('[data-focus-toggle]');
+    const densityToggle = shell.querySelector('[data-density-toggle]');
+    const themeToggle = shell.querySelector('[data-theme-toggle]');
+    const themeNames = { light: 'Light', dark: 'Dark', contrast: 'High contrast', eyecare: 'Eye care' };
     const editing = ['phrases', 'toolkit'].includes(shell.dataset.translatorPage) || Boolean(shell.querySelector('[data-studio]'));
     function apply() {
-        if (['light', 'dark', 'eyecare'].includes(settings.theme)) window.ullmsTheme?.applyTheme(settings.theme);
+        const theme = Object.hasOwn(themeNames, settings.theme) ? settings.theme : 'light';
+        window.ullmsTheme?.applyTheme(theme === 'contrast' ? 'light' : theme);
+        shell.dataset.workspaceTheme = theme;
+        shell.dataset.density = settings.density === 'comfortable' ? 'comfortable' : 'compact';
+        if (themeToggle) { themeToggle.hidden = false; themeToggle.textContent = themeNames[theme]; themeToggle.setAttribute('aria-label', 'Workspace theme: ' + themeNames[theme] + '. Cycle theme'); }
+        if (densityToggle) { densityToggle.hidden = false; densityToggle.textContent = shell.dataset.density === 'comfortable' ? 'Comfortable' : 'Compact'; densityToggle.setAttribute('aria-pressed', shell.dataset.density === 'comfortable'); }
         shell.dataset.panelSize = settings.panelSize;
         shell.dataset.editorFont = settings.font;
         shell.dataset.editorSize = settings.editorSize;
@@ -36,6 +44,8 @@
     }
     apply();
     focus.addEventListener('click', () => { settings.focus = !settings.focus; write(key, settings); apply(); });
+    themeToggle?.addEventListener('click', () => { const values = Object.keys(themeNames); settings.theme = values[(values.indexOf(shell.dataset.workspaceTheme) + 1) % values.length]; write(key, settings); apply(); const field = shell.querySelector('[data-translator-settings] [name=theme]'); if (field) field.value = settings.theme; });
+    densityToggle?.addEventListener('click', () => { settings.density = shell.dataset.density === 'comfortable' ? 'compact' : 'comfortable'; write(key, settings); apply(); const field = shell.querySelector('[data-translator-settings] [name=density]'); if (field) field.value = settings.density; });
 
     const form = shell.querySelector('[data-translator-settings]');
     if (form) {

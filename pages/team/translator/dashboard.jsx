@@ -18,7 +18,7 @@ export default async function translatorDashboard(req, res) {
     }).join('');
     const languageCards = languages.map(language => `<a class="trn-language-chip" href="/team/translator/tasks?language=${encodeURIComponent(language.code)}"><b>${e(language.code.toUpperCase())}</b>${e(language.name)} →</a>`).join('');
     const body = `
-        <section class="trn-welcome"><div><p class="trn-eyebrow">YOUR TRANSLATION DESK</p><h2>Good day, ${e(user.name)}</h2><p>Work through your assigned phrases, save your drafts and submit completed translations for review.</p></div><a class="trn-primary" href="/team/translator/tasks">View my tasks <span>→</span></a></section>
+        <section class="trn-welcome"><div><h2>Good day, ${e(user.name)}</h2><p>Work through your assigned phrases, save your drafts and submit completed translations for review.</p></div><a class="trn-primary" href="/team/translator/tasks">View my tasks <span>→</span></a></section>
         <section class="trn-panel phrase-editor" data-translator-tour hidden><h2>Get started</h2><ol>
             <li><a href="/team/translator/phrases">Choose a phrase and save a draft</a>.</li>
             <li>Submit the saved draft to your Reviewer.</li>
@@ -31,6 +31,7 @@ export default async function translatorDashboard(req, res) {
             <article><span>Returned for changes</span><strong>${returned}</strong><small><a href="/team/translator/corrections">Review corrections →</a></small></article>
         </section>
         <section class="trn-quick-tools" aria-label="Language workspace tools">
+            <a class="trn-panel" href="/team/translator/missing-phrases"><span class="trn-tool-symbol" aria-hidden="true">◉</span><strong>Missing translations</strong><span>Discover source phrases and check translation status</span></a>
             <a class="trn-panel" href="/team/translator/toolkit"><span class="trn-tool-symbol" aria-hidden="true">Aa</span><strong>Language toolkit</strong><span>Scratch editor, terminology and quality checks</span></a>
             <a class="trn-panel" href="/team/translator/corrections"><span class="trn-tool-symbol" aria-hidden="true">↺</span><strong>Correction inbox</strong><span>${returned} phrase${returned === 1 ? '' : 's'} awaiting your update</span></a>
             <a class="trn-panel" href="/team/translator/tasks?status=review"><span class="trn-tool-symbol" aria-hidden="true">✓</span><strong>Review status</strong><span>${submitted} phrase${submitted === 1 ? '' : 's'} awaiting approval</span></a>

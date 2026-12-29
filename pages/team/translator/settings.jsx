@@ -6,7 +6,8 @@ export default function translatorSettings(req, res) {
     const body = `<section class="trn-panel"><p>These settings are saved in this browser for your account.</p>
         <form class="trn-form trn-settings" data-translator-settings>
             <fieldset><legend>Appearance</legend>
-                <label>Theme<select name="theme"><option value="light">Light</option><option value="dark">Dark</option><option value="eyecare">Eye care</option></select></label>
+                <label>Theme<select name="theme"><option value="light">Light</option><option value="dark">Dark</option><option value="eyecare">Eye care</option><option value="contrast">High contrast</option></select></label>
+                <label>Workspace density<select name="density"><option value="compact">Compact</option><option value="comfortable">Comfortable</option></select></label>
                 <label>Text size<select name="panelSize"><option value="normal">Normal</option><option value="large">Large</option><option value="xlarge">Extra large</option></select></label>
                 <label>Panel labels<select name="locale"><option value="en">English</option><option value="si">සිංහල</option></select></label>
                 <label>Editor font<select name="font"><option value="system">System default</option><option value="sinhala">Sinhala</option><option value="tamil">Tamil</option></select></label>
