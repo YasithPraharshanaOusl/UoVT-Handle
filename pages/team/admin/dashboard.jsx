@@ -113,7 +113,8 @@ ${adminHead('Overview')}
     </main>
     <script>
         const numberFormat = new Intl.NumberFormat();
-        const palette = ['#2563eb', '#0f766e', '#7c3aed', '#ea580c', '#0891b2', '#be123c', '#4d7c0f', '#9333ea', '#ca8a04', '#475569', '#0284c7', '#c026d3'];
+        // First category follows the active palette; secondary categories retain distinct colours and labels.
+        const palette = ['var(--t-accent)', '#0f766e', '#7c3aed', '#ea580c', '#0891b2', '#be123c', '#4d7c0f', '#9333ea', '#ca8a04', '#475569', '#0284c7', '#c026d3'];
         const setText = (id, value) => { document.getElementById(id).textContent = numberFormat.format(Number(value) || 0); };
         const setOptionalCount = (id, value) => {
             const count = Number(value);
@@ -136,7 +137,7 @@ ${adminHead('Overview')}
                 segments.push(palette[index % palette.length] + ' ' + current.toFixed(2) + '% ' + end.toFixed(2) + '%');
                 current = end;
             });
-            donut.style.background = segments.length ? 'conic-gradient(' + segments.join(', ') + ')' : 'var(--admin-track, #e2e8f0)';
+            donut.style.background = segments.length ? 'conic-gradient(' + segments.join(', ') + ')' : 'var(--t-border)';
             document.getElementById('universityTotal').textContent = numberFormat.format(total);
             donut.setAttribute('aria-label', universities.map(item => item.name + ': ' + item.user_count).join(', ') || 'No student accounts');
             legend.replaceChildren();
@@ -194,7 +195,7 @@ ${adminHead('Overview')}
                 track.className = 'admin-bar-track';
                 const fill = document.createElement('span');
                 fill.style.width = Math.max(0, (Number(row.user_count) || 0) / max * 100) + '%';
-                fill.style.backgroundColor = palette[index % palette.length];
+                fill.style.backgroundColor = 'var(--t-accent)';
                 track.append(fill);
                 item.append(text, track);
                 return item;

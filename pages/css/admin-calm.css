@@ -311,3 +311,56 @@ body:has(> #admin-main) :is(.admin-topbar, .admin-sidebar) {
     border-color: var(--t-border);
     box-shadow: none;
 }
+
+
+/* Admin content palette: the legacy dark rules in theme.css load after this
+   sheet. Scope to the real Admin canvas, not the student or staff editors. */
+html[data-theme][data-tone] #admin-main.admin-dashboard-container .admin-stat-grid { background: transparent; border-color: var(--t-border); }
+html[data-theme][data-tone] #admin-main.admin-dashboard-container :is(.admin-stat-card, .admin-chart-card, .admin-structure-summary) {
+    background: var(--t-surface-muted);
+    border-color: var(--t-border);
+    color: var(--t-text);
+}
+html[data-theme][data-tone] #admin-main.admin-dashboard-container .admin-stat-card > strong { color: var(--t-accent-dark); font-size: clamp(1.625rem, 3vw, 2.25rem); }
+html[data-theme][data-tone] #admin-main.admin-dashboard-container :is(.admin-stat-card > span, .admin-stat-card > small, .admin-card-heading p, .admin-live-status, .admin-chart-date-labels, .admin-chart-text-summary, .admin-bar-label, .admin-chart-legend li, .admin-structure-summary > div span) {
+    color: var(--t-muted);
+    font-size: .875rem;
+}
+html[data-theme][data-tone] #admin-main.admin-dashboard-container :is(.admin-card-heading h2, .admin-structure-summary h2, .admin-chart-legend li strong, .admin-bar-label strong, .admin-donut > span, .admin-structure-summary > div strong) { color: var(--t-text); }
+html[data-theme][data-tone] #admin-main.admin-dashboard-container .admin-donut { background-color: var(--t-border); }
+html[data-theme][data-tone] #admin-main.admin-dashboard-container .admin-donut::before { background: var(--t-surface-muted); border-color: var(--t-border); }
+html[data-theme][data-tone] #admin-main.admin-dashboard-container .admin-chart-gridline { stroke: var(--t-border); }
+html[data-theme][data-tone] #admin-main.admin-dashboard-container .admin-chart-area { fill: var(--t-soft); }
+html[data-theme][data-tone] #admin-main.admin-dashboard-container .admin-chart-line { stroke: var(--t-accent); }
+html[data-theme][data-tone] #admin-main.admin-dashboard-container .admin-chart-point { fill: var(--t-surface); stroke: var(--t-accent); }
+html[data-theme][data-tone] #admin-main.admin-dashboard-container .admin-bar-track { background: var(--t-border); }
+html[data-theme][data-tone] #admin-main.admin-dashboard-container .admin-popular-resources li { background: var(--t-surface); border-color: var(--t-border); color: var(--t-muted); }
+html[data-theme][data-tone] #admin-main.admin-dashboard-container .admin-popular-resources li::before { background: var(--t-soft); color: var(--t-accent-dark); font-size: .8125rem; }
+html[data-theme][data-tone] #admin-main.admin-dashboard-container .admin-popular-resources strong { color: var(--t-text); font-size: .9375rem; }
+html[data-theme][data-tone] #admin-main.admin-dashboard-container .admin-popular-resources span { color: var(--t-muted); font-size: .875rem; }
+html[data-theme][data-tone] #admin-main.admin-dashboard-container .admin-stat-card-link:hover { border-color: var(--t-accent); }
+
+html[data-theme][data-tone] #admin-main.admin-container:not(.mgmt-page) .admin-list-toolbar { background: var(--t-surface); border-color: var(--t-border); color: var(--t-text); }
+html[data-theme][data-tone] #admin-main.admin-container:not(.mgmt-page) .admin-users-table-wrap { background: var(--t-surface); border-color: var(--t-border); }
+html[data-theme][data-tone] #admin-main.admin-container:not(.mgmt-page) :is(.admin-users-table tbody, .admin-users-table tbody tr) { background: var(--t-surface); color: var(--t-text); }
+html[data-theme][data-tone] #admin-main.admin-container:not(.mgmt-page) .admin-users-table th { background: var(--t-surface-muted); color: var(--t-muted); border-color: var(--t-border); font-size: .875rem; }
+html[data-theme][data-tone] #admin-main.admin-container:not(.mgmt-page) .admin-users-table td { border-color: var(--t-border); color: var(--t-text); font-size: .9375rem; }
+html[data-theme][data-tone] #admin-main.admin-container:not(.mgmt-page) .admin-users-table td strong { color: var(--t-text); }
+html[data-theme][data-tone] #admin-main.admin-container:not(.mgmt-page) .admin-users-table td small { color: var(--t-muted); }
+html[data-theme][data-tone] #admin-main.qa-translations .admin-translator-heading p { color: var(--t-muted); font-size: 1rem; }
+
+/* Native selects remain keyboard-accessible; their closed control and options
+   use the same palette where the browser's native menu supports styling. */
+html[data-theme][data-tone] #admin-main.admin-container:not(.mgmt-page) select {
+    background-color: var(--t-surface);
+    color: var(--t-text);
+    border-color: var(--t-border);
+    font-size: .9375rem;
+}
+html[data-theme][data-tone] #admin-main.admin-container:not(.mgmt-page) select :is(option, optgroup) { background: var(--t-surface); color: var(--t-text); }
+html[data-theme][data-tone] #admin-main.admin-container:not(.mgmt-page) :is(a, button, input, select, textarea, summary):focus-visible {
+    outline: 3px solid var(--t-focus);
+    outline-offset: 2px;
+}
+html[data-theme][data-tone] #admin-main .cover-actions select:focus { border-color: var(--t-accent); outline: 3px solid var(--t-focus); outline-offset: 2px; }
+html[data-theme][data-tone] #admin-main.admin-support-staff-page .admin-list-toolbar > :is(a, details > summary) { font-size: .9375rem; }
