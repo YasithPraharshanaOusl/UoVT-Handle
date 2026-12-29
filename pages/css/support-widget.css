@@ -202,3 +202,36 @@ html .support-panel .support-chip { border-radius:var(--r-md); padding:8px 10px;
 html .support-panel .support-msg.is-pending .support-who { opacity:1; }
 html .support-panel .support-actions:not(:has(button:not([hidden]))) { padding:0; }
 html .support-panel .support-form { margin-bottom:12px; }
+
+/* Support chat: stable header, readable messages and accessible actions. */
+html body .support-panel { box-sizing: border-box; border-radius: var(--r-lg); }
+html body .support-panel .support-head { background: var(--t-surface); color: var(--t-text); border-bottom: 1px solid var(--t-border); gap: 10px; padding: 10px 12px; }
+html body .support-panel .support-head h2 { color: var(--t-text); font-weight: 700; }
+html body .support-panel .support-head .support-pill { color: var(--t-muted); }
+html body .support-panel .support-avatar { border-radius: var(--r-md); background: var(--t-soft); color: var(--t-accent-dark); }
+html body .support-panel .support-panel-close { color: var(--t-text); border-radius: var(--r-md); }
+html body .support-panel .support-panel-close:hover { background: var(--t-surface-muted); }
+html body .support-panel .support-head button:focus-visible { outline-color: var(--t-focus,var(--t-accent)); }
+html body .support-panel .support-pill::before { background: var(--t-accent); }
+html body .support-panel:is([data-state="loading"],[data-state="closed"]) .support-pill::before { background: var(--t-muted); }
+html body .support-panel[data-state="off"] .support-pill::before { background: var(--t-danger); }
+html body .support-panel:is([data-state="waiting_staff"],[data-state="escalated"]) .support-pill::before { background: var(--t-warning); }
+html body .support-panel .support-log { gap: 10px; padding: 14px 12px; }
+html body .support-panel .support-msg { max-width: 88%; box-sizing: border-box; padding: 9px 12px; }
+html body .support-panel .support-msg p { color: inherit; }
+html body .support-panel .support-who { opacity: 1; font-size: 11px; }
+html body .support-panel .support-form { margin: 8px 12px 10px; }
+html body .support-panel .support-send { border-radius: var(--r-md); }
+html body .support-panel .support-btn { min-height: 44px; border-radius: var(--r-md); }
+html body .support-panel .support-chip:disabled { cursor: not-allowed; opacity: .6; }
+html body .support-panel .support-actions { gap: 6px; padding-inline: 12px; }
+html body .support-panel .support-team-rating-options { flex-wrap: wrap; }
+html body .support-panel .support-team-rating-options button { min-width: 44px; min-height: 44px; }
+html body .support-panel.support-short {
+    position: fixed; top: var(--sw-top, 8px); right: 84px; bottom: var(--sw-short-bottom, 8px); left: auto;
+    width: min(380px, calc(100vw - 96px)); min-height: 0; max-height: none; overflow-y: auto;
+}
+html body .support-panel.support-short .support-head { position: sticky; top: 0; z-index: 2; }
+html body .support-panel.support-short .support-body { min-height: 96px; }
+html body .support-panel.support-short .support-foot { max-height: none; overflow: visible; }
+@media (prefers-reduced-motion: reduce) { html body .support-panel .support-body { scroll-behavior: auto; } }

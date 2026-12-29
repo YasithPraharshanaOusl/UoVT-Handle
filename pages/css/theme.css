@@ -1391,3 +1391,59 @@ html body:not(.is-tv-focus) #library .resource-tools input { margin-top: 4px; }
 .site-special-theme-music:hover {
     border-color: var(--t-accent, #93c5fd);
 }
+
+/* Compact display preferences. Scoped to the floating panel, not page layout. */
+html body .site-preference-controls .site-preference-panel {
+    box-sizing: border-box; width: min(352px, calc(100vw - 32px)); padding: 0 14px 12px;
+    gap: 0; max-height: var(--pref-room, calc(100dvh - 190px));
+    border-color: var(--t-border); border-radius: var(--r-lg);
+    background: var(--t-surface); color: var(--t-text);
+    box-shadow: var(--elev-3); scrollbar-color: var(--t-border) transparent;
+}
+html body .site-preference-panel .site-pref-head {
+    position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; margin: 0 -14px; padding: 8px 12px 8px 14px;
+    border-bottom: 1px solid var(--t-border); background: var(--t-surface);
+}
+html body .site-preference-panel .site-preference-title { margin: 0; color: var(--t-text); }
+html body .site-preference-panel .site-language-control {
+    display: grid; grid-template-columns: minmax(0, 76px) minmax(0, 1fr);
+    align-items: center; gap: 6px 10px; padding-block: 9px;
+    border-bottom: 1px solid var(--t-border); font-size: 13px; color: var(--t-text);
+}
+html body .site-preference-panel .site-language-control > span { overflow-wrap: anywhere; }
+html body .site-preference-panel .site-language-control select {
+    box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; font-size: 13px;
+    font-weight: 500; border: 1px solid var(--t-border); border-radius: var(--r-md);
+    background: var(--t-surface-muted); color: var(--t-text);
+}
+.site-preference-panel .site-language-error { grid-column: 1 / -1; }
+html body .site-preference-panel .site-pref-close,
+html body .site-preference-panel .site-pref-reset {
+    display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
+    padding: 6px 12px; border: 1px solid var(--t-border); border-radius: var(--r-md);
+    background: var(--t-surface); color: var(--t-text); font: inherit; font-size: 13px; font-weight: 600;
+    box-shadow: none; cursor: pointer;
+}
+html body .site-preference-panel .site-pref-close { flex: none; width: 44px; padding: 0; border-color: transparent; }
+.site-pref-close svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+html body .site-preference-panel .site-pref-reset { margin-top: 12px; }
+html body .site-preference-panel :is(.site-pref-close,.site-pref-reset):hover { background: var(--t-surface-muted); }
+html body .site-preference-panel :is(button,select,input):focus-visible { outline: 2px solid var(--t-focus,var(--t-accent)); outline-offset: 1px; }
+html body .site-preference-panel .site-special-theme-settings { border-top: 0; padding-block: 12px 0; }
+html body .site-preference-panel .site-special-theme-option { min-height: 44px; }
+html body .site-preference-panel .site-special-theme-music { min-height: 44px; }
+html body .site-preference-controls .site-preference-panel.site-pref-short {
+    position: fixed; top: var(--pref-top, 8px); bottom: var(--pref-bottom, 8px); right: 84px;
+    width: min(352px, calc(100vw - 96px)); max-height: none;
+    align-content: start;
+}
+@media (max-width: 520px) {
+    html body .site-preference-panel .site-language-control select { font-size: 16px; }
+}
+@media (max-width: 350px) {
+    html body .site-preference-panel .site-language-control { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+    html body .site-preference-panel { animation: none; }
+}

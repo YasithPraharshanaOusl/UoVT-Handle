@@ -77,15 +77,24 @@
     // Both the display-settings panel and this one grow upward from the button column, so "82 % of the screen" was too tall on short screens (the header went
     // off the top and the last button was cut off). CSS reads --sw-room (the free height above the buttons) and --sw-bottom (phones, where the panel is fixed).
     function fitPanel() {
-        const view = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
-        const top = Math.max(0, Math.min(controls.getBoundingClientRect().top, view));
-        supportPanel.style.setProperty('--sw-room', Math.max(160, Math.min(640, Math.floor(top - 24))) + 'px');
-        supportPanel.style.setProperty('--sw-bottom', Math.max(12, Math.round(document.documentElement.clientHeight - controls.getBoundingClientRect().top + 12)) + 'px');
+        const view = window.visualViewport;
+        const viewportTop = view ? view.offsetTop : 0;
+        const viewportBottom = viewportTop + (view ? view.height : window.innerHeight);
+        const controlsTop = controls.getBoundingClientRect().top;
+        const room = Math.floor(Math.min(controlsTop, viewportBottom) - viewportTop - 24);
+        supportPanel.classList.toggle('support-short', room < 300);
+        supportPanel.style.setProperty('--sw-room', Math.max(0, Math.min(640, room)) + 'px');
+        supportPanel.style.setProperty('--sw-bottom', Math.max(12, Math.round(window.innerHeight - controlsTop + 12)) + 'px');
+        supportPanel.style.setProperty('--sw-top', (viewportTop + 8) + 'px');
+        supportPanel.style.setProperty('--sw-short-bottom', Math.max(8, window.innerHeight - viewportBottom + 8) + 'px');
     }
     let fitFrame = 0;
     const fitSoon = () => { if (!supportPanel.hidden && !fitFrame) fitFrame = requestAnimationFrame(() => { fitFrame = 0; fitPanel(); }); };
     ['resize', 'orientationchange', 'scroll'].forEach(name => window.addEventListener(name, fitSoon, { passive: true }));
-    if (window.visualViewport) window.visualViewport.addEventListener('resize', fitSoon);
+    if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', fitSoon);
+        window.visualViewport.addEventListener('scroll', fitSoon);
+    }
     if (typeof ResizeObserver === 'function') new ResizeObserver(fitSoon).observe(controls);
     const nearEnd = () => supportBody.scrollHeight - supportBody.scrollTop - supportBody.clientHeight < 80;
     const scrollEnd = () => { supportBody.scrollTop = supportBody.scrollHeight; };
@@ -104,6 +113,10 @@
         supportCategory.hidden = !ready || active;
         pick("[data-support-email-label]").hidden = supportEmail.hidden;
         supportSend.disabled = !ready || closed || support.sending || !supportInput.value.trim();
+        supportInput.setAttribute('aria-busy', String(support.sending));
+        supportPanel.querySelectorAll('.support-chip').forEach(chip => {
+            chip.disabled = !ready || closed || support.sending;
+        });
         supportChips.hidden = !(ready && support.bot && !active && supportChips.children.length);
         const showRating = active && closed && support.canRate;
         const ratingWasHidden = supportTeamRating.hidden;
@@ -173,7 +186,10 @@
         support.shown.add(m.id);
         if (m.id > 0) support.last = Math.max(support.last, m.id);
         const mine = m.from === 'student' || m.from === 'guest';
-        if (mine) { const waiting = supportLog.querySelector('.is-pending'); if (waiting) waiting.remove(); }
+        if (mine) {
+            const waiting = [...supportLog.querySelectorAll('.is-pending')].find(item => item.querySelector('p')?.textContent === String(m.text));
+            if (waiting) waiting.remove();
+        }
         if (supportPanel.hidden && m.id > 0 && !mine) markUnread();
         const stick = mine || nearEnd(); // someone who scrolled up to read is not pulled down by a new message
         const row = el('div', 'support-msg from-' + m.from);
@@ -243,9 +259,10 @@
             const response = await fetch(query, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
             if (!response.ok) throw new Error('poll ' + response.status);
             const data = await response.json();
-            if (support.failures >= 3 && support.note) support.note = '';
+            const recovered = support.failures >= 3 && support.note === 'Connection interrupted. Retrying automatically…';
+            if (recovered) support.note = '';
             support.failures = 0;
-            if (data.unchanged) { support.idle = Math.min(support.idle + 1, 30); if (!panelOpen) support.bgIdle += 1; if (support.note) setSupportMessage(''); } else { support.bgIdle = 0; applyThread(data); }
+            if (data.unchanged) { support.idle = Math.min(support.idle + 1, 30); if (!panelOpen) support.bgIdle += 1; if (recovered) render(); } else { support.bgIdle = 0; applyThread(data); }
         } catch {
             support.failures += 1; // keep retrying, but tell the person once updates keep failing
             if (support.failures >= 3 && !supportPanel.hidden) setSupportMessage('Connection interrupted. Retrying automatically…');
@@ -293,10 +310,17 @@
         if (!text || support.sending || support.mode !== 'ready' || (support.active && support.status === 'closed')) return false;
         const email = supportEmail.value.trim();
         if (!support.signedIn && !support.active && !EMAIL_LOOKS_OK.test(email)) { setSupportMessage('Add your e-mail first, so the team can reply.'); supportEmail.focus(); return false; }
-        support.sending = true; supportSend.disabled = true;
+        support.sending = true;
+        support.note = '';
         const pending = addPending(text);
-        supportInput.value = ''; autosize();
-        const failed = message => { pending.remove(); if (!supportInput.value) { supportInput.value = text; autosize(); } setSupportMessage(message); };
+        // A quick-question click must not discard a different draft in the composer.
+        if (supportInput.value.trim() === text) { supportInput.value = ''; autosize(); }
+        render();
+        const failed = message => {
+            pending.remove();
+            if (!supportInput.value) { supportInput.value = text; autosize(); }
+            setSupportMessage(message);
+        };
         let sent = false;
         try {
             const response = await fetch('/api/support/message', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ text, email, category: supportCategory.value }) });
@@ -378,7 +402,7 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { support.bgIdle = 0; pollSupport(); } });
     document.addEventListener('keydown', event => { // Escape first backs out of "End this chat?", then closes the panel
         if (event.key !== 'Escape' || supportPanel.hidden) return;
-        if (support.confirmEnd) { support.confirmEnd = false; render(); } else supportClose.click();
+        if (support.confirmEnd) { support.confirmEnd = false; render(); supportEnd.focus(); } else supportClose.click();
     });
     window.addEventListener('ullms:panel-open', event => { if (event.detail !== 'support' && !supportPanel.hidden) closePanel(); });
     supportTrigger.addEventListener('click', () => {
@@ -389,7 +413,7 @@
             window.dispatchEvent(new CustomEvent('ullms:panel-open', { detail: 'support' }));
             fitPanel(); clearUnread(); support.bgIdle = 0;
             checkSupportStatus().then(() => { if (!supportPanel.hidden) { fitPanel(); if (window.matchMedia('(pointer: fine)').matches) focusFirst(); } });
-        } else pollSupport();
+        } else closePanel();
     });
     supportClose.addEventListener('click', () => { closePanel(); supportTrigger.focus(); });
     // The person already pressed the button once to get here, so open the panel now.

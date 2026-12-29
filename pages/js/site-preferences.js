@@ -25,7 +25,10 @@
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 11 6-6 6 6"></path><path d="M12 5v14"></path></svg>
         </button>`;
     const PANEL_HTML = `<section class="site-preference-panel" id="sitePreferencePanel" aria-label="Display preferences" hidden>
-            <p class="site-preference-title">Display preferences</p>
+            <header class="site-pref-head">
+                <p class="site-preference-title">Display preferences</p>
+                <button class="site-pref-close" type="button" aria-label="Close display settings"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+            </header>
             <label class="site-language-control">
                 <span>Language</span>
                 <select class="site-language-select" aria-label="Choose language"></select>
@@ -102,7 +105,9 @@
         return css.then(() => js);
     }
     function onFirstSupportClick() {
+        closePanel();
         supportTrigger.setAttribute('aria-busy', 'true');
+        supportTrigger.removeAttribute('title');
         loadSupportWidget().catch(error => {
             console.error('Support chat load error:', error);
             supportTrigger.removeAttribute('aria-busy');
@@ -196,8 +201,24 @@
         themeSelect = panel.querySelector('.site-theme-select');
         sizeSelect = panel.querySelector('.site-size-select');
         styleSelect = panel.querySelector('.site-style-select');
+        const reset = document.createElement('button');
+        reset.type = 'button';
+        reset.className = 'site-pref-reset';
+        reset.textContent = 'Reset appearance';
+        reset.addEventListener('click', () => {
+            setPreference(storage.theme, 'auto');
+            setPreference(storage.style, 'standard');
+            setPreference(storage.size, 'normal');
+            renderTheme('auto', true);
+            renderStyle('standard');
+            renderSize('normal');
+        });
+        panel.querySelector('.site-pref-close').addEventListener('click', () => {
+            closePanel();
+            trigger.focus();
+        });
         // Occasion-specific controls appear inside the shared gear only while a special theme is active.
-        const activeOccasions = (document.documentElement.dataset.specialDay || '').split(/\\s+/).filter(Boolean);
+        const activeOccasions = (document.documentElement.dataset.specialDay || '').split(/\s+/).filter(Boolean);
         if (activeOccasions.length) {
             const section = document.createElement('section');
             section.className = 'site-special-theme-settings';
@@ -226,6 +247,7 @@
             }
             panel.append(section);
         }
+        panel.append(reset);
         language.add(new Option('English', 'en'));
         language.value = currentLocale;
         themeSelect.value = boot.applyTheme(getPreference(storage.theme, 'auto'));
@@ -245,6 +267,32 @@
             renderSize(sizeSelect.value);
         });
     }
+    let prefFrame = 0;
+    function fitPreferences() {
+        if (!panel || panel.hidden) return;
+        const view = window.visualViewport;
+        const top = view ? view.offsetTop : 0;
+        const bottom = top + (view ? view.height : window.innerHeight);
+        const rect = controls.getBoundingClientRect();
+        const room = Math.floor(Math.min(rect.top, bottom) - top - 24);
+        panel.style.setProperty('--pref-room', Math.max(0, room) + 'px');
+        panel.classList.toggle('site-pref-short', room < 260);
+        panel.style.setProperty('--pref-top', (top + 8) + 'px');
+        panel.style.setProperty('--pref-bottom', Math.max(8, window.innerHeight - bottom + 8) + 'px');
+    }
+    function fitPreferencesSoon() {
+        if (panel && !panel.hidden && !prefFrame) prefFrame = requestAnimationFrame(() => {
+            prefFrame = 0;
+            fitPreferences();
+        });
+    }
+    window.addEventListener('resize', fitPreferencesSoon, { passive: true });
+    window.addEventListener('scroll', fitPreferencesSoon, { passive: true });
+    if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', fitPreferencesSoon);
+        window.visualViewport.addEventListener('scroll', fitPreferencesSoon);
+    }
+    if (typeof ResizeObserver === 'function') new ResizeObserver(fitPreferencesSoon).observe(controls);
     function closePanel() {
         if (!panel) return;
         panel.hidden = true;
@@ -257,7 +305,11 @@
         trigger.setAttribute('aria-expanded', String(open));
         panel.hidden = !open;
         controls.classList.toggle('is-open', open);
-        if (open) window.dispatchEvent(new CustomEvent('ullms:panel-open', { detail: 'display' })); // the support chat closes itself: both panels grow upward from the same buttons
+        if (open) {
+            window.dispatchEvent(new CustomEvent('ullms:panel-open', { detail: 'display' }));
+            fitPreferences();
+            panel.querySelector('.site-pref-close').focus({ preventScroll: true });
+        }
         if (open && !(window.ullmsTranslator && language.options.length > 1)) connectLanguageList();
     });
     window.addEventListener('ullms:panel-open', event => { if (event.detail === 'support') closePanel(); });
