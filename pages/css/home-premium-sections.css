@@ -255,3 +255,23 @@
     color: var(--t-accent-dark, #1d4ed8);
 }
 
+
+/* Keep the signup CTA readable against every shared theme surface. */
+.public-home-page .home-start-actions > p > a[href="/account/signup"] {
+    color: var(--t-accent-dark, #1d4ed8);
+    font-weight: 700;
+    font-size: inherit;
+    text-decoration: underline;
+    text-underline-offset: .2em;
+}
+html[data-theme="dark"] .public-home-page .home-start-actions > p > a[href="/account/signup"] {
+    color: #ffd18a;
+}
+.public-home-page .home-start-actions > p > a[href="/account/signup"]:hover {
+    color: var(--t-text);
+}
+.public-home-page .home-start-actions > p > a[href="/account/signup"]:focus-visible {
+    outline: 2px solid var(--t-focus, currentColor);
+    outline-offset: 3px;
+    border-radius: 2px;
+}
