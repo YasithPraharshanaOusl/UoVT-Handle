@@ -31,7 +31,7 @@
         const exact = lookup(text) || (/\u2026$/.test(text) ? lookup(text.replace(/\u2026$/, '...')) : /\.\.\.$/.test(text) ? lookup(text.replace(/\.\.\.$/, '\u2026')) : '');
         if (exact) return exact;
         const patterns = [
-            [/^(\d+) (days?|subjects?|links?|study links for you)$/, m => '{count} ' + m[2], 'count'],
+            [/^(\d+) (days?|subjects?|links?|study links for you|resources? available)$/, m => '{count} ' + m[2], 'count'],
             [/^opened (\d+) (days?) ago$/, m => 'opened {count} ' + m[2] + ' ago', 'count'],
             [/^Since (.+)$/, () => 'Since {date}', 'date'],
             [/^Last time: (.+)$/, () => 'Last time: {date}', 'date']
