@@ -37,9 +37,9 @@ test('registered route allows only named assets and fails closed without credent
     let handler;
     registerSeasonalMusicApi({ get(path, fn) { assert.equal(path, '/api/seasonal-music'); handler = fn; } });
     const oldId = process.env.TIGRIS_ACCESS_KEY_ID, oldSecret = process.env.TIGRIS_SECRET_ACCESS_KEY;
-    function call(track) {
+    function call(track, format) {
         const result = {};
-        handler({ query: { track } }, { setHeader(k, v) { result[k] = v; }, status(code) { result.status = code; return this; }, json(data) { result.data = data; }, redirect(code, url) { result.status = code; result.url = url; } });
+        handler({ query: { track, format } }, { setHeader(k, v) { result[k] = v; }, status(code) { result.status = code; return this; }, json(data) { result.data = data; }, redirect(code, url) { result.status = code; result.url = url; } });
         return result;
     }
     try {
@@ -52,6 +52,10 @@ test('registered route allows only named assets and fails closed without credent
         assert.equal(response.status, 307);
         assert.equal(response['Cache-Control'], 'private, no-store');
         assert.equal(new URL(response.url).pathname, '/ULLMS-New-Year-After-Midnight-Under1MB.opus');
+        const signed = call('voice-si', 'json');
+        assert.equal(signed.status, 200);
+        assert.equal(signed['Cache-Control'], 'private, no-store');
+        assert.equal(new URL(signed.data.url).pathname, '/ULLMS-New-Year-Voiceover-SI.opus');
     } finally {
         if (oldId === undefined) delete process.env.TIGRIS_ACCESS_KEY_ID; else process.env.TIGRIS_ACCESS_KEY_ID = oldId;
         if (oldSecret === undefined) delete process.env.TIGRIS_SECRET_ACCESS_KEY; else process.env.TIGRIS_SECRET_ACCESS_KEY = oldSecret;

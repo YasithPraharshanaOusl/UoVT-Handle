@@ -21,18 +21,18 @@
             console.warn('Persistent cache cleanup failed:', error.message);
         }
     };
-    const clearBrowserCaches = () => {
+    const clearBrowserCaches = (preserveSeasonalAudio = false) => {
         if ('caches' in window) {
-            caches.keys().then(keys => Promise.all(keys.map(key => caches.delete(key)))).catch(() => {});
+            caches.keys().then(keys => Promise.all(keys.filter(key => !preserveSeasonalAudio || !key.startsWith('ullms-seasonal-audio-')).map(key => caches.delete(key)))).catch(() => {});
         }
         if (navigator.serviceWorker?.controller) {
-            navigator.serviceWorker.controller.postMessage({ type: 'clear-caches' });
+            navigator.serviceWorker.controller.postMessage({ type: 'clear-caches', preserveSeasonalAudio });
         }
     };
     const previous = readSession(versionKey);
     if (previous && previous !== version) {
         removeOwnedState();
-        clearBrowserCaches();
+        clearBrowserCaches(true);
     }
     try { sessionStorage.setItem(versionKey, version); } catch {}
 

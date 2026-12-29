@@ -15,7 +15,7 @@ test('same-origin scripts and Cloudflare beacon are allowed without unsafe-eval'
 });
 
 test('same-origin API and Cloudflare RUM, service worker and Tigris audio are allowed by their respective directives', () => {
-    assert.deepEqual(directives.get('connect-src'), ["'self'", 'https://cloudflareinsights.com']);
+    assert.deepEqual(directives.get('connect-src'), ["'self'", 'https://cloudflareinsights.com', 'https://ullms-asset.t3.tigrisfiles.io']);
     assert.deepEqual(directives.get('worker-src'), ["'self'"]);
     assert.deepEqual(directives.get('media-src'), ["'self'", 'https://ullms-asset.t3.tigrisfiles.io']);
 });

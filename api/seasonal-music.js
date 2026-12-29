@@ -46,6 +46,8 @@ export function registerSeasonalMusicApi(app) {
                 accessKeyId: process.env.TIGRIS_ACCESS_KEY_ID,
                 secretAccessKey: process.env.TIGRIS_SECRET_ACCESS_KEY
             });
+            // The service worker can obtain a fresh URL for its one-time full-file cache.
+            if (req.query.format === 'json') return res.status(200).json({ url });
             // The browser streams directly from Tigris, not through a Vercel function.
             return res.redirect(307, url);
         } catch {
