@@ -174,3 +174,24 @@
 .mod-lecturer-resource form textarea{width:100%;box-sizing:border-box;min-height:62px;padding:9px;border:1px solid var(--t-border,#dce4ed);border-radius:8px;background:var(--t-surface,#fff);color:var(--t-text,#263c59);font:inherit;font-size:11px}
 .mod-lecturer-resource form button{width:100%}
 @media(max-width:760px){.mod-lecturer-resource{grid-template-columns:1fr}.mod-lecturer-resource form{grid-template-columns:1fr 1fr}.mod-lecturer-resource form label{grid-column:1/-1}}
+
+/* Manager-side controls use the same palette in every theme, not native grey or white fallbacks. */
+html[data-theme] #management-workspace :is(.mod-form,.mod-type-row,.mod-assign-form,.mod-status-form) :is(input:not([type=hidden]):not([type=checkbox]),select,textarea){
+  background:var(--t-surface-muted);color:var(--t-text);border:1px solid var(--t-border);font-size:.9375rem;min-width:0;min-height:40px;
+}
+html[data-theme] #management-workspace :is(.mod-form,.mod-type-row,.mod-assign-form,.mod-status-form) :is(input,textarea)::placeholder{color:var(--t-muted);opacity:1}
+html[data-theme] #management-workspace :is(.mod-form,.mod-type-row,.mod-assign-form,.mod-status-form) :is(input,select,textarea):focus-visible{outline:2px solid var(--t-focus);outline-offset:2px;border-color:var(--t-accent)}
+#management-workspace :is(.mod-form,.mod-type-row,.mod-assign-form,.mod-status-form) select :is(option,optgroup){background:var(--t-surface);color:var(--t-text)}
+html[data-theme] #management-workspace :is(.mod-form,.mod-assign-form) .admin-primary-button{background:var(--t-accent);color:var(--t-on-accent);border:1px solid var(--t-accent);border-radius:9px;padding:10px 18px;min-height:44px;font:inherit;font-weight:700;cursor:pointer;justify-self:start}
+html[data-theme] #management-workspace :is(.mod-form,.mod-assign-form) .admin-primary-button:hover:not(:disabled){filter:brightness(.92)}
+html[data-theme] #management-workspace :is(.mod-form,.mod-assign-form) .admin-primary-button:disabled{opacity:.55;cursor:not-allowed}
+#management-workspace :is(.mod-form,.mod-type-row,.mod-assign-form) input[type=checkbox]{width:1rem;height:1rem;min-height:0;padding:0;margin:0;accent-color:var(--t-accent);flex:none}
+#management-workspace :is(.mod-form,.mod-type-row,.mod-assign-form,.mod-status-form) :is(label,legend){font-size:.9375rem;color:var(--t-text)}
+#management-workspace :is(.mod-form,.mod-type-row,.mod-account,.mod-create-grid) small,#management-workspace .mod-create-grid>div>p,#management-workspace .mod-assign-form p{font-size:.875rem;color:var(--t-muted)}
+#management-workspace .mod-avatar{background:var(--t-soft);color:var(--t-accent-dark)}
+#management-workspace .mod-status{background:var(--t-surface-muted);color:var(--t-muted);font-size:.875rem}
+#management-workspace .mod-status.is-active{background:var(--t-success-soft);color:var(--t-success-text)}
+#management-workspace .mod-status:is(.is-suspended,.is-deactivated){background:var(--t-warning-soft);color:var(--t-warning-text)}
+#management-workspace .mod-account summary{font-size:.9375rem}
+#management-workspace .mod-account-main>div{overflow-wrap:anywhere}
+@media(max-width:700px){html[data-theme] #management-workspace .mod-form .admin-primary-button{justify-self:stretch}}

@@ -1089,3 +1089,14 @@
         transition-duration: .01ms !important;
     }
 }
+
+/* Account icon tiles and copy follow the workspace palette and root text size. */
+html[data-theme] #management-workspace .mw-account-icon { background: var(--t-soft); color: var(--t-accent-dark); }
+#management-workspace .mw-account-grid h2 { font-size: 1.25rem; }
+#management-workspace .mw-account-grid p, #management-workspace .mw-account-grid dl div { font-size: .9375rem; }
+#management-workspace .mw-account-grid .admin-button { text-decoration: none; }
+
+/* Shared navigation and page descriptions respond to the site text-size preference. */
+#management-workspace .mw-nav-link { font-size: .9375rem; overflow-wrap: anywhere; }
+#management-workspace :is(.mw-sidebar-heading,.mw-nav-caption,.mw-sidebar-foot,.mgmt-eyebrow) { font-size: .875rem; }
+#management-workspace .mgmt-page-head p:not(.mgmt-eyebrow) { font-size: 1rem; }
