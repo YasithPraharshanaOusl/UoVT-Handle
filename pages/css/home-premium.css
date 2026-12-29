@@ -226,9 +226,9 @@ html .public-home-page .home-hero-copy .home-eyebrow {
     outline-offset: 3px;
 }
 
-.public-home-page .home-button-primary {
+html[data-theme] .public-home-page .home-button-primary {
     color: var(--t-on-accent, #fff);
-    background: var(--t-grad, var(--t-accent, #2563eb));
+    background: var(--t-accent, #2563eb);
     box-shadow: 0 10px 22px var(--t-glow, rgba(37, 99, 235, .18));
 }
 
@@ -236,7 +236,7 @@ html .public-home-page .home-hero-copy .home-eyebrow {
     box-shadow: 0 14px 28px var(--t-glow, rgba(37, 99, 235, .18));
 }
 
-.public-home-page .home-button-secondary {
+html[data-theme] .public-home-page .home-button-secondary {
     border-color: var(--t-border, #cbd5e1);
     color: var(--t-text, #18324d);
     background: var(--t-surface, #fff);
@@ -258,8 +258,8 @@ html .public-home-page .home-hero-copy .home-eyebrow {
     font-size: 11px;
 }
 
-.public-home-page .home-signin-note a,
-.public-home-page .home-start-actions p a {
+html[data-theme] .public-home-page .home-signin-note a,
+html[data-theme] .public-home-page .home-start-actions p a {
     color: var(--t-accent-dark, #1d4ed8);
     font-weight: 800;
     text-decoration: none;
