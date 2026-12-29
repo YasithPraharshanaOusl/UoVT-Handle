@@ -1555,3 +1555,73 @@ html body .site-preference-panel .site-pref-done {
     html body .site-preference-panel :is(.site-pref-theme-choice,.site-pref-sizes button) { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { .site-preference-panel .site-pref-switch-track::after { transition: none; } }
+
+/* Sinhala typography. Only Sinhala glyphs are supplied by this face, so Latin
+   letters, numerals, punctuation and icons retain the existing typefaces.
+   The browser downloads this self-hosted variable font only when needed. */
+@font-face {
+    font-family: "Noto Sans Sinhala";
+    src: url("/fonts/noto-sans-sinhala-v36.woff2") format("woff2");
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    unicode-range: U+0964-0965, U+0D81-0DF4, U+1CF2, U+200C-200D, U+25CC, U+111E1-111F4;
+}
+html:lang(si) body {
+    font-family: "Noto Sans Sinhala", Arial, "Iskoola Pota", "Nirmala UI", sans-serif;
+}
+html:lang(si)[data-style] body {
+    font-family: "Noto Sans Sinhala", var(--st-body, Arial, sans-serif);
+}
+html:lang(si)[data-style] :is(h1, h2, h3, .sidebar-title, .student-auth-story-copy h1) {
+    font-family: "Noto Sans Sinhala", var(--st-display, Arial, sans-serif);
+}
+html:lang(si) :is(.site-preference-controls, .site-preference-panel, .support-widget, .ny-year-progress, .ny-countdown-kicker, .ny-countdown-caption) {
+    font-family: "Noto Sans Sinhala", Arial, sans-serif;
+}
+html:lang(si) :is(input, select, textarea, button) {
+    font-family: "Noto Sans Sinhala", var(--st-body, Arial, sans-serif);
+}
+html:lang(si):not([data-style]) .student-auth-page,
+html:lang(si) .student-auth-card :is(input, select, textarea, button),
+html:lang(si) :is(.student-auth-brand small, .student-auth-card-brand small) {
+    font-family: "Noto Sans Sinhala", "DM Sans", "Segoe UI", sans-serif;
+}
+html:lang(si):not([data-style]) :is(.student-auth-story-copy h1, .student-auth-card h2) {
+    font-family: "Noto Sans Sinhala", "Space Grotesk", sans-serif;
+}
+html:lang(si):not([data-style]) .rep-body {
+    font-family: "Noto Sans Sinhala", "Nunito", system-ui, sans-serif;
+}
+html:lang(si)[data-style] .rep-body {
+    font-family: "Noto Sans Sinhala", var(--st-body, "Nunito", sans-serif);
+}
+html:lang(si):not([data-style]) .rep-body :is(h1,h2,h3) {
+    font-family: "Noto Sans Sinhala", "Fraunces", Georgia, serif;
+}
+html:lang(si)[data-style] .rep-body :is(h1,h2,h3) {
+    font-family: "Noto Sans Sinhala", var(--st-display, "Fraunces", serif);
+}
+/* Latin tracking and tightly packed line boxes obscure Sinhala vowel signs.
+   Leave logos, icons, code and deliberately untranslated content alone. */
+html:lang(si) :where(body, body *):not(:where(svg, svg *, [aria-hidden="true"], [aria-hidden="true"] *, [data-no-translate], [data-no-translate] *, .logo, .logo *, pre, code, kbd, samp)) {
+    letter-spacing: normal !important;
+}
+html:lang(si) :is(h1, h2, h3, h4, .special-day-title) {
+    line-height: 1.35 !important;
+}
+html:lang(si) :is(.special-day-message, .ny-time-unit small, .site-preference-panel label, .site-preference-panel button, .home-preview-row small, .home-floating-note small) {
+    line-height: 1.55 !important;
+}
+/* Tiny display labels need a slightly larger floor only in Sinhala. Use rem
+   so the existing text-size preference remains effective. */
+html:lang(si) .public-home-page :is(.home-eyebrow, .home-section-eyebrow, .home-preview-status, .home-preview-overline, .home-preview-row strong, .home-preview-row small, .home-preview-footer, .home-floating-note small, .home-visual-caption) {
+    font-size: .75rem;
+    line-height: 1.55;
+}
+html:lang(si) .ny-time-unit small {
+    font-size: .75rem;
+}
+html:lang(si) .public-home-page :is(.home-hero-copy h1, .home-preview-heading h2) {
+    font-weight: 750;
+}
