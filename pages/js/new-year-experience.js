@@ -2,6 +2,7 @@
 
 import { selectNewYearTrack } from './new-year-music-clock.js';
 import { createMusicPositionStore } from './new-year-music-position.js';
+import { MUSIC_BREAK_MS, sequenceAsset, nextSequenceStep, isSequenceBreak } from './new-year-music-sequence.js';
 
 const q = (root, selector) => root.querySelector(selector);
 
@@ -33,8 +34,10 @@ export function mountNewYearExperience(event, adminPreview, banner, now = Date.n
     const MUSIC_KEY = 'ullms-festive-music';
     const musicPosition = createMusicPositionStore(() => sessionStorage);
     let pendingMusicSeek = null, lastMusicCheckpoint = 0;
+    let cyclePhase = null, cycleStep = 0, cyclePosition = 0, cycleRemaining = 0;
+    let sourcePhase = null, sourceStep = -1, gapTimer = 0, gapUntil = 0;
     let previewTrack = null, previewHadMusic = false, previewGeneration = 0;
-    const getMusicState = () => ({ enabled: musicEnabled, playing: !music.paused && musicPlaying, pending: musicPending, waitingForGesture: musicWaitingForGesture, volume: musicBaseVolume, error: musicError, track: musicTrack });
+    const getMusicState = () => ({ enabled: musicEnabled, playing: !music.paused && musicPlaying, pending: musicPending, waitingForGesture: musicWaitingForGesture, volume: musicBaseVolume, error: musicError, track: musicTrack, intermission: musicEnabled && gapUntil > 0 });
     const publishMusicState = () => window.dispatchEvent(new CustomEvent('ullms:special-theme-music-state', { detail: getMusicState() }));
     function setMusicVolume(value) {
         if (!Number.isFinite(value)) return;
@@ -59,15 +62,21 @@ export function mountNewYearExperience(event, adminPreview, banner, now = Date.n
             }
         }, 20);
     }
+    function realMusicPhase() { return selectNewYearTrack(now(), event.countdownAt); }
     function desiredMusicTrack() {
-        return previewTrack || selectNewYearTrack(now(), event.countdownAt);
+        return previewTrack || sequenceAsset(cyclePhase, cycleStep);
     }
     function saveMusicPosition(force = false) {
-        if (adminPreview || previewTrack || !musicEnabled || musicPending || musicWaitingForGesture ||
-            music.readyState < 1 || !Number.isFinite(music.currentTime)) return;
+        if (adminPreview || previewTrack || !musicEnabled || !cyclePhase) return;
         const timestamp = Date.now();
         if (!force && timestamp - lastMusicCheckpoint < 2000) return;
-        musicPosition.write(musicTrack, event.countdownAt, music.currentTime);
+        if (isSequenceBreak(cyclePhase, cycleStep)) {
+            if (gapUntil) cycleRemaining = Math.max(0, gapUntil - timestamp);
+        } else if (sourcePhase === cyclePhase && sourceStep === cycleStep && !musicPending &&
+            !musicWaitingForGesture && !pendingMusicSeek && music.readyState >= 1 && Number.isFinite(music.currentTime)) {
+            cyclePosition = music.currentTime;
+        }
+        musicPosition.writeSequence(cyclePhase, event.countdownAt, cycleStep, cyclePosition, cycleRemaining);
         lastMusicCheckpoint = timestamp;
     }
     function applyMusicSeek() {
@@ -80,28 +89,87 @@ export function mountNewYearExperience(event, adminPreview, banner, now = Date.n
             try { music.currentTime = target; } catch {}
         }
     }
-    function stopMusic() {
+    function clearMusicGap() {
+        clearTimeout(gapTimer);
+        gapTimer = 0;
+        gapUntil = 0;
+    }
+    function resetMusicSource() {
         ++musicRequest;
         pendingMusicSeek = null;
+        sourcePhase = null;
+        sourceStep = -1;
+        musicTrack = null;
+        musicPending = false;
+        musicPlaying = false;
+        music.pause();
+        music.removeAttribute('src');
+        music.load();
+    }
+    function stopMusic() {
         musicEnabled = false;
         musicWaitingForGesture = false;
+        clearMusicGap();
         clearInterval(musicPhaseTimer);
         musicPhaseTimer = 0;
         clearInterval(musicFadeTimer);
         musicFadeTimer = 0;
-        music.pause();
-        music.removeAttribute('src');
-        music.load();
-        musicPlaying = false;
-        musicPending = false;
+        resetMusicSource();
         musicError = false;
         publishMusicState();
     }
-    async function playMusicTrack(track, retry = 0) {
+    function setCycle(phase, step = 0, position = 0, remaining = MUSIC_BREAK_MS) {
+        clearMusicGap();
+        cyclePhase = phase;
+        cycleStep = step;
+        cyclePosition = position;
+        cycleRemaining = isSequenceBreak(phase, step) ? remaining : 0;
+    }
+    function restoreCycle() {
+        const phase = realMusicPhase();
+        const saved = musicPosition.readSequence(phase, event.countdownAt);
+        if (saved) setCycle(phase, saved.step, saved.position, saved.remaining);
+        else {
+            // Migrate any in-flight music-only cursor on the same phase once.
+            const oldPosition = musicPosition.read(phase, event.countdownAt);
+            setCycle(phase, phase !== 'countdown' && oldPosition > 0 ? 1 : 0, oldPosition);
+        }
+    }
+    function advanceMusicCycle() {
+        if (!musicEnabled || previewTrack || cyclePhase === 'countdown') return;
+        const phase = realMusicPhase();
+        if (phase !== cyclePhase) { syncMusicPhase(); return; }
+        setCycle(phase, nextSequenceStep(cycleStep));
+        // Mark the new round before starting playback, so navigation in a loading step is safe.
         saveMusicPosition(true);
+        void startMusicStep();
+    }
+    function startMusicGap() {
+        clearMusicGap();
+        resetMusicSource();
+        musicError = false;
+        musicWaitingForGesture = false;
+        gapUntil = Date.now() + cycleRemaining;
+        publishMusicState();
+        saveMusicPosition(true);
+        gapTimer = setTimeout(() => {
+            clearMusicGap();
+            if (musicEnabled) advanceMusicCycle();
+        }, cycleRemaining);
+        return Promise.resolve(false);
+    }
+    function startMusicStep() {
+        const track = desiredMusicTrack();
+        return track ? playMusicTrack(track) : startMusicGap();
+    }
+    async function playMusicTrack(track, retry = 0) {
+        if (!track || !musicEnabled) return false;
+        clearMusicGap();
         const request = ++musicRequest;
-        const position = adminPreview || previewTrack ? 0 : musicPosition.read(track, event.countdownAt);
+        const position = previewTrack ? 0 : cyclePosition;
         pendingMusicSeek = position > 0 ? { request, position } : null;
+        sourcePhase = cyclePhase;
+        sourceStep = cycleStep;
         musicTrack = track;
         musicRetry = retry;
         musicPending = true;
@@ -111,11 +179,8 @@ export function mountNewYearExperience(event, adminPreview, banner, now = Date.n
         clearInterval(musicFadeTimer);
         musicFadeTimer = 0;
         music.volume = musicBaseVolume;
-        // A stable same-origin URL redirects to a fresh, short-lived GET signature.
-        // Calling play directly (without awaiting fetch) retains the user's activation.
+        music.loop = track === 'countdown' || Boolean(previewTrack);
         music.src = '/api/seasonal-music?track=' + track + '&attempt=' + request;
-        // Most browsers accept the default start position before metadata; the
-        // loadedmetadata listener handles browsers that need a known duration.
         if (pendingMusicSeek) {
             try { music.currentTime = position; } catch {}
         }
@@ -129,22 +194,36 @@ export function mountNewYearExperience(event, adminPreview, banner, now = Date.n
             return musicPlaying;
         } catch (error) {
             if (request !== musicRequest || !musicEnabled) return false;
-            // Autoplay denials need another user gesture, not a network retry.
-            if (error?.name !== 'NotAllowedError' && retry < 2 && track === desiredMusicTrack()) {
-                return playMusicTrack(track, retry + 1);
-            }
+            if (error?.name !== 'NotAllowedError' && retry < 2 && track === desiredMusicTrack()) return playMusicTrack(track, retry + 1);
             musicPending = false;
             musicPlaying = false;
             musicWaitingForGesture = error?.name === 'NotAllowedError';
             musicError = !musicWaitingForGesture;
+            if (musicError && !previewTrack && (track === 'voice-si' || track === 'voice-en')) { advanceMusicCycle(); return false; }
             publishMusicState();
             return false;
         }
     }
     function syncMusicPhase() {
-        if (!musicEnabled || musicWaitingForGesture) return;
-        const next = desiredMusicTrack();
-        if (next !== musicTrack) void playMusicTrack(next);
+        if (!musicEnabled) return;
+        if (previewTrack) {
+            if (!musicWaitingForGesture && previewTrack !== musicTrack) void playMusicTrack(previewTrack);
+            return;
+        }
+        const phase = realMusicPhase();
+        if (phase !== cyclePhase) {
+            const previous = cyclePhase;
+            // Countdown pre-empts narration and breaks. The new year starts with after music immediately.
+            setCycle(phase, previous === 'countdown' && phase === 'after' ? 1 : 0);
+            saveMusicPosition(true);
+            if (musicWaitingForGesture) {
+                resetMusicSource();
+                publishMusicState();
+            } else void startMusicStep();
+        } else if (gapUntil && Date.now() >= gapUntil) {
+            clearMusicGap();
+            advanceMusicCycle();
+        }
     }
     function toggleMusic(forcePlay = false) {
         if (!forcePlay && musicEnabled && !musicError) {
@@ -153,7 +232,8 @@ export function mountNewYearExperience(event, adminPreview, banner, now = Date.n
         }
         musicEnabled = true;
         if (!musicPhaseTimer) musicPhaseTimer = setInterval(syncMusicPhase, 1000);
-        return playMusicTrack(desiredMusicTrack());
+        if (!previewTrack) restoreCycle();
+        return startMusicStep();
     }
     function defaultMusicEnabled() {
         try { return localStorage.getItem(MUSIC_KEY) !== 'off'; } catch { return true; }
@@ -168,7 +248,7 @@ export function mountNewYearExperience(event, adminPreview, banner, now = Date.n
         // A user deliberately switching music off must never be treated as consent to play.
         if (event.target?.closest?.('.site-pref-music-controls')) return;
         if (event.type === 'keydown' && (event.repeat || !['Enter', ' '].includes(event.key))) return;
-        void playMusicTrack(desiredMusicTrack());
+        void startMusicStep();
     }
     function onMusicVisibility() {
         if (document.visibilityState === 'hidden') saveMusicPosition(true);
@@ -185,14 +265,27 @@ export function mountNewYearExperience(event, adminPreview, banner, now = Date.n
         musicAutoStarted = false;
         startDefaultMusic();
     }
-    function onMusicTimeUpdate() { saveMusicPosition(); }
+    function onMusicTimeUpdate() {
+        if (!musicFadeTimer && Number.isFinite(music.currentTime)) {
+            const fadeOut = !music.loop && Number.isFinite(music.duration) ? Math.max(0, Math.min(1, (music.duration - music.currentTime) / .65)) : 1;
+            music.volume = musicBaseVolume * fadeOut;
+        }
+        saveMusicPosition();
+    }
+    function onMusicEnded() {
+        if (!musicEnabled || musicPending || previewTrack || cyclePhase === 'countdown' || !music.ended) return;
+        advanceMusicCycle();
+    }
+    music.addEventListener('ended', onMusicEnded);
     music.addEventListener('loadedmetadata', applyMusicSeek);
     music.addEventListener('timeupdate', onMusicTimeUpdate);
     music.addEventListener('play', () => { window.dispatchEvent(new CustomEvent('ullms:special-theme-audio', { detail: { audio: music, active: true } })); musicPlaying = true; if (musicButton) { musicButton.textContent = '♫ Music: On'; musicButton.setAttribute('aria-pressed','true'); } publishMusicState(); });
     music.addEventListener('pause', () => { window.dispatchEvent(new CustomEvent('ullms:special-theme-audio', { detail: { audio: music, active: false } })); musicPlaying = false; if (musicButton) { musicButton.textContent = '♫ Play music'; musicButton.setAttribute('aria-pressed','false'); } publishMusicState(); });
     music.addEventListener('error', () => {
-        if (!musicEnabled || musicPending || musicWaitingForGesture || !music.error) return;
+        if (!musicEnabled || !musicTrack || musicPending || musicWaitingForGesture || !music.error) return;
+        saveMusicPosition(true);
         if (musicRetry < 2) void playMusicTrack(desiredMusicTrack(), musicRetry + 1);
+        else if (!previewTrack && (musicTrack === 'voice-si' || musicTrack === 'voice-en')) advanceMusicCycle();
         else { musicError = true; musicPlaying = false; publishMusicState(); }
     });
     const onMusicRequest = event => {
@@ -513,7 +606,7 @@ export function mountNewYearExperience(event, adminPreview, banner, now = Date.n
     }
     function simulate(seconds) {
         // The click on a countdown control is a user gesture, so browsers allow audio playback.
-        if (!previewTrack) previewHadMusic = musicEnabled;
+        if (!previewTrack) { saveMusicPosition(true); previewHadMusic = musicEnabled; }
         const generation = ++previewGeneration;
         previewTrack = 'countdown';
         toggleMusic(true);
@@ -544,7 +637,7 @@ export function mountNewYearExperience(event, adminPreview, banner, now = Date.n
                     countdownOverlay?.remove(); countdownOverlay = null; countdownNode = null;
                     stopPremiereMusic();
                     previewTrack = null;
-                    if (previewHadMusic && musicEnabled) syncMusicPhase();
+                    if (previewHadMusic && musicEnabled) toggleMusic(true);
                     else stopMusic();
                 }, 900);
             }, 2200);
@@ -584,7 +677,7 @@ export function mountNewYearExperience(event, adminPreview, banner, now = Date.n
             case 'reset':
                 clearInterval(simTimer);
                 ++previewGeneration;
-                if (previewTrack) { previewTrack = null; if (previewHadMusic && musicEnabled) syncMusicPhase(); else stopMusic(); }
+                if (previewTrack) { previewTrack = null; if (previewHadMusic && musicEnabled) toggleMusic(true); else stopMusic(); }
                 countdownOverlay?.remove(); countdownOverlay = null; countdownNode = null;
                 status.textContent = 'Preview reset · real event schedule unchanged.';
                 q(toolbar,'select').value = 'auto';
@@ -603,6 +696,7 @@ export function mountNewYearExperience(event, adminPreview, banner, now = Date.n
         ++previewGeneration;
         saveMusicPosition(true);
         stopMusic();
+        music.removeEventListener('ended', onMusicEnded);
         music.removeEventListener('loadedmetadata', applyMusicSeek);
         music.removeEventListener('timeupdate', onMusicTimeUpdate);
         window.removeEventListener('pagehide', onMusicPageHide);

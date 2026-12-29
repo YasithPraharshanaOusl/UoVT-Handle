@@ -310,7 +310,7 @@
             volume.setAttribute('aria-valuetext', volume.value + '%');
             volumeRow.querySelector('output').textContent = volume.value + '%';
         }
-        panel.querySelector('[data-pref-music-status]').textContent = state?.waitingForGesture ? 'Music will start after you interact with the page.' : state?.error ? 'Music could not start. Switch off and on to try again.' : state?.pending ? 'Loading music…' : !state ? 'Music is not available yet.' : '';
+        panel.querySelector('[data-pref-music-status]').textContent = state?.waitingForGesture ? 'Music will start after you interact with the page.' : state?.error ? 'Music could not start. Switch off and on to try again.' : state?.pending ? 'Loading music…' : state?.intermission ? 'Quiet interval…' : !state ? 'Music is not available yet.' : '';
     }
     window.addEventListener('ullms:special-theme-music-state', event => syncMusicControls(event.detail));
 

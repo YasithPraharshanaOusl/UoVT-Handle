@@ -4,7 +4,9 @@ import { createHash, createHmac } from 'node:crypto';
 const TRACKS = Object.freeze({
     before: 'ULLMS-New-Year-Before-Midnight-Under1MB.opus',
     countdown: 'dreaming-big-48k-stereo.mp3',
-    after: 'ULLMS-New-Year-After-Midnight-Under1MB.opus'
+    after: 'ULLMS-New-Year-After-Midnight-Under1MB.opus',
+    'voice-si': 'ULLMS-New-Year-Voiceover-SI.opus',
+    'voice-en': 'ULLMS-New-Year-Voiceover-EN.opus'
 });
 const HOST = 'ullms-asset.t3.tigrisfiles.io';
 const EXPIRES = 86400;
