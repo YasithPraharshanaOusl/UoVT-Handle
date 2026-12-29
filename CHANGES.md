@@ -1,3 +1,7 @@
+## Team directory follows display preferences
+
+- Migrated `/team` page, hero, cards, role icons, headings and keyboard focus to the existing theme tokens. Directory typography responds to the saved text size, with mobile wrapping. Workspace destinations and access rules remain unchanged.
+
 ## Christmas edition: a new festive theme that follows all 10 site themes, larger type and layout
 
 Special days (`pages/css/special-day-effects.css`, `pages/js/special-day-effects.js`, `lib/special-day-effects.js`)
