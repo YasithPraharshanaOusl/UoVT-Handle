@@ -16,3 +16,9 @@ Start from main. The starting point for this plan is 8cf8c8f, which introduced f
 - pages/team/translator/missing-phrases.jsx and lib/missing-phrases.js own role checks and database pagination. Never send full internal rows to the browser.
 - lib/translator-layout.js, lib/translator-toolkit-view.js and pages/js/translator-*.js own the shared controls. Keep IDs unique and scope toolkit queries to their root.
 - Follow-up after verifying the core flow: assess inline registration and assignment, task and corrections lists, and style-guide lookup. Reuse existing role checks, audit and CSRF. No automatic publication, background scanning, credentials, database migrations or new paid services.
+
+## Implementation checkpoint
+
+The editor modes, inline scan, input palette, shortcut hints, glossary, on-demand style guide and Scratchpad are implemented. Standard is the default. Simple and Advanced are stored per role and username. Manual panel toggles last for the current page. Missing shows a page of scan results, with navigation between registered phrases on that scan page. Use the scan pager for other pages. Use Open full queue for import, registration, verification and assignment.
+
+The sidebar and mobile links now point at the shared library. The toolkit route still handles direct links and supplies the scratch editor on first use. Keep Scratchpad text in the dialog only. A full reload or leaving the page clears it. Do not duplicate the toolkit markup or expose publication controls there. Inspect pages/js/phrase-panels.js before changing the queue, scratchpad or guide. Continue with role-specific device testing and the remaining follow-ups above.

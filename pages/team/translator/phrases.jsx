@@ -2,7 +2,7 @@ import { escapeHtml as e } from '../../../lib/html.js';
 import { translatorShell } from '../../../lib/translator-layout.js';
 import { isNonTranslatableSource } from '../../../lib/translation-source.js';
 import { decodeReviewFeedback } from '../../../lib/translator-review-feedback.js';
-import { scratchEditor, toolkitDictionary, toolkitInputTools, toolkitLookup, toolkitQuality, toolkitSuggestions } from '../../../lib/translator-toolkit-view.js';
+import { toolkitDictionary, toolkitInputTools, toolkitLookup, toolkitQuality, toolkitSuggestions } from '../../../lib/translator-toolkit-view.js';
 import { loadPhraseLibrary, phraseEditor, phraseFilters, phraseId, phraseLibraryUrl, phrasePagination, phraseQueue, publishPhrase } from '../../../lib/phrase-library.js';
 import { parsePhraseCsv, phraseCsv, similarNumberedPhrases } from '../../../lib/translator-phrase-batch.js';
 
@@ -231,13 +231,13 @@ export default async function translatorPhrases(req, res) {
             <button type="button" data-mode="standard" title="List and editor">Standard</button>
             <button type="button" data-mode="advanced" title="List, editor and language helpers">Advanced</button>
         </div>
-    </div><div data-phrase-feedback role="status" aria-live="polite"></div>`;
+    </div><noscript><a href="/team/translator/missing-phrases${canPublish ? '?workspace=reviewer' : ''}">Missing translations</a> · <a href="/team/translator/toolkit${canPublish ? '?workspace=reviewer' : ''}">Language toolkit</a></noscript><div data-phrase-feedback role="status" aria-live="polite"></div>`;
     const scratch = `<dialog class="pl-scratch" aria-labelledby="scratch-title">
         <header><h2 id="scratch-title">Scratchpad</h2><button type="button" class="trn-secondary" data-close-scratch>Close</button></header>
         <p>Text stays here while you switch phrases. Reloading clears it.</p>
         <button type="button" class="trn-secondary" data-load-source>Use current phrase</button>
         <button type="button" class="trn-secondary" data-use-scratch>Insert translation</button>
-        <template>${scratchEditor(library.targets, canPublish ? 'reviewer' : '')}</template>
+        <p role="status" data-scratch-status></p>
     </dialog>`;
     return res.send(translatorShell({ title: 'Phrase library', user, active: 'phrases', body: controls + body + scratch, csrfToken, styles: ['/css/translator-phrases.css'], scripts: ['/js/translator-toolkit.js', '/js/translator-phrases.js', '/js/translator-input-tools.js', '/js/phrase-panels.js', '/js/phrase-navigation.js'] }));
 }

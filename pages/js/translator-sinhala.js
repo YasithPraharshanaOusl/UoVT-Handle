@@ -2,6 +2,7 @@
     const shell = document.querySelector('[data-translator-owner]');
     if (!shell) return;
     const labels = new Map(Object.entries({
+        'Workspace': 'වැඩ අවකාශය', 'Reference': 'යොමු', 'Team': 'කණ්ඩායම', 'Personal': 'පෞද්ගලික',
         'Simple': 'සරල', 'Standard': 'සාමාන්‍ය', 'Advanced': 'උසස්', 'Scratchpad': 'පෙරහුරු පුවරුව',
         'Library': 'එකතුව', 'Missing': 'අතපසු වූ', 'Spelling': 'අක්ෂර වින්‍යාසය', 'Use current phrase': 'දැනට තෝරා ඇති පෙළ ගන්න',
         'Insert translation': 'පරිවර්තනය ඇතුළත් කරන්න', 'Publish & next': 'පළ කර ඊළඟට යන්න', 'Save draft & next': 'කෙටුම්පත සුරැකීමෙන් පසු ඊළඟට යන්න',

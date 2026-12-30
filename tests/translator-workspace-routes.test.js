@@ -64,7 +64,7 @@ function fixture({ row = activeRow, languages = [language], adminMustChange = fa
     const renderer = createPageRenderer({ rootDir: fileURLToPath(new URL('..', import.meta.url)) });
     registerTranslatorTeam(app, { renderPage: async (page, req, res) => {
         res.page = page; res.translator = req.translator;
-        if (renderPhrases && (page.endsWith('phrases') || page.endsWith('style-guide'))) return (await renderer.load(page))(req, res);
+        if (renderPhrases && (page.endsWith('phrases') || page.endsWith('style-guide') || page.endsWith('toolkit'))) return (await renderer.load(page))(req, res);
         return res.send('<form method="POST"></form>');
     } });
     async function request(path, { method = 'GET', cookie = '', body = {}, query = {}, headers = {} } = {}) {
@@ -336,7 +336,8 @@ test('toolkit and correction workspace enforce translator auth and never route a
     assert.doesNotMatch(shell,/href="\/team\/admin\//);
     assert.doesNotMatch(shell,/href="\/css\/admin\.css"/);
     assert.match(shell,/href="\/team\/translator\/corrections"/);
-    assert.match(shell,/href="\/team\/translator\/toolkit"/);
+    assert.doesNotMatch(shell,/href="\/team\/translator\/(toolkit|missing-phrases)/);
+    assert.match(shell,/href="\/team\/translator\/phrases"/);
 });
 
 test('missing phrase queue: sign-in, CSRF, reviewer-only changes and assigned languages are enforced', async () => {
@@ -439,4 +440,25 @@ test('inline guide rejects unassigned languages instead of defaulting to another
     const path='/team/translator/style-guide',headers={'x-phrase-guide':'1'},cookie=TRANSLATOR_COOKIE+'='+token;
     assert.equal((await request(path,{headers,cookie,query:{language:'ta'}})).code,403);
     assert.equal((await request(path,{headers,cookie,query:{language:'si'}})).body.guide,'Guide');
+});
+
+test('scratch editor is lazy and private for both roles, with a standalone fallback', async () => {
+    const {request} = fixture({renderPhrases:true});
+    const path='/team/translator/toolkit', headers={'x-scratch-editor':'1'};
+    assert.equal((await request(path,{headers})).code,303);
+    for (const [cookie,owner] of [[TRANSLATOR_COOKIE+'='+token,'translator:translator1'],['adminSessionToken=admin-token','reviewer:site-admin']]) {
+        const query = owner.startsWith('reviewer:') ? {workspace:'reviewer'} : {};
+        const result = await request(path,{cookie,query,headers});
+        assert.equal(result['Cache-Control'],'private, no-store');
+        assert.equal(result.body.owner,owner);
+        assert.match(result.body.html,/data-toolkit-source/);
+        assert.doesNotMatch(result.body.html,/data-save-phrase|<script/);
+        assert.match((await request(path,{cookie,query})).body,/Scratch editor/);
+        const html = (await request('/team/translator/phrases',{cookie,query})).body;
+        assert.doesNotMatch(html,/id="toolkit-source"/);
+        const links = html.match(/<aside class="trn-sidebar"[\s\S]*?<\/aside>/)[0];
+        assert.doesNotMatch(links,/missing-phrases|\/toolkit|trn-side-note/);
+        assert.match(links,owner.startsWith('reviewer:') ? /translation-review/ : /corrections/);
+        assert.equal((html.match(/<nav class="trn-mobile-nav"[\s\S]*?<\/nav>/)[0].match(/<a /g)||[]).length,5);
+    }
 });

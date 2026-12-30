@@ -31,8 +31,7 @@ export default async function translatorDashboard(req, res) {
             <article><span>Returned for changes</span><strong>${returned}</strong><small><a href="/team/translator/corrections">Review corrections →</a></small></article>
         </section>
         <section class="trn-quick-tools" aria-label="Language workspace tools">
-            <a class="trn-panel" href="/team/translator/missing-phrases"><span class="trn-tool-symbol" aria-hidden="true">◉</span><strong>Missing translations</strong><span>Discover source phrases and check translation status</span></a>
-            <a class="trn-panel" href="/team/translator/toolkit"><span class="trn-tool-symbol" aria-hidden="true">Aa</span><strong>Language toolkit</strong><span>Scratch editor, terminology and quality checks</span></a>
+            <a class="trn-panel" href="/team/translator/phrases"><span class="trn-tool-symbol" aria-hidden="true">Aa</span><strong>Phrase library</strong><span>Translate, check missing phrases or open the scratchpad</span></a>
             <a class="trn-panel" href="/team/translator/corrections"><span class="trn-tool-symbol" aria-hidden="true">↺</span><strong>Correction inbox</strong><span>${returned} phrase${returned === 1 ? '' : 's'} awaiting your update</span></a>
             <a class="trn-panel" href="/team/translator/tasks?status=review"><span class="trn-tool-symbol" aria-hidden="true">✓</span><strong>Review status</strong><span>${submitted} phrase${submitted === 1 ? '' : 's'} awaiting approval</span></a>
         </section>

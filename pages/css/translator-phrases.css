@@ -228,3 +228,15 @@
 @media(pointer:coarse){
 .trn-v2[data-translator-page="phrases"] .pl-inputs :is(button,label,summary),.trn-v2[data-translator-page="phrases"] .pl-controls button{min-height:2.75rem}
 }
+
+.trn-v2[data-translator-page="phrases"] .pl-scratch [data-scratch-status]:empty{display:none}
+.trn-v2[data-translator-page="phrases"] .pl-scratch .trn-panel-heading{flex-wrap:wrap}
+.trn-v2[data-translator-page="phrases"] .pl-scratch .trn-toolkit-language{max-width:100%}
+.trn-v2[data-translator-page="phrases"] .pl-scratch .trn-input-actions .trn-check-label{display:inline-flex;align-items:center;gap:.5rem;flex-direction:row}
+.trn-v2[data-translator-page="phrases"] .pl-scratch input[type=checkbox]{width:1.1rem;height:1.1rem;flex:none}
+.trn-v2[data-translator-page="phrases"] .pl-scratch :is([data-load-source],[data-use-scratch]){margin:.2rem 0}
+.trn-v2[data-translator-page="phrases"] .pl-scratch [data-scratch] :is(input,textarea,select){max-width:100%;box-sizing:border-box}
+.trn-v2[data-translator-page="phrases"] .pl-scratch .trn-editor-columns textarea[lang=si]{font-family:"Noto Sans Sinhala","Nirmala UI","Iskoola Pota",sans-serif}
+@media(max-width:760px){
+.trn-v2[data-translator-page="phrases"] .pl-scratch :is(.trn-editor-columns,.trn-memory-form){grid-template-columns:minmax(0,1fr)}
+}

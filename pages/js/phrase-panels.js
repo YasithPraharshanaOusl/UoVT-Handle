@@ -8,22 +8,41 @@
     const scratch = find('.pl-scratch');
     const one = key => scratch.querySelector(key);
     const field = () => view().querySelector('[data-toolkit-target]');
-    function openScratch() {
-        if (!one('[data-scratch]')) {
-            const root = one('template').content.firstElementChild.cloneNode(true);
-            root.removeAttribute('data-toolkit');
-            root.dataset.scratch = '';
-            scratch.append(root);
-            root.querySelector('[data-toolkit-language]').value = view().dataset.language;
-            root.dispatchEvent(new Event('scratch:mounted',{bubbles:true}));
-            root.querySelector('[data-toolkit-language]').dispatchEvent(new Event('change'));
-            window.dispatchEvent(new Event('translator-language-change'));
-        }
+    let loading = false;
+    async function openScratch() {
         scratch.showModal();
-        one('[data-toolkit-source]').focus();
+        if (!one('[data-scratch]')) {
+            if (loading) return;
+            loading = true;
+            const notice = one('[data-scratch-status]');
+            notice.textContent = 'Loading tools…';
+            one('[data-load-source]').disabled = one('[data-use-scratch]').disabled = true;
+            try {
+                const url = '/team/translator/toolkit' + (reviewer ? '?workspace=reviewer' : '');
+                const response = await fetch(url,{headers:{'X-Scratch-Editor':'1'},cache:'no-store',mode:'same-origin'});
+                if (!response.ok) throw Error();
+                const data = await response.json();
+                if (data.owner !== shell.dataset.translatorOwner) throw Error();
+                const root = new DOMParser().parseFromString(data.html,'text/html').querySelector('[data-toolkit]');
+                root.removeAttribute('data-toolkit');
+                root.dataset.scratch = '';
+                scratch.append(root);
+                const language = root.querySelector('[data-toolkit-language]');
+                language.value = view().dataset.language;
+                root.dispatchEvent(new Event('scratch:mounted',{bubbles:true}));
+                language.dispatchEvent(new Event('change'));
+                window.dispatchEvent(new Event('translator-language-change'));
+                notice.textContent = '';
+            } catch {
+                notice.textContent = 'Could not load the tools. Close and reopen to retry.';
+                return;
+            } finally { loading = false; }
+        }
+        if (scratch.open) one('[data-toolkit-source]').focus();
         syncScratch();
     }
     function syncScratch() {
+        if (!one('[data-scratch]')) return;
         const target = field();
         const value = one('[data-toolkit-target]').value;
         one('[data-load-source]').disabled = !target;
@@ -180,16 +199,6 @@
 
     }
     for (const button of bar.querySelectorAll('[data-list]')) button.onclick = () => switchList(button.dataset.list === 'missing');
-    shell.addEventListener('click', event => {
-        const a = event.target.closest('.trn-sidebar a,.trn-mobile-nav a');
-        if (!a || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-        const route = new URL(a.href).pathname;
-        if (!['/team/translator/missing-phrases','/team/translator/toolkit'].includes(route)) return;
-        event.preventDefault();
-        if (shell.dataset.mobileOpen === 'true') find('[data-rail-toggle]').click();
-        if (route.endsWith('/toolkit')) openScratch();
-        else switchList(true);
-    });
     shell.addEventListener('submit', event => {
         if (event.target.matches('.phrase-filters') && missing) show(false);
     });
