@@ -22,3 +22,12 @@ Start from main. The starting point for this plan is 8cf8c8f, which introduced f
 The editor modes, inline scan, input palette, shortcut hints, glossary, on-demand style guide and Scratchpad are implemented. Standard is the default. Simple and Advanced are stored per role and username. Manual panel toggles last for the current page. Missing shows a page of scan results, with navigation between registered phrases on that scan page. Use the scan pager for other pages. Use Open full queue for import, registration, verification and assignment.
 
 The sidebar and mobile links now point at the shared library. The toolkit route still handles direct links and supplies the scratch editor on first use. Keep Scratchpad text in the dialog only. A full reload or leaving the page clears it. Do not duplicate the toolkit markup or expose publication controls there. Inspect pages/js/phrase-panels.js before changing the queue, scratchpad or guide. Continue with role-specific device testing and the remaining follow-ups above.
+
+## Software-style layout (current)
+
+- One toolbar row: status pills (All / Pending / Done with library counts, plus the missing scan), language, search, view options, add, bookmarks, CSV, Scratchpad and the three modes. The mode buttons are the only panel toggles.
+- Paging sits under the list. The phrase number and state sit beside "English source". Previous, next, bookmark, delete and the save buttons share one bar; the delete form stays separate from the edit form.
+- From 761px up the page fills the window and each column scrolls on its own.
+- The help column has no tabs: glossary terms, similar translations, lookup, history and reviewer changes (when they exist), placeholder preview, dictionary and style guide. The phone-width preview was removed.
+- pages/js/translator-tooltips.js shows each control's title on hover and keyboard focus. Every icon-only control needs a descriptive title.
+- Read form targets with getAttribute('action'): buttons named "action" shadow form.action.

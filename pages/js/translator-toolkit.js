@@ -112,6 +112,7 @@
             translation.textContent = item.target; translation.dir = 'auto'; translation.lang = language.value;
             button.type = 'button'; button.className = 'trn-secondary'; button.textContent = phraseEditor ? 'Use translation' : 'Use in scratch editor';
             button.disabled = target.readOnly;
+            if (phraseEditor) window.ullmsTranslatorIcon?.(button, 'insert', 'Use this translation');
             button.addEventListener('click', () => {
                 if ((target.value || (!phraseEditor && source.value)) && !window.confirm('Replace the current editor text with this match?')) return;
                 if (!phraseEditor) source.value = String(item.source || '').slice(0, 4000);

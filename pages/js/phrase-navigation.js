@@ -6,10 +6,10 @@
     const find = selector => view.querySelector(selector);
     const icon = window.ullmsTranslatorIcon || (() => {});
     const controls = shell.querySelector('[data-mode-controls]');
-    for (const el of controls?.querySelectorAll('[data-mode]') || []) icon(el, el.dataset.mode, null, true);
-    for (const el of controls?.querySelectorAll('[data-list]') || []) icon(el, el.dataset.list === 'library' ? 'library' : 'alerts', null, true);
-    icon(shell.querySelector('[data-open-scratch]'), 'scratch', 'Scratchpad', true);
+    for (const el of controls?.querySelectorAll('[data-mode]') || []) icon(el, el.dataset.mode, `${el.textContent.trim()} view — ${el.title}`);
+    icon(shell.querySelector('[data-open-scratch]'), 'scratch', 'Scratchpad — try a translation without saving it');
     icon(shell.querySelector('[data-close-scratch]'), 'close', 'Close scratchpad');
+    icon(shell.querySelector('[data-open-lr-help]'), 'help', 'Quick guide: how to translate (සිංහල / English)');
     icon(shell.querySelector('[data-load-source]'), 'load', 'Use current phrase', true);
     icon(shell.querySelector('[data-use-scratch]'), 'insert', 'Insert translation', true);
     const layouts = {simple:[false,false], standard:[true,false], advanced:[true,true]};
@@ -37,12 +37,7 @@
     });
     setMode(mode);
     function syncPanes() {
-        for (const button of view.querySelectorAll('[data-pane]')) {
-            const name = button.dataset.pane;
-            button.hidden = false;
-            button.setAttribute('aria-expanded', String(panes[name]));
-            view.dataset[name] = String(panes[name]);
-        }
+        for (const name of ['queue', 'feed']) view.dataset[name] = String(panes[name]);
     }
     function adjacent(direction) {
         if (view.dataset.missing === 'true') {
@@ -59,29 +54,23 @@
         return sibling?.querySelector('a') || (row && find(direction > 0 ? '[data-phrase-next-page]' : '.phrase-pagination a:not([data-phrase-next-page])'));
     }
     function decorate() {
-        for (const el of view.querySelectorAll('[data-helper-tab]')) icon(el, el.dataset.helperTab);
-        for (const el of view.querySelectorAll('[data-pane]')) icon(el, el.dataset.pane);
         for (const el of view.querySelectorAll('.trn-queue-copy [data-state]')) {
             el.setAttribute('role','img');
             el.closest('a').title = el.textContent;
             icon(el, el.dataset.state === 'translated' ? 'check' : el.dataset.state);
         }
-        icon(find('[data-bookmark-phrase]'), 'bookmark', find('[data-bookmark-phrase]')?.title);
-        icon(find('.trn-filter-more summary'), 'view', 'Sort and page size');
-        icon(find('.trn-phrase-toolbar details:has([name=sourceText]) summary'), 'add', 'Add phrase');
+        icon(find('[data-bookmark-phrase]'), 'bookmark', find('[data-bookmark-phrase]')?.title || 'Bookmark this phrase');
+        icon(find('.trn-filter-more summary'), 'view', 'Sort order and phrases per page');
+        icon(find('.trn-phrase-toolbar details:has([name=sourceText]) summary'), 'add', 'Add a new phrase');
         icon(find('[data-phrase-bookmarks] summary'), 'bookmark', 'Bookmarks');
-        icon(find('.trn-phrase-toolbar details:has(a[href*="export=csv"]) summary'), 'file', 'Import or export CSV');
-        icon(find('[data-delete-one]'), 'remove');
+        icon(find('.trn-phrase-toolbar details:has(a[href*="export=csv"]) summary'), 'file', shell.dataset.reviewer === 'true' ? 'Export CSV' : 'CSV import, export, find and replace');
+        icon(find('[data-delete-one]'), 'remove', 'Delete this phrase');
+        icon(find('[data-read-guide]'), 'guide', 'Read the style guide');
         icon(find('.trn-queue-bulk summary'), 'select','Select phrases for deletion');
-        icon(find('.trn-filterbar button[type=submit]'), 'search', 'Apply filters');
+        icon(find('.trn-filterbar button[type=submit]'), 'search', 'Search and apply filters');
         for (const el of view.querySelectorAll('.phrase-pagination a')) {
             const next = el.hasAttribute('data-phrase-next-page');
             icon(el, next ? 'next' : 'prev', next ? 'Next page' : 'Previous page');
-        }
-        const lookup = find('[data-helper-tab="search"]');
-        if (lookup) {
-            lookup.title = 'Translation memory, glossary, dictionary and style guide';
-            lookup.setAttribute('aria-label', lookup.title);
         }
         const hint = find('[data-save-hint]');
         if (hint && shell.dataset.reviewer === 'true') hint.lastChild.textContent = ' to publish';
@@ -96,10 +85,13 @@
             const to = adjacent(dir);
             const link = document.createElement(to ? 'a' : 'button');
             if (to) link.href = to.href;
-            else link.disabled = true;
+            else {
+                link.type = 'button';
+                link.disabled = true;
+            }
             link.className = 'trn-secondary';
             link.dataset.step = String(dir);
-            icon(link, dir < 0 ? 'prev' : 'next', dir < 0 ? 'Previous phrase' : 'Next phrase');
+            icon(link, dir < 0 ? 'prev' : 'next', dir < 0 ? 'Previous phrase (Alt + ↑)' : 'Next phrase (Alt + ↓)');
             nav.insertBefore(link, find('[data-bookmark-phrase]'));
         }
         const extra = find('[data-advance-save]');
@@ -113,6 +105,16 @@
                 find('[data-save-phrase]').textContent = extra.value === 'publish' ? 'Publish & next' : 'Save draft & next';
             }
         }
+        // Say exactly what each save button will do with the current "advance after saving" setting.
+        const main = find('[data-save-phrase]');
+        if (!main) return;
+        const verb = shell.dataset.reviewer === 'true' ? 'Publish this translation' : 'Save your draft';
+        const advancing = !!window.ullmsTranslatorSettings?.advance && !!extra && !extra.hidden;
+        const keys = window.ullmsTranslatorSettings?.shortcuts === false ? '' : ' (Ctrl / Cmd + Enter)';
+        main.title = verb + (advancing ? ' and open the next phrase' : ' and stay here') + keys;
+        if (extra) extra.title = verb + (advancing ? ' and stay here' : ' and open the next phrase');
+        const submit = find('[data-submit-phrase]');
+        if (submit) submit.title = 'Send this draft to a reviewer';
     }
     let request, saving = false, currentURL = location.href;
     const dirty = () => find('[data-dirty]') || [...view.querySelectorAll('[name=note],[name=sourceText],[name=csv]')].some(el => el.value !== el.defaultValue);
@@ -197,24 +199,18 @@
         }
     }
     shell.addEventListener('click', event => {
-        const pane = event.target.closest('[data-pane]');
-        if (pane) {
-            const name = pane.dataset.pane;
-            panes[name] = !panes[name];
-            syncPanes();
-            
-            return;
-        }
-        const link = event.target.closest('.trn-queue-list a,.trn-editor-nav a,.phrase-pagination a,[data-phrase-bookmarks] a');
+        const link = event.target.closest('.trn-queue-list a,.trn-editor-nav a,.phrase-pagination a,.pl-status a,[data-phrase-bookmarks] a');
         if (!link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
         open(new URL(link.href), undefined, false, link.dataset.step === '-1' && !new URL(link.href).searchParams.has('phrase'));
     });
     shell.addEventListener('submit', event => {
         const form = event.target;
-        if (!form.matches('.phrase-filters,[data-phrase-edit]') || event.defaultPrevented) return;
+        // The dictionary form shares the filter styling but has its own handler.
+        if (!form.matches('.phrase-filters:not([data-dictionary]),[data-phrase-edit]') || event.defaultPrevented) return;
         event.preventDefault();
-        const url = new URL(form.action);
+        // Buttons named "action" shadow form.action, so read the attribute itself.
+        const url = new URL(form.getAttribute('action'), location.href);
         const data = new URLSearchParams(new FormData(form));
         if (form.matches('.phrase-filters')) {
             url.search = data;

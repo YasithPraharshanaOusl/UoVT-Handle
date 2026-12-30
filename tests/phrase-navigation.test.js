@@ -54,7 +54,8 @@ test('rapid selections ignore late responses and pause if the user starts editin
 test('a failed save retains the editor and releases the saving lock',async () => {
     const {events,target,view,calls,mounted,feedback,reply} = fixture();
     target.value = 'පරිවර්තනය';
-    events.submit({target:{matches:key=>key.includes('edit'),action:location.href},submitter:{matches:()=>false,value:'save-draft'},preventDefault(){}});
+    // As in a browser: buttons named "action" shadow the form's action property.
+    events.submit({target:{matches:key=>key.includes('edit'),action:{},getAttribute:()=>location.pathname + location.search},submitter:{matches:()=>false,value:'save-draft'},preventDefault(){}});
     assert.equal(view.inert,true);
     assert.equal(calls[0].options.body.get('action'),'save-draft');
     await reply(0,false);

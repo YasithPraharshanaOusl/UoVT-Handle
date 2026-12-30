@@ -116,8 +116,8 @@ test('phrase workspace keeps navigation and actions compact with responsive filt
     const markup = read('pages/team/translator/phrases.jsx');
     const css = read('pages/css/translator-workspace-v2.css');
     const js = read('pages/js/translator-toolkit.js');
-    assert.match(markup, /trn-phrase-editor-heading[\s\S]*?trn-editor-nav[\s\S]*?data-bookmark-phrase/);
-    assert.match(markup, /trn-phrase-actions-bar[\s\S]*?phrasePagination\(path, library\)\}<\/div>/);
+    assert.match(markup, /trn-editor-actions[\s\S]*?trn-editor-nav[\s\S]*?data-bookmark-phrase[\s\S]*?pl-save/);
+    assert.match(markup, /class="pl-list">\$\{phraseQueue\([^\n]*\$\{phrasePagination\(path, library\)\}<\/div>/);
     assert.match(markup, /data-technical="\$\{isNonTranslatableSource\(selected.source_text\)\}"/);
     assert.match(css, /@media\(max-width:650px\)\{\.trn-v2 \.trn-filterbar\.phrase-filters\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
     assert.match(js, /Technical phrase — no translation required/);

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { phraseQueue, phraseFilters } from '../lib/phrase-library.js';
+import { phraseQueue, phraseFilters, phraseStatusPills } from '../lib/phrase-library.js';
 import { toolkitLookup, toolkitSuggestions } from '../lib/translator-toolkit-view.js';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
@@ -38,11 +38,19 @@ test('new page styling uses scoped theme tokens and scalable readable font sizes
     assert.match(css, /@container \(max-width:45rem\)/);
     assert.equal(JSON.parse(read('tests/css-colour-baseline.json'))['translator-phrases.css'],0);
 });
-test('helper tabs remember the account, support Home/End, and closed bulk selection clears', () => {
+test('helpers show without tabs, and closed bulk selection clears', () => {
     const js = read('pages/js/translator-phrases.js');
-    assert.match(js,/tabKey = 'ullms-phrase-helper:' \+ \(shell\?\.dataset\.translatorOwner/);
-    assert.match(js,/\['Home', 'End'\]/);
-    assert.match(js,/pane\.tabIndex = 0/);
+    assert.doesNotMatch(js,/data-helper-tab|ullms-phrase-helper/);
     assert.match(js,/if \(event\.currentTarget\.open\) return;\s*for \(const input of rows\) input\.checked = false/);
     assert.match(js,/saveHint\.hidden = window\.ullmsTranslatorSettings\?\.shortcuts === false/);
+    assert.doesNotMatch(read('pages/team/translator/phrases.jsx'),/data-helper-tab|data-helper-pane/);
+});
+test('status pills filter the list and the filter form keeps the chosen status', () => {
+    const state = {...library.state, status:'missing'};
+    const pills = phraseStatusPills('/team/translator/phrases', {...library, state});
+    assert.match(pills, /status=missing[^"]*" title="Phrases that still need a translation" aria-current="true">Pending <b>1<\/b>/);
+    assert.match(pills, /title="Translated phrases \(50% complete\)">Done <b>1<\/b>/);
+    const form = phraseFilters('/team/translator/phrases', {...library, state}, true, {pills:true});
+    assert.match(form, /<input type="hidden" name="status" value="missing">/);
+    assert.doesNotMatch(form, /phrase-progress|<select name="status"/);
 });
