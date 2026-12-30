@@ -25,8 +25,8 @@ export default async function(req, res) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Learn why a UoVT student created this independent learning-resource hub for the benefit of fellow students.">
-    <title>${pageTitle('About this student project')}</title>
+    <meta name="description" content="Learn about ULLMS, an independent academic learning platform for students.">
+    <title>${pageTitle('About ULLMS')}</title>
     <link href="/css/global.css" rel="stylesheet">
     <link href="/css/content.css" rel="stylesheet">
     <link href="/css/banners.css" rel="stylesheet">
