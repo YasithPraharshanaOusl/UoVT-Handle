@@ -14,7 +14,7 @@ export default function Footer() {
                 <nav class="footer-links" aria-label="Footer navigation">
                     <div class="public-footer-group">
                         <strong>Explore</strong>
-                        <div><a href="/">Home</a><a href="/about">About</a><a href="/services">Services</a><a href="/about#platform-comparison">Platform comparison</a><a href="/account">My account</a></div>
+                        <div><a href="/">Home</a><a href="/about">About</a><a href="/services">Services</a><a href="/account">My account</a></div>
                     </div>
                     <div class="public-footer-group">
                         <strong>Support</strong>
