@@ -30,3 +30,7 @@
 [data-platform-comparison] :focus-visible { outline:2px solid var(--t-accent); outline-offset:2px; }
 [data-platform-comparison] > #extended-comparison[hidden] { display:none !important; }
 [data-platform-comparison] :is(#feature-comparison,#platform-overview) { scroll-margin-top:6rem; }
+
+[data-platform-comparison] { scroll-margin-top:6rem; }
+[data-platform-comparison] #comparison-title { margin-top:0; }
+[data-platform-comparison] .compare-fit h3 { margin-top:0; }

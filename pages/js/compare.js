@@ -2,6 +2,13 @@
     const root = document.querySelector('[data-platform-comparison]');
     const section = root?.querySelector('#extended-comparison');
     if (!section) return;
+    function restoreAnchor() {
+        const id = location.hash.slice(1);
+        if (['platform-comparison','feature-comparison','platform-overview'].includes(id)) {
+            document.getElementById(id)?.scrollIntoView({ block: 'start' });
+        }
+    }
+    document.addEventListener('site-main-ready', restoreAnchor, { once: true });
     const sequence = '+1234';
     let typed = '';
     let last = 0;
