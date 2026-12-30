@@ -25,7 +25,7 @@ export default async function(req, res) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Learn about ULLMS, an independent academic learning platform for students.">
+    <meta name="description" content="University Learning Links Management Space (ULLMS) — an independent academic learning platform created by Yasith Praharshana at YP Creation Studio.">
     <title>${pageTitle('About ULLMS')}</title>
     <link href="/css/global.css" rel="stylesheet">
     <link href="/css/content.css" rel="stylesheet">
@@ -37,7 +37,7 @@ export default async function(req, res) {
     <main id="siteMain" data-site-page="about" aria-busy="true"><p class="site-main-status" role="status">Loading…</p><noscript><p>This page needs JavaScript to show its text.</p></noscript></main>
 <section id="platform-comparison" class="platform-compare" data-platform-comparison aria-labelledby="comparison-title">
 <h2 id="comparison-title">Compare learning platforms</h2>
-<p>Different platforms serve different educational needs. ULLMS is an independent student-built academic resource hub, designed to complement formal learning systems rather than replace them.</p>
+<p>Different platforms serve different educational needs. ULLMS is an independent academic learning links and resource platform, designed to complement formal learning systems rather than replace them.</p>
 <div class="compare-toolbar"><nav aria-label="Comparison sections"><a href="#feature-comparison">Feature comparison</a><a href="#platform-overview">At a glance</a></nav><div class="compare-legend">${Object.entries(states).map(([key,[symbol,meaning]])=>'<span><span class="compare-status" data-status="'+key+'" aria-hidden="true">'+symbol+'</span> '+meaning+'</span>').join('')}</div></div>
 <h3 id="feature-comparison" class="compare-heading">Feature comparison</h3>
 <div class="compare-table" tabindex="0" role="region" aria-label="Feature comparison matrix">
