@@ -880,7 +880,7 @@
         if (premium && !occasionStylesReady) occasionStylesReady = loadStylesheet('/css/special-day-occasion-premium.css', 'occasion-premium');
         const premiumReady = premium && await occasionStylesReady;
         const newYearEdition = premiumReady && featured.id === 'new-year' &&
-            /^\/(?:(?:about|services|contact|account(?:\/[^?#]*)?)\/?)?$/.test(location.pathname) &&
+            /^\/(?:(?:about|services|contact|compare|account(?:\/[^?#]*)?)\/?)?$/.test(location.pathname) &&
             await loadStylesheet('/css/new-year-experience.css', 'new-year-experience');
         const avuruduEvent = safe.find(event => event.id === 'sinhala-tamil-new-year');
         const enabledAvuruduEffects = new Set(Array.isArray(avuruduEvent?.effects)

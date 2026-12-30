@@ -13,7 +13,7 @@ const featureGroups = [["Learning resources",["Lecture notes and documents","111
 const states = { '1': ['✓','Available'], p: ['◐','Limited or configuration dependent'], '?': ['?','Not verified'], '0': ['—','Not available'] };
 const extendedGroups = [["Resource operations",["Automatic URL type detection","1?????"],["Resource cover management","1?????"],["Duplicate link checks","1?????"],["Bulk import validation preview","1?????"],["Student card preview before publishing","1?????"]],["Platform administration",["Dedicated translator workspace","1?????"],["Translation review and publication","1?????"],["Department representative roles","1?????"],["Student support ticket workflow","1?????"],["Seasonal interface themes","1?????"]],["Formal learning capabilities",["Course authoring","?11111"],["Assessment feedback","?11111"],["Course completion certificates","?pp?1p"],["Question banks","?11?11"],["Rubrics","?111?1"]]];
 function featureMatrix(groups = featureGroups) {
- return groups.map(([group,...features]) => '<tbody><tr><th colspan="7" scope="colgroup">'+group+'</th></tr>'+features.map(([label,values])=>'<tr><th scope="row">'+label+'</th>'+Array.from(values,v=>{const [symbol,meaning]=states[v];return '<td style="text-align:center"><span aria-label="'+meaning+'" title="'+meaning+'">'+symbol+'</span></td>';}).join('')+'</tr>').join('')+'</tbody>').join('');
+ return groups.map(([group,...features]) => '<tbody><tr><th colspan="7" scope="colgroup">'+group+'</th></tr>'+features.map(([label,values])=>'<tr><th scope="row">'+label+'</th>'+Array.from(values,v=>{const [symbol,meaning]=states[v];return '<td><span class="compare-status" data-status="'+v+'" aria-label="'+meaning+'" title="'+meaning+'">'+symbol+'</span></td>';}).join('')+'</tr>').join('')+'</tbody>').join('');
 }
 
 export default function(req,res) {
@@ -28,22 +28,21 @@ export default function(req,res) {
 <p><a href="/">Home</a> / Platform comparison</p>
 <h1>Compare learning platforms</h1>
 <p>Different platforms serve different educational needs. ULLMS is an independent student-built academic resource hub, designed to complement formal learning systems rather than replace them.</p>
-<h2>Feature comparison</h2>
-<p>✓ Available &nbsp; · &nbsp; ◐ Limited or configuration dependent &nbsp; · &nbsp; — Not available &nbsp; · &nbsp; ? Not verified</p>
+<div class="compare-toolbar"><nav aria-label="Comparison sections"><a href="#feature-comparison">Feature comparison</a><a href="#platform-overview">At a glance</a></nav><div class="compare-legend">${Object.entries(states).map(([key,[symbol,meaning]])=>'<span><span class="compare-status" data-status="'+key+'" aria-hidden="true">'+symbol+'</span> '+meaning+'</span>').join('')}</div></div>
+<h2 id="feature-comparison" class="compare-heading">Feature comparison</h2>
 <div class="compare-table" tabindex="0" role="region" aria-label="Feature comparison matrix">
-<table><caption>Indicative feature comparison — availability varies by edition and configuration</caption><thead><tr><th scope="col">Feature</th>${platforms.map(p=>'<th scope="col">'+p[0]+'</th>').join('')}</tr></thead>${featureMatrix()}</table></div>
+<table><caption>Indicative feature comparison — availability varies by edition and configuration</caption><thead><tr><th scope="col">Feature</th>${platforms.map((p,i)=>'<th scope="col">'+p[0]+(i===0?'<small class="compare-tag">Student-built</small>':'')+'</th>').join('')}</tr></thead>${featureMatrix()}</table></div>
 <p>Unverified features are marked with a question mark, not treated as absent. This is a general comparison, not an independently tested product audit.</p>
 <section id="extended-comparison" hidden>
 <h2>Extended feature comparison</h2>
 <p>Additional operational and academic capabilities. Unknown entries require product-specific verification; they do not imply absence.</p>
 <div class="compare-table" tabindex="0" role="region" aria-label="Extended feature comparison">
-<table><caption>Additional comparison criteria</caption><thead><tr><th scope="col">Feature</th>${platforms.map(p=>'<th scope="col">'+p[0]+'</th>').join('')}</tr></thead>${featureMatrix(extendedGroups)}</table></div>
+<table><caption>Additional comparison criteria</caption><thead><tr><th scope="col">Feature</th>${platforms.map((p,i)=>'<th scope="col">'+p[0]+(i===0?'<small class="compare-tag">Student-built</small>':'')+'</th>').join('')}</tr></thead>${featureMatrix(extendedGroups)}</table></div>
 </section>
-<h2>Platforms at a glance</h2>
-<div class="compare-table" tabindex="0" role="region" aria-label="Learning platform comparison">
-<table><caption>Comparison by primary purpose and typical use</caption><thead><tr><th scope="col">Platform</th><th scope="col">Purpose</th><th scope="col">Typical features</th><th scope="col">Typical users</th><th scope="col">Learn more</th></tr></thead><tbody>${platforms.map(p=>'<tr><th scope="row">'+p[0]+'</th>'+p.slice(1).map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')}</tbody></table></div>
-<h2>Where ULLMS fits</h2><p>ULLMS helps students discover and access organised academic resources. For formal course delivery, graded assessments and institutional learning records, consult your institution's designated learning management system.</p>
+<h2 id="platform-overview">Platforms at a glance</h2>
+<div class="compare-cards">${platforms.map(p=>'<article><h3>'+p[0]+'</h3><span class="compare-tag">'+p[1]+'</span><p>'+p[2]+'.</p><p>'+p[3]+'.</p>'+p[4]+'</article>').join('')}</div>
+<div class="compare-fit"><h2>Where ULLMS fits</h2><p>ULLMS helps students discover and access organised academic resources. For formal course delivery, graded assessments and institutional learning records, consult your institution's designated learning management system.</p>
 <p>Features vary by version, configuration and subscription. This overview is not a ranking or an endorsement. Follow the platform links for current product information.</p>
 <p><a href="/about">About ULLMS</a> · <a href="/services">Explore student services</a></p>
-</div></main><footer.comp></footer.comp><script src="/js/compare.js" defer></script></body></html>`);
+</div></div></main><footer.comp></footer.comp><script src="/js/compare.js" defer></script></body></html>`);
 }
