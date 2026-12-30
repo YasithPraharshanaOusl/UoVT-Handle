@@ -521,7 +521,21 @@ test('quick guide is available on both resources and the phrase editor without g
             assert.match(body,/lang="si" data-help-copy/);
             assert.match(body,/lang="en" data-help-copy hidden/);
             assert.match(body,/වෙනස්කම් සුරකින්න/);
-            assert.equal(body.includes('You are a reviewer'),reviewer);
+            const guide = body.match(/<dialog id="lr-help"[\s\S]*?<\/dialog>/)?.[0];
+            assert.ok(guide);
+            for (const lang of ['si', 'en']) {
+                for (const topic of ['translate','tools','resources','shortcuts']) {
+                    const id = 'lr-' + lang + '-' + topic;
+                    assert.ok(guide.includes('aria-controls="' + id + '-body"'));
+                    assert.ok(guide.includes('id="' + id + '-body" aria-labelledby="' + id + '"'));
+                }
+            }
+            assert.match(guide, /<code>\{count\}<\/code>/);
+            assert.doesNotMatch(guide, /<form|type="submit"/);
+            assert.equal(guide.includes('You are a reviewer'),reviewer);
+            assert.equal(guide.includes('Save and publish'),reviewer);
+            assert.equal(guide.includes('Save guide'),reviewer);
+            assert.equal(guide.includes('Submit for review'),!reviewer);
             if (tab === 'guide') assert.equal(body.includes('data-guide-template'),reviewer);
             if (tab === 'terms') assert.equal(body.includes('name="source"'),reviewer);
         }

@@ -48,7 +48,7 @@ export default async function translatorGlossary(req, res) {
         const guide = await store.getTranslationGuide(selected.code) || '';
         const guideAction = '/team/translator/style-guide?' + new URLSearchParams({language:selected.code,workspace:'reviewer'});
         content = `<section class="trn-panel lr-guide"><header><h2>How to write in ${e(selected.name)}</h2>
-            <p class="trn-muted">These rules help everyone write in the same style. Read them in Phrase library → Advanced → Search → Style guide.</p></header>
+            <p class="trn-muted">These rules help everyone write in the same style. In the Phrase library, choose Advanced and open Style guide at the bottom of the help panel.</p></header>
             ${!single ? languagePicker : ''}
             ${!guide ? `<div class="lr-example"><strong>Example rule</strong><p>Keep button labels short and make the action clear.</p>
                 ${sinhala ? '<p>Save changes → <span lang="si">වෙනස්කම් සුරකින්න</span></p>' : '<p>Keep ULLMS and placeholders like {count} unchanged.</p>'}</div>` : ''}
@@ -61,7 +61,7 @@ export default async function translatorGlossary(req, res) {
         const more = result.length > pageSize;
         const terms = result.slice(0, pageSize);
         content = `<section class="trn-panel lr-glossary">
-            <header class="lr-header"><div><h2>Preferred terms · ${e(selected.name)}</h2><p class="trn-muted">Find the team’s wording for a word or short phrase. Matching terms appear in Phrase library → Advanced → Suggestions.</p></div></header>
+            <header class="lr-header"><div><h2>Preferred terms · ${e(selected.name)}</h2><p class="trn-muted">Find the team’s wording for a word or short phrase. In the Phrase library, choose Advanced to see matching terms under Glossary.</p></div></header>
             ${terms.length || q || page > 1 || !single ? languagePicker : ''}
             ${!terms.length && !q && page === 1 ? `<div class="lr-example"><strong>No terms yet</strong>
                 <p>${canManage ? 'Add a word you want the team to use consistently.' : 'Your reviewer can add terms here. You can start translating now.'}</p>

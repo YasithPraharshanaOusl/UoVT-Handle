@@ -9,7 +9,6 @@
     for (const el of controls?.querySelectorAll('[data-mode]') || []) icon(el, el.dataset.mode, `${el.textContent.trim()} view — ${el.title}`);
     icon(shell.querySelector('[data-open-scratch]'), 'scratch', 'Scratchpad — try a translation without saving it');
     icon(shell.querySelector('[data-close-scratch]'), 'close', 'Close scratchpad');
-    icon(shell.querySelector('[data-open-lr-help]'), 'help', 'Quick guide: how to translate (සිංහල / English)');
     icon(shell.querySelector('[data-load-source]'), 'load', 'Use current phrase', true);
     icon(shell.querySelector('[data-use-scratch]'), 'insert', 'Insert translation', true);
     const layouts = {simple:[false,false], standard:[true,false], advanced:[true,true]};

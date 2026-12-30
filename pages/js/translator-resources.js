@@ -2,20 +2,64 @@
     const help = document.getElementById('lr-help');
     const trigger = document.querySelector('[data-open-lr-help]');
     if (trigger && help?.showModal) {
+        const languages = help.querySelectorAll('[data-help-lang]');
+        const copies = help.querySelectorAll('[data-help-copy]');
+        const shell = help.closest('[data-translator-owner]');
+        const key = 'ullms-guide-language:' + shell.dataset.translatorOwner;
+        let language = 'si';
+        try { if (localStorage.getItem(key) === 'en') language = 'en'; } catch { /* Optional preference. */ }
+        let topic = shell.dataset.translatorPage === 'glossary' ? 'resources' : 'translate';
+        function selectTopic() {
+            for (const choice of languages) choice.setAttribute('aria-pressed', String(choice.dataset.helpLang === language));
+            for (const copy of copies) {
+                copy.hidden = copy.lang !== language;
+                if (copy.hidden) continue;
+                for (const tab of copy.querySelectorAll('[role="tab"]')) {
+                    const active = tab.dataset.topic === topic;
+                    tab.setAttribute('aria-selected', String(active));
+                    tab.tabIndex = active ? 0 : -1;
+                    const panel = document.getElementById(tab.getAttribute('aria-controls'));
+                    panel.hidden = !active;
+                    if (active) panel.scrollTop = 0;
+                }
+            }
+        }
         trigger.hidden = false;
         trigger.addEventListener('click', () => {
+            selectTopic();
+            for (const note of help.querySelectorAll('[data-shortcuts-off]')) note.hidden = window.ullmsTranslatorSettings?.shortcuts !== false;
             help.showModal();
             help.scrollTop = 0;
         });
         help.querySelector('[data-close-help]').addEventListener('click', () => help.close());
         help.addEventListener('close', () => trigger.focus({ preventScroll:true }));
-        const languages = help.querySelectorAll('[data-help-lang]');
         for (const choice of languages) {
             choice.addEventListener('click', () => {
-                for (const button of languages) button.setAttribute('aria-pressed', String(button === choice));
-                for (const copy of help.querySelectorAll('[data-help-copy]')) copy.hidden = copy.lang !== choice.dataset.helpLang;
+                language = choice.dataset.helpLang;
+                selectTopic();
+                try { localStorage.setItem(key, language); } catch { /* Keep this session's selection. */ }
             });
         }
+        for (const tab of help.querySelectorAll('[role="tab"]')) {
+            tab.addEventListener('click', () => {
+                topic = tab.dataset.topic;
+                selectTopic();
+            });
+        }
+        help.addEventListener('keydown', event => {
+            // Keep workspace commands out of the dialog. Escape still closes it natively.
+            event.stopPropagation();
+            if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') event.preventDefault();
+            if (event.target.getAttribute('role') !== 'tab' || event.altKey || event.ctrlKey || event.metaKey) return;
+            const tabs = [...event.target.parentElement.querySelectorAll('[role="tab"]')];
+            const index = tabs.indexOf(event.target);
+            const next = {ArrowLeft:index-1, ArrowRight:index+1, Home:0, End:tabs.length-1};
+            if (!Object.hasOwn(next, event.key)) return;
+            event.preventDefault();
+            const tab = tabs[(next[event.key] + tabs.length) % tabs.length];
+            tab.click();
+            tab.focus();
+        });
     }
 
     const root = document.querySelector('.lr-workspace');
