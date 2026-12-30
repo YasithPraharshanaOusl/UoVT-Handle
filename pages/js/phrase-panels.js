@@ -30,7 +30,7 @@
                 const language = root.querySelector('[data-toolkit-language]');
                 language.value = view().dataset.language;
                 root.dispatchEvent(new Event('scratch:mounted',{bubbles:true}));
-                language.dispatchEvent(new Event('change'));
+                root.querySelector('[data-toolkit-target]').lang = language.value;
                 window.dispatchEvent(new Event('translator-language-change'));
                 notice.textContent = '';
             } catch {

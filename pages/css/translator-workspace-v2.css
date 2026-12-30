@@ -261,3 +261,47 @@ html[data-tone="sepia"] body.trn-body:has(.trn-v2)::after{opacity:.35}
     .trn-v2[data-rail-collapsed="true"] .trn-nav-group+.trn-nav-group{padding-top:.5rem;border-top:1px solid var(--t-border)}
     .trn-v2[data-density="compact"] .trn-sidebar .trn-nav-link{line-height:1.4;padding-block:.35rem}
 }
+
+/* One command strip for the phrase editor, scratchpad and toolkit. */
+.trn-v2 .trn-main [data-glyph] svg{width:1.15rem;height:1.15rem;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.trn-v2 .pl-inputs :is(summary,button,label){box-sizing:border-box;cursor:pointer;border:1px solid var(--t-border);padding:.3rem .55rem;min-height:2.35rem;border-radius:.5rem;display:inline-flex;align-items:center;color:var(--t-text);background:var(--t-surface);list-style:none}
+.trn-v2 .pl-inputs label.trn-check-label{display:inline-flex;gap:.4rem;margin:0;flex-direction:row}
+.trn-v2 .pl-inputs input[type=checkbox]{margin:0;padding:0;width:1rem;height:1rem}
+.trn-v2 .pl-inputs details{margin:0;min-width:0}
+.trn-v2 .pl-inputs details[open]{flex:1 1 100%;background:var(--t-surface-muted);padding:.5rem;border-radius:.6rem}
+.trn-v2 .pl-inputs details[open] summary{background:var(--t-soft)}
+.trn-v2 .pl-inputs details[open] label{display:grid;gap:.5rem;min-width:0}
+.trn-v2 .pl-inputs details input[type=file]{width:100%;box-sizing:border-box}
+.trn-v2 .pl-inputs .trn-token-row{display:flex;flex-wrap:wrap;gap:.2rem;margin:.4rem 0 0}
+.trn-v2 .trn-main .pl-inputs .trn-token{min-width:2.35rem;justify-content:center}
+.trn-v2 .pl-inputs,.trn-v2 .trn-field-head{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;min-width:0}
+.trn-v2 .trn-field-head{min-height:2.6rem}
+.trn-v2 .trn-field-head .trn-column-label{margin:0;font-size:1rem}
+.trn-v2 .trn-field-head .trn-muted{margin:0 0 0 auto!important;color:var(--t-muted);font-size:.9375rem}
+.trn-v2 .trn-field-head .trn-toolkit-language{min-width:0;max-width:11rem}
+.trn-v2 .trn-field-head select{padding:.3rem .45rem;font-size:.9375rem;min-height:2.4rem;max-width:100%}
+.trn-v2 .pl-inputs [hidden],.trn-v2 .pl-inputs [data-input-tool-status]:empty,.trn-v2 .trn-toolkit :is([data-toolkit-action],.trn-token-row,[data-toolkit-lookup-status],.trn-memory-results):empty{display:none!important}
+.trn-v2 .pl-inputs [data-input-tool-status]{flex-basis:100%;color:var(--t-muted);overflow-wrap:anywhere}
+.trn-v2 .trn-toolkit{gap:.65rem}
+.trn-v2 .trn-toolkit .trn-panel{padding:.85rem}
+.trn-v2 .trn-toolkit .trn-editor-columns{margin:0;grid-template-columns:repeat(2,minmax(0,1fr))}
+.trn-v2 .trn-toolkit .trn-toolkit-quality{margin-top:.75rem;padding:.55rem .75rem;font-size:.9375rem;display:flex;align-items:center;gap:.45rem .8rem;flex-wrap:wrap}
+.trn-v2 .trn-toolkit .trn-toolkit-quality p{margin:0;font-size:.9375rem}
+.trn-v2 .trn-toolkit .trn-toolkit-quality .trn-token-row{flex-basis:100%;flex-wrap:wrap}
+.trn-v2 .trn-toolkit .trn-toolkit-lookup .trn-panel-heading{display:none}
+.trn-v2 .trn-toolkit .trn-memory-form label{font-size:.9375rem}
+.trn-v2 .trn-toolkit .trn-memory-form :is(input,select){min-height:2.75rem}
+.trn-v2 .trn-toolkit .trn-memory-form [data-glyph]{min-height:2.75rem}
+.trn-v2 .trn-toolkit :is(button,summary)[data-glyph]{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;min-width:2.4rem;min-height:2.4rem;padding:.4rem}
+.trn-v2 .trn-main .trn-toolkit :is([data-copy],.pl-inputs [data-glyph]):is(:hover,[aria-pressed=true]),.trn-v2 .pl-inputs label:has(input:checked){background:var(--t-soft);color:var(--t-accent-dark);border-color:var(--t-accent)}
+.trn-v2 .trn-main [data-glyph]:focus-visible{outline:2px solid var(--t-focus);outline-offset:2px}
+.trn-v2 .trn-main [data-glyph] svg{pointer-events:none}
+.trn-v2[data-editor-layout=stack] .trn-toolkit .trn-editor-columns{grid-template-columns:minmax(0,1fr)}
+@media(max-width:760px){
+.trn-v2 .trn-toolkit .trn-editor-columns{grid-template-columns:minmax(0,1fr)}
+.trn-v2 .trn-toolkit .trn-panel{padding:.6rem}
+.trn-v2 .trn-toolkit .trn-memory-form label{flex-basis:100%;max-width:100%}
+}
+@media(pointer:coarse){
+.trn-v2 .trn-main :is(button,a,summary)[data-glyph],.trn-v2 .pl-inputs :is(button,summary,label){min-width:2.75rem;min-height:2.75rem}
+}

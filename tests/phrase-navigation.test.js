@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
-const script = readFileSync(new URL('../pages/js/phrase-navigation.js', import.meta.url),'utf8');
+const icons = readFileSync(new URL('../pages/js/translator-icons.js', import.meta.url),'utf8');
+const script = icons + readFileSync(new URL('../pages/js/phrase-navigation.js', import.meta.url),'utf8');
 const location = new URL('https://example.org/team/translator/phrases?phrase=1');
 function fixture(stored = new Map()) {
     const localStorage = {getItem:key=>stored.get(key),setItem:(key,value)=>stored.set(key,value)};
@@ -22,7 +23,7 @@ function fixture(stored = new Map()) {
     };
     const shell = {
         dataset:{translatorOwner:owner},
-        querySelector:key => key === '[data-phrase-feedback]' ? feedback : key === '[data-mode-controls]' ? modes : view,
+        querySelector:key => key === '[data-phrase-feedback]' ? feedback : key === '[data-mode-controls]' ? modes : key === '[data-phrase-view]' ? view : null,
         addEventListener:(key,fn) => { events[key] = fn; }
     };
     runInNewContext(script, {
@@ -88,4 +89,30 @@ test('Alt arrows respect composition, shortcut preference and native selects', (
     settings.shortcuts=false;
     events.keydown(key);
     assert.deepEqual(calls,['[data-step="1"]','[data-step="-1"]']);
+});
+
+test('toolbar glyphs expose names and retain the label of a layout preset', () => {
+    const window = {};
+    const element = () => ({
+        dataset:{}, title:'', textContent:'', children:[],
+        setAttribute(key,value){ this[key]=value; },
+        replaceChildren(...nodes){ this.children=nodes; },
+        append(node){ this.children.push(node); }
+    });
+    runInNewContext(icons,{window,document:{createElementNS:element,createElement:element}});
+    const button = element();
+    button.title = 'Editor only';
+    button.textContent = 'Simple';
+    window.ullmsTranslatorIcon(button,'simple',null,true);
+    assert.equal(button['aria-label'],'Simple');
+    assert.equal(button.children[1].textContent,'Simple');
+    assert.equal(button.title,'Simple — Editor only');
+    for (const [name,label] of [['mic','Voice typing'],['stop','Stop listening'],['copy','Copy translation'],['spell','Sinhala spelling'],['scratch','Scratchpad']]) {
+        window.ullmsTranslatorIcon(button,name,label);
+        assert.equal(button.title,label);
+        assert.equal(button['aria-label'],label);
+        assert.equal(button.children.length,1);
+        assert.equal(button.children[0]['aria-hidden'],'true');
+        assert.ok(button.children[0].children[0].d);
+    }
 });

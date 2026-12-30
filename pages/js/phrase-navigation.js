@@ -4,43 +4,17 @@
     let view = shell?.querySelector('[data-phrase-view]');
     if (!view || !feedback || !window.fetch || !window.AbortController) return;
     const find = selector => view.querySelector(selector);
-    const paths = {
-        remove:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7',
-        select:'M4 4h16v16H4zM8 12l3 3 6-7',
-        symbols:'M3 5h18v14H3zM6 9h1m4 0h1m4 0h1M6 12h1m4 0h1m4 0h1M9 15h6',
-        sound:'M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q6 7 0 14',
-        mic:'M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 10a7 7 0 0 0 14 0M12 17v4M9 21h6',
-        prev:'M15 5l-7 7 7 7', next:'M9 5l7 7-7 7',
-        copy:'M8 8h12v13H8zM4 16H3V3h12v1',
-        bookmark:'M6 3h12v18l-6-4-6 4z',
-        queue:'M3 4h18v16H3zM10 4v16M6 9h1M6 13h1',
-        feed:'M3 4h18v16H3zM14 4v16M17 9h1M17 13h1',
-        suggestions:'M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z',
-        search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6',
-        preview:'M2 12Q12-3 22 12Q12 27 2 12zM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
-        history:'M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l4 2',
-        add:'M12 4v16M4 12h16', file:'M5 3h10l4 4v14H5zM9 11h6M9 15h6',
-        view:'M3 7h5m4 0h9M3 17h9m4 0h5M8 5h4v4H8zM12 15h4v4h-4z',
-        check:'M4 12l5 5L20 6', missing:'M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0',
-        technical:'M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16'
-    };
-    function icon(el, name, label) {
-        if (!el || !paths[name]) return;
-        el.title = label || el.textContent.trim();
-        el.setAttribute('aria-label', el.title);
-        el.dataset.glyph = name;
-        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        const path = document.createElementNS(svg.namespaceURI, 'path');
-        svg.setAttribute('viewBox','0 0 24 24');
-        svg.setAttribute('aria-hidden','true');
-        path.setAttribute('d', paths[name]);
-        svg.append(path);
-        el.replaceChildren(svg);
-    }
+    const icon = window.ullmsTranslatorIcon || (() => {});
+    const controls = shell.querySelector('[data-mode-controls]');
+    for (const el of controls?.querySelectorAll('[data-mode]') || []) icon(el, el.dataset.mode, null, true);
+    for (const el of controls?.querySelectorAll('[data-list]') || []) icon(el, el.dataset.list === 'library' ? 'library' : 'alerts', null, true);
+    icon(shell.querySelector('[data-open-scratch]'), 'scratch', 'Scratchpad', true);
+    icon(shell.querySelector('[data-close-scratch]'), 'close', 'Close scratchpad');
+    icon(shell.querySelector('[data-load-source]'), 'load', 'Use current phrase', true);
+    icon(shell.querySelector('[data-use-scratch]'), 'insert', 'Insert translation', true);
     const layouts = {simple:[false,false], standard:[true,false], advanced:[true,true]};
     const panes = {};
     const paneKey = 'ullms-phrase-mode:' + shell.dataset.translatorOwner;
-    const controls = shell.querySelector('[data-mode-controls]');
     let mode = 'standard';
     try {
         const stored = localStorage.getItem(paneKey);
@@ -85,7 +59,6 @@
         return sibling?.querySelector('a') || (row && find(direction > 0 ? '[data-phrase-next-page]' : '.phrase-pagination a:not([data-phrase-next-page])'));
     }
     function decorate() {
-        for (const el of view.querySelectorAll('[data-copy]')) icon(el, 'copy');
         for (const el of view.querySelectorAll('[data-helper-tab]')) icon(el, el.dataset.helperTab);
         for (const el of view.querySelectorAll('[data-pane]')) icon(el, el.dataset.pane);
         for (const el of view.querySelectorAll('.trn-queue-copy [data-state]')) {
@@ -100,45 +73,10 @@
         icon(find('.trn-phrase-toolbar details:has(a[href*="export=csv"]) summary'), 'file', 'Import or export CSV');
         icon(find('[data-delete-one]'), 'remove');
         icon(find('.trn-queue-bulk summary'), 'select','Select phrases for deletion');
-        const tools = find('[data-input-tools]');
-        if (tools) {
-            const strip = document.createElement('div');
-            strip.className = 'pl-inputs';
-            const symbols = tools.querySelector('.trn-token-row');
-            const details = document.createElement('details');
-            const summary = document.createElement('summary');
-            icon(summary,'symbols','Special characters');
-            details.append(summary,symbols);
-            const label = tools.querySelector('[data-singlish-control]');
-            label.querySelector('span').textContent = 'Singlish';
-            label.title = 'Convert Singlish as you type';
-            const voice = tools.querySelector('[data-voice-type]');
-            const read = tools.querySelector('[data-read-aloud]');
-            const spelling = tools.querySelector('[data-sinhala-spelling]');
-            spelling.querySelector('summary').textContent = 'Spelling';
-            for (const [button, glyph] of [[voice,'mic'],[read,'sound']]) {
-                icon(button,glyph);
-                const observer = new MutationObserver(() => {
-                    if (button.textContent) {
-                        button.setAttribute('aria-pressed', String(button.textContent.startsWith('Stop')));
-                        icon(button,glyph);
-                    }
-                });
-                observer.observe(button,{childList:true});
-            }
-            strip.append(details,label,voice,read,spelling);
-            const status = tools.querySelector('[data-input-tool-status]');
-            tools.replaceWith(strip,status);
-            strip.dataset.palette = '';
-            const target = find('[data-toolkit-target]');
-            const row = find('.trn-target-editor');
-            row.append(strip);
-            strip.after(status);
-            const singlish = label.querySelector('input');
-            const key = paneKey + ':singlish';
-            try { singlish.checked = sessionStorage.getItem(key) === '1'; } catch {}
-            singlish.onchange = () => { try { sessionStorage.setItem(key, singlish.checked ? '1' : '0'); } catch {} };
-            for (const button of symbols.querySelectorAll('button')) button.addEventListener('click', () => { details.open = false; target.focus(); });
+        icon(find('.trn-filterbar button[type=submit]'), 'search', 'Apply filters');
+        for (const el of view.querySelectorAll('.phrase-pagination a')) {
+            const next = el.hasAttribute('data-phrase-next-page');
+            icon(el, next ? 'next' : 'prev', next ? 'Next page' : 'Previous page');
         }
         const lookup = find('[data-helper-tab="search"]');
         if (lookup) {

@@ -11,5 +11,5 @@ export default async function translatorToolkit(req, res) {
     }
     const body = `<section class="trn-page-intro"><p>Prepare text, check placeholders and search published translations.</p><a class="trn-secondary" href="/team/translator/phrases${workspace ? '?workspace=reviewer' : ''}">Open phrase library →</a></section>
         ${scratchEditor(languages, workspace)}`;
-    res.send(translatorShell({ title:'Language toolkit', user, active:'toolkit', body, csrfToken:req.translator.csrfToken, scripts:['/js/translator-toolkit.js', '/js/translator-input-tools.js'] }));
+    res.send(translatorShell({ title:'Language toolkit', user, active:'toolkit', body, csrfToken:req.translator.csrfToken, scripts:['/js/translator-icons.js', '/js/translator-toolkit.js', '/js/translator-input-tools.js'] }));
 }

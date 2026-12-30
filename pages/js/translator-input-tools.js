@@ -9,6 +9,27 @@
     const language = root.querySelector('[data-toolkit-language]');
     const tools = root.querySelector('[data-input-tools]');
     const status = tools.querySelector('[data-input-tool-status]');
+    const icon = window.ullmsTranslatorIcon || (() => {});
+    const symbols = tools.querySelector('[data-symbols]');
+    icon(symbols.querySelector('summary'), 'symbols');
+    icon(tools.querySelector('[data-sinhala-spelling] summary'), 'spell');
+    icon(root.querySelector('[data-toolkit-lookup] button[type=submit]'), 'search');
+    icon(root.querySelector('[data-dictionary] button[type=submit]'), 'search');
+    // Reuse the same tools when the editor is mounted in the dialog or swapped in place.
+    for (const copy of root.querySelectorAll('[data-copy]')) {
+        icon(copy, 'copy');
+        const editor = copy.parentElement;
+        const heading = document.createElement('div');
+        heading.className = 'trn-field-head';
+        editor.prepend(heading);
+        heading.append(...editor.querySelectorAll('.trn-column-label,.trn-toolkit-language,[data-source-count],[data-target-count]'), copy);
+    }
+    root.querySelector('.trn-target-editor').append(tools);
+    function audioButton(button, name, label, active = false) {
+        button.textContent = label;
+        button.setAttribute('aria-pressed', String(active));
+        icon(button, active ? 'stop' : name, label);
+    }
     const common = { oya: 'ඔයා', oyata: 'ඔයාට', oyage: 'ඔයාගේ', oyala: 'ඔයාලා', mama: 'මම', api: 'අපි', hari: 'හරි', ayubowan: 'ආයුබෝවන්' };
     const vowels = {
         aee: ['ඈ', 'ෑ'], aa: ['ආ', 'ා'], ae: ['ඇ', 'ැ'], ii: ['ඊ', 'ී'], uu: ['ඌ', 'ූ'],
@@ -49,10 +70,16 @@
     }
     for (const button of tools.querySelectorAll('[data-insert-character]')) {
         button.disabled = target.readOnly;
-        button.addEventListener('click', () => replace(button.dataset.insertCharacter));
+        button.addEventListener('click', () => { symbols.open = false; replace(button.dataset.insertCharacter); });
     }
 
     const singlish = tools.querySelector('[data-singlish]');
+    const owner = root.closest('[data-translator-owner]')?.dataset.translatorOwner;
+    const key = 'ullms-phrase-mode:' + owner + ':singlish';
+    try { singlish.checked = sessionStorage.getItem(key) === '1'; } catch {}
+    singlish.addEventListener('change', () => {
+        try { sessionStorage.setItem(key, singlish.checked ? '1' : '0'); } catch {}
+    });
     const singlishLabel = tools.querySelector('[data-singlish-control]');
     const showSinglish = () => { singlishLabel.hidden = target.readOnly || language.value !== 'si'; };
     language.addEventListener('change', showSinglish);
@@ -107,8 +134,10 @@
     const voice = tools.querySelector('[data-voice-type]');
     if (Voice && !target.readOnly) {
         voice.hidden = false;
+        audioButton(voice, 'mic', 'Voice typing');
         let recognition;
         if (root.hasAttribute('data-phrase-toolkit')) document.addEventListener('phrase:leaving', () => recognition?.abort(), { once:true });
+        root.closest('dialog')?.addEventListener('close', () => recognition?.abort());
         voice.addEventListener('click', () => {
             if (recognition) { recognition.stop(); return; }
             const start = target.selectionStart, end = target.selectionEnd, original = target.value;
@@ -120,8 +149,8 @@
                 if (text) { replace(text, start, end); status.textContent = 'Voice text inserted.'; }
             };
             recognition.onerror = () => { status.textContent = 'Voice typing is unavailable for this browser, microphone or language.'; };
-            recognition.onend = () => { recognition = null; voice.textContent = 'Voice typing'; };
-            try { recognition.start(); voice.textContent = 'Stop listening'; status.textContent = 'Listening…'; }
+            recognition.onend = () => { recognition = null; audioButton(voice, 'mic', 'Voice typing'); };
+            try { recognition.start(); audioButton(voice, 'mic', 'Stop listening', true); status.textContent = 'Listening…'; }
             catch { recognition = null; status.textContent = 'Voice typing could not start.'; }
         });
     }
@@ -129,6 +158,7 @@
     const read = tools.querySelector('[data-read-aloud]');
     if (window.speechSynthesis && window.SpeechSynthesisUtterance) {
         read.hidden = false;
+        audioButton(read, 'sound', 'Read aloud');
         read.addEventListener('click', () => {
             const synth = window.speechSynthesis;
             if (synth.speaking) { synth.cancel(); return; }
@@ -138,9 +168,9 @@
             const available = synth.getVoices().find(item => item.lang.split('-')[0] === language.value.split('-')[0]);
             if (!available && synth.getVoices().length) { status.textContent = 'No voice is available for this language.'; return; }
             if (available) spoken.voice = available;
-            spoken.onstart = () => { read.textContent = 'Stop reading'; };
-            spoken.onend = () => { read.textContent = 'Read aloud'; };
-            spoken.onerror = () => { read.textContent = 'Read aloud'; status.textContent = 'This device could not read the translation aloud.'; };
+            spoken.onstart = () => { audioButton(read, 'sound', 'Stop reading', true); };
+            spoken.onend = () => { audioButton(read, 'sound', 'Read aloud'); };
+            spoken.onerror = () => { audioButton(read, 'sound', 'Read aloud'); status.textContent = 'This device could not read the translation aloud.'; };
             synth.speak(spoken);
         });
     }
