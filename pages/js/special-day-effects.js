@@ -732,7 +732,8 @@
         let cells = null;
         let arrived = false;
         function renderCelebration() {
-            if (arrived) return;
+            // A banner built after midnight calls this twice: the heading only exists once the timer is inside the banner.
+            if (arrived && !node.parentElement) return;
             arrived = true;
             node.classList.add('ny-arrived');
             node.setAttribute('role', 'group');
@@ -849,15 +850,14 @@
             const yearProgress = newYearProgress(newYearEvent.countdownAt);
             const newYearStatus = newYearCountdown(newYearEvent.countdownAt, newYearEdition);
             inner.append(yearProgress.element, newYearStatus);
-            const progressTimer = setInterval(() => {
-                if (!yearProgress.element.isConnected) { clearInterval(progressTimer); return; }
-                yearProgress.refresh();
-            }, 60000);
-            // The target may already have passed before the banner is attached to the DOM.
             if (newYearStatus.classList.contains('ny-arrived')) {
-                yearProgress.element.remove();
-                inner.classList.remove('has-countdown');
-                inner.classList.add('has-arrived');
+                // Midnight had already passed when the page loaded: show the greeting now.
+                newYearStatus.dispatchEvent(new Event('ny-preview-arrival'));
+            } else {
+                const progressTimer = setInterval(() => {
+                    if (!yearProgress.element.isConnected) { clearInterval(progressTimer); return; }
+                    yearProgress.refresh();
+                }, 60000);
             }
         }
         inner.append(createEffectsToggle(newYearEdition));

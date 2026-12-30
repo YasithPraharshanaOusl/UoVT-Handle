@@ -18,18 +18,26 @@ class Element {
         this.classList = {
             contains: name => this.className.split(' ').includes(name),
             add: name => { if (!this.classList.contains(name)) this.className += ' ' + name; },
-            toggle: name => {
+            remove: name => { this.className = this.className.split(' ').filter(item => item !== name).join(' '); },
+            toggle: (name, force) => {
                 const has = this.classList.contains(name);
+                if (force === has) return has;
                 this.className = has ? this.className.split(' ').filter(item => item !== name).join(' ') : this.className + ' ' + name;
                 return !has;
             }
         };
         if (tag === 'template') this.content = { firstElementChild: new Element('svg') };
     }
-    append(...nodes) { this.children.push(...nodes); }
+    append(...nodes) { for (const node of nodes) node.parentElement = this; this.children.push(...nodes); }
     prepend(...nodes) { this.children.unshift(...nodes); }
     setAttribute(name, value) { this.attributes[name] = value; }
     addEventListener(name, handler) { this.handlers[name] = handler; }
+    dispatchEvent(event) { this.handlers[event.type]?.(event); }
+    remove() {
+        if (this.parentElement) this.parentElement.children = this.parentElement.children.filter(child => child !== this);
+        this.parentElement = null;
+    }
+    querySelector(selector) { return find(this, selector.slice(1)) || null; }
 }
 const find = (node, cls) => node.classList.contains(cls) ? node : node.children.map(child => find(child, cls)).find(Boolean);
 
@@ -38,9 +46,9 @@ function setup(hidden = false) {
     const root = new Element('html');
     const storage = new Map();
     const context = {
-        document: { documentElement: root, createElement: tag => new Element(tag), visibilityState: hidden ? 'hidden' : 'visible' },
-        window: { location: { search: '' } },
-        URLSearchParams, Intl, Date,
+        document: { documentElement: root, body: new Element('body'), createElement: tag => new Element(tag), addEventListener() {}, visibilityState: hidden ? 'hidden' : 'visible' },
+        window: { location: { search: '' }, matchMedia: () => ({ matches: false, addEventListener() {} }), addEventListener() {}, dispatchEvent() {} },
+        URLSearchParams, Intl, Date, CustomEvent: class {}, Event: class { constructor(type) { this.type = type; } },
         localStorage: { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value) },
         setInterval: () => ++intervals,
         clearInterval() {}
@@ -91,14 +99,17 @@ test('New Year countdown also works with overlapping Christmas and initializes w
     const timer = find(banner, 'special-day-countdown');
     assert.equal(timer.attributes.role, 'timer');
     assert.match(timer.textContent, /\d\d:\d\d:\d\d/);
-    assert.equal(app.intervalCount(), 1);
+    assert.equal(app.intervalCount(), 2); // the countdown and the year-progress refresh
 });
 
 test('expired countdown welcomes the new year without a repeating timer', () => {
     const app = setup();
     const event = occasion('new-year', { countdownAt: Date.now() - 1000 });
     const banner = app.build([event], event, false, false);
-    assert.match(find(banner, 'special-day-countdown').textContent, /^Welcome \d{4}$/);
+    assert.match(find(banner, 'special-day-title').textContent, /^Happy New Year \d{4}$/);
+    assert.equal(find(banner, 'special-day-message').textContent, 'May the year ahead bring new ideas, steady progress and success.');
+    assert.equal(find(banner, 'special-day-countdown'), undefined);
+    assert.equal(find(banner, 'ny-year-progress'), undefined);
     assert.equal(app.intervalCount(), 0);
 });
 
