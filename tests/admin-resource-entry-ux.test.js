@@ -169,3 +169,23 @@ test('new form styling stays theme-token based and adapts to narrow screens', ()
     assert.match(uxStyles, /var\(--t-surface\)/);
     assert.match(uxStyles, /var\(--t-border\)/);
 });
+
+test('single resource guidance preserves a typed label and requires the review action', () => {
+    assert.match(page, /type="button" data-suggest-label hidden/);
+    assert.match(script, /if \(!labelInput\.value\.trim\(\)\) labelInput\.value = suggestedLabel/);
+    assert.match(script, /activeStep !== 3 \|\| event\.submitter !== saveButton/);
+    assert.match(script, /!cover\.value\.trim\(\) \|\| safeAddress\(cover\.value\.trim\(\)\)/);
+    assert.match(script, /if \(activeStep === 3\) renderStudentCardPreview/);
+    assert.match(wizardStyles, /@container resource-entry/);
+});
+
+test('bulk preview allows remapping and keeps invalid rows away from confirmation', () => {
+    assert.match(page, /type="button" data-first-issue/);
+    assert.match(importScript, /state\.step === 1\) nextButton\.disabled = !fileReady \|\| !audience\.ready;/);
+    assert.match(importScript, /state\.step === 2\) nextButton\.disabled = !fileReady \|\| !audience\.ready \|\| needsMapping \|\| invalid > 0/);
+    assert.match(importScript, /state\.step !== 3 \|\| event\.submitter !== submit/);
+    assert.match(importScript, /if \(request !== cloudRequest\) return/);
+    const remap = importScript.slice(importScript.indexOf("select.addEventListener('change'"), importScript.indexOf('function showFeedback'));
+    assert.match(remap, /state\.matrix\[row\.sourceRow - 1\]/);
+    assert.doesNotMatch(remap, /applyMapping\(\)/);
+});

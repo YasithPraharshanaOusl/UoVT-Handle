@@ -18,7 +18,48 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
         const semesterCaption = form.querySelector('[data-semester-caption]');
         const selectedScope = () => form.querySelector('[name="periodKind"]:checked')?.value || 'semester';
         const selectedAudience = () => form.querySelector('[name="visibilityMode"]:checked')?.value || '';
+        const address = form.querySelector('#url');
+        const cover = form.querySelector('#subjectImageUrl');
+        const batchInput = form.querySelector('#batch');
+        const validBatch = () => !batchInput.value.trim() || /^[A-Za-z0-9][A-Za-z0-9 ./,&+-]{0,19}$/.test(batchInput.value.trim());
+        const labelInput = form.querySelector('#label');
+        const suggestion = form.querySelector('[data-suggest-label]');
+        const urlHint = form.querySelector('#resourceUrlHint');
+        const coverHint = form.querySelector('#coverUrlHint');
+        const coverHelp = coverHint.textContent;
+        let suggestedLabel = '';
         let activeStep = 0;
+
+        function safeAddress(raw) {
+            if (raw.length > 2048 || !/^https:\/\/[^/]/i.test(raw) || /[\s\u0000-\u001f\u007f"'<>\\]/.test(raw)) return false;
+            try {
+                const url = new URL(raw);
+                return Boolean(url.hostname && !url.username && !url.password);
+            } catch { return false; }
+        }
+
+        function guideLink() {
+            batchInput.setAttribute('aria-invalid', String(!validBatch()));
+            const value = address.value.trim();
+            const valid = safeAddress(value);
+            const invalidCover = Boolean(cover.value.trim() && !safeAddress(cover.value.trim()));
+            address.setAttribute('aria-invalid', String(Boolean(value && !valid)));
+            cover.setAttribute('aria-invalid', String(invalidCover));
+            const message = 'Use a complete https:// address without spaces or sign-in details.';
+            urlHint.textContent = value && !valid ? message : 'Paste a full HTTPS link to detect its platform.';
+            coverHint.textContent = invalidCover ? message : coverHelp;
+            const type = form.querySelector('#linkType').value;
+            const playlist = valid && new URL(value).searchParams.has('list');
+            suggestedLabel = ({ yt: playlist ? 'Watch playlist' : 'Watch video', drive: 'Open in Google Drive',
+                telegram: 'Open in Telegram', whatsapp: 'Open in WhatsApp' })[type] || 'Open resource';
+            suggestion.hidden = !valid || Boolean(labelInput.value.trim());
+            suggestion.textContent = 'Use “' + suggestedLabel + '”';
+        }
+        suggestion.addEventListener('click', () => {
+            if (!labelInput.value.trim()) labelInput.value = suggestedLabel;
+            labelInput.dispatchEvent(new Event('input', { bubbles: true }));
+            labelInput.focus();
+        });
         form.noValidate = true;
 
         function audienceSummary() {
@@ -28,7 +69,9 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
             const selector = mode === 'course' ? '[name="degreeCourseIds"]'
                 : mode === 'university' ? '[name="universityIds"]'
                     : mode === 'faculty' ? '[name="facultyIds"]' : '[name="departmentIds"]';
-            const selectedCount = form.querySelectorAll(`${selector}:checked`).length;
+            const selected = form.querySelectorAll(`${selector}:checked`);
+            const selectedCount = selected.length;
+            if (selectedCount === 1 && selected[0].dataset.label) return selected[0].dataset.label;
             if (mode === 'university') return selectedCount === 1 ? 'Whole university' : `${selectedCount} universities`;
             if (mode === 'faculty') return selectedCount === 1 ? 'Whole faculty' : `${selectedCount} faculties`;
             if (mode === 'course') return `${selectedCount} ${selectedCount === 1 ? 'degree course' : 'degree courses'}`;
@@ -87,7 +130,7 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
             const picture = form.querySelector('#subjectImageUrl')?.value.trim()
                 || form.querySelector('#subjectImageSample')?.value || '';
 
-            renderStudentCardPreview(form.querySelector('[data-student-card-preview]'), {
+            if (activeStep === 3) renderStudentCardPreview(form.querySelector('[data-student-card-preview]'), {
                 title: titleText,
                 picture,
                 category: category?.value,
@@ -97,20 +140,20 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
                 batch
             });
             text('[data-preview-meta]', `${categoryText} • ${periodLabel()}`);
-            text('[data-preview-audience]', `Will appear under ${categoryText} · ${periodLabel()} · Audience: ${audienceSummary()}`);
+            text('[data-preview-audience]', selectedAudience() === 'admin' ? 'Admin only · Hidden from students'
+                : `Will appear under ${categoryText} · ${periodLabel()} · Audience: ${audienceSummary()}`);
         }
 
         function stepReady(index) {
             if (index === 1) {
-                return Boolean(category?.value) && Boolean(periodValue());
+                return Boolean(category?.value) && Boolean(periodValue()) && validBatch();
             }
             if (index === 2) {
-                let secureUrl = false;
-                try { secureUrl = new URL(form.querySelector('#url')?.value || '').protocol === 'https:'; } catch { secureUrl = false; }
                 return Boolean(title?.value.trim())
                     && Boolean(form.querySelector('#label')?.value.trim())
                     && Boolean(form.querySelector('#linkType')?.value)
-                    && secureUrl;
+                    && safeAddress(address.value.trim())
+                    && (!cover.value.trim() || safeAddress(cover.value.trim()));
             }
             if (index === 0) {
                 const mode = selectedAudience();
@@ -143,8 +186,15 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
             });
             const saveSummary = form.querySelector('[data-resource-save-summary]');
             if (saveSummary) {
-                const ready = complete.slice(0, 3).every(Boolean);
-                saveSummary.textContent = `${ready ? 'Ready to save' : 'Complete the required fields to save'} · Audience: ${audienceSummary()}`;
+                const missing = !complete[0] ? 'Choose who can see the resource'
+                    : !validBatch() ? 'Check the batch, for example 20/21 or B 24'
+                    : !complete[1] ? 'Choose a category and study period'
+                    : !title.value.trim() ? 'Enter a subject or title'
+                    : !safeAddress(address.value.trim()) ? 'Add a valid HTTPS link'
+                    : !labelInput.value.trim() ? 'Enter or use the suggested button label'
+                    : !complete[2] ? 'Check the custom image URL' : '';
+                saveSummary.textContent = !complete[0] || !validBatch() ? missing : 'Audience: ' + audienceSummary()
+                    + (activeStep >= 2 ? ' · ' + (missing || (activeStep === 3 ? 'Ready to save' : 'Ready for review')) : '');
             }
             const reviewDetails = [
                 audienceSummary(),
@@ -168,7 +218,10 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
                     ? 'Ready to save · All required information is complete.'
                     : `Missing information · ${!complete[0] ? 'Choose an audience before saving.' : !complete[1] ? 'Choose a category and scope before saving.' : 'Add a resource title, button label, and secure URL.'}`;
             }
-            if (nextButton) nextButton.disabled = !complete[activeStep];
+            if (nextButton) {
+                nextButton.disabled = !complete[activeStep];
+                nextButton.textContent = ['Scope →', 'Link details →', 'Review →'][activeStep] || 'Next';
+            }
             if (saveButton) saveButton.disabled = !complete.slice(0, 3).every(Boolean);
         }
 
@@ -182,6 +235,7 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
                 if (stepIndex === activeStep) item.querySelector('a')?.setAttribute('aria-current', 'step');
                 else item.querySelector('a')?.removeAttribute('aria-current');
             });
+            if (activeStep === 3) updatePreview();
             updateProgress();
             if (focus) {
                 const heading = steps[activeStep]?.querySelector('.admin-step-head h2');
@@ -208,7 +262,7 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
             return stepReady(activeStep);
         }
 
-        const refresh = () => { updateScopeSelection(); updateSemesterCaption(); updatePreview(); updateProgress(); };
+        const refresh = () => { updateScopeSelection(); updateSemesterCaption(); guideLink(); updatePreview(); updateProgress(); };
         form.querySelectorAll('[data-progress-item] a').forEach((link, index) => link.addEventListener('click', event => {
             event.preventDefault();
             setStep(index, { focus: true });
@@ -223,6 +277,11 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
         });
         form.addEventListener('admin-resource:set-step', event => setStep(event.detail?.step, { focus: true }));
         form.addEventListener('submit', event => {
+            if (activeStep !== 3 || event.submitter !== saveButton) {
+                event.preventDefault();
+                if (activeStep !== 3) nextButton.click();
+                return;
+            }
             const firstIncomplete = steps.findIndex((_, index) => !stepReady(index));
             if (firstIncomplete >= 0) {
                 event.preventDefault();

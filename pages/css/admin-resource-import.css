@@ -133,3 +133,54 @@
 }
 
 [data-resource-scope-picker]:disabled, [data-default-scope-picker]:disabled { opacity: .45; }
+
+#admin-main [data-import-step="1"] { gap: .875rem; }
+#admin-main [data-import-step="1"] > :first-child { grid-column: 1 / -1; }
+#admin-main [data-import-step="1"] .admin-scope-picker { margin: 0; padding: .65rem; min-width: 0; }
+#admin-main [data-import-step="1"] .admin-scope-options { display: flex; flex-wrap: wrap; gap: .5rem; }
+#admin-main [data-import-step="1"] .admin-scope-choice { padding: .55rem; min-height: 2.75rem; gap: .4rem; flex: auto; }
+#admin-main [data-import-step="1"] .admin-scope-choice small { display: none; }
+#admin-main [data-import-step="1"] .admin-step-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: .7rem;
+}
+#admin-main [data-import-step="1"] .admin-step-grid > :first-child { grid-column: 1 / -1; }
+#admin-main .admin-bulk-import :is(.admin-upload-group > label.admin-upload-zone) {
+    min-height: 9rem;
+    gap: .35rem;
+    padding: 1rem;
+}
+#admin-main .admin-bulk-import :is(.admin-upload-zone small, .admin-import-source-tabs button, .admin-column-guide summary, .admin-column-map-grid label, .admin-preview-tools label, .admin-preview-table [data-row-status]) { font-size: .9rem; }
+#admin-main .admin-bulk-import :is(.admin-step-grid select, .admin-column-map-grid select, .admin-preview-tools select, .admin-preview-tools input, .admin-preview-table input) { font-size: .95rem; }
+#admin-main .admin-bulk-import [data-first-issue] { justify-self: start; }
+#admin-main .admin-bulk-import [data-preview-field] { scroll-margin-block: 7rem; }
+#admin-main .admin-bulk-import .admin-import-footer { position: static; }
+#admin-main .admin-bulk-import .admin-upload-feedback { overflow-wrap: anywhere; }
+@container resource-entry (min-width: 53rem) {
+    #admin-main [data-import-step="1"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container resource-entry (max-width: 50rem) {
+    #admin-main .admin-preview-tools { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
+}
+#admin-main .admin-bulk-import .admin-import-source-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .2rem; }
+#admin-main .admin-bulk-import .admin-import-source-tabs button { min-width: 0; white-space: normal; padding-inline: .25rem; overflow-wrap: anywhere; }
+#admin-main .admin-bulk-import .admin-import-card-head > .admin-preview-actions { display: flex; flex: 1 1 100%; flex-wrap: wrap; }
+#admin-main .admin-bulk-import :is(.admin-preview-actions button, .admin-import-counts, .admin-error-filter, .admin-import-source-panel textarea, .admin-column-pill) { font-size: .925rem; }
+#admin-main .admin-bulk-import .admin-column-guide { padding: .65rem; gap: .5rem; }
+#admin-main .admin-bulk-import .admin-upload-zone:has(+ input:focus-visible),
+#admin-main .admin-bulk-import [data-map-field]:focus-visible { outline: 2px solid var(--t-accent-dark); outline-offset: 2px; }
+#admin-main .admin-import-confirm { white-space: pre-line; overflow-wrap: anywhere; line-height: 1.7; }
+/* Keep the keyboard-accessible native picker inside its drop zone. */
+#admin-main .admin-upload-group { position: relative; }
+#admin-main .admin-upload-group > .admin-upload-input {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 1px;
+    min-width: 0;
+    height: 1px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    clip-path: inset(50%);
+}

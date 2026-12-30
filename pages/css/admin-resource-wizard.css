@@ -361,3 +361,152 @@
 }
 
 [data-resource-scope-picker]:disabled, [data-default-scope-picker]:disabled { opacity: .45; }
+
+/* Add one and import share a single, compact workspace. */
+#admin-main.admin-add-resource {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 1rem;
+    align-content: start;
+    align-items: center;
+    padding-block: 1.25rem 2rem;
+    container: resource-entry / inline-size;
+}
+#admin-main.admin-add-resource > * { grid-column: 1 / -1; min-width: 0; }
+#admin-main.admin-add-resource > .am-page-head { grid-column: 1; margin: 0; }
+#admin-main.admin-add-resource > .am-tabs { grid-column: 2; position: static; margin: 0; }
+#admin-main.admin-add-resource :is(.am-intro, .admin-bulk-import > h2, .admin-import-intro, .admin-resource-progress-head, .admin-visibility > legend, .admin-progress-state) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+#admin-main.admin-add-resource :is(.admin-import-kicker, .admin-step-num, [hidden]) { display: none !important; }
+#admin-main.admin-add-resource :is(#resourceForm, .admin-bulk-import, [data-bulk-import-form]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .875rem;
+    margin: 0;
+}
+#admin-main :is(.admin-resource-progress, .admin-import-stepper) { margin: 0; }
+#admin-main :is(.admin-resource-progress, .admin-import-stepper) ol {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-template-columns: none;
+    gap: .5rem;
+}
+#admin-main :is(.admin-resource-progress a, .admin-import-stepper li) {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    min-height: 2.75rem;
+    padding: .5rem .75rem;
+    border: 0;
+    border-bottom: 2px solid var(--t-border);
+    border-radius: var(--r-sm) var(--r-sm) 0 0;
+    background: transparent;
+    color: var(--t-muted);
+    box-shadow: none;
+}
+#admin-main :is(.admin-resource-progress a, .admin-import-stepper li):is([aria-current="step"], :hover) {
+    border-color: var(--t-accent-dark);
+    background: var(--t-soft);
+    color: var(--t-accent-dark);
+}
+#admin-main :is(.admin-progress-label, .admin-import-stepper strong) {
+    display: block;
+    white-space: normal;
+    font-size: .95rem;
+    color: inherit;
+    line-height: 1.35;
+}
+#admin-main :is(.admin-progress-number, .admin-import-stepper li > span) {
+    width: 1.55rem;
+    height: 1.55rem;
+    font-size: .9rem;
+}
+#admin-main.admin-add-resource :is(.admin-step, .admin-import-card) {
+    margin: 0;
+    padding: 1.1rem;
+    gap: .8rem;
+    align-content: start;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+}
+#admin-main.admin-add-resource :is(.admin-step-head, .admin-import-card-head, .admin-form-group) { margin: 0; min-width: 0; }
+#admin-main.admin-add-resource :is(.admin-step-head h2, .admin-import-card-head h3) { font-size: 1.2rem; color: var(--t-text); }
+#admin-main.admin-add-resource .admin-visibility {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    gap: .6rem;
+    border: 0;
+    background: transparent;
+}
+#admin-main.admin-add-resource .admin-visibility > .admin-choice {
+    display: flex;
+    align-items: center;
+    margin: 0;
+    padding: .6rem .75rem;
+    min-width: 0;
+    min-height: 2.85rem;
+    gap: .6rem;
+    font-size: .95rem;
+    font-weight: 600;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+#admin-main .admin-visibility > .admin-choice > input { margin: 0; flex: none; width: 1.05rem; height: 1.05rem; }
+#admin-main .admin-visibility > .admin-choice:focus-within { outline: 2px solid var(--t-accent-dark); outline-offset: 2px; }
+#admin-main .admin-visibility > :is(div, details) { order: 1; grid-column: 1 / -1; min-width: 0; }
+#admin-main .resource-presets { background: transparent; padding: 0; margin: 0; border: 0; }
+#admin-main .resource-presets summary { padding: .4rem 0; cursor: pointer; color: var(--t-accent-dark); font-weight: 600; font-size: .95rem; }
+#admin-main.admin-add-resource :is(.admin-field-hint, .admin-resource-save-summary, .admin-import-quick-summary, .admin-audience-trigger span, .admin-scope-choice small) {
+    font-size: .925rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+#admin-main #resourceForm input[aria-invalid="true"] { border-color: var(--t-danger-text); }
+#admin-main #resourceForm input[aria-invalid="true"] + p { color: var(--t-danger-text); }
+#admin-main #resourceForm [data-suggest-label] { font-size: .95rem; min-height: 2rem; justify-self: start; color: var(--t-accent-dark); }
+#admin-main.admin-add-resource :is(.admin-resource-footer, .admin-import-footer) {
+    margin: 0;
+    padding: .7rem 1rem;
+    box-shadow: var(--elev-1);
+}
+@container resource-entry (max-width: 46rem) {
+    #admin-main.admin-add-resource > :is(.am-page-head, .am-tabs) { grid-column: 1 / -1; }
+    #admin-main.admin-add-resource .admin-visibility { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #admin-main :is(.admin-resource-progress a, .admin-import-stepper li) {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: .25rem;
+        padding: .4rem .125rem;
+        height: 100%;
+        box-sizing: border-box;
+    }
+    #admin-main :is(.admin-progress-label, .admin-import-stepper strong) { font-size: .875rem; overflow-wrap: anywhere; }
+    #admin-main.admin-add-resource :is(.admin-step, .admin-import-card) { padding: .8rem; }
+    #admin-main.admin-add-resource .admin-visibility > .admin-choice { padding: .5rem; gap: .4rem; }
+}
+@container resource-entry (max-width: 18rem) {
+    #admin-main.admin-add-resource .admin-visibility { grid-template-columns: minmax(0, 1fr); }
+}
+#admin-main.admin-add-resource :is(.admin-review-summary, .admin-student-preview, .admin-review-summary .admin-summary) { background: var(--t-surface); }
+#admin-main.admin-add-resource :is(.admin-review-checklist strong, .admin-review-checklist small, .admin-review-state, .admin-student-preview-meta, .admin-review-summary .admin-summary, .admin-review-checklist a, .admin-review-status) { font-size: .925rem; }
+#admin-main.admin-add-resource .admin-review-checklist li { background: var(--t-soft); }
+#admin-main.admin-add-resource :is(.admin-visibility > .admin-choice, .admin-scope-choice) { color: var(--t-text); }
+#admin-main.admin-add-resource :is(.admin-visibility > .admin-choice, .admin-scope-choice):has(input:checked) { color: var(--t-accent-dark); }
+#admin-main.admin-add-resource .admin-visibility > .admin-choice:hover { border-color: var(--t-accent-dark); }
+@container resource-entry (max-width: 30rem) {
+    #admin-main.admin-add-resource .admin-review-checklist li { grid-template-columns: 1.1rem minmax(0, 1fr) auto; }
+    #admin-main.admin-add-resource .admin-review-checklist .admin-review-state { grid-column: 2; }
+}

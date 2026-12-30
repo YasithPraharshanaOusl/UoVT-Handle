@@ -1,13 +1,10 @@
+import { detectResourcePlatform } from './resource-link-platform.js';
 import { parseCsvTable } from './admin-resource-csv.js';
 import { renderStudentCardPreview } from './admin-student-card-preview.js';
-
 (() => {
     const form = document.querySelector('[data-bulk-import-form]');
-    if (!form) return;
-
     const fileInput = document.getElementById('bulkFile');
     if (!form || !fileInput) return;
-
     const zone = form.querySelector('[data-upload-zone]');
     const feedback = form.querySelector('[data-upload-feedback]');
     const previewBody = form.querySelector('[data-preview-rows]');
@@ -35,23 +32,23 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
         batch: ['batch'], picture: ['picture', 'subjectimageurl', 'image', 'imageurl']
     };
     const normalizeHeader = value => String(value || '').trim().toLowerCase().replace(/[\s_-]+/g, '');
-
-    function autoTagType(value) {
-        try {
-            const host = new URL(String(value || '').trim()).hostname.toLowerCase();
-            if (host === 'youtu.be' || host.endsWith('.youtube.com') || host === 'youtube.com') return 'yt';
-            if (host === 't.me' || host.endsWith('.telegram.org')) return 'telegram';
-            if (host === 'drive.google.com') return 'drive';
-            if (host === 'whatsapp.com' || host.endsWith('.whatsapp.com')) return 'whatsapp';
-        } catch { /* Leave unsupported or incomplete addresses for the row validator. */ }
-        return '';
-    }
-
+    const autoTagType = value => detectResourcePlatform(value) || '';
+    const fixIssue = form.querySelector('[data-first-issue]');
+    let source = 'file';
+    let cloudRequest = 0;
+    fixIssue.addEventListener('click', () => {
+        const field = state.headerErrors[0];
+        const first = previewBody.querySelector('tr.is-invalid');
+        const target = field ? mappingPanel.querySelector(`[data-map-field="${field}"]`)
+            : first?.querySelector('[aria-invalid="true"]') || first?.querySelector('input');
+        target?.focus({ preventScroll: true });
+        target?.scrollIntoView({ block: 'center', inline: 'nearest' });
+    });
     function mappingIssues() {
         return REQUIRED_FIELDS.filter(field => !Number.isInteger(state.mapping[field]));
     }
-
     function applyMapping() {
+        state.history.length = 0;
         state.headerErrors = mappingIssues();
         state.autoTagged = false;
         state.rows = state.matrix.slice(1).map((cells, index) => {
@@ -68,7 +65,6 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
         });
         if (state.rows.length > MAX_ROWS) throw new Error(`This file has more than ${MAX_ROWS.toLocaleString()} resource rows.`);
     }
-
     function setMatrix(matrix, { compatibleUpload = false } = {}) {
         if (!Array.isArray(matrix) || matrix.length < 2) throw new Error('Add at least one resource row below the header.');
         state.matrix = matrix.slice(0, MAX_ROWS + 2).map(row => Array.isArray(row) ? row.slice(0, 12).map(value => String(value ?? '').trim().slice(0, 2000)) : []);
@@ -92,7 +88,6 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
         state.dirty = !compatibleUpload || !schemaCompatible || state.autoTagged;
         renderMapping();
     }
-
     function renderMapping() {
         if (!mappingPanel) return;
         mappingPanel.replaceChildren();
@@ -122,11 +117,18 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
         mappingPanel.querySelectorAll('[data-map-field]').forEach(select => select.addEventListener('change', () => {
             state.mapping[select.dataset.mapField] = select.value === '' ? null : Number(select.value);
             state.dirty = true;
-            applyMapping();
+            // Remapping a column must preserve edits to other columns and removed rows.
+            const field = select.dataset.mapField;
+            state.headerErrors = mappingIssues();
+            state.history.length = 0;
+            for (const row of state.rows) {
+                const cells = state.matrix[row.sourceRow - 1];
+                row[field] = select.value === '' ? '' : cells[Number(select.value)] || '';
+                if (field === 'url' && state.mapping.linkType === null && form.querySelector('[data-auto-tag]').checked) row.linkType = autoTagType(row.url);
+            }
             renderPreview();
         }));
     }
-
     function showFeedback(file, { errors = [], warnings = [], summary: detailText = '' } = {}) {
         if (!feedback) return;
         feedback.replaceChildren();
@@ -153,28 +155,18 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
             feedback.append(list);
         }
     }
-
     function formatBytes(bytes) {
         return bytes < 1024 * 1024
             ? `${Math.max(1, Math.round(bytes / 1024))} KB`
             : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
     }
-
-    function currentMode() {
-        return form.querySelector('[name="visibilityMode"]:checked')?.value || 'selected';
-    }
-
-    function defaultPeriodKind() {
-        return form.querySelector('[name="defaultPeriodKind"]:checked')?.value || 'semester';
-    }
-
+    const defaultPeriodKind = () => form.querySelector('[name="defaultPeriodKind"]:checked')?.value || 'semester';
     function defaultSemesterValue() {
         const scope = defaultPeriodKind();
         return scope === 'common' ? '0'
             : scope === 'pre-academic' ? '9'
                 : form.querySelector('#defaultSemester')?.value || '';
     }
-
     function updateDefaultScopeSelection() {
         const scope = defaultPeriodKind();
         const picker = form.querySelector('[data-default-semester-picker]');
@@ -188,7 +180,6 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
             fixed.value = scope === 'common' ? '0' : '9';
         }
     }
-
     function updateDefaultSemesterCaption() {
         updateDefaultScopeSelection();
         const caption = form.querySelector('[data-default-semester-caption]');
@@ -200,24 +191,25 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
                 : `the ${label} tab`;
         caption.textContent = `Used only when a row's semester is blank; those resources appear in ${destination}.`;
     }
-
     function audienceSelection() {
-        const mode = currentMode();
+        const mode = form.querySelector('[name="visibilityMode"]:checked')?.value || 'selected';
         const selector = mode === 'course' ? '[name="degreeCourseIds"]'
             : mode === 'university' ? '[name="universityIds"]'
                 : mode === 'faculty' ? '[name="facultyIds"]' : '[name="departmentIds"]';
-        const count = [...form.querySelectorAll(`${selector}:checked`)].length;
+        const selected = [...form.querySelectorAll(`${selector}:checked`)];
+        const count = selected.length;
         const labels = {
-            public: 'Public',
+            public: 'All registered students',
             admin: 'Admin only',
             selected: `${count} ${count === 1 ? 'Department' : 'Departments'}`,
             course: `${count} ${count === 1 ? 'Course' : 'Courses'}`,
             university: `${count} ${count === 1 ? 'University' : 'Universities'}`,
             faculty: `${count} ${count === 1 ? 'Faculty' : 'Faculties'}`
         };
-        return { count, label: labels[mode] || 'Choose audience', ready: ['public', 'admin'].includes(mode) || count > 0 };
+        const global = ['public', 'admin'].includes(mode);
+        const names = global ? '' : selected.map(input => input.dataset.label || input.closest('label')?.textContent.trim()).join(', ');
+        return { count, label: labels[mode] || 'Choose audience', names, ready: global || count > 0 };
     }
-
     function validateRows() {
         const seenUrls = new Set();
         const defaultBatch = form.querySelector('#defaultBatch')?.value.trim() || '';
@@ -257,14 +249,16 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
             return { errors, warnings, duplicate, valid: errors.length === 0 };
         });
     }
-
     function updateSummary(results = validateRows()) {
         const duplicateMode = form.querySelector('[data-duplicate-mode]')?.value || 'update';
         const duplicatesSkipped = duplicateMode === 'skip' ? results.filter(result => result.duplicate && result.valid).length : 0;
         const valid = results.filter(result => result.valid).length - duplicatesSkipped;
         const invalid = results.filter(result => !result.valid).length;
         const audience = audienceSelection();
-        const fileReady = state.rows.length > 0;
+        const fileReady = source === 'file' && state.rows.length > 0;
+        const needsMapping = state.headerErrors.length > 0;
+        fixIssue.hidden = !needsMapping && !invalid;
+        fixIssue.textContent = needsMapping ? 'Map ' + FIELD_LABELS[state.headerErrors[0]] + ' column' : 'Fix first issue';
         if (previewCounts) {
             previewCounts.textContent = `${valid.toLocaleString()} ready to import · ${invalid.toLocaleString()} need attention` +
                 (duplicatesSkipped ? ` · ${duplicatesSkipped.toLocaleString()} duplicate${duplicatesSkipped === 1 ? '' : 's'} will be skipped` : '') +
@@ -274,22 +268,28 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
             const fileText = fileReady
                 ? `${valid.toLocaleString()} valid link${valid === 1 ? '' : 's'}${invalid ? ` · ${invalid} need${invalid === 1 ? 's' : ''} fixing` : ''}` +
                     (duplicatesSkipped ? ` · ${duplicatesSkipped} duplicate${duplicatesSkipped === 1 ? '' : 's'} skipped` : '')
-                : 'Choose a file to see the import summary';
-            summary.textContent = `${fileText} · Audience: ${audience.label}`;
+                : '';
+            const instruction = source === 'cloud' ? 'Load a cloud sheet' : source === 'paste' ? 'Paste and load rows'
+                : !audience.ready ? 'Choose an audience to continue' : !fileReady ? 'Choose a CSV or Excel file'
+                    : needsMapping ? 'Map missing columns in Check rows' : fileText;
+            summary.textContent = audience.ready ? instruction + ' · ' + audience.label : instruction;
         }
         const confirm = form.querySelector('[data-import-confirm]');
-        if (confirm) confirm.textContent = `${valid.toLocaleString()} valid link${valid === 1 ? '' : 's'} will be added for ${audience.label.toLowerCase()}.` +
-            (invalid ? ` Fix or remove ${invalid} row${invalid === 1 ? '' : 's'} before importing.` : '');
+        if (confirm && state.step === 3) {
+            const file = state.file?.name || '';
+            const visibility = audience.names || audience.label;
+            confirm.textContent = [file, `${valid.toLocaleString()} valid link${valid === 1 ? '' : 's'} · ${visibility}`,
+                duplicatesSkipped ? duplicatesSkipped + ' repeated URLs skipped' : ''].filter(Boolean).join('\n');
+        }
         if (submit) submit.disabled = !fileReady || state.headerErrors.length > 0 || invalid > 0 || !audience.ready;
         const scopePicker = form.querySelector('[data-default-scope-picker]');
         if (scopePicker) scopePicker.disabled = !audience.ready;
         const firstHint = form.querySelector('[data-audience-first]');
         if (firstHint) firstHint.hidden = audience.ready;
         if (nextButton && state.step === 1) nextButton.disabled = !fileReady || !audience.ready;
-        if (nextButton && state.step === 2) nextButton.disabled = state.rows.length === 0 || state.headerErrors.length > 0;
+        if (nextButton && state.step === 2) nextButton.disabled = !fileReady || !audience.ready || needsMapping || invalid > 0;
         return results;
     }
-
     function renderValidation(results = validateRows()) {
         if (!previewBody) return;
         [...previewBody.rows].forEach((tableRow, index) => {
@@ -315,7 +315,6 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
         if (errorExport) errorExport.disabled = !results.some(result => !result.valid);
         updateSummary(results);
     }
-
     function createPreviewRow(row, index) {
         const tr = document.createElement('tr');
         tr.dataset.previewIndex = String(index);
@@ -351,19 +350,16 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
         tr.append(actions);
         return tr;
     }
-
     function renderPreview() {
         if (!previewBody) return;
         previewBody.replaceChildren(...state.rows.map(createPreviewRow));
         renderValidation();
     }
-
     function parseCsv(contents) {
         const matrix = parseCsvTable(contents.replace(/^\ufeff/, ''));
         if (!matrix?.length) throw new Error('The CSV is empty or has an unfinished quoted field.');
         setMatrix(matrix, { compatibleUpload: true });
     }
-
     async function parseExcel(file, generation) {
         const payload = new FormData();
         payload.append('file', file);
@@ -379,8 +375,8 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
         if (result.tooManyRows) throw new Error(`This file has more than ${MAX_ROWS.toLocaleString()} resource rows.`);
         setMatrix(result.matrix, { compatibleUpload: true });
     }
-
     function setStep(step) {
+        const changed = state.step !== step;
         state.step = step;
         form.querySelectorAll('[data-import-step]').forEach(section => { section.hidden = Number(section.dataset.importStep) !== step; });
         form.querySelectorAll('[data-step-indicator]').forEach(item => {
@@ -396,19 +392,22 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
             nextButton.textContent = step === 1 ? 'Preview file' : 'Continue to confirm';
         }
         if (submit) submit.hidden = step !== 3;
+        const heading = form.querySelector(`[data-import-step="${step}"] h3`);
+        if (heading && changed) {
+            heading.tabIndex = -1;
+            heading.focus({ preventScroll: true });
+            window.scrollTo({ top: 0, behavior: 'auto' });
+        }
         updateSummary();
     }
-
     function csvCell(value) {
         const text = String(value ?? '');
         return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
     }
-
     function pushHistory(change) {
         state.history.push(change);
         if (state.history.length > 100) state.history.shift();
     }
-
     function undoLastChange() {
         const change = state.history.pop();
         if (!change) return;
@@ -424,7 +423,6 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
         state.dirty = true;
         renderPreview();
     }
-
     function exportErrorRows() {
         const results = validateRows();
         const invalidRows = state.rows.filter((row, index) => !results[index].valid);
@@ -436,7 +434,6 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
         link.click();
         window.setTimeout(() => URL.revokeObjectURL(objectUrl), 0);
     }
-
     function openStudentPreview() {
         const index = validateRows().findIndex(result => result.valid);
         if (index < 0) {
@@ -457,7 +454,6 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
         dialog.querySelector('[data-student-preview-audience]').textContent = `Audience: ${audienceSelection().label}`;
         dialog.showModal();
     }
-
     function attachReviewedFile() {
         if (!state.dirty) return true;
         const contents = [CSV_FIELDS.map(csvCell).join(','), ...state.rows.map(row => CSV_FIELDS.map(field => csvCell(row[field])).join(','))].join('\r\n');
@@ -476,10 +472,11 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
             return false;
         }
     }
-
     async function reviewFile() {
         const generation = ++state.generation;
         const file = fileInput.files?.[0];
+        state.history.length = 0;
+        form.querySelector('[data-errors-only]').checked = false;
         state.file = file || null;
         state.rows = [];
         state.headerErrors = [];
@@ -489,6 +486,7 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
         state.dirty = false;
         renderMapping();
         fileInput.removeAttribute('aria-invalid');
+        updateSummary();
         if (!file) {
             if (feedback) feedback.hidden = true;
             if (nextButton) nextButton.disabled = true;
@@ -519,7 +517,6 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
             if (state.rows.length > MAX_ROWS) throw new Error(`This file has more than ${MAX_ROWS.toLocaleString()} resource rows.`);
             showFeedback(file, { summary: `${state.rows.length.toLocaleString()} resource rows found. Required headers: title, label, url. Check every row before importing.` });
             renderPreview();
-            if (nextButton) nextButton.disabled = Boolean(state.headerErrors.length || !state.rows.length);
         } catch (error) {
             if (generation !== state.generation || fileInput.files?.[0] !== file) return;
             state.rows = [];
@@ -529,7 +526,6 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
         }
         updateSummary();
     }
-
     function attachSourceFile(file) {
         try {
             const transfer = new DataTransfer();
@@ -542,16 +538,14 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
             return false;
         }
     }
-
     function sourceCsv(matrix, name) {
         if (!Array.isArray(matrix) || matrix.length < 2) throw new Error('Add a header row and at least one resource row.');
         if (matrix.length - 1 > MAX_ROWS) throw new Error(`This file has more than ${MAX_ROWS.toLocaleString()} resource rows.`);
         const content = matrix.map(row => row.map(csvCell).join(',')).join('\r\n');
         const file = new File([`\ufeff${content}\r\n`], name, { type: 'text/csv' });
         if (file.size > MAX_BYTES) throw new Error('This source is over the 5 MB limit.');
-        attachSourceFile(file);
+        if (attachSourceFile(file)) form.querySelector('[data-source-tab="file"]').click();
     }
-
     function pastedMatrix(text) {
         const value = text.trim();
         if (!value) throw new Error('Paste a header row and at least one resource row.');
@@ -560,7 +554,6 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
         if (!matrix) throw new Error('The pasted CSV has an unfinished quoted field.');
         return matrix;
     }
-
     function cloudExportUrl(value) {
         let url;
         try { url = new URL(value.trim()); } catch { throw new Error('Enter a valid Google Sheets or OneDrive URL.'); }
@@ -579,12 +572,13 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
         }
         throw new Error('For privacy, only Google Sheets and OneDrive share URLs can be fetched.');
     }
-
     async function loadCloudSheet() {
         if (!cloudUrl?.value.trim()) {
             showFeedback(null, { errors: ['Paste a public Google Sheets or OneDrive share URL first.'] });
             return;
         }
+        if (cloudLoad.disabled) return;
+        const request = ++cloudRequest;
         cloudLoad.disabled = true;
         cloudLoad.textContent = 'Loading…';
         try {
@@ -601,20 +595,27 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
             const type = response.headers.get('content-type') || '';
             if (/text\/html/i.test(type)) throw new Error('The share link returned a web page, not CSV. Publish or export the sheet as CSV.');
             const contents = await response.text();
+            if (request !== cloudRequest) return;
             if (new Blob([contents]).size > MAX_BYTES) throw new Error('The exported sheet is over the 5 MB limit.');
             sourceCsv(parseCsvTable(contents.replace(/^\ufeff/, '')), 'cloud-sheet.csv');
-            const fileTab = form.querySelector('[data-source-tab="file"]');
-            fileTab?.click();
         } catch (error) {
+            if (request !== cloudRequest) return;
             showFeedback(null, { errors: [error.name === 'AbortError' ? 'The cloud sheet request timed out. Try exporting it as CSV and upload it instead.' : error.message || 'The sheet could not be loaded from this browser. Download it as CSV and upload it instead.'] });
         } finally {
             cloudLoad.disabled = false;
             cloudLoad.textContent = 'Load sheet';
         }
     }
-
     form.querySelectorAll('[data-source-tab]').forEach((tab, index, tabs) => {
         tab.addEventListener('click', () => {
+            if (source === tab.dataset.sourceTab) return;
+            cloudRequest++;
+            source = tab.dataset.sourceTab;
+            cloudUrl.disabled = source !== 'cloud';
+            if (source !== 'file') feedback.hidden = true;
+            else if (state.file && state.rows.length) showFeedback(state.file, { summary: state.rows.length + ' rows loaded.' });
+            else if (!state.file) feedback.hidden = true;
+            updateSummary();
             tabs.forEach(item => item.setAttribute('aria-selected', String(item === tab)));
             form.querySelectorAll('[data-source-panel]').forEach(panel => { panel.hidden = panel.dataset.sourcePanel !== tab.dataset.sourceTab; });
         });
@@ -626,13 +627,13 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
             tabs[(index + direction + tabs.length) % tabs.length].click();
         });
     });
+    cloudUrl?.addEventListener('input', () => { cloudRequest++; });
     cloudLoad?.addEventListener('click', loadCloudSheet);
     cloudUrl?.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); loadCloudSheet(); } });
     pasteLoad?.addEventListener('click', () => {
         try { sourceCsv(pastedMatrix(pastedRows.value), 'pasted-resources.csv'); }
         catch (error) { showFeedback(null, { errors: [error.message] }); }
     });
-
     fileInput.addEventListener('change', reviewFile);
     if (zone) {
         ['dragenter', 'dragover'].forEach(eventName => zone.addEventListener(eventName, event => {
@@ -658,10 +659,10 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
             }
         });
     }
-
     nextButton?.addEventListener('click', () => {
-        if (state.step === 1 && state.rows.length) setStep(2);
-        else if (state.step === 2 && state.rows.length && !state.headerErrors.length) setStep(3);
+        updateSummary();
+        if (nextButton.disabled) return;
+        setStep(state.step === 1 ? 2 : 3);
     });
     backButton?.addEventListener('click', () => setStep(Math.max(1, state.step - 1)));
     form.querySelector('[data-errors-only]')?.addEventListener('change', () => renderValidation());
@@ -695,7 +696,7 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
         renderPreview();
     });
     form.addEventListener('keydown', event => {
-        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
+        if (state.step === 2 && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
             event.preventDefault();
             undoLastChange();
             return;
@@ -763,16 +764,20 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
         const button = form.querySelector('[data-preview-fullscreen]');
         if (button) button.textContent = document.fullscreenElement ? 'Exit expanded table' : 'Expand table';
     });
+    form.querySelector('#defaultBatch')?.addEventListener('input', () => renderValidation());
     form.addEventListener('change', event => {
         if (event.target.matches('[name="visibilityMode"], [name="departmentIds"], [name="degreeCourseIds"], [name="universityIds"], [name="facultyIds"]')) updateSummary();
         if (event.target.matches('#defaultSemester, [name="defaultPeriodKind"]')) updateDefaultSemesterCaption();
     });
     form.addEventListener('submit', event => {
+        if (state.step !== 3 || event.submitter !== submit || source !== 'file') {
+            event.preventDefault();
+            return;
+        }
         if (form.querySelector('[data-duplicate-mode]')?.value === 'skip') {
             const duplicateRows = validateRows();
-            const duplicateIndexes = duplicateRows.map((result, index) => result.duplicate && result.valid ? index : -1).filter(index => index >= 0);
-            if (duplicateIndexes.length) {
-                state.rows = state.rows.filter((_, index) => !duplicateIndexes.includes(index));
+            if (duplicateRows.some(result => result.duplicate && result.valid)) {
+                state.rows = state.rows.filter((_, index) => !duplicateRows[index].duplicate || !duplicateRows[index].valid);
                 state.dirty = true;
                 renderPreview();
             }
@@ -780,12 +785,10 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
         const results = validateRows();
         if (!state.rows.length || state.headerErrors.length || results.some(result => !result.valid) || !audienceSelection().ready || !attachReviewedFile()) {
             event.preventDefault();
-            setStep(audienceSelection().ready ? 3 : 1);
+            setStep(1);
             feedback?.focus();
         }
     });
-
     setStep(1);
     updateDefaultSemesterCaption();
-    updateSummary();
 })();
