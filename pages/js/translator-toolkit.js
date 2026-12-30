@@ -1,8 +1,9 @@
 (() => {
-    document.addEventListener("phrase:mounted", mount);
-    mount();
-    function mount() {
-    const root = document.querySelector('[data-toolkit]');
+    const bindEditor = () => mount(document.querySelector('[data-toolkit]'));
+    document.addEventListener('phrase:mounted', bindEditor);
+    document.addEventListener('scratch:mounted', event => mount(event.target));
+    bindEditor();
+    function mount(root) {
     if (!root) return;
     const get = selector => root.querySelector(selector);
     const source = get('[data-toolkit-source]'), target = get('[data-toolkit-target]');
@@ -145,7 +146,7 @@
         } catch (error) { if (version === lookupVersion && error.name !== 'AbortError') lookupStatus.textContent = 'Lookup unavailable. Try again.'; }
     });
     const resources = new AbortController();
-    document.addEventListener('phrase:leaving', () => {
+    if (root.hasAttribute('data-phrase-toolkit')) document.addEventListener('phrase:leaving', () => {
         controller?.abort();
         resources.abort();
     }, { once:true });
@@ -155,6 +156,7 @@
         const query = new URLSearchParams({ language: language.value, kind: 'suggestions', q: source.value.trim().slice(0, 120) });
         if (root.dataset.workspace) query.set('workspace', root.dataset.workspace);
         status.textContent = 'Finding similar phrases…';
+        const delay = setTimeout(() => {
         fetch('/team/translator/memory?' + query, { credentials: 'same-origin', signal:resources.signal }).then(async response => {
             if (!response.ok) throw new Error('Lookup unavailable');
             const { items } = await response.json();
@@ -195,6 +197,8 @@
             get('[data-source-highlights]')?.replaceChildren();
             update();
         }).catch(() => {});
+        }, 250);
+        resources.signal.addEventListener('abort', () => clearTimeout(delay), {once:true});
     } else if (suggestions) {
         get('[data-suggestions-status]').textContent = 'Source is too short for similarity matching.';
     }

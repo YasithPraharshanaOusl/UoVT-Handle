@@ -15,6 +15,12 @@ export default async function translatorStyleGuide(req, res) {
         await store.saveTranslationGuide(language.code, guide.trim());
         return res.redirect(303, action);
     }
+    if (req.headers?.['x-phrase-guide'] === '1') {
+        if (!language || language.code !== req.query?.language) return res.status(403).send('Language unavailable.');
+        res.set('Cache-Control','private, no-store');
+        return res.json({ language:language.code, owner:(manager ? 'reviewer:' : 'translator:') + user.username,
+            guide:await store.getTranslationGuide(language.code) || '' });
+    }
     const guide = language ? await store.getTranslationGuide(language.code) : '';
     const body = `<section class="trn-panel"><form class="phrase-filters" method="GET" action="${path}">
         ${manager ? '<input type="hidden" name="workspace" value="reviewer">' : ''}

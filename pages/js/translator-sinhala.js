@@ -2,7 +2,11 @@
     const shell = document.querySelector('[data-translator-owner]');
     if (!shell) return;
     const labels = new Map(Object.entries({
-        'Overview': 'දළ විශ්ලේෂණය', 'Missing translations': 'අතපසු වූ පරිවර්තන', 'Quick search': 'ක්ෂණික සෙවීම', 'Compact': 'සංක්ෂිප්ත', 'Comfortable': 'පහසු', 'High contrast': 'ඉහළ විභේදනය', 'Workspace density': 'වැඩ අවකාශයේ ඝනත්වය',  'Phrase library': 'වාක්‍ය ඛණ්ඩ එකතුව', 'Translation tasks': 'පරිවර්තන කාර්යයන්',
+        'Simple': 'සරල', 'Standard': 'සාමාන්‍ය', 'Advanced': 'උසස්', 'Scratchpad': 'පෙරහුරු පුවරුව',
+        'Library': 'එකතුව', 'Missing': 'අතපසු වූ', 'Spelling': 'අක්ෂර වින්‍යාසය', 'Use current phrase': 'දැනට තෝරා ඇති පෙළ ගන්න',
+        'Insert translation': 'පරිවර්තනය ඇතුළත් කරන්න', 'Publish & next': 'පළ කර ඊළඟට යන්න', 'Save draft & next': 'කෙටුම්පත සුරැකීමෙන් පසු ඊළඟට යන්න',
+        'Publish only': 'පළ කරන්න', 'Save draft only': 'කෙටුම්පත පමණක් සුරකින්න', 'Previous / next phrase': 'පෙර / ඊළඟ වාක්‍ය ඛණ්ඩය',
+        'Publish translation': 'පරිවර්තනය පළ කරන්න', 'Overview': 'දළ විශ්ලේෂණය', 'Missing translations': 'අතපසු වූ පරිවර්තන', 'Quick search': 'ක්ෂණික සෙවීම', 'Compact': 'සංක්ෂිප්ත', 'Comfortable': 'පහසු', 'High contrast': 'ඉහළ විභේදනය', 'Workspace density': 'වැඩ අවකාශයේ ඝනත්වය',  'Phrase library': 'වාක්‍ය ඛණ්ඩ එකතුව', 'Translation tasks': 'පරිවර්තන කාර්යයන්',
         'Correction inbox': 'නිවැරදි කිරීම්', 'Reviewer messages': 'සමාලෝචක පණිවිඩ', 'Glossary': 'පාරිභාෂික ශබ්දකෝෂය',
         'Style guide': 'රචනා මාර්ගෝපදේශය', 'My progress': 'මගේ ප්‍රගතිය', 'Language toolkit': 'භාෂා මෙවලම්',
         'My account': 'මගේ ගිණුම', 'Settings': 'සැකසුම්', 'Help': 'උදව්', 'Sign out': 'ඉවත් වන්න',

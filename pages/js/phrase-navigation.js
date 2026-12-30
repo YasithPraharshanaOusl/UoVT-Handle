@@ -5,6 +5,11 @@
     if (!view || !feedback || !window.fetch || !window.AbortController) return;
     const find = selector => view.querySelector(selector);
     const paths = {
+        remove:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7',
+        select:'M4 4h16v16H4zM8 12l3 3 6-7',
+        symbols:'M3 5h18v14H3zM6 9h1m4 0h1m4 0h1M6 12h1m4 0h1m4 0h1M9 15h6',
+        sound:'M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q6 7 0 14',
+        mic:'M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 10a7 7 0 0 0 14 0M12 17v4M9 21h6',
         prev:'M15 5l-7 7 7 7', next:'M9 5l7 7-7 7',
         copy:'M8 8h12v13H8zM4 16H3V3h12v1',
         bookmark:'M6 3h12v18l-6-4-6 4z',
@@ -32,12 +37,31 @@
         svg.append(path);
         el.replaceChildren(svg);
     }
-    const panes = {queue:true, feed:true};
-    const paneKey = 'ullms-phrase-panes:' + shell.dataset.translatorOwner;
+    const layouts = {simple:[false,false], standard:[true,false], advanced:[true,true]};
+    const panes = {};
+    const paneKey = 'ullms-phrase-mode:' + shell.dataset.translatorOwner;
+    const controls = shell.querySelector('[data-mode-controls]');
+    let mode = 'standard';
     try {
-        const prefs = JSON.parse(sessionStorage.getItem(paneKey));
-        for (const name of Object.keys(panes)) panes[name] = prefs?.[name] !== false;
-    } catch { /* Session preferences are optional. */ }
+        const stored = localStorage.getItem(paneKey);
+        if (Object.hasOwn(layouts,stored)) mode = stored;
+    } catch { /* Storage optional. */ }
+    function setMode(name) {
+        mode = name;
+        [panes.queue, panes.feed] = layouts[name];
+        for (const button of controls?.querySelectorAll?.('[data-mode]') || []) {
+            button.setAttribute('aria-pressed',String(button.dataset.mode === mode));
+        }
+        shell.dataset.layoutMode = mode;
+        syncPanes();
+    }
+    controls?.addEventListener?.('click', event => {
+        const button = event.target.closest('[data-mode]');
+        if (!button) return;
+        setMode(button.dataset.mode);
+        try { localStorage.setItem(paneKey,mode); } catch { /* optional */ }
+    });
+    setMode(mode);
     function syncPanes() {
         for (const button of view.querySelectorAll('[data-pane]')) {
             const name = button.dataset.pane;
@@ -47,6 +71,15 @@
         }
     }
     function adjacent(direction) {
+        if (view.dataset.missing === 'true') {
+            const links = [...view.querySelectorAll('[data-scan-id]')];
+            const index = links.findIndex(a => a.hasAttribute('aria-current'));
+            if (index < 0) return null;
+            for (let i = index + direction; links[i]; i += direction) {
+                if (links[i].dataset.scanId !== links[index].dataset.scanId) return links[i];
+            }
+            return null;
+        }
         const row = find('.trn-queue-list [aria-current]')?.closest('li');
         const sibling = direction > 0 ? row?.nextElementSibling : row?.previousElementSibling;
         return sibling?.querySelector('a') || (row && find(direction > 0 ? '[data-phrase-next-page]' : '.phrase-pagination a:not([data-phrase-next-page])'));
@@ -65,10 +98,62 @@
         icon(find('.trn-phrase-toolbar details:has([name=sourceText]) summary'), 'add', 'Add phrase');
         icon(find('[data-phrase-bookmarks] summary'), 'bookmark', 'Bookmarks');
         icon(find('.trn-phrase-toolbar details:has(a[href*="export=csv"]) summary'), 'file', 'Import or export CSV');
-        const nav = find('.trn-editor-nav');
+        icon(find('[data-delete-one]'), 'remove');
+        icon(find('.trn-queue-bulk summary'), 'select','Select phrases for deletion');
+        const tools = find('[data-input-tools]');
+        if (tools) {
+            const strip = document.createElement('div');
+            strip.className = 'pl-inputs';
+            const symbols = tools.querySelector('.trn-token-row');
+            const details = document.createElement('details');
+            const summary = document.createElement('summary');
+            icon(summary,'symbols','Special characters');
+            details.append(summary,symbols);
+            const label = tools.querySelector('[data-singlish-control]');
+            label.querySelector('span').textContent = 'Singlish';
+            label.title = 'Convert Singlish as you type';
+            const voice = tools.querySelector('[data-voice-type]');
+            const read = tools.querySelector('[data-read-aloud]');
+            const spelling = tools.querySelector('[data-sinhala-spelling]');
+            spelling.querySelector('summary').textContent = 'Spelling';
+            for (const [button, glyph] of [[voice,'mic'],[read,'sound']]) {
+                icon(button,glyph);
+                const observer = new MutationObserver(() => {
+                    if (button.textContent) {
+                        button.setAttribute('aria-pressed', String(button.textContent.startsWith('Stop')));
+                        icon(button,glyph);
+                    }
+                });
+                observer.observe(button,{childList:true});
+            }
+            strip.append(details,label,voice,read,spelling);
+            const status = tools.querySelector('[data-input-tool-status]');
+            tools.replaceWith(strip,status);
+            strip.dataset.palette = '';
+            const target = find('[data-toolkit-target]');
+            const row = find('.trn-target-editor');
+            row.append(strip);
+            strip.after(status);
+            const singlish = label.querySelector('input');
+            const key = paneKey + ':singlish';
+            try { singlish.checked = sessionStorage.getItem(key) === '1'; } catch {}
+            singlish.onchange = () => { try { sessionStorage.setItem(key, singlish.checked ? '1' : '0'); } catch {} };
+            for (const button of symbols.querySelectorAll('button')) button.addEventListener('click', () => { details.open = false; target.focus(); });
+        }
+        const lookup = find('[data-helper-tab="search"]');
+        if (lookup) {
+            lookup.title = 'Translation memory, glossary, dictionary and style guide';
+            lookup.setAttribute('aria-label', lookup.title);
+        }
+        const hint = find('[data-save-hint]');
+        if (hint && shell.dataset.reviewer === 'true') hint.lastChild.textContent = ' to publish';
         syncPanes();
+        updateSteps();
+    }
+    function updateSteps() {
+        const nav = find('.trn-editor-nav');
         if (!nav) { view.dataset.queue = "true"; return; }
-        nav.querySelectorAll('a').forEach(link => link.remove());
+        nav.querySelectorAll('a,[data-step]').forEach(link => link.remove());
         for (const dir of [-1,1]) {
             const to = adjacent(dir);
             const link = document.createElement(to ? 'a' : 'button');
@@ -82,6 +167,9 @@
         const extra = find('[data-advance-save]');
         if (extra) {
             extra.hidden = !adjacent(1);
+            const save = find('[data-save-phrase]');
+            save.textContent = extra.value === 'publish' ? 'Save and publish' : 'Save draft';
+            extra.textContent = extra.value === 'publish' ? 'Publish & next' : 'Save draft & next';
             if (window.ullmsTranslatorSettings?.advance && !extra.hidden) {
                 extra.textContent = extra.value === 'publish' ? 'Publish only' : 'Save draft only';
                 find('[data-save-phrase]').textContent = extra.value === 'publish' ? 'Publish & next' : 'Save draft & next';
@@ -141,7 +229,9 @@
             next.dataset.remounted = '';
             view.replaceWith(next);
             view = next;
-            document.dispatchEvent(new Event('phrase:mounted'));
+            const mounted = new Event('phrase:mounted');
+            mounted.detail = {saved:!!body};
+            document.dispatchEvent(mounted);
             decorate();
             window.dispatchEvent(new Event('translator-language-change'));
             const list = find('.trn-queue-list');
@@ -174,7 +264,7 @@
             const name = pane.dataset.pane;
             panes[name] = !panes[name];
             syncPanes();
-            try { sessionStorage.setItem(paneKey, JSON.stringify(panes)); } catch { /* optional */ }
+            
             return;
         }
         const link = event.target.closest('.trn-queue-list a,.trn-editor-nav a,.phrase-pagination a,[data-phrase-bookmarks] a');
@@ -215,9 +305,10 @@
     document.addEventListener('keydown', event => {
         if (!event.altKey || event.ctrlKey || event.metaKey || event.isComposing || event.defaultPrevented ||
             window.ullmsTranslatorSettings?.shortcuts === false || document.querySelector('dialog[open]') ||
-            !['ArrowUp','ArrowDown'].includes(event.key) || event.target.closest('select')) return;
+            !['ArrowUp','ArrowDown'].includes(event.key) || event.target.closest('select,[data-scratch]')) return;
         event.preventDefault();
         find('[data-step="' + (event.key === 'ArrowUp' ? -1 : 1) + '"]')?.click();
     });
+    document.addEventListener('phrase:queue', updateSteps);
     decorate();
 })();

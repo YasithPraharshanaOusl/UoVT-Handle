@@ -1,8 +1,9 @@
 (() => {
-    document.addEventListener("phrase:mounted", mount);
-    mount();
-    function mount() {
-    const root = document.querySelector('[data-toolkit]');
+    const bindEditor = () => mount(document.querySelector('[data-toolkit]'));
+    document.addEventListener('phrase:mounted', bindEditor);
+    document.addEventListener('scratch:mounted', event => mount(event.target));
+    bindEditor();
+    function mount(root) {
     if (!root) return;
     const target = root.querySelector('[data-toolkit-target]');
     const language = root.querySelector('[data-toolkit-language]');
@@ -52,7 +53,8 @@
     }
 
     const singlish = tools.querySelector('[data-singlish]');
-    const showSinglish = () => { tools.querySelector('[data-singlish-control]').hidden = target.readOnly || language.value !== 'si'; };
+    const singlishLabel = tools.querySelector('[data-singlish-control]');
+    const showSinglish = () => { singlishLabel.hidden = target.readOnly || language.value !== 'si'; };
     language.addEventListener('change', showSinglish);
     showSinglish();
     target.addEventListener('keydown', event => {
@@ -106,7 +108,7 @@
     if (Voice && !target.readOnly) {
         voice.hidden = false;
         let recognition;
-        document.addEventListener('phrase:leaving', () => recognition?.abort(), { once:true });
+        if (root.hasAttribute('data-phrase-toolkit')) document.addEventListener('phrase:leaving', () => recognition?.abort(), { once:true });
         voice.addEventListener('click', () => {
             if (recognition) { recognition.stop(); return; }
             const start = target.selectionStart, end = target.selectionEnd, original = target.value;

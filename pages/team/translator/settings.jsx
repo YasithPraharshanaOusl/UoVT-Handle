@@ -21,7 +21,7 @@ export default function translatorSettings(req, res) {
                 <label class="trn-check-label"><input type="checkbox" name="focus"> <span>Focus mode</span></label>
                 <label class="trn-check-label"><input type="checkbox" name="advance"> <span>Open the next phrase after saving</span></label>
                 <label class="trn-check-label"><input type="checkbox" name="shortcuts"> <span>Enable keyboard shortcuts</span></label>
-                <p><kbd>Ctrl</kbd> / <kbd>Cmd</kbd> + <kbd>Enter</kbd> saves a draft or translation. <kbd>Alt</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd> moves through an assigned task.</p>
+                <p><kbd>Ctrl</kbd> / <kbd>Cmd</kbd> + <kbd>Enter</kbd> saves a translator draft or publishes a reviewer translation. <kbd>Alt</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd> moves through the Phrase library or an assigned task.</p>
             </fieldset>
             ${user.role === 'admin' ? '' : `<fieldset><legend>Notifications</legend>
                 <label class="trn-check-label"><input type="checkbox" name="assignment"> <span>New assignments</span></label>

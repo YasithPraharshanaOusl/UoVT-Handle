@@ -49,6 +49,16 @@ export default async function missingPhrases(req, res) {
         ? (manage ? 'No discovered phrases yet. Import the latest source scan to populate this queue.' : 'No discovered phrases yet. A reviewer can import the latest source scan.')
         : 'No phrases match the selected filters.';
     const editor = id => `/team/translator/phrases?language=${encodeURIComponent(language)}&phrase=${encodeURIComponent(id)}${manage ? '&workspace=reviewer' : ''}`;
+    if (req.headers?.['x-phrase-queue'] === '1') {
+        res.set('Cache-Control', 'private, no-store');
+        return res.json({
+            owner: (manage ? 'reviewer:' : 'translator:') + user.username, language,
+            page: data.page, pages: data.pages, total: data.total, emptyMessage,
+            items: data.items.map(i => ({
+                source: i.source_text, status: labels[i.status], phrase: i.phrase_id || null
+            }))
+        });
+    }
     const translators = manage ? (await store.listTranslators()).filter(t => t.status === 'active' && t.languages?.some(l => l.language_code === language)) : [];
     const work = i => !i.batch_id ? '' : manage && i.status === 'review' ? '<a href="/team/admin/translation-review">Review</a>'
         : String(i.translator_id) === String(user.id) ? `<a href="/team/translator/tasks/${encodeURIComponent(i.batch_id)}">Open task</a>` : '';

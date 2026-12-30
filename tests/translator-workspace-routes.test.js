@@ -30,6 +30,14 @@ function fixture({ row = activeRow, languages = [language], adminMustChange = fa
         searchTranslatorMemory: async args => { calls.push(['memory', args]); return [{ source:'Learning space', target:'අධ්‍යයන අවකාශය' }]; },
         getSiteLanguages: async () => [language, { code: 'ta', name: 'Tamil', enabled: true }],
         getTranslations: async () => ({ items: [{ id: 9, source_text: 'Learning space', translations: {} }], total: 1 }),
+        getTranslationGuide:async () => 'Guide',
+        listMissingPhrases: async (language, filters) => {
+            calls.push(['scan',language,filters]);
+            return {page:2,pages:3,total:55,counts:{untranslated:55},items:[
+                {source_text:'Study',phrase_id:'9',status:'untranslated',translator_id:'123',ignore_reason:'private'},
+                {source_text:'Exam',status:'new'}
+            ]};
+        },
         getTranslationStats: async () => ({ total: 1, translated: 0, pending: 1, percentage: 0 }),
         getTranslatorPhraseWork: async () => null,
         getTranslatorPhraseHistory: async () => [],
@@ -56,7 +64,7 @@ function fixture({ row = activeRow, languages = [language], adminMustChange = fa
     const renderer = createPageRenderer({ rootDir: fileURLToPath(new URL('..', import.meta.url)) });
     registerTranslatorTeam(app, { renderPage: async (page, req, res) => {
         res.page = page; res.translator = req.translator;
-        if (renderPhrases && page.endsWith('phrases')) return (await renderer.load(page))(req, res);
+        if (renderPhrases && (page.endsWith('phrases') || page.endsWith('style-guide'))) return (await renderer.load(page))(req, res);
         return res.send('<form method="POST"></form>');
     } });
     async function request(path, { method = 'GET', cookie = '', body = {}, query = {}, headers = {} } = {}) {
@@ -391,4 +399,44 @@ test('phrase navigation returns a private role-specific editor fragment', async 
         assert.doesNotMatch(page.body, /<script|data-translator-page=/);
         if (action === 'save-draft') assert.doesNotMatch(page.body, /value="publish"/);
     }
+});
+
+test('inline missing list filters by authorized language and omits private fields', async () => {
+    const {request,calls} = fixture({renderPhrases:true});
+    const path = '/team/translator/missing-phrases';
+    const headers = {'x-phrase-queue':'1'};
+    const cookie = TRANSLATOR_COOKIE + '=' + token;
+    const query = {language:'si',page:'2',q:'Study',status:'untranslated'};
+    const result = await request(path,{headers,cookie,query});
+    assert.equal(result['Cache-Control'],'private, no-store');
+    assert.equal(result.body.owner,'translator:translator1');
+    assert.equal(result.body.page,2);
+    assert.deepEqual(result.body.items[0],{source:'Study',phrase:'9',status:'Needs translation'});
+    assert.equal(result.body.items[1].phrase,null);
+    assert.equal(calls.find(c=>c[0]==='scan')[2].q,'Study');
+    assert.equal((await request(path,{headers,cookie,query:{language:'ta'}})).code,403);
+    assert.equal((await request(path,{headers,query})).code,303);
+    const reviewer = await request(path,{headers,query:{...query,workspace:'reviewer'},cookie:'adminSessionToken=admin-token'});
+    assert.equal(reviewer.body.owner,'reviewer:site-admin');
+});
+test('mode controls and scratchpad stay outside phrase fragments, delete is reviewer-only',async () => {
+    const {request}=fixture({renderPhrases:true});
+    const path='/team/translator/phrases', query={language:'si',phrase:'9'};
+    for (const cookie of [TRANSLATOR_COOKIE+'='+token,'adminSessionToken=admin-token']) {
+        const {body} = await request(path,{cookie,query});
+        assert.equal(body.includes('data-delete-one'),cookie.startsWith('adminSession'));
+        for (const option of ['simple','standard','advanced']) assert.ok(body.includes('data-mode="'+option+'"'));
+        assert.match(body,/data-open-scratch/);
+        assert.match(body,/data-list="missing"/);
+        assert.doesNotMatch(body,/More options/);
+        const fragment = await request(path,{cookie,query,headers:{'x-phrase-view':'1'}});
+        assert.doesNotMatch(fragment.body,/data-mode-controls|pl-scratch/);
+    }
+});
+
+test('inline guide rejects unassigned languages instead of defaulting to another language',async () => {
+    const {request}=fixture({renderPhrases:true});
+    const path='/team/translator/style-guide',headers={'x-phrase-guide':'1'},cookie=TRANSLATOR_COOKIE+'='+token;
+    assert.equal((await request(path,{headers,cookie,query:{language:'ta'}})).code,403);
+    assert.equal((await request(path,{headers,cookie,query:{language:'si'}})).body.guide,'Guide');
 });

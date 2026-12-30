@@ -2,7 +2,7 @@ import { escapeHtml as e } from '../../../lib/html.js';
 import { translatorShell } from '../../../lib/translator-layout.js';
 import { isNonTranslatableSource } from '../../../lib/translation-source.js';
 import { decodeReviewFeedback } from '../../../lib/translator-review-feedback.js';
-import { toolkitDictionary, toolkitInputTools, toolkitLookup, toolkitQuality, toolkitSuggestions } from '../../../lib/translator-toolkit-view.js';
+import { scratchEditor, toolkitDictionary, toolkitInputTools, toolkitLookup, toolkitQuality, toolkitSuggestions } from '../../../lib/translator-toolkit-view.js';
 import { loadPhraseLibrary, phraseEditor, phraseFilters, phraseId, phraseLibraryUrl, phrasePagination, phraseQueue, publishPhrase } from '../../../lib/phrase-library.js';
 import { parsePhraseCsv, phraseCsv, similarNumberedPhrases } from '../../../lib/translator-phrase-batch.js';
 
@@ -138,7 +138,8 @@ export default async function translatorPhrases(req, res) {
         <section class="trn-panel phrase-editor">
             <header class="trn-panel-heading trn-phrase-editor-heading">
                 <div><h2>Phrase editor</h2><small class="trn-phrase-id">Phrase #${e(selected.id)}</small>${work ? ` <span class="trn-count">${workStatus[work.status]}</span>` : ''}</div>
-                <div class="trn-editor-nav" aria-label="Phrase actions"><button type="button" class="trn-secondary" data-pane="queue" hidden>Phrase list</button>${neighbor(-1,'← Previous')}${neighbor(1,'Next →')}
+                <div class="trn-editor-nav" aria-label="Phrase actions">
+                ${canPublish ? `<form method="POST" class="pl-delete" action="${action}" data-confirm="Delete this phrase and all of its translations?"><button type="submit" class="trn-secondary" name="action" value="delete-phrase" data-delete-one>Delete phrase</button></form>` : ''}<button type="button" class="trn-secondary" data-pane="queue" hidden>Phrase list</button>${neighbor(-1,'← Previous')}${neighbor(1,'Next →')}
                 <button type="button" class="trn-secondary" data-bookmark-phrase data-bookmark-id="${e(selected.id)}" data-bookmark-language="${e(state.language)}" data-bookmark-label="${e(selected.source_text)}" hidden aria-pressed="false">Bookmark</button><button type="button" class="trn-secondary" data-pane="feed" hidden>Language helpers</button></div></header>
             ${feedback.note ? `<div class="trn-review-note"><strong>Reviewer correction request</strong>${feedback.excerpt ? `<blockquote dir="auto"><mark>${e(feedback.excerpt)}</mark></blockquote>` : ''}<p>${e(feedback.note)}</p></div>` : ''}
             <form class="trn-form" method="POST" action="${action}" data-phrase-edit data-original="${e(draft)}" data-phrase="${e(selected.id)}"
@@ -158,9 +159,7 @@ export default async function translatorPhrases(req, res) {
                 <p class="trn-term-note" data-consistency role="status"></p><p class="trn-term-note" data-glossary-warning role="status"></p>
                 ${toolkitInputTools()}
             </form>
-            <div class="trn-phrase-extras">
-            ${canPublish ? `<details class="trn-phrase-more"><summary>More options</summary>
-                <form method="POST" action="${action}" data-confirm="Delete this phrase and all of its translations?"><button class="trn-secondary" type="submit" name="action" value="delete-phrase">Delete phrase</button></form></details>` : `
+            <div class="trn-phrase-extras">${canPublish ? '' : `
             <a class="trn-secondary" href="/team/translator/messages?language=${encodeURIComponent(state.language)}&amp;phrase=${e(selected.id)}">Ask Reviewer</a>
             <details class="phrase-history" data-private-note data-note-url="/team/translator/notes?language=${encodeURIComponent(state.language)}&amp;phrase=${e(selected.id)}">
                 <summary>Private note</summary><form class="trn-form" data-note-form>
@@ -179,7 +178,9 @@ export default async function translatorPhrases(req, res) {
                 `<button type="button" role="tab" id="helper-tab-${id}" aria-controls="helper-${id}" data-helper-tab="${id}">${label}</button>`).join('')}
         </div>
         <div class="trn-helper-pane" id="helper-suggestions" data-helper-pane="suggestions"><section class="trn-panel" data-phrase-terms hidden><h3>Glossary</h3></section>${toolkitSuggestions()}</div>
-        <div class="trn-helper-pane" id="helper-search" data-helper-pane="search">${toolkitLookup()}${toolkitDictionary()}</div>
+        <div class="trn-helper-pane" id="helper-search" data-helper-pane="search">${toolkitLookup()}${toolkitDictionary()}
+            <section class="trn-panel"><button type="button" class="trn-secondary" data-read-guide>Style guide</button>
+            <p class="trn-guide-text" dir="auto" lang="${e(state.language)}" role="status" data-guide-text hidden></p></section></div>
         <div class="trn-helper-pane" id="helper-preview" data-helper-pane="preview">
         <section class="trn-panel" aria-label="Phone-width preview"><h3>Phone-width preview</h3>
             <div class="phrase-phone"><h3 data-preview-text lang="${e(state.language)}" dir="auto"></h3><article class="trn-panel" data-preview-text lang="${e(state.language)}" dir="auto"></article>
@@ -198,7 +199,7 @@ export default async function translatorPhrases(req, res) {
         </div>
         </aside>
     </div>` : '';
-    const body = `<div data-phrase-view data-view-owner="${e((canPublish ? 'reviewer:' : 'translator:') + user.username)}">${notice}${batchErrors.length ? `<ul>${batchErrors.map(error => `<li>${e(error)}</li>`).join('')}</ul>` : ''}
+    const body = `<div data-phrase-view data-view-owner="${e((canPublish ? 'reviewer:' : 'translator:') + user.username)}" data-language="${e(state.language)}">${notice}${batchErrors.length ? `<ul>${batchErrors.map(error => `<li>${e(error)}</li>`).join('')}</ul>` : ''}
         <div class="trn-phrase-head">${phraseFilters(path, library, true)}
         <div class="trn-phrase-actions-bar"><div class="trn-phrase-toolbar">
         ${state.language ? `<details class="phrase-editor" name="phrase-tools"><summary>+ Add phrase</summary>
@@ -222,5 +223,21 @@ export default async function translatorPhrases(req, res) {
         res.set('Cache-Control', 'private, no-store');
         return res.send(body);
     }
-    return res.send(translatorShell({ title: 'Phrase library', user, active: 'phrases', body: '<div data-phrase-feedback role="status" aria-live="polite"></div>' + body, csrfToken, styles: ['/css/translator-phrases.css'], scripts: ['/js/translator-toolkit.js', '/js/translator-phrases.js', '/js/translator-input-tools.js', '/js/phrase-navigation.js'] }));
+    const controls = `<div class="pl-controls" data-mode-controls hidden>
+        <div role="group" aria-label="Phrase source"><button type="button" data-list="library">Library</button><button type="button" data-list="missing">Missing</button></div>
+        <button type="button" data-open-scratch>Scratchpad</button>
+        <div role="group" aria-label="Editor mode">
+            <button type="button" data-mode="simple" title="Editor only">Simple</button>
+            <button type="button" data-mode="standard" title="List and editor">Standard</button>
+            <button type="button" data-mode="advanced" title="List, editor and language helpers">Advanced</button>
+        </div>
+    </div><div data-phrase-feedback role="status" aria-live="polite"></div>`;
+    const scratch = `<dialog class="pl-scratch" aria-labelledby="scratch-title">
+        <header><h2 id="scratch-title">Scratchpad</h2><button type="button" class="trn-secondary" data-close-scratch>Close</button></header>
+        <p>Text stays here while you switch phrases. Reloading clears it.</p>
+        <button type="button" class="trn-secondary" data-load-source>Use current phrase</button>
+        <button type="button" class="trn-secondary" data-use-scratch>Insert translation</button>
+        <template>${scratchEditor(library.targets, canPublish ? 'reviewer' : '')}</template>
+    </dialog>`;
+    return res.send(translatorShell({ title: 'Phrase library', user, active: 'phrases', body: controls + body + scratch, csrfToken, styles: ['/css/translator-phrases.css'], scripts: ['/js/translator-toolkit.js', '/js/translator-phrases.js', '/js/translator-input-tools.js', '/js/phrase-panels.js', '/js/phrase-navigation.js'] }));
 }

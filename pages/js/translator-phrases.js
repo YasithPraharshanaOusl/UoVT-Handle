@@ -10,7 +10,11 @@
         const count = rows.filter(input => input.checked).length;
         selection.checked = count > 0 && count === rows.length;
         selection.indeterminate = count > 0 && count < rows.length;
-        if (bulk) bulk.disabled = !count;
+        if (bulk) {
+            bulk.disabled = bulk.hidden = !count;
+            bulk.textContent = 'Delete (' + count + ')';
+            bulk.form.dataset.confirm = 'Delete ' + count + ' selected phrase(s) and all their translations?';
+        }
     }
     selection?.addEventListener('change', () => {
         for (const input of rows) input.checked = selection.checked;
@@ -229,7 +233,7 @@
     }
 
     target.addEventListener('keydown', event => {
-        if (window.ullmsTranslatorSettings?.shortcuts === false || event.key !== 'Enter' || !(event.ctrlKey || event.metaKey)) return;
+        if (event.isComposing || event.repeat || window.ullmsTranslatorSettings?.shortcuts === false || event.key !== 'Enter' || !(event.ctrlKey || event.metaKey)) return;
         event.preventDefault();
         form.requestSubmit(save);
     });
