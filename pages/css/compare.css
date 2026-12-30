@@ -8,3 +8,6 @@
 .platform-compare thead { background: var(--t-soft); }
 .platform-compare tbody tr:last-child > * { border-bottom: 0; }
 .platform-compare :focus-visible { outline: 2px solid var(--t-accent); outline-offset: 2px; }
+
+.platform-compare [hidden] { display: none !important; }
+.platform-compare #extended-comparison { scroll-margin-top: 6rem; }
