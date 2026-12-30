@@ -5,7 +5,7 @@
     const mobile = matchMedia('(max-width:760px)');
     const key = 'ullms-translator-rail:' + shell.dataset.translatorOwner;
     let collapsed = false;
-    try { collapsed = localStorage.getItem(key) === '1'; } catch { /* storage disabled */ }
+    try { const stored = localStorage.getItem(key); collapsed = stored === '1' || (stored === null && shell.dataset.translatorPage === 'phrases' && !mobile.matches); } catch { /* storage disabled */ }
     shell.dataset.navReady = 'true';
     shell.dataset.mobileOpen = 'false';
     const sync = () => {
@@ -78,6 +78,9 @@
         });
     }
     // Sample values never change the stored translation.
+    document.addEventListener('phrase:mounted', mountPreview);
+    mountPreview();
+    function mountPreview() {
     const preview = shell.querySelector('[data-template-preview]');
     if (preview) {
         const source = shell.querySelector('[data-toolkit-source]');
@@ -91,5 +94,6 @@
         preview.addEventListener('input', renderPreview);
         target.addEventListener('input', renderPreview);
         renderPreview();
+    }
     }
 })();

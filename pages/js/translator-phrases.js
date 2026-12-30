@@ -1,4 +1,7 @@
 (() => {
+    document.addEventListener("phrase:mounted", mount);
+    mount();
+    function mount() {
     const selection = document.querySelector('[data-select-visible]');
     const rows = [...document.querySelectorAll('[data-select-phrase]')];
     const bulk = document.querySelector('#phrase-delete button');
@@ -52,7 +55,8 @@
                 const saved = items.some(marked);
                 bookmark.hidden = false;
                 bookmark.setAttribute('aria-pressed', saved);
-                bookmark.textContent = saved ? 'Remove bookmark' : 'Bookmark';
+                bookmark.title = saved ? 'Remove bookmark' : 'Bookmark';
+                bookmark.setAttribute('aria-label', bookmark.title);
             }
         }
         bookmark?.addEventListener('click', () => {
@@ -77,7 +81,7 @@
             try {
                 const response = await fetch(note.dataset.noteUrl, { credentials: 'same-origin' });
                 if (!response.ok) throw new Error();
-                field.value = (await response.json()).note;
+                field.defaultValue = field.value = (await response.json()).note;
                 loaded = true; field.disabled = false; save.disabled = false; status.textContent = '';
             } catch { status.textContent = 'Private notes are unavailable.'; }
         });
@@ -86,11 +90,13 @@
             if (!loaded || save.disabled) return;
             save.disabled = true;
             try {
+                const sent = field.value;
                 const response = await fetch(note.dataset.noteUrl, {
                     method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': shell.dataset.csrfToken },
                     body: new URLSearchParams({ note: field.value })
                 });
                 const result = await response.json();
+                if (response.ok && !result.error) field.defaultValue = sent;
                 status.textContent = result.message || result.error || 'The note could not be saved.';
             } catch { status.textContent = 'The note could not be saved.'; }
             finally { save.disabled = false; }
@@ -147,7 +153,7 @@
     // Keep the open phrase in view inside the list after each page load.
     const current = document.querySelector('.phrase-queue [aria-current]');
     const list = current?.closest('.trn-queue-list');
-    if (list) list.scrollTop += current.getBoundingClientRect().top - list.getBoundingClientRect().top - list.clientHeight / 3;
+    if (list && !list.closest('[data-remounted]')) list.scrollTop += current.getBoundingClientRect().top - list.getBoundingClientRect().top - list.clientHeight / 3;
 
     const form = document.querySelector('[data-phrase-edit]');
     const target = form?.querySelector('[data-toolkit-target]');
@@ -161,6 +167,9 @@
         event.returnValue = '';
     };
     function updateGuard() {
+        form.toggleAttribute('data-dirty', dirty());
+        const indicator = form.querySelector('[data-unsaved]');
+        if (indicator) indicator.hidden = !dirty();
         if (submit) submit.disabled = dirty();
         if (dirty()) window.addEventListener('beforeunload', warnUnsaved);
         else window.removeEventListener('beforeunload', warnUnsaved);
@@ -171,7 +180,13 @@
         target.focus();
     }
     target.addEventListener('input', updateGuard);
-    form.addEventListener('submit', () => window.removeEventListener('beforeunload', warnUnsaved));
+    form.addEventListener('submit', event => {
+        if (!event.defaultPrevented) window.removeEventListener('beforeunload', warnUnsaved);
+    });
+    document.addEventListener('phrase:leaving', () => {
+        window.removeEventListener('beforeunload', warnUnsaved);
+        window.removeEventListener('pageshow', updateGuard);
+    }, { once:true });
     window.addEventListener('pageshow', updateGuard);
     updateGuard();
 
@@ -218,4 +233,5 @@
         event.preventDefault();
         form.requestSubmit(save);
     });
+    }
 })();

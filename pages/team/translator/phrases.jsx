@@ -89,8 +89,8 @@ export default async function translatorPhrases(req, res) {
             return res.status(403).send('This action is unavailable in your workspace.');
         }
         if (result.status === 200 && saved) return res.redirect(303, phraseLibraryUrl(path, {
-            language: query.language, q: query.q, status: query.status, sort: query.sort, pageSize: query.pageSize, page: query.page,
-            workspace: canPublish ? 'reviewer' : '', phrase: saved === 'deleted' ? null : phraseId(req.body?.nextPhrase) || id, saved
+            language: query.language, q: query.q, status: query.status, sort: query.sort, pageSize: query.pageSize, page: phraseId(req.body?.advancePage) || query.page,
+            workspace: canPublish ? 'reviewer' : '', phrase: saved === 'deleted' || phraseId(req.body?.advancePage) ? null : phraseId(req.body?.nextPhrase) || id, saved
         }));
         res.status(result.status);
         message = result.message;
@@ -138,8 +138,8 @@ export default async function translatorPhrases(req, res) {
         <section class="trn-panel phrase-editor">
             <header class="trn-panel-heading trn-phrase-editor-heading">
                 <div><h2>Phrase editor</h2><small class="trn-phrase-id">Phrase #${e(selected.id)}</small>${work ? ` <span class="trn-count">${workStatus[work.status]}</span>` : ''}</div>
-                <div class="trn-editor-nav" aria-label="Phrase actions">${neighbor(-1,'← Previous')}${neighbor(1,'Next →')}
-                <button type="button" class="trn-secondary" data-bookmark-phrase data-bookmark-id="${e(selected.id)}" data-bookmark-language="${e(state.language)}" data-bookmark-label="${e(selected.source_text)}" hidden aria-pressed="false">Bookmark</button></div></header>
+                <div class="trn-editor-nav" aria-label="Phrase actions"><button type="button" class="trn-secondary" data-pane="queue" hidden>Phrase list</button>${neighbor(-1,'← Previous')}${neighbor(1,'Next →')}
+                <button type="button" class="trn-secondary" data-bookmark-phrase data-bookmark-id="${e(selected.id)}" data-bookmark-language="${e(state.language)}" data-bookmark-label="${e(selected.source_text)}" hidden aria-pressed="false">Bookmark</button><button type="button" class="trn-secondary" data-pane="feed" hidden>Language helpers</button></div></header>
             ${feedback.note ? `<div class="trn-review-note"><strong>Reviewer correction request</strong>${feedback.excerpt ? `<blockquote dir="auto"><mark>${e(feedback.excerpt)}</mark></blockquote>` : ''}<p>${e(feedback.note)}</p></div>` : ''}
             <form class="trn-form" method="POST" action="${action}" data-phrase-edit data-original="${e(draft)}" data-phrase="${e(selected.id)}"
                 data-owner="${e((canPublish ? 'reviewer:' : 'translator:') + user.username)}" data-revision="${work?.revision_no || 0}">
@@ -152,7 +152,8 @@ export default async function translatorPhrases(req, res) {
                 <div class="trn-editor-actions">${locked ? '<p>This draft is waiting for review.</p>' : `
                     <button class="trn-primary" type="submit" name="action" value="${canPublish ? 'publish' : 'save-draft'}" data-save-phrase>${canPublish ? 'Save and publish' : 'Save draft'}</button>
                     ${!canPublish && work?.draft_text && ['in_progress', 'changes_requested'].includes(work.status) ? '<button class="trn-secondary" type="submit" name="action" value="submit-draft" data-submit-phrase>Submit for review</button>' : ''}
-                    <span class="trn-save-hint" data-save-hint hidden><kbd>Ctrl / Cmd</kbd> + <kbd>Enter</kbd> to save</span>`}</div>
+                    <button type="submit" class="trn-secondary" data-advance-save name="action" value="${canPublish ? 'publish' : 'save-draft'}" hidden>${canPublish ? 'Publish & next' : 'Save draft & next'}</button>
+                    <span data-unsaved hidden>Unsaved</span><span class="trn-save-hint" data-save-hint hidden><kbd>Ctrl / Cmd</kbd> + <kbd>Enter</kbd> to save</span>`}</div>
                 ${toolkitQuality()}
                 <p class="trn-term-note" data-consistency role="status"></p><p class="trn-term-note" data-glossary-warning role="status"></p>
                 ${toolkitInputTools()}
@@ -177,7 +178,7 @@ export default async function translatorPhrases(req, res) {
             ${[['suggestions', 'Suggestions'], ['search', 'Search'], ['preview', 'Preview'], ['history', 'History']].map(([id, label]) =>
                 `<button type="button" role="tab" id="helper-tab-${id}" aria-controls="helper-${id}" data-helper-tab="${id}">${label}</button>`).join('')}
         </div>
-        <div class="trn-helper-pane" id="helper-suggestions" data-helper-pane="suggestions">${toolkitSuggestions()}</div>
+        <div class="trn-helper-pane" id="helper-suggestions" data-helper-pane="suggestions"><section class="trn-panel" data-phrase-terms hidden><h3>Glossary</h3></section>${toolkitSuggestions()}</div>
         <div class="trn-helper-pane" id="helper-search" data-helper-pane="search">${toolkitLookup()}${toolkitDictionary()}</div>
         <div class="trn-helper-pane" id="helper-preview" data-helper-pane="preview">
         <section class="trn-panel" aria-label="Phone-width preview"><h3>Phone-width preview</h3>
@@ -197,7 +198,7 @@ export default async function translatorPhrases(req, res) {
         </div>
         </aside>
     </div>` : '';
-    const body = `${notice}${batchErrors.length ? `<ul>${batchErrors.map(error => `<li>${e(error)}</li>`).join('')}</ul>` : ''}
+    const body = `<div data-phrase-view data-view-owner="${e((canPublish ? 'reviewer:' : 'translator:') + user.username)}">${notice}${batchErrors.length ? `<ul>${batchErrors.map(error => `<li>${e(error)}</li>`).join('')}</ul>` : ''}
         <div class="trn-phrase-head">${phraseFilters(path, library, true)}
         <div class="trn-phrase-actions-bar"><div class="trn-phrase-toolbar">
         ${state.language ? `<details class="phrase-editor" name="phrase-tools"><summary>+ Add phrase</summary>
@@ -216,6 +217,10 @@ export default async function translatorPhrases(req, res) {
         ${canPublish ? '' : '<a class="trn-tool-link" href="/team/translator/drafts">Find and replace</a>'}
         </div>
         ${phrasePagination(path, library)}</div></div>
-        <div class="phrase-workspace">${phraseQueue(path, library, canPublish, { compact: true })}${editor}</div>`;
-    return res.send(translatorShell({ title: 'Phrase library', user, active: 'phrases', body, csrfToken, styles: ['/css/translator-phrases.css'], scripts: ['/js/translator-toolkit.js', '/js/translator-phrases.js', '/js/translator-input-tools.js'] }));
+        <div class="phrase-workspace">${phraseQueue(path, library, canPublish, { compact: true })}${editor}</div></div>`;
+    if (req.headers?.['x-phrase-view'] === '1') {
+        res.set('Cache-Control', 'private, no-store');
+        return res.send(body);
+    }
+    return res.send(translatorShell({ title: 'Phrase library', user, active: 'phrases', body: '<div data-phrase-feedback role="status" aria-live="polite"></div>' + body, csrfToken, styles: ['/css/translator-phrases.css'], scripts: ['/js/translator-toolkit.js', '/js/translator-phrases.js', '/js/translator-input-tools.js', '/js/phrase-navigation.js'] }));
 }

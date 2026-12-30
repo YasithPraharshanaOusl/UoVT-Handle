@@ -1,4 +1,7 @@
 (() => {
+    document.addEventListener("phrase:mounted", mount);
+    mount();
+    function mount() {
     const root = document.querySelector('[data-toolkit]');
     if (!root) return;
     const get = selector => root.querySelector(selector);
@@ -141,13 +144,18 @@
             matches(results, items);
         } catch (error) { if (version === lookupVersion && error.name !== 'AbortError') lookupStatus.textContent = 'Lookup unavailable. Try again.'; }
     });
+    const resources = new AbortController();
+    document.addEventListener('phrase:leaving', () => {
+        controller?.abort();
+        resources.abort();
+    }, { once:true });
     const suggestions = get('[data-suggestions]');
     if (suggestions && source.value.trim().length >= 2) {
         const status = get('[data-suggestions-status]');
         const query = new URLSearchParams({ language: language.value, kind: 'suggestions', q: source.value.trim().slice(0, 120) });
         if (root.dataset.workspace) query.set('workspace', root.dataset.workspace);
         status.textContent = 'Finding similar phrases…';
-        fetch('/team/translator/memory?' + query, { credentials: 'same-origin' }).then(async response => {
+        fetch('/team/translator/memory?' + query, { credentials: 'same-origin', signal:resources.signal }).then(async response => {
             if (!response.ok) throw new Error('Lookup unavailable');
             const { items } = await response.json();
             const similar = (items || []).filter(item => item.source !== source.value);
@@ -158,7 +166,7 @@
             matches(suggestions, similar);
         }).catch(() => { status.textContent = 'Suggestions are unavailable.'; });
         query.set('kind', 'terms');
-        fetch('/team/translator/memory?' + query, { credentials: 'same-origin' }).then(async response => {
+        fetch('/team/translator/memory?' + query, { credentials: 'same-origin', signal:resources.signal }).then(async response => {
             if (!response.ok) return;
             const { items } = await response.json();
             const sourceText = source.value.toLocaleLowerCase();
@@ -166,6 +174,24 @@
                 const term = item.source.toLocaleLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
                 return new RegExp(`(?:^|[^\\p{L}\\p{N}])${term}(?:$|[^\\p{L}\\p{N}])`, 'u').test(sourceText);
             }).slice(0, 20);
+            const terms = get('[data-phrase-terms]');
+            if (terms) {
+                terms.hidden = !glossary.length;
+                for (const item of glossary) {
+                    const insert = document.createElement('button');
+                    insert.type = 'button';
+                    insert.className = 'trn-secondary';
+                    insert.disabled = target.readOnly;
+                    insert.textContent = item.source + ' → ' + item.target;
+                    insert.addEventListener('click', () => {
+                        if (target.value.length - (target.selectionEnd - target.selectionStart) + item.target.length > target.maxLength) return;
+                        target.setRangeText(item.target, target.selectionStart, target.selectionEnd, 'end');
+                        target.dispatchEvent(new Event('input'));
+                        target.focus();
+                    });
+                    terms.append(insert);
+                }
+            }
             get('[data-source-highlights]')?.replaceChildren();
             update();
         }).catch(() => {});
@@ -173,4 +199,5 @@
         get('[data-suggestions-status]').textContent = 'Source is too short for similarity matching.';
     }
     update();
+    }
 })();

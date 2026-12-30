@@ -105,7 +105,7 @@
         }
         const editor = shell.querySelector('[data-phrase-edit]');
         if (editor && settings.advance) editor.addEventListener('submit', event => {
-            if (event.submitter !== editor.querySelector('[data-save-phrase]')) return;
+            if (event.defaultPrevented || event.submitter !== editor.querySelector('[data-save-phrase]')) return;
             const next = shell.querySelector('.phrase-queue [aria-current]')?.closest('li')?.nextElementSibling?.querySelector('a');
             const id = next && new URL(next.href).searchParams.get('phrase');
             if (!id) return;

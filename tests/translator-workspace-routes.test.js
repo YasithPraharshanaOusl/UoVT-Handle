@@ -59,12 +59,12 @@ function fixture({ row = activeRow, languages = [language], adminMustChange = fa
         if (renderPhrases && page.endsWith('phrases')) return (await renderer.load(page))(req, res);
         return res.send('<form method="POST"></form>');
     } });
-    async function request(path, { method = 'GET', cookie = '', body = {}, query = {} } = {}) {
+    async function request(path, { method = 'GET', cookie = '', body = {}, query = {}, headers = {} } = {}) {
         const route = handlers.find(item => (!item.method || item.method === method) && (typeof item.path === 'string' ? item.path === path : item.path.test(path)));
         assert.ok(route, 'route should exist');
         const match = typeof route.path === 'string' ? [] : route.path.exec(path);
         const result = { code: 200, set(key, value) { this[key] = value; return this; }, status(code) { this.code = code; return this; }, redirect(code, location) { this.code = code; this.location = location; return this; }, send(body) { this.body = body; return this; }, json(body) { this.body = body; return this; } };
-        await route.handler({ method, params: { 0: match[1] }, headers: { cookie }, query, body, app }, result, () => assert.fail('Unexpected fallthrough'));
+        await route.handler({ method, params: { 0: match[1] }, headers: { ...headers, cookie }, query, body, app }, result, () => assert.fail('Unexpected fallthrough'));
         return result;
     }
     return { request, calls };
@@ -375,4 +375,20 @@ test('phrase workbench retains the actual editor form and role boundaries', asyn
     assert.equal(reviewer.code,200);
     assert.match(reviewer.body,/name="action" value="publish"/);
     assert.doesNotMatch(reviewer.body,/name="action" value="submit-draft"/);
+});
+
+test('phrase navigation returns a private role-specific editor fragment', async () => {
+    const { request } = fixture({ renderPhrases: true });
+    const path = '/team/translator/phrases';
+    const headers = { 'x-phrase-view': '1' };
+    const query = { language: 'si', phrase: '9' };
+    for (const [cookie, action] of [[TRANSLATOR_COOKIE + '=' + token, 'save-draft'], ['adminSessionToken=admin-token', 'publish']]) {
+        const page = await request(path, { cookie, query, headers });
+        assert.equal(page['Cache-Control'], 'private, no-store');
+        assert.match(page.body, /name="_csrf"/);
+        assert.match(page.body, /data-phrase-view data-view-owner=/);
+        assert.match(page.body, new RegExp('value="' + action + '" data-save-phrase'));
+        assert.doesNotMatch(page.body, /<script|data-translator-page=/);
+        if (action === 'save-draft') assert.doesNotMatch(page.body, /value="publish"/);
+    }
 });

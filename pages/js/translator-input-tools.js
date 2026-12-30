@@ -1,4 +1,7 @@
 (() => {
+    document.addEventListener("phrase:mounted", mount);
+    mount();
+    function mount() {
     const root = document.querySelector('[data-toolkit]');
     if (!root) return;
     const target = root.querySelector('[data-toolkit-target]');
@@ -103,6 +106,7 @@
     if (Voice && !target.readOnly) {
         voice.hidden = false;
         let recognition;
+        document.addEventListener('phrase:leaving', () => recognition?.abort(), { once:true });
         voice.addEventListener('click', () => {
             if (recognition) { recognition.stop(); return; }
             const start = target.selectionStart, end = target.selectionEnd, original = target.value;
@@ -160,4 +164,5 @@
             result.replaceChildren(list);
         } catch (error) { if (lookup === active && error.name !== 'AbortError') result.textContent = 'The dictionary is unavailable.'; }
     });
+    }
 })();
