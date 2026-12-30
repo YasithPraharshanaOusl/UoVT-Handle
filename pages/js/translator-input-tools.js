@@ -11,8 +11,8 @@
     const status = tools.querySelector('[data-input-tool-status]');
     const icon = window.ullmsTranslatorIcon || (() => {});
     const symbols = tools.querySelector('[data-symbols]');
-    icon(symbols.querySelector('summary'), 'symbols');
-    icon(tools.querySelector('[data-sinhala-spelling] summary'), 'spell');
+    icon(symbols.querySelector('summary'), 'symbols', 'Special characters');
+    icon(tools.querySelector('[data-sinhala-spelling] summary'), 'spell', 'Check Sinhala spelling');
     icon(root.querySelector('[data-toolkit-lookup] button[type=submit]'), 'search');
     icon(root.querySelector('[data-dictionary] button[type=submit]'), 'search');
     // Reuse the same tools when the editor is mounted in the dialog or swapped in place.

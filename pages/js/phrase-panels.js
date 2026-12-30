@@ -6,6 +6,8 @@
     const view = () => find('[data-phrase-view]');
     const reviewer = shell.dataset.reviewer === 'true';
     const scratch = find('.pl-scratch');
+    const scan = bar.querySelector('[data-list="missing"]');
+    window.ullmsTranslatorIcon?.(scan, 'alerts', scan.title);
     const one = key => scratch.querySelector(key);
     const field = () => view().querySelector('[data-toolkit-target]');
     let loading = false;
@@ -172,7 +174,7 @@
         missing = value;
         const current = view();
         current.dataset.missing = String(value);
-        for (const button of bar.querySelectorAll('[data-list]')) button.setAttribute('aria-pressed',String((button.dataset.list === 'missing') === value));
+        scan.setAttribute('aria-pressed',String(value));
         if (!value) {
             scroll = list.scrollTop;
             panel.remove();
@@ -194,20 +196,29 @@
     }
     function switchList(value) {
         if (shell.dataset.focus === 'true') find('[data-focus-toggle]').click();
-        if (view().dataset.queue === 'false') view().querySelector('[data-pane="queue"]')?.click();
+        if (view().dataset.queue === 'false') bar.querySelector('[data-mode="standard"]')?.click();
         show(value,value);
 
     }
-    for (const button of bar.querySelectorAll('[data-list]')) button.onclick = () => switchList(button.dataset.list === 'missing');
+    scan.onclick = () => switchList(!missing);
+    // A status pill always returns to the library list.
+    shell.addEventListener('click', event => { if (missing && event.target.closest('.pl-status a')) show(false); });
+    // The view is replaced on every navigation, so the shared buttons move into each new toolbar.
+    function dock() {
+        const head = view().querySelector('.trn-phrase-head');
+        (head.querySelector('.pl-status') || head).append(scan);
+        head.append(bar);
+    }
     shell.addEventListener('submit', event => {
-        if (event.target.matches('.phrase-filters') && missing) show(false);
+        if (event.target.matches('.phrase-filters:not([data-dictionary])') && missing) show(false);
     });
     document.addEventListener('phrase:leaving', () => { if (missing) scroll = list.scrollTop; });
     document.addEventListener('phrase:mounted', event => {
+        dock();
         if (missing) show(true,!!event.detail?.saved);
         if (scratch.open) syncScratch();
     });
-    find('.trn-page-heading').append(bar);
+    dock();
     bar.hidden = false;
     show(false);
 })();
