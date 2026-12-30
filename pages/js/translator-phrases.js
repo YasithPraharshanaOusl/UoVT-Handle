@@ -7,7 +7,7 @@
         const count = rows.filter(input => input.checked).length;
         selection.checked = count > 0 && count === rows.length;
         selection.indeterminate = count > 0 && count < rows.length;
-        bulk.disabled = !count;
+        if (bulk) bulk.disabled = !count;
     }
     selection?.addEventListener('change', () => {
         for (const input of rows) input.checked = selection.checked;
@@ -15,6 +15,13 @@
     });
     for (const input of rows) input.addEventListener('change', updateSelection);
     updateSelection();
+    document.querySelector('.trn-queue-bulk')?.addEventListener('toggle', event => {
+        if (event.currentTarget.open) return;
+        for (const input of rows) input.checked = false;
+        updateSelection();
+    });
+    const saveHint = document.querySelector('[data-save-hint]');
+    if (saveHint) saveHint.hidden = window.ullmsTranslatorSettings?.shortcuts === false;
     for (const form of document.querySelectorAll('[data-confirm]')) {
         form.addEventListener('submit', event => {
             if (!window.confirm(form.dataset.confirm)) event.preventDefault();
@@ -107,6 +114,40 @@
             status.textContent = error.message || 'The file could not be read.';
         }
     });
+
+    // Helper tabs. Without JavaScript every pane stays visible, one below the other.
+    const tabList = document.querySelector('[data-helper-tabs]');
+    if (tabList) {
+        const tabs = [...tabList.querySelectorAll('[data-helper-tab]')];
+        const panes = [...document.querySelectorAll('[data-helper-pane]')];
+        const show = id => {
+            for (const tab of tabs) {
+                const active = tab.dataset.helperTab === id;
+                tab.setAttribute('aria-selected', active); tab.tabIndex = active ? 0 : -1;
+            }
+            for (const pane of panes) { pane.hidden = pane.dataset.helperPane !== id; pane.tabIndex = 0; pane.setAttribute('role', 'tabpanel'); pane.setAttribute('aria-labelledby', 'helper-tab-' + pane.dataset.helperPane); }
+        };
+        const tabKey = 'ullms-phrase-helper:' + (shell?.dataset.translatorOwner || 'guest');
+        let chosen = 'suggestions';
+        try { chosen = sessionStorage.getItem(tabKey) || chosen; } catch { /* Tabs still switch on this page. */ }
+        const choose = id => { show(id); try { sessionStorage.setItem(tabKey, id); } catch { /* Not remembered. */ } };
+        for (const [index, tab] of tabs.entries()) {
+            tab.addEventListener('click', () => choose(tab.dataset.helperTab));
+            tab.addEventListener('keydown', event => {
+                const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+                if (!step && !['Home', 'End'].includes(event.key)) return;
+                event.preventDefault();
+                const next = tabs[event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (index + step + tabs.length) % tabs.length];
+                choose(next.dataset.helperTab); next.focus();
+            });
+        }
+        tabList.hidden = false;
+        show(tabs.some(tab => tab.dataset.helperTab === chosen) ? chosen : 'suggestions');
+    }
+    // Keep the open phrase in view inside the list after each page load.
+    const current = document.querySelector('.phrase-queue [aria-current]');
+    const list = current?.closest('.trn-queue-list');
+    if (list) list.scrollTop += current.getBoundingClientRect().top - list.getBoundingClientRect().top - list.clientHeight / 3;
 
     const form = document.querySelector('[data-phrase-edit]');
     const target = form?.querySelector('[data-toolkit-target]');

@@ -77,6 +77,7 @@
                 }
             }
         }
+        get('[data-trim-target]').hidden = target.value === target.value.trim();
         tokens.replaceChildren();
         for (const key of a.keys()) {
             const button = document.createElement('button');
