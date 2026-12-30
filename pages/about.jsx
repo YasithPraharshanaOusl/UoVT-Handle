@@ -14,9 +14,10 @@ const featureGroups = [["Learning resources",["Lecture notes and documents","111
 const states = { '1': ['✓','Available'], p: ['◐','Limited or configuration dependent'], '?': ['?','Not verified'], '0': ['—','Not available'] };
 const extendedGroups = [["Resource operations",["Automatic URL type detection","1?????"],["Resource cover management","1?????"],["Duplicate link checks","1?????"],["Bulk import validation preview","1?????"],["Student card preview before publishing","1?????"]],["Platform administration",["Dedicated translator workspace","1?????"],["Translation review and publication","1?????"],["Department representative roles","1?????"],["Student support ticket workflow","1?????"],["Seasonal interface themes","1?????"]],["Formal learning capabilities",["Course authoring","?11111"],["Assessment feedback","?11111"],["Course completion certificates","?pp?1p"],["Question banks","?11?11"],["Rubrics","?111?1"]]];
 function featureMatrix(groups = featureGroups) {
- return groups.map(([group,...features]) => '<tbody><tr><th colspan="7" scope="colgroup">'+group+'</th></tr>'+features.map(([label,values])=>'<tr><th scope="row">'+label+'</th>'+Array.from(values,v=>{const [symbol,meaning]=states[v];return '<td><span class="compare-status" data-status="'+v+'" aria-label="'+meaning+'" title="'+meaning+'">'+symbol+'</span></td>';}).join('')+'</tr>').join('')+'</tbody>').join('');
+ return groups.map(([group,...features]) => '<tbody><tr class="compare-group"><th colspan="7" scope="colgroup"><span>'+group+'</span></th></tr>'+features.map(([label,values])=>'<tr><th scope="row">'+label+'</th>'+Array.from(values,v=>{const [symbol,meaning]=states[v];return '<td><span class="compare-status" data-status="'+v+'" aria-label="'+meaning+'" title="'+meaning+'">'+symbol+'</span></td>';}).join('')+'</tr>').join('')+'</tbody>').join('');
 }
 
+const columns = platforms.map(([name,type,summary,,link]) => '<th scope="col" title="'+summary+'">'+link.replace(/>[^<]*<\/a>/, '>'+name+'</a>').replace('>Explore services</a>', '>'+name+'</a>')+'<small class="compare-tag">'+type+'</small></th>').join('');
 
 export default async function(req, res) {
     applyPublicCache(req, res);
@@ -31,30 +32,27 @@ export default async function(req, res) {
     <link href="/css/content.css" rel="stylesheet">
     <link href="/css/banners.css" rel="stylesheet">
     <link href="/css/compare.css" rel="stylesheet">
+    <link href="/css/about.css" rel="stylesheet">
 </head>
 <body>
     <nav.comp></nav.comp>
     <main id="siteMain" data-site-page="about" aria-busy="true"><p class="site-main-status" role="status">Loading…</p><noscript><p>This page needs JavaScript to show its text.</p></noscript></main>
 <section id="platform-comparison" class="platform-compare" data-platform-comparison aria-labelledby="comparison-title">
-<h2 id="comparison-title">Compare learning platforms</h2>
-<p>Different platforms serve different educational needs. ULLMS is an independent academic learning links and resource platform, designed to complement formal learning systems rather than replace them.</p>
-<div class="compare-toolbar"><nav aria-label="Comparison sections"><a href="#feature-comparison">Feature comparison</a><a href="#platform-overview">At a glance</a></nav><div class="compare-legend">${Object.entries(states).map(([key,[symbol,meaning]])=>'<span><span class="compare-status" data-status="'+key+'" aria-hidden="true">'+symbol+'</span> '+meaning+'</span>').join('')}</div></div>
-<h3 id="feature-comparison" class="compare-heading">Feature comparison</h3>
-<div class="compare-table" tabindex="0" role="region" aria-label="Feature comparison matrix">
-<table><caption>Indicative feature comparison — availability varies by edition and configuration</caption><thead><tr><th scope="col">Feature</th>${platforms.map((p,i)=>'<th scope="col">'+p[0]+(i===0?'<small class="compare-tag">Student-built</small>':'')+'</th>').join('')}</tr></thead>${featureMatrix()}</table></div>
-<p>Unverified features are marked with a question mark, not treated as absent. This is a general comparison, not an independently tested product audit.</p>
+<div class="compare-head"><h2 id="comparison-title">Compare learning platforms</h2>
+<div class="compare-legend">${Object.entries(states).filter(([key])=>key!=='0').map(([key,[symbol,meaning]])=>'<span><span class="compare-status" data-status="'+key+'" aria-hidden="true">'+symbol+'</span> '+meaning+'</span>').join('')}</div></div>
+<p>ULLMS is an independent academic learning links and resource platform, designed to complement formal learning systems rather than replace them. For course delivery, graded assessments and academic records, use your institution's learning management system.</p>
+<div id="feature-comparison" class="compare-table" tabindex="0" role="region" aria-label="Feature comparison matrix">
+<table><caption>Indicative feature comparison — availability varies by edition and configuration</caption>
+<thead id="platform-overview"><tr><th scope="col">Feature</th>${columns}</tr></thead>
+<tbody class="compare-audience"><tr><th scope="row">Made for</th>${platforms.map(p=>'<td>'+p[3]+'</td>').join('')}</tr></tbody>${featureMatrix()}</table></div>
+<p class="compare-note">A question mark means not verified, not absent. This is a general overview, not a ranking, endorsement or tested audit; features vary by version and subscription, so check each platform's own site.</p>
 <section id="extended-comparison" hidden>
 <h3>Extended feature comparison</h3>
 <p>Additional operational and academic capabilities. Unknown entries require product-specific verification; they do not imply absence.</p>
 <div class="compare-table" tabindex="0" role="region" aria-label="Extended feature comparison">
 <table><caption>Additional comparison criteria</caption><thead><tr><th scope="col">Feature</th>${platforms.map((p,i)=>'<th scope="col">'+p[0]+(i===0?'<small class="compare-tag">Student-built</small>':'')+'</th>').join('')}</tr></thead>${featureMatrix(extendedGroups)}</table></div>
 </section>
-<h3 id="platform-overview">Platforms at a glance</h3>
-<div class="compare-cards">${platforms.map(p=>'<article><h3>'+p[0]+'</h3><span class="compare-tag">'+p[1]+'</span><p>'+p[2]+'.</p><p>'+p[3]+'.</p>'+p[4]+'</article>').join('')}</div>
-<div class="compare-fit"><h3>Where ULLMS fits</h3><p>ULLMS helps students discover and access organised academic resources. For formal course delivery, graded assessments and institutional learning records, consult your institution's designated learning management system.</p>
-<p>Features vary by version, configuration and subscription. This overview is not a ranking or an endorsement. Follow the platform links for current product information.</p>
-<p><a href="/services">Explore student services</a></p>
-</div></section>
+</section>
     <footer.comp></footer.comp>
     <script src="/js/site-main.js" defer></script><script src="/js/overview-hero.js" defer></script>
     <script src="/js/story-switch.js" defer></script>

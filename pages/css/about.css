@@ -1,0 +1,48 @@
+/* About page layout: side by side where there is room, so the page is short and nothing sits half empty.
+   Colours and type come from content.css; only spacing and placement are set here. */
+html body main.info-page[data-about] { min-height:0; }
+html body main.info-page[data-about] .info-hero { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr); column-gap:40px; align-content:center; align-items:end; padding-top:clamp(28px,3.5vw,44px); padding-bottom:clamp(28px,3.5vw,44px); }
+html body main.info-page[data-about] .info-hero > * { grid-column:1; min-width:0; }
+html body main.info-page[data-about] .info-hero > .info-eyebrow { align-self:end; }
+html body main.info-page[data-about] .info-hero > h1 { align-self:start; }
+html body main.info-page[data-about] .info-hero > p:not(.info-eyebrow) { grid-column:2; grid-row:1 / span 2; margin:0; }
+html body main.info-page[data-about] .info-hero > .info-button { grid-column:2; grid-row:3; justify-self:start; margin-top:14px; }
+html[data-theme] body main.info-page[data-about] .info-hero:not(.info-hero-compact) h1 { font-size:clamp(1.875rem, calc(3.4vw * var(--info-text-scale, 1)), 2.75rem); }
+
+html body main.info-page[data-about] .info-content { padding-top:18px; padding-bottom:24px; }
+html body main.info-page[data-about] .info-section { margin-bottom:18px; }
+html[data-theme] body main.info-page[data-about] .info-section h2 { margin-bottom:6px; font-size:clamp(1.25rem, calc(2.2vw * var(--info-text-scale, 1)), 1.5rem); }
+html body main.info-page[data-about] .info-eyebrow { margin-bottom:5px; }
+
+/* "Why" beside the three steps */
+html body main.info-page[data-about] .info-pair { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr); gap:28px; margin-bottom:18px; }
+html body main.info-page[data-about] .info-pair > .info-section { display:flex; flex-direction:column; min-width:0; margin:0; }
+html body main.info-page[data-about] .info-pair > .info-section:only-child { grid-column:1 / -1; }
+html body main.info-page[data-about] .info-feature-grid { flex:1; gap:10px; margin-top:6px; }
+html body main.info-page[data-about] .info-feature { padding:10px 12px; border-radius:10px; }
+html body main.info-page[data-about] .info-feature h3 { margin:2px 0 4px; font-size:.9375rem; }
+html[data-theme] body main.info-page[data-about] :is(.info-feature p,.info-pair .info-section > p:not(.info-eyebrow)) { font-size:.875rem; line-height:1.6; }
+
+/* The founder story flows in two columns on wide screens, with the language switch on its heading row. */
+html body main.info-page[data-about] .info-story { display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:16px; align-items:center; padding:16px 18px; border:1px solid var(--t-border); border-radius:14px; background:var(--t-surface); }
+html body main.info-page[data-about] .info-story > .info-eyebrow { grid-column:1; grid-row:1; margin:0; }
+html body main.info-page[data-about] .info-story > .info-story-switch { grid-column:2; grid-row:1; margin:0; }
+html body main.info-page[data-about] .info-story > .info-story-text { grid-column:1 / -1; min-width:0; columns:2 26rem; column-gap:32px; }
+html body main.info-page[data-about] .info-story-text h2 { column-span:all; }
+html[data-theme] body main.info-page[data-about] .info-story-text p { max-width:none; margin-bottom:8px; font-size:.9375rem; line-height:1.65; }
+
+html body main.info-page[data-about] .info-bottom-cta { margin-top:0; padding:12px 18px; border-radius:12px; }
+html body main.info-page[data-about] .info-bottom-cta p { margin-top:2px; }
+html body main.info-page[data-about] .info-cta-links { display:flex; flex-wrap:wrap; align-items:center; gap:14px; }
+
+@media (max-width:900px) {
+    html body main.info-page[data-about] :is(.info-hero,.info-pair) { grid-template-columns:minmax(0,1fr); }
+    html body main.info-page[data-about] .info-hero > * { grid-column:1; }
+    html body main.info-page[data-about] .info-hero > p:not(.info-eyebrow) { grid-column:1; grid-row:auto; margin-top:12px; }
+    html body main.info-page[data-about] .info-hero > .info-button { grid-column:1; grid-row:auto; }
+    html body main.info-page[data-about] .info-pair { gap:18px; }
+}
+@media (max-width:760px) {
+    html body main.info-page[data-about] .info-bottom-cta { display:block; }
+    html body main.info-page[data-about] .info-cta-links { margin-top:10px; }
+}
