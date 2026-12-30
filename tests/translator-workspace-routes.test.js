@@ -31,6 +31,10 @@ function fixture({ row = activeRow, languages = [language], adminMustChange = fa
         getSiteLanguages: async () => [language, { code: 'ta', name: 'Tamil', enabled: true }],
         getTranslations: async () => ({ items: [{ id: 9, source_text: 'Learning space', translations: {} }], total: 1 }),
         getTranslationGuide:async () => 'Guide',
+        saveTranslationGuide:async (...args) => calls.push(['guide-save',...args]),
+        browseTranslationTerms:async (...args) => {calls.push(['term-browse',...args]);return [{source_term:'Study <x>',target_term:'අධ්‍යයනය'}];},
+        saveTranslationTerm:async (...args) => calls.push(['term-save',...args]),
+        deleteTranslationTerm:async (...args) => calls.push(['term-remove',...args]),
         listMissingPhrases: async (language, filters) => {
             calls.push(['scan',language,filters]);
             return {page:2,pages:3,total:55,counts:{untranslated:55},items:[
@@ -64,7 +68,7 @@ function fixture({ row = activeRow, languages = [language], adminMustChange = fa
     const renderer = createPageRenderer({ rootDir: fileURLToPath(new URL('..', import.meta.url)) });
     registerTranslatorTeam(app, { renderPage: async (page, req, res) => {
         res.page = page; res.translator = req.translator;
-        if (renderPhrases && (page.endsWith('phrases') || page.endsWith('style-guide') || page.endsWith('toolkit'))) return (await renderer.load(page))(req, res);
+        if (renderPhrases && (page.endsWith('phrases') || page.endsWith('style-guide') || page.endsWith('toolkit') || page.endsWith('glossary'))) return (await renderer.load(page))(req, res);
         return res.send('<form method="POST"></form>');
     } });
     async function request(path, { method = 'GET', cookie = '', body = {}, query = {}, headers = {} } = {}) {
@@ -461,4 +465,46 @@ test('scratch editor is lazy and private for both roles, with a standalone fallb
         assert.match(links,owner.startsWith('reviewer:') ? /translation-review/ : /corrections/);
         assert.equal((html.match(/<nav class="trn-mobile-nav"[\s\S]*?<\/nav>/)[0].match(/<a /g)||[]).length,5);
     }
+});
+
+
+test('language resources retains both roles, assigned languages, old guide URL and protected edits', async () => {
+    const {request,calls} = fixture({renderPhrases:true});
+    const path = '/team/translator/glossary', guidePath = '/team/translator/style-guide';
+    const cookie = TRANSLATOR_COOKIE + '=' + token, admin = 'adminSessionToken=admin-token';
+    const query = {language:'si',q:'Study',page:'2'};
+    const translator = await request(path,{cookie,query});
+    assert.match(translator.body,/Language resources/);
+    assert.match(translator.body,/Study &lt;x&gt;/);
+    assert.doesNotMatch(translator.body,/data-remove-term|name="source"|Save term|Tamil/);
+    assert.deepEqual(calls[0],['term-browse','si','Study',50,50]);
+    const reviewer = await request(path,{cookie:admin,query:{...query,workspace:'reviewer'}});
+    assert.match(reviewer.body,/data-remove-term/);
+    assert.match(reviewer.body,/csrf:translator-workspace-reviewer:site-admin/);
+    const sidebar = reviewer.body.match(/<aside class="trn-sidebar"[\s\S]*?<\/aside>/)[0];
+    assert.match(sidebar,/Language resources/);
+    assert.doesNotMatch(sidebar,/style-guide/);
+    const old = await request(guidePath,{cookie:admin,query:{language:'si',workspace:'reviewer'}});
+    assert.equal(old.code,303);
+    assert.match(old.location,/glossary\?language=si&tab=guide&workspace=reviewer/);
+    const read = await request(path,{cookie,query:{language:'si',tab:'guide'}});
+    assert.match(read.body,/trn-guide-text[^>]*>Guide/);
+    assert.doesNotMatch(read.body,/name="guide"/);
+    const editGuide = await request(path,{cookie:admin,query:{language:'si',tab:'guide'}});
+    assert.match(editGuide.body,/name="guide"/);
+    const edit = {source:'Study',target:'අධ්‍යයනය',action:'save'};
+    const post = (route,who,body,language='si') => request(route,{method:'POST',cookie:who,query:{language},body});
+    assert.equal((await post(path,cookie,{...edit,_csrf:csrf('translator:translator1')})).code,403);
+    assert.equal((await post(path,admin,edit)).code,403);
+    const adminCsrf = csrf('translator-workspace-reviewer:site-admin');
+    assert.equal((await post(path,admin,{...edit,_csrf:adminCsrf},'fr')).code,403);
+    assert.equal((await post(path,admin,{...edit,_csrf:adminCsrf})).code,303);
+    assert.deepEqual(calls.at(-1),['term-save','si','Study','අධ්‍යයනය']);
+    assert.equal((await post(path,admin,{...edit,action:'remove',_csrf:adminCsrf})).code,303);
+    assert.deepEqual(calls.at(-1),['term-remove','si','Study']);
+    assert.equal((await post(guidePath,cookie,{guide:'test',_csrf:csrf('translator:translator1')})).code,403);
+    const savedGuide = await post(guidePath,admin,{guide:'Use consistent words.',_csrf:adminCsrf});
+    assert.equal(savedGuide.code,303);
+    assert.match(savedGuide.location,/tab=guide/);
+    assert.deepEqual(calls.at(-1),['guide-save','si','Use consistent words.']);
 });

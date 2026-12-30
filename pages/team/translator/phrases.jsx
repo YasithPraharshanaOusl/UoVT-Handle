@@ -180,7 +180,7 @@ export default async function translatorPhrases(req, res) {
         <div class="trn-helper-pane" id="helper-suggestions" data-helper-pane="suggestions"><section class="trn-panel" data-phrase-terms hidden><h3>Glossary</h3></section>${toolkitSuggestions()}</div>
         <div class="trn-helper-pane" id="helper-search" data-helper-pane="search">${toolkitLookup()}${toolkitDictionary()}
             <section class="trn-panel"><button type="button" class="trn-secondary" data-read-guide>Style guide</button>
-            <p class="trn-guide-text" dir="auto" lang="${e(state.language)}" role="status" data-guide-text hidden></p></section></div>
+            <p class="trn-guide-text" dir="auto" lang="${e(state.language)}" role="status" data-guide-text hidden></p><a class="trn-tool-link" href="/team/translator/glossary?language=${encodeURIComponent(state.language)}${canPublish ? '&amp;workspace=reviewer' : ''}" target="_blank" rel="noopener">${canPublish ? 'Manage language resources' : 'Browse language resources'} ↗</a></section></div>
         <div class="trn-helper-pane" id="helper-preview" data-helper-pane="preview">
         <section class="trn-panel" aria-label="Phone-width preview"><h3>Phone-width preview</h3>
             <div class="phrase-phone"><h3 data-preview-text lang="${e(state.language)}" dir="auto"></h3><article class="trn-panel" data-preview-text lang="${e(state.language)}" dir="auto"></article>
