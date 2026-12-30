@@ -152,7 +152,7 @@ export default async function translatorPhrases(req, res) {
                 <div class="trn-editor-actions">${locked ? '<p>This draft is waiting for review.</p>' : `
                     <button class="trn-primary" type="submit" name="action" value="${canPublish ? 'publish' : 'save-draft'}" data-save-phrase>${canPublish ? 'Save and publish' : 'Save draft'}</button>
                     ${!canPublish && work?.draft_text && ['in_progress', 'changes_requested'].includes(work.status) ? '<button class="trn-secondary" type="submit" name="action" value="submit-draft" data-submit-phrase>Submit for review</button>' : ''}
-                    <span class="trn-save-hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> to save</span>`}</div>
+                    <span class="trn-save-hint" data-save-hint hidden><kbd>Ctrl / Cmd</kbd> + <kbd>Enter</kbd> to save</span>`}</div>
                 ${toolkitQuality()}
                 <p class="trn-term-note" data-consistency role="status"></p><p class="trn-term-note" data-glossary-warning role="status"></p>
                 ${toolkitInputTools()}
@@ -216,6 +216,6 @@ export default async function translatorPhrases(req, res) {
         ${canPublish ? '' : '<a class="trn-tool-link" href="/team/translator/drafts">Find and replace</a>'}
         </div>
         ${phrasePagination(path, library)}</div></div>
-        <div class="phrase-workspace">${phraseQueue(path, library, canPublish)}${editor}</div>`;
+        <div class="phrase-workspace">${phraseQueue(path, library, canPublish, { compact: true })}${editor}</div>`;
     return res.send(translatorShell({ title: 'Phrase library', user, active: 'phrases', body, csrfToken, styles: ['/css/translator-phrases.css'], scripts: ['/js/translator-toolkit.js', '/js/translator-phrases.js', '/js/translator-input-tools.js'] }));
 }
