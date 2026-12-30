@@ -68,7 +68,7 @@ function fixture({ row = activeRow, languages = [language], adminMustChange = fa
     const renderer = createPageRenderer({ rootDir: fileURLToPath(new URL('..', import.meta.url)) });
     registerTranslatorTeam(app, { renderPage: async (page, req, res) => {
         res.page = page; res.translator = req.translator;
-        if (renderPhrases && (page.endsWith('phrases') || page.endsWith('style-guide') || page.endsWith('toolkit') || page.endsWith('glossary'))) return (await renderer.load(page))(req, res);
+        if (renderPhrases && (page.endsWith('phrases') || page.endsWith('style-guide') || page.endsWith('toolkit') || page.endsWith('glossary') || page === 'team/translator/admin')) return (await renderer.load(page))(req, res);
         return res.send('<form method="POST"></form>');
     } });
     async function request(path, { method = 'GET', cookie = '', body = {}, query = {}, headers = {} } = {}) {
@@ -79,7 +79,7 @@ function fixture({ row = activeRow, languages = [language], adminMustChange = fa
         await route.handler({ method, params: { 0: match[1] }, headers: { ...headers, cookie }, query, body, app }, result, () => assert.fail('Unexpected fallthrough'));
         return result;
     }
-    return { request, calls };
+    return { request, calls, store, renderer, app };
 }
 
 test('legacy entry and unauthenticated workspace link lead to independent login', async () => {
@@ -507,4 +507,51 @@ test('language resources retains both roles, assigned languages, old guide URL a
     assert.equal(savedGuide.code,303);
     assert.match(savedGuide.location,/tab=guide/);
     assert.deepEqual(calls.at(-1),['guide-save','si','Use consistent words.']);
+});
+
+test('quick guide is available on both resources and the phrase editor without granting reviewer controls', async () => {
+    const {request, store, calls} = fixture({renderPhrases:true});
+    store.getTranslationGuide = async () => '';
+    store.browseTranslationTerms = async () => [];
+    for (const [path,tab] of [['phrases',''],['glossary','terms'],['glossary','guide']]) {
+        for (const reviewer of [false,true]) {
+            const cookie = reviewer ? 'adminSessionToken=admin-token' : TRANSLATOR_COOKIE+'='+token;
+            const {body} = await request('/team/translator/'+path,{cookie,query:{language:'si',tab,...(reviewer?{workspace:'reviewer'}:{})}});
+            assert.match(body,/data-open-lr-help/);
+            assert.match(body,/lang="si" data-help-copy/);
+            assert.match(body,/lang="en" data-help-copy hidden/);
+            assert.match(body,/වෙනස්කම් සුරකින්න/);
+            assert.equal(body.includes('You are a reviewer'),reviewer);
+            if (tab === 'guide') assert.equal(body.includes('data-guide-template'),reviewer);
+            if (tab === 'terms') assert.equal(body.includes('name="source"'),reviewer);
+        }
+    }
+    assert.ok(!calls.some(([kind]) => ['term-save','guide-save'].includes(kind)));
+});
+
+test('reviewer overview counts all submitted drafts independently of library coverage', async () => {
+    const {request,store} = fixture({renderPhrases:true});
+    store.countSubmittedTranslations = async () => 235;
+    const response = await request('/team/translator/admin',{cookie:'adminSessionToken=admin-token'});
+    assert.match(response.body,/235 drafts waiting/);
+    assert.match(response.body,/data-open-lr-help/);
+    assert.match(response.body,/Review &amp; publish/);
+    assert.equal(response['Cache-Control'],'private, no-store');
+});
+
+test('review search passes bounded filters to storage and preserves them in navigation and decision forms', async () => {
+    const {store,renderer,app} = fixture();
+    let args;
+    store.listSubmittedTranslationWork = async filters => {
+        args = filters;
+        return Array.from({length:21},(_,i)=>({id:i+1,batch_id:2,phrase_id:i+2,language_code:'si',revision_no:2,
+            batch_title:'Team',translator_username:'test',translator_name:'User',source_text:'Save',draft_text:'සුරකින්න'}));
+    };
+    const render = await renderer.load('team/admin/translation-review');
+    const html = await render({app,method:'GET',headers:{cookie:'adminSessionToken=admin-token'},query:{q:' <save> ',language:'si',page:'3'}},{set(){},send(body){return body;}});
+    assert.deepEqual(args,{status:'submitted',language:'si',q:'<save>',limit:21,offset:40});
+    assert.equal((html.match(/class="trn-review-decision"/g)||[]).length,20);
+    assert.match(html,/language=si&amp;q=%3Csave%3E&amp;page=4/);
+    assert.match(html,/page=3" class="trn-review-decision"/);
+    assert.doesNotMatch(html,/<save>/);
 });

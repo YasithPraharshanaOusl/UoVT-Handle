@@ -30,7 +30,8 @@ export default async function(req, res) {
             <div class="admin-today-actions" aria-label="Quick actions">
                 <a class="admin-button" href="/team/admin/submit">Add resource</a>
                 <a class="admin-secondary-button" href="/team/admin/announcements">Post announcement</a>
-                <a class="admin-secondary-button" href="/team/admin/representatives#representative-requests">Representative requests</a>
+                <a class="admin-secondary-button" href="/team/admin/translation-review">Review translations</a>
+                <a class="admin-secondary-button" href="/team/translator/admin">Translator workspace</a>
             </div>
         </section>`;
 
@@ -46,9 +47,9 @@ ${adminHead('Overview')}
             <div>
                 <h1>Overview</h1>
                 <p class="p1-dashboard-greeting">Administrator · ULLMS</p>
-                <p>Items needing your attention sit first; detailed figures and charts fold away below.</p>
+                <p>Choose a queue to review requests or open Team Chat.</p>
             </div>
-            <div class="admin-live-status"><span class="admin-live-dot"></span><span id="refreshStatus" aria-live="polite">Loading live statistics…</span></div>
+            <div class="admin-live-status"><span class="admin-live-dot"></span><span id="refreshStatus" aria-live="polite">Loading live statistics…</span><button class="admin-secondary-button" id="refreshDashboard" type="button">Refresh</button></div>
         </header>
         <div id="dashboardError" class="admin-alert" role="alert" hidden></div>
         <section class="admin-stat-grid admin-action-row" aria-label="Items needing action">
@@ -245,6 +246,7 @@ ${adminHead('Overview')}
             container.append(summary);
         }
         const rangeControl = document.getElementById('analyticsRange');
+        const refreshButton = document.getElementById('refreshDashboard');
         let requestVersion = 0;
         const rangeCache = new Map();
         function renderDashboardData(data, source = 'Live') {
@@ -268,6 +270,9 @@ ${adminHead('Overview')}
             setOptionalCount('approvedRepresentatives', representativeStats.approved_representatives);
             setOptionalCount('pendingRepresentativeVideos', representativeStats.pending_submissions);
             setOptionalCount('unreadRepresentativeMessages', representativeStats.unread_messages);
+            for (const card of document.querySelectorAll('.admin-action-row a')) {
+                card.classList.toggle('has-work', /[1-9]/.test(card.querySelector('strong').textContent));
+            }
             const total = Number(totals.total_users) || 0;
             const universityRows = [...(data.universities || [])];
             const classifiedUsers = universityRows.reduce((sum, university) => sum + (Number(university.user_count) || 0), 0);
@@ -308,6 +313,7 @@ ${adminHead('Overview')}
             const status = document.getElementById('refreshStatus');
             const errorBox = document.getElementById('dashboardError');
             const version = ++requestVersion;
+            refreshButton.disabled = true;
             const days = rangeControl.value;
             status.textContent = 'Refreshing…';
             document.getElementById('activitySummary').textContent = 'Loading selected period…';
@@ -329,11 +335,18 @@ ${adminHead('Overview')}
                 errorBox.hidden = false;
                 document.getElementById('activitySummary').textContent = 'Selected period unavailable; previous figures may remain visible.';
                 status.textContent = 'Refresh failed';
+            } finally {
+                if (version === requestVersion) refreshButton.disabled = false;
             }
         }
+        refreshButton.addEventListener('click', () => refreshDashboard({ force: true }));
+        document.addEventListener('visibilitychange', () => {
+            const last = rangeCache.get(rangeControl.value);
+            if (!document.hidden && !refreshButton.disabled && (!last || Date.now() - last.savedAt >= 60000)) refreshDashboard({ force:true });
+        });
         rangeControl.addEventListener('change', () => refreshDashboard());
         refreshDashboard();
-        window.setInterval(() => { if (!document.hidden) refreshDashboard({ force: true }); }, 60000);
+        window.setInterval(() => { if (!document.hidden && !refreshButton.disabled) refreshDashboard({ force: true }); }, 60000);
     </script>
 </body>
 </html>`);

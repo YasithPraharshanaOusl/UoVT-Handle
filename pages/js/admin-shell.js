@@ -448,6 +448,43 @@
         row.scrollIntoView({ block: 'center' });
     }
 
-    const start = () => { initBell(); initDrawers(); initBulk(); initLists(); initPick(); focusRow(); initPickers(); initConfirm(); initToggles(); };
+    function initPageFinder() {
+        const box = $('.admin-find');
+        if (!box) return;
+        const field = $('input', box);
+        const status = $('p', box);
+        const groups = $$('.admin-sidebar-nav [data-nav-group]');
+        const pages = groups.flatMap(group => $$('a', group).map(link => ({
+            link, text: [$('.admin-nav-label', group)?.textContent, $('span', link)?.textContent,
+                link.pathname.split('/').pop().replaceAll('-', ' ')].join(' ').toLowerCase()
+        })));
+        const filter = () => {
+            const terms = field.value.toLowerCase().trim().split(/\s+/);
+            let count = 0;
+            for (const page of pages) {
+                page.link.hidden = !terms.every(term => page.text.includes(term));
+                if (!page.link.hidden) count++;
+            }
+            for (const group of groups) group.hidden = !group.querySelector('a:not([hidden])');
+            status.hidden = !field.value.trim();
+            status.textContent = count ? count + (count === 1 ? ' page' : ' pages') : 'No pages found. Try another word.';
+        };
+        field.addEventListener('input', filter);
+        field.addEventListener('keydown', event => {
+            if (event.isComposing) return;
+            if (event.key === 'Escape' && field.value) {
+                event.preventDefault();
+                field.value = '';
+                filter();
+            } else if (event.key === 'Enter') {
+                event.preventDefault();
+                pages.find(page => !page.link.hidden)?.link.focus();
+            }
+        });
+        box.hidden = false;
+        filter();
+    }
+
+    const start = () => { initPageFinder(); initBell(); initDrawers(); initBulk(); initLists(); initPick(); focusRow(); initPickers(); initConfirm(); initToggles(); };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

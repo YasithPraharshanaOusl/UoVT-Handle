@@ -1,3 +1,4 @@
+import { helpButton, translatorHelp } from '../../../lib/translator-help.js';
 import { escapeHtml as e } from '../../../lib/html.js';
 import { translatorShell } from '../../../lib/translator-layout.js';
 
@@ -28,33 +29,46 @@ export default async function translatorGlossary(req, res) {
         else return res.status(400).send('Enter a glossary translation to save.');
         return res.redirect(303, url('terms',{q,page,saved:'1'}));
     }
+    const single = languages.length === 1;
+    const sinhala = selected?.code === 'si';
     const languagePicker = `<form class="lr-filter" method="GET" action="${path}">
         ${canManage ? '<input type="hidden" name="workspace" value="reviewer">' : ''}
         <input type="hidden" name="tab" value="${tab}">
-        <label>Language<select name="language">${languages.map(item => `<option value="${e(item.code)}"${item === selected ? ' selected' : ''}>${e(item.name)}</option>`).join('')}</select></label>
+        ${single ? `<input type="hidden" name="language" value="${e(selected.code)}">` : `<label>Language<select name="language">${languages.map(item => `<option value="${e(item.code)}"${item === selected ? ' selected' : ''}>${e(item.name)}</option>`).join('')}</select></label>`}
         ${tab === 'terms' ? `<label>Search terms<input type="search" name="q" maxlength="120" value="${e(q)}" placeholder="English or translated term"></label>` : ''}
-        <button class="trn-secondary" type="submit" aria-label="Apply language and search" title="Apply language and search">${glyph('M16 10a6 6 0 1 1-12 0 6 6 0 1 1 12 0m-2 5 6 6')}</button>
+        <button class="trn-secondary" type="submit" >${glyph('M16 10a6 6 0 1 1-12 0 6 6 0 1 1 12 0m-2 5 6 6')} ${tab === 'guide' ? 'View' : 'Search'}</button>
         ${q && tab === 'terms' ? `<a class="trn-secondary" href="${e(url('terms'))}">Clear</a>` : ''}</form>`;
-    const tabs = `<nav class="lr-tabs" aria-label="Language resources">
-        <a href="${e(url('terms'))}"${tab === 'terms' ? ' aria-current="page"' : ''}>${glyph('M4 4h5l3 2 3-2h5v15h-5l-3 2-3-2H4zM12 6v15')} Glossary</a>
-        <a href="${e(url('guide'))}"${tab === 'guide' ? ' aria-current="page"' : ''}>${glyph('M5 3h14v18H5zM8 7h8M8 11h8M8 15h6')} Style guide</a>
-        <a class="lr-back" href="/team/translator/phrases${selected ? '?' + e(new URLSearchParams({language:selected.code,...(canManage ? {workspace:'reviewer'} : {})}).toString()) : ''}">Phrase library →</a></nav>`;
+    const tabs = `<div class="lr-head"><nav class="lr-tabs" aria-label="Language resources">
+        <a href="${e(url('terms',{q,page}))}"${tab === 'terms' ? ' aria-current="page"' : ''}>${glyph('M4 4h5l3 2 3-2h5v15h-5l-3 2-3-2H4zM12 6v15')} Glossary</a>
+        <a href="${e(url('guide',{q,page}))}"${tab === 'guide' ? ' aria-current="page"' : ''}>${glyph('M5 3h14v18H5zM8 7h8M8 11h8M8 15h6')} Style guide</a>
+        </nav><div class="lr-actions">${helpButton}
+        <a class="lr-back" href="/team/translator/phrases${selected ? '?' + e(new URLSearchParams({language:selected.code,...(canManage ? {workspace:'reviewer'} : {})}).toString()) : ''}">Phrase library →</a></div></div>`;
     let content = '<p class="trn-empty">No languages available.</p>';
     if (selected && tab === 'guide') {
         const guide = await store.getTranslationGuide(selected.code) || '';
         const guideAction = '/team/translator/style-guide?' + new URLSearchParams({language:selected.code,workspace:'reviewer'});
-        content = `<section class="trn-panel lr-guide"><h2>Writing guidelines</h2><p class="trn-muted">Available inside the Phrase Library. Record approved terminology, writing conventions and examples for your team.</p>
-            ${canManage ? `<form class="trn-form" method="POST" action="${e(guideAction)}"><label>Language guidelines<textarea name="guide" dir="auto" lang="${e(selected.code)}" rows="12" maxlength="4000" placeholder="Add your team’s writing guidelines…">${e(guide)}</textarea></label>
-            <div class="lr-actions">${!guide ? '<button class="trn-secondary" type="button" data-guide-template hidden>Use starter guidelines</button>' : ''}<span data-guide-count aria-live="off">${guide.length.toLocaleString()} / 4,000</span><button class="trn-primary" type="submit">Save guide</button></div></form>` : guide ? `<div class="trn-guide-text" dir="auto" lang="${e(selected.code)}">${e(guide)}</div>` : '<p>No style guide has been added for this language.</p>'}</section>`;
+        content = `<section class="trn-panel lr-guide"><header><h2>How to write in ${e(selected.name)}</h2>
+            <p class="trn-muted">These rules help everyone write in the same style. Read them in Phrase library → Advanced → Search → Style guide.</p></header>
+            ${!single ? languagePicker : ''}
+            ${!guide ? `<div class="lr-example"><strong>Example rule</strong><p>Keep button labels short and make the action clear.</p>
+                ${sinhala ? '<p>Save changes → <span lang="si">වෙනස්කම් සුරකින්න</span></p>' : '<p>Keep ULLMS and placeholders like {count} unchanged.</p>'}</div>` : ''}
+            ${canManage ? `<form class="trn-form" method="POST" action="${e(guideAction)}"><div class="lr-head"><label for="lr-writing">Team guidelines</label>
+            <button type="button" class="trn-secondary" hidden data-preview>Preview</button></div>
+            <textarea id="lr-writing" name="guide" dir="auto" lang="${e(selected.code)}" rows="8" maxlength="4000" placeholder="Add your team’s writing guidelines…">${e(guide)}</textarea><div class="trn-guide-text" dir="auto" lang="${e(selected.code)}" data-preview-body hidden></div>
+            <div class="lr-actions">${!guide ? '<button class="trn-secondary" type="button" data-guide-template hidden>Use example as draft</button>' : ''}<span role="status" data-dirty></span><span data-guide-count aria-live="off">${guide.length.toLocaleString()} / 4,000</span><button class="trn-primary" type="submit">Save guide</button></div></form>` : guide ? `<div class="trn-guide-text" dir="auto" lang="${e(selected.code)}">${e(guide)}</div>` : '<p>No team rules yet. You can still translate in the Phrase library.</p>'}</section>`;
     } else if (selected) {
         const result = await store.browseTranslationTerms(selected.code, q, pageSize, (page - 1) * pageSize);
         const more = result.length > pageSize;
         const terms = result.slice(0, pageSize);
         content = `<section class="trn-panel lr-glossary">
-            <header class="lr-header"><div><h2>Preferred terms</h2><p class="trn-muted">Used for terminology suggestions and quality checks in the Phrase Library.</p></div></header>
+            <header class="lr-header"><div><h2>Preferred terms · ${e(selected.name)}</h2><p class="trn-muted">Find the team’s wording for a word or short phrase. Matching terms appear in Phrase library → Advanced → Suggestions.</p></div></header>
+            ${terms.length || q || page > 1 || !single ? languagePicker : ''}
+            ${!terms.length && !q && page === 1 ? `<div class="lr-example"><strong>No terms yet</strong>
+                <p>${canManage ? 'Add a word you want the team to use consistently.' : 'Your reviewer can add terms here. You can start translating now.'}</p>
+                ${sinhala ? '<p>Example only · <strong>Save</strong> → <strong lang="si">සුරකින්න</strong></p>' : ''}</div>` : ''}
             ${canManage ? `<details class="lr-add"${!terms.length && !q && page === 1 ? ' open' : ''}><summary>${glyph('M12 4v16M4 12h16')} Add term</summary><form class="trn-form lr-term-form" method="POST" action="${e(action)}">
-                <label>English term<input name="source" maxlength="120" required lang="en"></label>
-                <label>Preferred translation<input name="target" maxlength="200" required dir="auto" lang="${e(selected.code)}"></label>
+                <label>English term<input name="source" placeholder="e.g. Save" maxlength="120" required lang="en"></label>
+                <label>Preferred translation<input name="target" ${sinhala ? 'placeholder="උදා. සුරකින්න"' : ''} maxlength="200" required dir="auto" lang="${e(selected.code)}"></label>
                 <button class="trn-primary" type="submit" name="action" value="save">Save term</button><p class="trn-muted">Saving an existing English term updates its preferred translation.</p></form></details>` : ''}
             ${terms.length ? `<div class="lr-term-list"><div class="lr-term-head"><span>English term</span><span>Preferred translation</span></div>
                 ${terms.map(term => `<article class="lr-term"><strong lang="en">${e(term.source_term)}</strong><span lang="${e(selected.code)}" dir="auto">${e(term.target_term)}</span>
@@ -62,10 +76,10 @@ export default async function translatorGlossary(req, res) {
                 <form class="trn-form" method="POST" action="${e(action)}"><input type="hidden" name="source" value="${e(term.source_term)}">
                     <label>Preferred translation<input name="target" aria-label="Translation for ${e(term.source_term)}" maxlength="200" value="${e(term.target_term)}" required dir="auto" lang="${e(selected.code)}"></label>
                     <div class="lr-actions"><button class="trn-primary" type="submit" name="action" value="save">Save changes</button>
-                    <button class="trn-secondary" type="submit" name="action" value="remove" formnovalidate data-remove-term>Remove term</button></div></form></details>` : ''}</article>`).join('')}</div>` : `<p class="trn-empty">${q || page > 1 ? 'No matching terms on this page.' : 'No glossary terms yet. Add reviewed terms to help your team translate consistently.'}</p>`}
-            <footer class="lr-pagination">${page > 1 ? `<a class="trn-secondary" href="${e(url('terms',{q,page:page-1}))}" aria-label="Previous page" title="Previous page">‹</a>` : ''}<span>Page ${page}${terms.length ? ` · ${(page-1)*pageSize+1}–${(page-1)*pageSize+terms.length}` : ''}</span>${more ? `<a class="trn-secondary" href="${e(url('terms',{q,page:page+1}))}" aria-label="Next page" title="Next page">›</a>` : ''}</footer>
+                    <button class="trn-secondary" type="submit" name="action" value="remove" formnovalidate data-remove-term>Remove term</button></div></form></details>` : ''}</article>`).join('')}</div>` : q || page > 1 ? `<p class="trn-empty">No matching terms on this page. <a href="${e(url('terms'))}">Show all terms</a></p>` : ''}
+            ${more || page > 1 ? `<footer class="lr-pagination">${page > 1 ? `<a class="trn-secondary" href="${e(url('terms',{q,page:page-1}))}" aria-label="Previous page" title="Previous page">‹</a>` : ''}<span>Page ${page}${terms.length ? ` · ${(page-1)*pageSize+1}–${(page-1)*pageSize+terms.length}` : ''}</span>${more ? `<a class="trn-secondary" href="${e(url('terms',{q,page:page+1}))}" aria-label="Next page" title="Next page">›</a>` : ''}</footer>` : ''}
         </section>`;
     }
-    const body = `<div class="lr-workspace">${tabs}${languagePicker}${req.query?.saved === '1' ? '<p class="trn-notice is-success" role="status">Changes saved.</p>' : ''}${content}</div>`;
+    const body = `<div class="lr-workspace">${tabs}${req.query?.saved === '1' ? '<p class="trn-notice is-success" role="status">Changes saved.</p>' : ''}${content}</div>${translatorHelp(canManage)}`;
     return res.send(translatorShell({ title:'Language resources', user, active:'glossary', body, csrfToken, styles:['/css/translator-resources.css'], scripts:['/js/translator-resources.js'] }));
 }

@@ -1,3 +1,4 @@
+import { helpButton, translatorHelp } from '../../../lib/translator-help.js';
 import { adminMay, adminUsername } from '../../../lib/admin-auth.js';
 import { escapeHtml as e } from '../../../lib/html.js';
 import { translatorShell } from '../../../lib/translator-layout.js';
@@ -6,6 +7,11 @@ export default async function translatorAdmin(req, res) {
     const store = req.app.locals.portalStore;
     if (!await adminMay(req, store, 'admin.translator.manage')) return res.redirect(303, '/team/admin/login');
     const username = await adminUsername(store);
+    res.set('Cache-Control', 'private, no-store');
+    const waiting = Promise.resolve().then(() => store.countSubmittedTranslations()).catch(error => {
+        console.error('Translation count unavailable', error.code || 'unknown');
+        return null;
+    });
     let coverage = [];
     try {
         const languages = (await store.getSiteLanguages()).filter(language => language.code !== 'en');
@@ -15,16 +21,27 @@ export default async function translatorAdmin(req, res) {
     }
     const coveragePanel = `<section class="trn-panel trn-coverage-summary"><div class="trn-panel-heading"><div><h2>Language coverage</h2><p>Published phrases in the library, not live-page coverage.</p></div></div>
         ${coverage.length ? coverage.map(({ language, stats }) => `<article><div class="trn-coverage-label"><strong>${e(language.name)}</strong><span>${Number(stats.percentage)||0}% published</span></div><progress max="100" value="${Math.min(100,Math.max(0,Number(stats.percentage)||0))}" aria-label="${e(language.name)} publication progress"></progress><div class="trn-coverage-detail"><span>${Number(stats.translated)||0} translated · ${Number(stats.pending)||0} pending · ${Number(stats.total)||0} total</span><a class="trn-secondary" href="/team/translator/phrases?workspace=reviewer&amp;language=${encodeURIComponent(language.code)}&amp;status=missing">View untranslated library phrases</a></div></article>`).join('') : '<p>Language coverage is currently unavailable.</p>'}</section>`;
+    const count = await waiting;
     const modules = [
-        ['Missing translations', 'Discover missing translations, register phrases, assign tasks and verify published translations.', '/team/translator/missing-phrases?workspace=reviewer', 'Queue'],
-        ['Phrase library', 'Open the translation workbench, find published phrases, and edit or publish translations.', '/team/translator/phrases?workspace=reviewer', 'Phrases'],
-        ['Languages & phrases', 'Configure website languages and update published translations.', '/team/admin/translations', 'Languages'],
-        ['Accounts & assignments', 'Create translator accounts, grant specific language access, and assign translation batches.', '/team/admin/translators', 'Team'],
-        ['Review & publish', 'Review submitted drafts, request corrections, and approve translations for the live website.', '/team/admin/translation-review', 'Review']
+        ['Language resources', 'Look up preferred terms or edit writing guidelines.', '/team/translator/glossary?workspace=reviewer'],
+        ['Missing translations', 'Find unlisted phrases and assign work.', '/team/translator/missing-phrases?workspace=reviewer'],
+        ['Accounts & assignments', 'Manage translators, languages and tasks.', '/team/admin/translators'],
+        ['Languages & phrases', 'Enable or disable website languages.', '/team/admin/translations']
     ];
-    const body = `<section class="trn-welcome"><div><h2>Translation operations</h2><p>Manage the language team from your Admin session.</p></div><a class="trn-primary" href="/team/translator/phrases?workspace=reviewer">Open phrase library</a></section>
+    const body = `<div class="lr-workspace">
+        <div class="lr-head"><p>Choose how you want to work.</p>${helpButton}</div>
+        <div class="lr-start">
+            <a href="/team/translator/phrases?workspace=reviewer"><h2>Phrase library <span aria-hidden="true">→</span></h2>
+                <p>Translate a phrase yourself. Saving and publishing makes it live.</p></a>
+            <a href="/team/admin/translation-review"><h2>Review &amp; publish <span aria-hidden="true">→</span></h2>
+                <strong>${count === null ? 'Review count unavailable' : count === 0 ? 'No drafts waiting' : count.toLocaleString('en') + (count === 1 ? ' draft waiting' : ' drafts waiting')}</strong>
+                <p>Check submitted translations and approve or return them.</p></a>
+        </div>
+        <section class="trn-panel lr-manage"><h2>Manage translations</h2>
+        ${modules.map(([title, description, href]) => `<a href="${href}"><strong>${e(title)}</strong><span>${e(description)}</span><b aria-hidden="true">→</b></a>`).join('')}</section>
         ${coveragePanel}
-        <div class="trn-admin-modules">${modules.map(([title, description, href, label]) => `<article class="trn-panel"><span class="trn-language-chip">${label}</span><h2>${title}</h2><p>${description}</p><a class="trn-primary" href="${href}">Open ${label.toLowerCase()} →</a></article>`).join('')}</div>
-        <section class="trn-panel trn-admin-info"><h2>Translator sign-in</h2><p>Translators use their own credentials and can only access their assigned languages and tasks.</p><a class="trn-secondary" href="/team/translator/login">Translator login</a></section>`;
-    return res.send(translatorShell({ title: 'Admin oversight', user: { name: username || 'Admin', role: 'admin' }, active: 'admin', body }));
+        <div class="lr-head"><p class="trn-muted">Translators sign in with their own accounts.</p><a class="trn-secondary" href="/team/translator/login">Translator login</a></div>
+    </div>${translatorHelp(true)}`;
+    return res.send(translatorShell({ title: 'Admin oversight', user: { name: username || 'Admin', role: 'admin' }, active: 'admin', body,
+        styles:['/css/translator-resources.css'], scripts:['/js/translator-resources.js'] }));
 }
