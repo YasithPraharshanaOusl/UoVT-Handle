@@ -24,7 +24,7 @@ export default function(req,res) {
 <title>${pageTitle('Compare learning platforms')}</title>
 <link href="/css/global.css" rel="stylesheet"><link href="/css/content.css" rel="stylesheet"><link href="/css/compare.css" rel="stylesheet"></head>
 <body><nav.comp></nav.comp>
-<main class="platform-compare" id="top">
+<main id="top"><div class="platform-compare" data-platform-comparison>
 <p><a href="/">Home</a> / Platform comparison</p>
 <h1>Compare learning platforms</h1>
 <p>Different platforms serve different educational needs. ULLMS is an independent student-built academic resource hub, designed to complement formal learning systems rather than replace them.</p>
@@ -45,5 +45,5 @@ export default function(req,res) {
 <h2>Where ULLMS fits</h2><p>ULLMS helps students discover and access organised academic resources. For formal course delivery, graded assessments and institutional learning records, consult your institution's designated learning management system.</p>
 <p>Features vary by version, configuration and subscription. This overview is not a ranking or an endorsement. Follow the platform links for current product information.</p>
 <p><a href="/about">About ULLMS</a> · <a href="/services">Explore student services</a></p>
-</main><footer.comp></footer.comp><script src="/js/compare.js" defer></script></body></html>`);
+</div></main><footer.comp></footer.comp><script src="/js/compare.js" defer></script></body></html>`);
 }

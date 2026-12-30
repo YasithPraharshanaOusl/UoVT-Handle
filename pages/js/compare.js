@@ -1,5 +1,6 @@
 (() => {
-    const section = document.getElementById('extended-comparison');
+    const root = document.querySelector('[data-platform-comparison]');
+    const section = root?.querySelector('#extended-comparison');
     if (!section) return;
     const sequence = '+1234';
     let typed = '';
@@ -10,7 +11,8 @@
     window.addEventListener('blur', reset);
     document.addEventListener('keydown', event => {
         if (event.defaultPrevented || event.isComposing || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
-        if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable], [role="textbox"], dialog, [role="dialog"]')) { reset(); return; }
+        const target = event.target;
+        if (!(target instanceof Element) || (target !== document.body && target !== document.documentElement && !root.contains(target)) || target.closest('input, textarea, select, button, a, [contenteditable], [role="textbox"], dialog, [role="dialog"]') || document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]:not([hidden])')) { reset(); return; }
         if (event.key === 'Escape') { hide(); return; }
         if (event.key.length !== 1) return;
         const now = Date.now();
@@ -20,7 +22,7 @@
         if (typed === sequence) {
             section.hidden = !section.hidden;
             reset();
-            if (!section.hidden) section.scrollIntoView({ block: 'start' });
+
         }
     });
 })();

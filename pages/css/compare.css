@@ -1,13 +1,13 @@
-.platform-compare { max-width: 1200px; margin: 0 auto; padding: clamp(1rem, 4vw, 2rem); line-height: 1.65; overflow-wrap: anywhere; }
-.platform-compare h1 { line-height: 1.2; }
-.platform-compare a { color: var(--t-accent-dark, currentColor); text-decoration: underline; }
-.platform-compare .compare-table { overflow-x: auto; max-width: 100%; border: 1px solid var(--t-border); border-radius: .75rem; background: var(--t-surface); }
-.platform-compare table { border-collapse: collapse; width: 100%; min-width: 42rem; text-align: left; }
-.platform-compare caption { text-align: left; padding: .85rem; color: var(--t-muted); }
-.platform-compare th, .platform-compare td { padding: .85rem; border-bottom: 1px solid var(--t-border); vertical-align: top; }
-.platform-compare thead { background: var(--t-soft); }
-.platform-compare tbody tr:last-child > * { border-bottom: 0; }
-.platform-compare :focus-visible { outline: 2px solid var(--t-accent); outline-offset: 2px; }
+[data-platform-comparison] { max-width: 1200px; min-width: 0; width: 100%; box-sizing: border-box; margin: 0 auto; padding: clamp(1rem, 4vw, 2rem); line-height: 1.65; overflow-wrap: anywhere; }
+[data-platform-comparison] h1 { line-height: 1.2; }
+[data-platform-comparison] a { color: var(--t-accent-dark, currentColor); text-decoration: underline; }
+[data-platform-comparison] .compare-table { overflow-x: auto; max-width: 100%; border: 1px solid var(--t-border); border-radius: .75rem; background: var(--t-surface); }
+[data-platform-comparison] table { border-collapse: collapse; width: 100%; min-width: 42rem; text-align: left; }
+[data-platform-comparison] caption { text-align: left; padding: .85rem; color: var(--t-muted); }
+[data-platform-comparison] th, [data-platform-comparison] td { padding: .85rem; border-bottom: 1px solid var(--t-border); vertical-align: top; }
+[data-platform-comparison] thead { background: var(--t-soft); }
+[data-platform-comparison] tbody tr:last-child > * { border-bottom: 0; }
+[data-platform-comparison] :focus-visible { outline: 2px solid var(--t-accent); outline-offset: 2px; }
 
-.platform-compare [hidden] { display: none !important; }
-.platform-compare #extended-comparison { scroll-margin-top: 6rem; }
+[data-platform-comparison] > #extended-comparison[hidden] { display: none !important; }
+
