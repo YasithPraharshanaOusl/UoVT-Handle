@@ -9,6 +9,12 @@ const platforms = [
  ['Open edX','Online course platform','Structured online courses, assessments and progress','Online course providers','<a href="https://openedx.org/">Open edX</a>'],
  ['Blackboard','Learning management system','Course delivery, assessments and grading','Educational institutions','<a href="https://www.anthology.com/">Anthology</a>']
 ];
+const featureGroups = [["Learning resources",["Lecture notes and documents","111111"],["External resource links","111111"],["Video learning materials","111111"],["Search and browse academic resources","111?11"]],["Academic organisation",["Course or subject grouping","111111"],["Semester-based resource browsing","1?????"],["Peer-led resource collections","1?????"]],["Teaching and assessment",["Assignment submission","?11111"],["Quizzes and assessments","?11p11"],["Gradebook","?11111"],["Activity completion tracking","?11?11"]],["Management and access",["User roles and permissions","111111"],["Resource publishing","111111"],["Bulk resource import","1pp?pp"],["Scheduled content availability","?11111"],["Learning progress reports","?11p11"]],["Student experience",["Mobile web access","111111"],["Sinhala interface option","1p????"],["Resource likes and bookmarks","1?????"]]];
+const states = { '1': ['✓','Available'], p: ['◐','Limited or configuration dependent'], '?': ['?','Not verified'], '0': ['—','Not available'] };
+function featureMatrix() {
+ return featureGroups.map(([group,...features]) => '<tbody><tr><th colspan="7" scope="colgroup">'+group+'</th></tr>'+features.map(([label,values])=>'<tr><th scope="row">'+label+'</th>'+Array.from(values,v=>{const [symbol,meaning]=states[v];return '<td style="text-align:center"><span aria-label="'+meaning+'" title="'+meaning+'">'+symbol+'</span></td>';}).join('')+'</tr>').join('')+'</tbody>').join('');
+}
+
 export default function(req,res) {
  applyPublicCache(req,res);
  res.send(`<!DOCTYPE html>
@@ -21,6 +27,11 @@ export default function(req,res) {
 <p><a href="/">Home</a> / Platform comparison</p>
 <h1>Compare learning platforms</h1>
 <p>Different platforms serve different educational needs. ULLMS is an independent student-built academic resource hub, designed to complement formal learning systems rather than replace them.</p>
+<h2>Feature comparison</h2>
+<p>✓ Available &nbsp; · &nbsp; ◐ Limited or configuration dependent &nbsp; · &nbsp; — Not available &nbsp; · &nbsp; ? Not verified</p>
+<div class="compare-table" tabindex="0" role="region" aria-label="Feature comparison matrix">
+<table><caption>Indicative feature comparison — availability varies by edition and configuration</caption><thead><tr><th scope="col">Feature</th>${platforms.map(p=>'<th scope="col">'+p[0]+'</th>').join('')}</tr></thead>${featureMatrix()}</table></div>
+<p>Unverified features are marked with a question mark, not treated as absent. This is a general comparison, not an independently tested product audit.</p>
 <h2>Platforms at a glance</h2>
 <div class="compare-table" tabindex="0" role="region" aria-label="Learning platform comparison">
 <table><caption>Comparison by primary purpose and typical use</caption><thead><tr><th scope="col">Platform</th><th scope="col">Purpose</th><th scope="col">Typical features</th><th scope="col">Typical users</th><th scope="col">Learn more</th></tr></thead><tbody>${platforms.map(p=>'<tr><th scope="row">'+p[0]+'</th>'+p.slice(1).map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')}</tbody></table></div>
