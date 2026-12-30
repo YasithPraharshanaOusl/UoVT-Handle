@@ -12,9 +12,9 @@ const css = read('css/new-year-experience.css');
 test('only requested paths can load the enhanced art', () => {
     const pattern = effects.match(/(\/\^.*?\$\/)\.test\(location.pathname\)/)[1];
     const route = new RegExp(pattern.slice(1,-1));
-    for (const path of ['/','/about','/contact/','/services','/account','/account/dashboard','/account/login'])
+    for (const path of ['/','/about','/contact/','/services','/account','/account/dashboard','/account/login','/account/signup','/account/learn'])
         assert.ok(route.test(path), path);
-    for (const path of ['/team','/team/admin','/account/learn','/about-us','/account/signup'])
+    for (const path of ['/team','/team/admin','/about-us','/accounts'])
         assert.ok(!route.test(path), path);
 });
 

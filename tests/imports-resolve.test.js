@@ -22,7 +22,8 @@ test('every relative import in the app points at a file that exists', () => {
     for (const file of files) {
         const source = readFileSync(file, 'utf8');
         for (const match of source.matchAll(/(?:^|\n)\s*(?:import\s[^'"`\n]*?from\s*|import\s*\(\s*|export\s[^'"`\n]*?from\s*|import\s+)['"](\.{1,2}\/[^'"]+)['"]/g)) {
-            const target = path.resolve(path.dirname(file), match[1]);
+            // A "?v=..." after the file name only refreshes browser caches; it is not part of the file name.
+            const target = path.resolve(path.dirname(file), match[1].split('?')[0]);
             if (!existsSync(target)) missing.push(`${path.relative(root, file)} -> ${match[1]}`);
         }
     }

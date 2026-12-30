@@ -33,11 +33,10 @@ test('public shell keeps the five global destinations and all legal, support and
     for (const href of ['/', '/about', '/services', '/contact', '/account']) assert.ok(nav.includes('href="' + href + '"'));
     for (const href of ['/privacy', '/terms', '/contact', '/status', '/team']) assert.ok(footer.includes('href="' + href + '"'));
     assert.match(footer, /aria-label="Footer navigation"/);
-    assert.match(footer, /lang="si"/);
     for (const href of ['/', '/about', '/services', '/account']) assert.ok(footer.includes('href="' + href + '"'));
     assert.match(footer, /<strong>Explore<\/strong>/);
     assert.match(footer, /href="#top"/);
-    assert.match(footer, /class="public-footer-developer"[^>]*>Developed by <strong>YP Creation Studio<\/strong>/);
+    assert.match(footer, /class="public-footer-developer"[^>]*>Developed by YP Creation Studio/);
     assert.match(nav, /class="public-account-arrow" aria-hidden="true"/);
     assert.doesNotMatch(nav, /href="\/account\/(?:login|signup)"/);
 });

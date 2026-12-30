@@ -185,7 +185,7 @@ html .support-panel .support-head button:focus-visible { outline-color: var(--sw
 /* Compact, theme-aware support composer and clear panel separation. */
 html .support-panel { box-shadow: 0 16px 48px rgba(0,0,0,.22), var(--elev-3); }
 .support-field-label { display:block; margin: 4px 14px 0; font-size:12px; font-weight:600; color:var(--t-text); }
-.support-field-label + .support-email { margin-top:4px; }
+.support-field-label + .support-email { margin-top:var(--sp-1); }
 .support-actions:not(:has(button:not([hidden]))) { padding:0; }
 .support-actions [data-support-human] { border-color:var(--sw-brand); min-height:44px; }
 .support-panel .support-chip { min-height:36px; }
@@ -197,11 +197,11 @@ html .support-panel .support-field-label { display:block; margin:4px 14px 0; pad
 html .support-panel .support-field-label[hidden] { display:none !important; }
 .support-panel[data-state="new"][data-bot="false"] .support-pill::before { background:currentColor; opacity:.65; }
 html .support-panel .support-state { padding:8px 14px 4px; }
-html .support-panel .support-chips { gap:6px; }
+html .support-panel .support-chips { gap:calc(var(--sp-1) * 1.5); }
 html .support-panel .support-chip { border-radius:var(--r-md); padding:8px 10px; }
 html .support-panel .support-msg.is-pending .support-who { opacity:1; }
 html .support-panel .support-actions:not(:has(button:not([hidden]))) { padding:0; }
-html .support-panel .support-form { margin-bottom:12px; }
+html .support-panel .support-form { margin-bottom:var(--sp-3); }
 
 /* Support chat: stable header, readable messages and accessible actions. */
 html body .support-panel { box-sizing: border-box; border-radius: var(--r-lg); }
@@ -224,7 +224,7 @@ html body .support-panel .support-form { margin: 8px 12px 10px; }
 html body .support-panel .support-send { border-radius: var(--r-md); }
 html body .support-panel .support-btn { min-height: 44px; border-radius: var(--r-md); }
 html body .support-panel .support-chip:disabled { cursor: not-allowed; opacity: .6; }
-html body .support-panel .support-actions { gap: 6px; padding-inline: 12px; }
+html body .support-panel .support-actions { gap: calc(var(--sp-1) * 1.5); padding-inline: var(--sp-3); }
 html body .support-panel .support-team-rating-options { flex-wrap: wrap; }
 html body .support-panel .support-team-rating-options button { min-width: 44px; min-height: 44px; }
 html body .support-panel.support-short {

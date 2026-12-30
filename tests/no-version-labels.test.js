@@ -17,7 +17,8 @@ function walk(dir, out = []) {
         if (SKIP_DIRS.has(entry.name)) continue;
         const full = path.join(dir, entry.name);
         if (entry.isDirectory()) walk(full, out);
-        else if (!SKIP_FILES.has(entry.name) && TEXT.test(entry.name)) out.push(full);
+        // Third-party font licences (*-OFL.txt) must stay word for word.
+        else if (!SKIP_FILES.has(entry.name) && !entry.name.endsWith('-OFL.txt') && TEXT.test(entry.name)) out.push(full);
     }
     return out;
 }

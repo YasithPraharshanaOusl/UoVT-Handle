@@ -714,7 +714,7 @@ test('the support widget ships quick-question chips, a textarea composer and vis
     assert.match(widget, /failed\(data\.error \|\| 'Could not send\. Please try again\.'\)/);
     assert.match(widget, /failed\('Could not send\. Check your connection\.'\)/);
     assert.match(widget, /Could not save your rating\. Please try again\./);
-    assert.match(widget, /support\.greeting = payload\.greeting/);
+    assert.match(widget, /support\.greeting = [^;]*payload\.greeting/);
     assert.match(css, /\.support-chips/);
     assert.match(css, /\.support-chip\b/);
     assert.match(css, /textarea/);
