@@ -357,6 +357,19 @@ function openResourceDetails(trigger) {
  Object.assign(dialog.style,{position:'fixed',inset:'0 0 0 auto',margin:'0',width:'min(480px, 100vw)',maxWidth:'100vw',height:'100dvh',maxHeight:'100dvh',boxSizing:'border-box',padding:'0',border:'1px solid var(--t-border)',background:'var(--t-surface)',color:'var(--t-text)',overflow:'hidden',zIndex:'10001'});
  const style=document.createElement('style');
  style.textContent='#rs-resource-details::backdrop{background:rgba(0,0,0,.42)} #rs-resource-details button:focus-visible{outline:2px solid currentColor;outline-offset:2px}';
+ style.textContent += `
+#rs-resource-details{border-radius:16px 0 0 16px;box-shadow:-12px 0 48px #0003}
+#rs-resource-details .rs-detail-card{border:1px solid var(--t-border);border-radius:12px;padding:14px;margin-bottom:12px!important;background:color-mix(in srgb,var(--t-text) 3%,var(--t-surface))}
+#rs-resource-details .rs-detail-card h3{letter-spacing:.015em}
+#rs-resource-details .rs-detail-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#rs-resource-details .rs-detail-metric{border:1px solid var(--t-border);border-radius:9px;padding:12px 4px;text-align:center}
+#rs-resource-details .rs-detail-metric strong{display:block;font-size:23px;font-variant-numeric:tabular-nums}
+#rs-resource-details .rs-detail-metric span{font-size:12px;color:var(--t-muted)}
+#rs-resource-details .rs-detail-access{display:grid;gap:8px}
+#rs-resource-details .rs-detail-access div{border-inline-start:2px solid var(--t-border);padding:6px 10px;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:no-preference){#rs-resource-details[open]{animation:rs-detail-enter .18s ease-out}@keyframes rs-detail-enter{from{transform:translateX(24px);opacity:.6}to{transform:translateX(0);opacity:1}}}
+@media(max-width:480px){#rs-resource-details{border-radius:0}}
+`;
  dialog.append(style);
  const shell=document.createElement('div');
  Object.assign(shell.style,{display:'flex',flexDirection:'column',height:'100%',minHeight:'0'});
@@ -365,14 +378,31 @@ function openResourceDetails(trigger) {
  const heading=document.createElement('h2');heading.id='rs-resource-details-title';heading.textContent='Resource details';heading.style.margin='0';heading.style.fontSize='18px';
  const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Close resource details');
  Object.assign(close.style,{width:'44px',height:'44px',fontSize:'24px',border:'1px solid var(--t-border)',borderRadius:'8px',background:'transparent',color:'inherit',cursor:'pointer'});
- header.append(heading,close);
- const body=document.createElement('div');Object.assign(body.style,{overflowY:'auto',overscrollBehavior:'contain',padding:'20px',flex:'1',minHeight:'0'});
+ const headingWrap=document.createElement('div');headingWrap.append(heading);
+ const subtitle=document.createElement('div');subtitle.textContent='Resource metadata';Object.assign(subtitle.style,{fontSize:'12px',color:'var(--t-muted)',marginTop:'4px'});headingWrap.append(subtitle);
+ header.append(headingWrap,close);
+ const body=document.createElement('div');Object.assign(body.style,{overflowY:'auto',overscrollBehavior:'contain',padding:'14px 16px',flex:'1',minHeight:'0'});
  const entries=raw.split(/\r?\n/).slice(1).map(line=>{const i=line.indexOf(': ');return i<0?null:[line.slice(0,i),line.slice(i+2)];}).filter(Boolean);
+ const hero=document.createElement('div');hero.className='rs-detail-card';
+ const resourceName=trigger.parentElement?.textContent?.trim();
+ const name=document.createElement('strong');name.textContent=resourceName || 'Resource overview';Object.assign(name.style,{display:'block',fontSize:'17px',overflowWrap:'anywhere'});
+ const meta=document.createElement('div');meta.textContent=entries.filter(([k])=>['Resource ID','Category','Platform'].includes(k)).map(([k,v])=>k==='Resource ID'?'#'+v:v).join(' · ');Object.assign(meta.style,{fontSize:'12px',color:'var(--t-muted)',marginTop:'6px'});
+ hero.append(name,meta);body.append(hero);
  const groups=[['General information',entries.filter(([k])=>!['Visibility','Access','Clicks','Likes','Dislikes','Link status'].includes(k))],['Academic access',entries.filter(([k])=>['Visibility','Access'].includes(k))],['Engagement',entries.filter(([k])=>['Clicks','Likes','Dislikes'].includes(k))],['Link status',entries.filter(([k])=>k==='Link status')]];
  for(const [label,items] of groups){
    if(!items.length)continue;
-   const section=document.createElement('section');section.style.marginBottom='24px';
+   const section=document.createElement('section');section.className='rs-detail-card';
    const h=document.createElement('h3');h.textContent=label;Object.assign(h.style,{fontSize:'14px',margin:'0 0 12px',paddingBottom:'8px',borderBottom:'1px solid var(--t-border)'});
+   if(label==='Engagement'){
+     const metrics=document.createElement('div');metrics.className='rs-detail-metrics';
+     for(const [key,value] of items){const tile=document.createElement('div');tile.className='rs-detail-metric';const n=document.createElement('strong'),caption=document.createElement('span');n.textContent=value;caption.textContent=key;tile.append(n,caption);metrics.append(tile);}
+     section.append(h,metrics);body.append(section);continue;
+   }
+   if(label==='Academic access'){
+     const access=document.createElement('div');access.className='rs-detail-access';
+     for(const [,value] of items){for(const part of value.split(/\s+(?=Degree course\s*·)/i)){const item=document.createElement('div');item.textContent=part;item.style.fontSize='13px';access.append(item);}}
+     section.append(h,access);body.append(section);continue;
+   }
    const dl=document.createElement('dl');Object.assign(dl.style,{display:'grid',gridTemplateColumns:'minmax(80px, 100px) minmax(0,1fr)',gap:'10px 12px',margin:'0',fontSize:'13px',lineHeight:'1.5'});
    for(const [key,value] of items){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=key==='Visibility'?'Access':key;dt.style.color='var(--t-muted)';dd.textContent=value;Object.assign(dd.style,{margin:'0',overflowWrap:'anywhere',whiteSpace:'pre-line'});dl.append(dt,dd);}
    section.append(h,dl);body.append(section);
