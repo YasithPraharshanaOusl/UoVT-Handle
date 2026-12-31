@@ -460,3 +460,8 @@ html:has(#rs-create[open]) { overflow: hidden; }
 
 /* Add vertical breathing room only; preserve column widths. */
 #admin-main.rs-library .am-link-row .rs-rating .rs-feedback-youtube{row-gap:7px;line-height:1.4}
+
+/* Studio-style bounded title and description, independent of text length. */
+#admin-main.rs-library .am-link-row .rs-info{min-width:0;overflow:hidden}
+#admin-main.rs-library .rs-info .am-row-title{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.4}
+#admin-main.rs-library .rs-info .rs-description-inline{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.4}
