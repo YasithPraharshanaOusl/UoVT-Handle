@@ -359,6 +359,12 @@ function openResourceDetails(trigger) {
  style.textContent='#rs-resource-details::backdrop{background:rgba(0,0,0,.42)} #rs-resource-details button:focus-visible{outline:2px solid currentColor;outline-offset:2px}';
  style.textContent += `
 #rs-resource-details{border-radius:16px 0 0 16px;box-shadow:-12px 0 48px #0003}
+#rs-resource-details .rs-detail-scroll{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--t-text) 35%,var(--t-surface)) var(--t-surface)}
+#rs-resource-details .rs-detail-scroll::-webkit-scrollbar{width:8px}
+#rs-resource-details .rs-detail-scroll::-webkit-scrollbar-track{background:var(--t-surface)}
+#rs-resource-details .rs-detail-scroll::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--t-text) 35%,var(--t-surface));border:2px solid var(--t-surface);border-radius:8px}
+#rs-resource-details .rs-detail-scroll::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--t-text) 55%,var(--t-surface))}
+
 #rs-resource-details .rs-detail-card{border:1px solid var(--t-border);border-radius:12px;padding:14px;margin-bottom:12px!important;background:color-mix(in srgb,var(--t-text) 3%,var(--t-surface))}
 #rs-resource-details .rs-detail-card h3{letter-spacing:.015em}
 #rs-resource-details .rs-detail-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -381,7 +387,7 @@ function openResourceDetails(trigger) {
  const headingWrap=document.createElement('div');headingWrap.append(heading);
  const subtitle=document.createElement('div');subtitle.textContent='Resource metadata';Object.assign(subtitle.style,{fontSize:'12px',color:'var(--t-muted)',marginTop:'4px'});headingWrap.append(subtitle);
  header.append(headingWrap,close);
- const body=document.createElement('div');Object.assign(body.style,{overflowY:'auto',overscrollBehavior:'contain',padding:'14px 16px',flex:'1',minHeight:'0'});
+ const body=document.createElement('div');body.className='rs-detail-scroll';Object.assign(body.style,{overflowY:'auto',overscrollBehavior:'contain',padding:'14px 16px',flex:'1',minHeight:'0'});
  const entries=raw.split(/\r?\n/).slice(1).map(line=>{const i=line.indexOf(': ');return i<0?null:[line.slice(0,i),line.slice(i+2)];}).filter(Boolean);
  const hero=document.createElement('div');hero.className='rs-detail-card';
  const resourceName=trigger.parentElement?.textContent?.trim();
