@@ -283,17 +283,36 @@ html:has(#rs-create[open]) { overflow: hidden; }
 @media(max-width:760px){.rs-library .rs-visibility-details{position:static;width:auto;max-width:100%;margin-top:.3rem}}
 
 
-/* Student feedback ratio, aligned with the Library table. */
-.rs-library [data-bulk]{--rs-cols:1.4rem minmax(0,2.25fr) minmax(0,.8fr) minmax(0,.85fr) minmax(6.5rem,.85fr) 11.25rem}
-.rs-library .rs-rating{min-width:0;position:relative;align-self:center}
-.rs-library .rs-rating summary{display:grid;gap:.2rem;list-style:none;cursor:pointer;text-align:end;font-variant-numeric:tabular-nums}
-.rs-library .rs-rating summary::-webkit-details-marker{display:none}
-.rs-library .rs-rating-percent{font-weight:650;color:var(--t-text);font-size:.95rem}
-.rs-library .rs-rating small{color:var(--t-muted);font-size:.88rem}
-.rs-library .rs-rating-track{display:block;height:.3rem;border-radius:1rem;background:var(--t-border);overflow:hidden}
-.rs-library .rs-rating-track>span{display:block;height:100%;background:var(--t-accent-dark);border-radius:inherit}
-.rs-library .rs-rating-detail{display:none;position:absolute;inset-inline-end:0;top:100%;z-index:9;width:max-content;max-width:75vw;padding:.55rem .7rem;background:var(--t-surface);color:var(--t-text);border:1px solid var(--t-border);border-radius:.5rem;box-shadow:var(--elev-3);font-size:.88rem}
-.rs-library .rs-rating[open] .rs-rating-detail,.rs-library .rs-rating:focus-within .rs-rating-detail{display:block}
-@media(hover:hover){.rs-library .rs-rating:hover .rs-rating-detail{display:block}}
-@media(max-width:1160px){.rs-library [data-bulk]{--rs-cols:1.35rem minmax(0,1fr) auto}.rs-library .rs-rating{grid-column:2;grid-row:3;max-width:10rem}.rs-library .rs-rating summary{text-align:start}}
-@media(max-width:760px){.rs-library [data-bulk]{--rs-cols:1.15rem minmax(0,1fr)}.rs-library .rs-rating{grid-column:2;grid-row:auto}.rs-library .rs-rating-detail{position:static;width:auto;max-width:100%}}
+
+/* Feedback column: explicitly place all six cells, independent of inherited grid rules. */
+#admin-main.rs-library [data-bulk] :is(.am-listhead,.am-link-row){
+ grid-template-columns:1.4rem minmax(0,2.4fr) minmax(6rem,.85fr) minmax(6rem,.8fr) minmax(7rem,.85fr) minmax(9rem,auto);
+ gap:.65rem;align-items:center;
+}
+#admin-main.rs-library .am-link-row .am-audience{grid-column:3;grid-row:1}
+#admin-main.rs-library .am-link-row .am-row-meta{grid-column:4;grid-row:1}
+#admin-main.rs-library .am-link-row .rs-rating{grid-column:5;grid-row:1;min-width:0;position:relative;max-width:10rem;width:100%;justify-self:end;margin:0}
+#admin-main.rs-library .am-link-row .am-row-actions{grid-column:6;grid-row:1;display:flex;flex-direction:row;flex-wrap:nowrap;justify-content:flex-end;width:auto}
+#admin-main.rs-library .rs-rating summary{display:grid;gap:.2rem;list-style:none;cursor:pointer;text-align:end;font-variant-numeric:tabular-nums}
+#admin-main.rs-library .rs-rating summary::-webkit-details-marker{display:none}
+#admin-main.rs-library .rs-rating summary::marker{content:""}
+#admin-main.rs-library .rs-rating-percent{font-weight:650;color:var(--t-text);font-size:.95rem}
+#admin-main.rs-library .rs-rating small{color:var(--t-muted);font-size:.88rem}
+#admin-main.rs-library .rs-rating-track{display:block;height:.3rem;border-radius:1rem;background:var(--t-border);overflow:hidden}
+#admin-main.rs-library .rs-rating-track>span{display:block;height:100%;background:var(--t-accent-dark);border-radius:inherit}
+#admin-main.rs-library .rs-rating-detail{display:none;position:absolute;inset-inline-end:0;top:100%;z-index:9;width:max-content;max-width:75vw;padding:.55rem .7rem;background:var(--t-surface);color:var(--t-text);border:1px solid var(--t-border);border-radius:.5rem;font-size:.88rem}
+#admin-main.rs-library .rs-rating[open] .rs-rating-detail,#admin-main.rs-library .rs-rating:focus-within .rs-rating-detail{display:block}
+@media(hover:hover){#admin-main.rs-library .rs-rating:hover .rs-rating-detail{display:block}}
+@media(max-width:1160px){
+ #admin-main.rs-library [data-bulk] :is(.am-listhead,.am-link-row){grid-template-columns:1.35rem minmax(0,1fr) minmax(7rem,auto)}
+ #admin-main.rs-library .am-link-row .am-audience{grid-column:2;grid-row:2}
+ #admin-main.rs-library .am-link-row .am-row-meta{grid-column:3;grid-row:1}
+ #admin-main.rs-library .am-link-row .rs-rating{grid-column:2;grid-row:3;justify-self:start}
+ #admin-main.rs-library .am-link-row .am-row-actions{grid-column:3;grid-row:2}
+ #admin-main.rs-library .rs-rating summary{text-align:start}
+}
+@media(max-width:760px){
+ #admin-main.rs-library [data-bulk] :is(.am-listhead,.am-link-row){grid-template-columns:1.15rem minmax(0,1fr)}
+ #admin-main.rs-library .am-link-row :is(.am-audience,.am-row-meta,.rs-rating,.am-row-actions){grid-column:2;grid-row:auto;justify-content:flex-start;justify-self:start}
+ #admin-main.rs-library .rs-rating-detail{position:static;width:auto;max-width:100%}
+}
