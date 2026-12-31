@@ -457,3 +457,6 @@ html:has(#rs-create[open]) { overflow: hidden; }
 
 /* Slightly more breathing room within the feedback metric. */
 #admin-main.rs-library .am-link-row .rs-rating .rs-feedback-youtube{row-gap:5px;line-height:1.4}
+
+/* Add vertical breathing room only; preserve column widths. */
+#admin-main.rs-library .am-link-row .rs-rating .rs-feedback-youtube{row-gap:7px;line-height:1.4}
