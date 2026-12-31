@@ -88,7 +88,7 @@ test('the bulk import is its own page with its own tab, and it posts to its own 
     assert.match(sections, /href: '\/team\/admin\/submit', label: 'Add one link'/);
     assert.match(sections, /href: '\/team\/admin\/import', label: 'Import a file'/);
     const server = fs.readFileSync(path.join(root, 'server.js'), 'utf8');
-    assert.match(server, /app\.post\(\['\/team\/admin\/submit', '\/team\/admin\/import'\]/);
+    assert.match(server, /app\.post\(\['\/team\/admin\/submit', '\/team\/admin\/import', '\/team\/resource-studio\/create', '\/team\/resource-studio\/import'\]/);
     assert.match(server, /import: 'team\/admin\/submit'/);
 });
 

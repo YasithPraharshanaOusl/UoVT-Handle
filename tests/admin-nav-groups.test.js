@@ -20,7 +20,7 @@ test('five groups in a fixed order, and every link belongs to exactly one of the
 
 test('workspace pages remain in the menu with a single scoped chat link', () => {
     const html = navigation('dashboard');
-    for (const href of ['/team/admin/dashboard', '/team/admin/users', '/team/admin/representatives', '/team/admin/storage', '/team/admin/sessions', '/team/admin/account', '/team/admin/submit', '/team/admin/organization', '/team/admin/announcements', '/team/admin/categories', '/team/admin/links', '/team/admin/site', '/team/admin/translations', '/team/admin/chat-control', '/team/admin/handoffs', '/team/admin/chat']) {
+    for (const href of ['/team/admin/dashboard', '/team/admin/users', '/team/admin/representatives', '/team/admin/storage', '/team/admin/sessions', '/team/admin/account', '/team/resource-studio', '/team/admin/organization', '/team/admin/announcements', '/team/admin/categories', '/team/admin/links', '/team/admin/site', '/team/admin/translations', '/team/admin/chat-control', '/team/admin/handoffs', '/team/admin/chat']) {
         assert.equal(html.split(`href="${href}"`).length - 1, 1, href);
     }
     assert.ok(!html.includes('/team/support/room'));
@@ -32,8 +32,8 @@ test('links come out grouped: People, Content, Communication, System, in that or
     const labels = [...html.matchAll(/<p class="admin-nav-label">([^<]+)<\/p>/g)].map((m) => m[1]);
     assert.deepEqual(labels, ['People', 'Content', 'Communication', 'System']);
     assert.ok(html.indexOf('data-nav-group="overview"') < html.indexOf('data-nav-group="people"'));
-    assert.ok(html.indexOf('/team/admin/users') < html.indexOf('/team/admin/submit'));
-    assert.ok(html.indexOf('/team/admin/submit') < html.indexOf('/team/admin/chat-control'));
+    assert.ok(html.indexOf('/team/admin/users') < html.indexOf('/team/resource-studio'));
+    assert.ok(html.indexOf('/team/resource-studio') < html.indexOf('/team/admin/chat-control'));
     assert.ok(html.indexOf('/team/admin/chat-control') < html.indexOf('/team/admin/storage'));
 });
 

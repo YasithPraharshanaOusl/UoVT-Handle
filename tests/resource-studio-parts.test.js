@@ -18,3 +18,24 @@ test('the access editor can invalidate the portal cache after a placement save',
     const store = createPortalStore();
     assert.doesNotThrow(() => store.clearMemo());
 });
+
+test('with mapping off, search and details work without the new table or write controls', async t => {
+    const { accessPage } = await import('../lib/resource-access-page.js');
+    const before = process.env.RESOURCE_PLACEMENTS;
+    t.after(() => {
+        if (before === undefined) delete process.env.RESOURCE_PLACEMENTS;
+        else process.env.RESOURCE_PLACEMENTS = before;
+    });
+    delete process.env.RESOURCE_PLACEMENTS;
+    const pool = { query: async sql => {
+        assert.match(sql, /^SELECT/);
+        assert.doesNotMatch(sql, /portal_resource_placements/);
+        return { rows: [{ id: 5, link_label: 'Notes', subject_title: 'Maths', category: 'notes' }] };
+    } };
+    const portalStore = { initialize: async () => {}, getPool: () => pool, getResourceCategories: async () => [] };
+    for (const method of ['GET', 'POST']) {
+        const { html } = await accessPage({ method, query: { resource: '5' }, body: { resource: '5' }, app: { locals: { portalStore } } });
+        assert.match(html, /Edit details/);
+        assert.doesNotMatch(html, /Save placements|Preview placements/);
+    }
+});

@@ -44,3 +44,19 @@ test('the shared student rule reads placements only when switched on', async () 
     assert.match(visibleToStudentSql('resource', '$1', '$2'), /portal_resource_placements/);
     delete process.env.RESOURCE_PLACEMENTS;
 });
+
+test('mapping uses the library period codes and a degree overrides department defaults', () => {
+    const everyone = { ...row, degree_course_id: null, semester: 1 };
+    const mapped = applyPlacements([resource], [], [everyone, { ...row, semester: 9 }, { ...row, semester: 24 }]);
+    assert.deepEqual(mapped.map(r => r.semester), [10, 25]);
+    assert.equal(applyPlacements([{ ...resource, semester: 9 }], [], [])[0].semester, 9);
+});
+
+test('malformed target fields cannot silently grant department-wide access', async () => {
+    const { rowsFromBody } = await import('../lib/resource-access-page.js');
+    for (const target of ['2', '2::4', '2:1e2', '2:0']) {
+        const input = rowsFromBody({ target, year: '1', semester: '2', subject: 'Maths' });
+        assert.ok(validatePlacements(input, null).error);
+    }
+    assert.ok(validatePlacements([{ ...one, degreeCourseId: false }], null).error);
+});

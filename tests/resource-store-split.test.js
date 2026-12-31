@@ -102,6 +102,7 @@ test('the bulk import accepts 1 to 2,000 rows, reports bad rows by sheet row num
         { category: 'notes', semester: 10, title: 'Semester 9', link: { type: 'yt', label: 'N', url: 'https://x.y/b' } }
     ], visibility);
     assert.equal(mixed.imported, 2);
+    assert.deepEqual(mixed.importedLinks, ["https://x.y/a", "https://x.y/b"]);
     assert.equal(mixed.failed, 0);
     assert.ok(made.clientQueries.some(query => query.sql === 'INSERT INTO' && query.params[1] === 10),
         'Semester 9 is stored under period code 10');
@@ -123,4 +124,11 @@ test('the store no longer defines them and stays under its lowered limit', () =>
     const lines = store.split('\n').length - (store.endsWith('\n') ? 1 : 0);
     assert.ok(lines <= (baseline['lib/portal-store.js'] ?? 800));
     assert.ok((baseline['lib/portal-store.js'] ?? 800) < 1001);
+});
+
+test('failed imports are excluded from the links sent to bulk mapping', async () => {
+    const entry = { category: 'notes', semester: 1, ...resource };
+    const result = await setup({ failSave: true }).store.bulkSaveResources([entry], { all: true });
+    assert.equal(result.failed, 1);
+    assert.deepEqual(result.importedLinks, []);
 });

@@ -148,7 +148,7 @@ export default async function(req, res) {
                         ? 'Imports are limited to 2,000 resource rows. Split this file into smaller imports and try again.'
                         : 'No rows were found. Use the documented column names and secure HTTPS URLs.'];
                 }
-                if (result.imported) importedLinks = entries.map(entry => entry.link.url);
+                if (result.imported) importedLinks = result.importedLinks || [];
                 message = `Bulk import complete: ${result.imported} imported, ${result.failed} failed.${result.errors?.length ? ' ' + result.errors.join(' ') : ''}`;
                 messageType = result.failed ? 'error' : 'success';
             }
