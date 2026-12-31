@@ -15,3 +15,10 @@
 .ts-workspace .ts-search input{min-width:0;flex:1;padding:.65rem;border-radius:8px;border:1px solid var(--t-border,currentColor);background:transparent;color:inherit}
 .ts-workspace a:focus-visible,.ts-workspace button:focus-visible,.ts-workspace input:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 @media(max-width:600px){.ts-workspace .ts-search label{width:100%}.ts-workspace .ts-actions a{min-height:44px;display:inline-flex;align-items:center}}
+
+.ts-workspace .ts-art{height:140px;overflow:hidden;position:relative}
+.ts-workspace .ts-art img{width:100%;height:100%;object-fit:contain;display:block}
+.ts-workspace .ts-card{display:flex;flex-direction:column}
+.ts-workspace .ts-card-body{flex:1;grid-template-rows:auto 1fr auto auto}
+.ts-workspace .ts-search select{max-width:100%;min-height:40px;padding:.5rem;border-radius:8px;color:inherit;background:var(--t-surface,Canvas);border:1px solid var(--t-border,currentColor)}
+.ts-workspace .ts-search select:focus-visible{outline:2px solid currentColor;outline-offset:3px}
