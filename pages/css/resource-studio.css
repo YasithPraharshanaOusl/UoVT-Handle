@@ -443,3 +443,11 @@ html:has(#rs-create[open]) { overflow: hidden; }
 #admin-main.rs-library .rs-feedback-compact .rs-rating-track{display:block;width:100%;height:4px}
 #admin-main.rs-library .rs-feedback-compact .rs-rating-track>span{display:block;height:100%;border-radius:inherit;background:var(--t-accent-dark,var(--t-text))}
 @media(min-width:761px){#admin-main.rs-library .am-link-row .rs-rating{max-width:110px;width:100%;min-width:0}#admin-main.rs-library [data-bulk] :is(.am-listhead,.am-link-row){grid-template-columns:1.3rem minmax(245px,2.6fr) minmax(76px,.65fr) minmax(62px,.5fr) minmax(76px,.65fr) minmax(94px,.85fr) minmax(92px,.8fr) minmax(100px,.85fr) minmax(84px,.65fr) minmax(108px,.8fr) 152px}}
+
+/* YouTube Studio inspired feedback: right-aligned percentage and count, thin ratio bar. */
+#admin-main.rs-library .rs-feedback-youtube{display:grid;gap:2px;text-align:right;justify-items:stretch;line-height:1.3;white-space:nowrap;padding:0;background:transparent;box-shadow:none;border:0}
+#admin-main.rs-library .rs-feedback-youtube .rs-feedback-percent{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+#admin-main.rs-library .rs-feedback-youtube small{color:var(--t-muted);font-weight:400;font-variant-numeric:tabular-nums}
+#admin-main.rs-library .rs-feedback-youtube .rs-rating-track{height:4px;margin-top:3px;background:var(--t-border);border-radius:3px;overflow:hidden}
+#admin-main.rs-library .rs-feedback-youtube .rs-rating-track>span{background:var(--t-muted);border-radius:3px}
+@media(min-width:761px){#admin-main.rs-library .am-link-row .rs-rating{width:100%;max-width:110px;justify-self:center}}
