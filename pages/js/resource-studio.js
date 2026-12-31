@@ -276,3 +276,41 @@ function initCreate(panel) {
         });
     }
 }
+
+
+/* Floating status tooltips: portal to body so table overflow never clips them. */
+{
+ const selector = '.rs-link-indicator[title]';
+ const tip = document.createElement('div');
+ tip.id = 'rs-floating-status-tip';
+ tip.setAttribute('role','tooltip');
+ tip.hidden = true;
+ Object.assign(tip.style,{position:'fixed',zIndex:'10000',maxWidth:'min(280px, calc(100vw - 24px))',padding:'10px 12px',borderRadius:'9px',background:'var(--t-surface, #252525)',color:'var(--t-text, #fff)',border:'1px solid var(--t-border, #777)',boxShadow:'0 8px 24px #0003',fontSize:'13px',lineHeight:'1.5',whiteSpace:'normal',overflowWrap:'anywhere',pointerEvents:'none'});
+ document.body.append(tip);
+ let current = null;
+ function hideTip(){
+   if(current){current.removeAttribute('aria-describedby');current=null;}
+   tip.hidden=true;
+ }
+ function showTip(el){
+   if(current===el)return;
+   hideTip();
+   const value=el.dataset.rsTooltip || el.getAttribute('title');
+   if(!value)return;
+   el.dataset.rsTooltip=value;el.removeAttribute('title');
+   current=el;el.setAttribute('aria-describedby',tip.id);
+   tip.textContent=value;tip.hidden=false;
+   const r=el.getBoundingClientRect(), w=tip.offsetWidth,h=tip.offsetHeight;
+   tip.style.left=Math.max(12,Math.min(innerWidth-w-12,r.left+r.width/2-w/2))+'px';
+   tip.style.top=(r.top-h-8>=12?r.top-h-8:Math.min(innerHeight-h-12,r.bottom+8))+'px';
+ }
+ const target=e=>e.target.closest?.('.rs-link-indicator[title], .rs-link-indicator[data-rs-tooltip]');
+ document.addEventListener('pointerover',e=>{const el=target(e);if(el&&e.pointerType!=='touch')showTip(el);});
+ document.addEventListener('pointerout',e=>{if(current&&current.contains(e.target)&&!current.contains(e.relatedTarget))hideTip();});
+ document.addEventListener('focusin',e=>{const el=target(e);if(el)showTip(el);});
+ document.addEventListener('focusout',e=>{if(current===target(e))hideTip();});
+ document.addEventListener('click',e=>{const el=target(e);if(el)showTip(el);else hideTip();});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')hideTip();});
+ window.addEventListener('scroll',hideTip,true);
+ window.addEventListener('resize',hideTip);
+}
