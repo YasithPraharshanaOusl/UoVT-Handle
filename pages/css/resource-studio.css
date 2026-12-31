@@ -375,3 +375,12 @@ html:has(#rs-create[open]) { overflow: hidden; }
 #admin-main.rs-library .am-link-row .rs-rating{grid-column:10;grid-row:1}
 #admin-main.rs-library .am-link-row .am-row-actions{grid-column:11;grid-row:1}
 @media(max-width:760px){#admin-main.rs-library [data-bulk] :is(.am-listhead,.am-link-row),#admin-main.rs-library [data-bulk] .am-list{min-width:0}#admin-main.rs-library [data-bulk] :is(.am-listhead,.am-link-row){grid-template-columns:1.15rem minmax(0,1fr)}#admin-main.rs-library .am-link-row :is(.rs-clicks,.rs-rating,.am-row-actions){grid-column:2;grid-row:auto}}
+
+/* Preserve resource title space when click statistics are present. */
+@media(min-width:761px){
+#admin-main.rs-library [data-bulk] :is(.am-listhead,.am-link-row){min-width:1170px;grid-template-columns:1.3rem minmax(270px,2.5fr) minmax(104px,.8fr) 66px 88px 86px 76px 96px 52px 88px 132px;gap:.45rem}
+#admin-main.rs-library .am-link-row .rs-rating{max-width:88px}
+#admin-main.rs-library .am-link-row .rs-info{padding-left:4.1rem}
+#admin-main.rs-library .rs-description-inline{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#admin-main.rs-library .am-link-row .rs-clicks{gap:4px}
+}
