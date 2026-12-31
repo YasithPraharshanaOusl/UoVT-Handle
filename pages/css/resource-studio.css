@@ -483,3 +483,6 @@ html:has(#rs-create[open]) { overflow: hidden; }
 #admin-main.rs-library .am-link-row .rs-rating{box-sizing:border-box;padding-inline-end:6px}
 #admin-main.rs-library .am-link-row .am-row-actions{padding-inline-start:8px;box-sizing:border-box}
 }
+
+#admin-main.rs-library .rs-visibility-icon{display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;min-height:24px;background:transparent;border:0;box-shadow:none;cursor:help;color:var(--t-text)}
+#admin-main.rs-library .rs-visibility-icon svg{width:20px;height:20px;flex:none}
