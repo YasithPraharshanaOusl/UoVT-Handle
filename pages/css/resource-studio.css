@@ -367,3 +367,11 @@ html:has(#rs-create[open]) { overflow: hidden; }
 #admin-main.rs-library .am-link-row .am-row-actions{display:flex;flex-wrap:nowrap;gap:4px;align-items:center}
 #admin-main.rs-library .am-row-actions .am-icon-button{width:30px;height:30px;min-width:30px;min-height:30px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:none}
 @media(max-width:760px){#admin-main.rs-library .am-row-actions .am-icon-button{width:44px;height:44px;min-width:44px;min-height:44px}}
+
+/* Recorded student opens column. */
+#admin-main.rs-library [data-bulk] :is(.am-listhead,.am-link-row){min-width:1170px;grid-template-columns:1.3rem minmax(210px,2fr) minmax(100px,.85fr) 68px 94px 95px 90px 100px 65px 110px 136px}
+#admin-main.rs-library [data-bulk] .am-list{min-width:1170px}
+#admin-main.rs-library .am-link-row .rs-clicks{grid-column:9;grid-row:1;display:flex;align-items:center;gap:5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#admin-main.rs-library .am-link-row .rs-rating{grid-column:10;grid-row:1}
+#admin-main.rs-library .am-link-row .am-row-actions{grid-column:11;grid-row:1}
+@media(max-width:760px){#admin-main.rs-library [data-bulk] :is(.am-listhead,.am-link-row),#admin-main.rs-library [data-bulk] .am-list{min-width:0}#admin-main.rs-library [data-bulk] :is(.am-listhead,.am-link-row){grid-template-columns:1.15rem minmax(0,1fr)}#admin-main.rs-library .am-link-row :is(.rs-clicks,.rs-rating,.am-row-actions){grid-column:2;grid-row:auto}}
