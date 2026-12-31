@@ -486,3 +486,8 @@ html:has(#rs-create[open]) { overflow: hidden; }
 
 #admin-main.rs-library .rs-visibility-icon{display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;min-height:24px;background:transparent;border:0;box-shadow:none;cursor:help;color:var(--t-text)}
 #admin-main.rs-library .rs-visibility-icon svg{width:20px;height:20px;flex:none}
+
+/* Compact, consistently sized, left-aligned link status indicators. */
+#admin-main.rs-library .am-link-row .am-row-meta{justify-content:flex-start;align-items:center;gap:3px;flex-wrap:nowrap}
+#admin-main.rs-library .am-row-meta .rs-link-indicator{display:inline-flex;align-items:center;justify-content:flex-start;gap:3px;padding:0;min-height:24px;min-width:0;background:transparent;border:0;box-shadow:none;white-space:nowrap}
+#admin-main.rs-library .am-row-meta .rs-link-indicator svg{width:18px;height:18px;flex:0 0 18px}
