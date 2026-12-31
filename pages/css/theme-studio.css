@@ -1,0 +1,17 @@
+.ts-workspace{min-width:0;display:grid;gap:1.25rem;align-content:start}
+.ts-workspace .ts-heading{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.ts-workspace h1,.ts-workspace h2,.ts-workspace p{margin:0}
+.ts-workspace .ts-heading p,.ts-workspace small{opacity:.85}
+.ts-workspace .ts-grid,.ts-workspace .ts-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:1rem}
+.ts-workspace .ts-stats{grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr))}
+.ts-workspace .ts-card,.ts-workspace .ts-panel{border:1px solid var(--t-border,currentColor);border-radius:12px;overflow:hidden;min-width:0}
+.ts-workspace .ts-panel,.ts-workspace .ts-card-body{padding:1rem;display:grid;gap:.75rem}
+.ts-workspace .ts-panel strong{font-size:1.75rem;font-variant-numeric:tabular-nums}
+.ts-workspace .ts-art{display:grid;place-items:center;min-height:100px;font-size:2.5rem;background:color-mix(in srgb,currentColor 6%,transparent)}
+.ts-workspace .ts-card-title,.ts-workspace .ts-actions,.ts-workspace .ts-search{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
+.ts-workspace .ts-card-title{justify-content:space-between;align-items:flex-start}
+.ts-workspace .ts-card-title h2{font-size:1rem}
+.ts-workspace .ts-status{font-size:.75rem;border:1px solid currentColor;border-radius:99px;padding:.2rem .5rem}
+.ts-workspace .ts-search input{min-width:0;flex:1;padding:.65rem;border-radius:8px;border:1px solid var(--t-border,currentColor);background:transparent;color:inherit}
+.ts-workspace a:focus-visible,.ts-workspace button:focus-visible,.ts-workspace input:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+@media(max-width:600px){.ts-workspace .ts-search label{width:100%}.ts-workspace .ts-actions a{min-height:44px;display:inline-flex;align-items:center}}
