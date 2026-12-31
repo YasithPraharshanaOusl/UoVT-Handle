@@ -435,6 +435,16 @@ function openResourceDetails(trigger) {
  shell.append(header,body);dialog.append(shell);document.body.append(dialog);
  close.addEventListener('click',()=>dialog.close());
  dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
- dialog.addEventListener('close',()=>{dialog.remove();trigger.focus({preventScroll:true});},{once:true});
- dialog.showModal();close.focus();
+ const root=document.documentElement;
+ const previousOverflow=root.style.overflow;
+ const previousBodyOverflow=document.body.style.overflow;
+ dialog.addEventListener('close',()=>{
+   root.style.overflow=previousOverflow;
+   document.body.style.overflow=previousBodyOverflow;
+   dialog.remove();trigger.focus({preventScroll:true});
+ },{once:true});
+ dialog.showModal();
+ root.style.overflow='hidden';
+ document.body.style.overflow='hidden';
+ close.focus();
 }
