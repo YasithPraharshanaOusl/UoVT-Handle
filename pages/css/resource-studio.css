@@ -454,3 +454,6 @@ html:has(#rs-create[open]) { overflow: hidden; }
 
 /* Align both feedback numbers to the same right edge. */
 #admin-main.rs-library .am-link-row .rs-rating .rs-feedback-youtube > :is(small,.rs-feedback-percent){display:block;width:100%;text-align:right!important;justify-self:stretch;margin-inline:0;}
+
+/* Slightly more breathing room within the feedback metric. */
+#admin-main.rs-library .am-link-row .rs-rating .rs-feedback-youtube{row-gap:5px;line-height:1.4}
