@@ -474,3 +474,12 @@ html:has(#rs-create[open]) { overflow: hidden; }
 #admin-main.rs-library .am-row-actions .am-icon-button{box-sizing:border-box;width:32px;height:32px;min-width:32px;min-height:32px;flex:0 0 32px}
 #admin-main.rs-library .am-listhead>span:last-child{text-align:right}
 }
+
+/* Category abbreviations and breathing room before actions. */
+#admin-main.rs-library .rs-category-icon{width:auto;min-width:0;gap:5px;white-space:nowrap}
+#admin-main.rs-library .rs-category-initials{font-size:.78rem;font-weight:600;line-height:1;color:var(--t-text)}
+@media(min-width:761px){
+#admin-main.rs-library [data-bulk] :is(.am-listhead,.am-link-row){grid-template-columns:1.3rem minmax(210px,1fr) 76px 58px 68px 88px 78px 96px 76px 94px 158px}
+#admin-main.rs-library .am-link-row .rs-rating{box-sizing:border-box;padding-inline-end:6px}
+#admin-main.rs-library .am-link-row .am-row-actions{padding-inline-start:8px;box-sizing:border-box}
+}
