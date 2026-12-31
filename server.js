@@ -487,7 +487,7 @@ app.post('/team/admin/import/preview', async (req, res, next) => {
     } catch (error) { return next(error); }
 });
 
-app.post(['/team/admin/submit', '/team/admin/import'], async (req, res, next) => {
+app.post(['/team/admin/submit', '/team/admin/import', '/team/resource-studio/create', '/team/resource-studio/import'], async (req, res, next) => {
     try {
         if (!await adminMay(req, app.locals.portalStore, 'admin.resources.add')) return res.redirect(302, '/team/admin/login');
         return next();
@@ -496,7 +496,8 @@ app.post(['/team/admin/submit', '/team/admin/import'], async (req, res, next) =>
     const parsedBulk = await parseBulkRows(req.file);
     req.bulkRows = parsedBulk.rows;
     req.bulkTooManyRows = parsedBulk.tooManyRows;
-    if (req.path === '/team/admin/import') req.resourceTab = 'import';
+    if (req.path.endsWith('/import')) req.resourceTab = 'import';
+    if (req.path.startsWith('/team/resource-studio/')) return next();
     await handleJsxPage('team/admin/submit', req, res, next);
 });
 
