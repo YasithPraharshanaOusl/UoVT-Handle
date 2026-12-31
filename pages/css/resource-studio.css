@@ -413,3 +413,16 @@ html:has(#rs-create[open]) { overflow: hidden; }
 #admin-main.rs-library .rs-category-icon{width:28px;height:28px;cursor:help}
 #admin-main.rs-library .rs-category-icon .category-icon{width:20px;height:20px;object-fit:contain;flex:none}
 @media(min-width:761px){#admin-main.rs-library [data-bulk] :is(.am-listhead,.am-link-row){grid-template-columns:1.3rem minmax(290px,2.5fr) 70px 64px 64px 92px 82px 96px 52px 86px 142px}#admin-main.rs-library .am-link-row .rs-category,#admin-main.rs-library .am-listhead>span:nth-child(3){text-align:center}}
+
+/* Balanced compact metadata columns: distribute available space rather than leaving it all in Resource. */
+@media(min-width:761px){
+#admin-main.rs-library [data-bulk] :is(.am-listhead,.am-link-row){grid-template-columns:1.3rem minmax(245px,2.6fr) minmax(76px,.65fr) minmax(62px,.5fr) minmax(76px,.65fr) minmax(94px,.85fr) minmax(92px,.8fr) minmax(100px,.85fr) minmax(54px,.45fr) minmax(96px,.8fr) 152px;column-gap:9px}
+#admin-main.rs-library .am-listhead>span:nth-child(n+3):nth-child(-n+10){text-align:center}
+#admin-main.rs-library .am-link-row :is(.rs-category,.rs-period,.rs-platform,.rs-date){text-align:center}
+#admin-main.rs-library .am-link-row :is(.am-audience,.am-row-meta,.rs-clicks){justify-content:center}
+#admin-main.rs-library .am-link-row .rs-rating{width:100%;max-width:92px;justify-self:center}
+#admin-main.rs-library .rs-rating summary{text-align:center}
+#admin-main.rs-library .am-link-row .am-row-actions{gap:6px}
+#admin-main.rs-library .am-row-actions .am-icon-button{width:32px;height:32px;min-width:32px;min-height:32px}
+#admin-main.rs-library .am-link-row .rs-info{padding-right:.5rem}
+}
