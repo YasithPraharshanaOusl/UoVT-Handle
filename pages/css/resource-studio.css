@@ -362,3 +362,8 @@ html:has(#rs-create[open]) { overflow: hidden; }
 #admin-main.rs-library .rs-link-indicator[open] .rs-link-tooltip,#admin-main.rs-library .rs-link-indicator:focus-within .rs-link-tooltip{display:block}
 @media(hover:hover){#admin-main.rs-library .rs-link-indicator:hover .rs-link-tooltip{display:block}}
 @media(max-width:760px){#admin-main.rs-library .rs-link-tooltip{inset-inline-start:0;inset-inline-end:auto}}
+
+/* Four compact resource actions on a single line. */
+#admin-main.rs-library .am-link-row .am-row-actions{display:flex;flex-wrap:nowrap;gap:4px;align-items:center}
+#admin-main.rs-library .am-row-actions .am-icon-button{width:30px;height:30px;min-width:30px;min-height:30px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:none}
+@media(max-width:760px){#admin-main.rs-library .am-row-actions .am-icon-button{width:44px;height:44px;min-width:44px;min-height:44px}}
