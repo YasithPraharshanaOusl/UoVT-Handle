@@ -316,6 +316,20 @@ function initCreate(panel) {
        list.append(item);
      }
      if(list.childElementCount)tip.append(list);
+    }else if(el.classList.contains('rs-info') || el.closest('.am-row-meta')){
+     const isResource=el.classList.contains('rs-info');
+     const parts=value.split(isResource?/\r?\n/:/ · /);
+     const heading=document.createElement('strong');
+     heading.textContent=parts.shift();
+     Object.assign(heading.style,{display:'block',fontSize:'13px',fontWeight:'650',lineHeight:'1.4'});
+     tip.replaceChildren(heading);
+     if(parts.length){
+       const body=document.createElement('div');
+       body.textContent=parts.join(isResource?'\n':' · ');
+       Object.assign(body.style,{marginTop:'7px',paddingTop:'7px',borderTop:'1px solid var(--t-border, #777)',fontSize:'12px',lineHeight:'1.5',whiteSpace:'pre-line'});
+       tip.append(body);
+     }
+     tip.style.maxWidth=isResource?'min(420px, calc(100vw - 24px))':'min(340px, calc(100vw - 24px))';
    }else{tip.textContent=value;}
    tip.hidden=false;
    const r=el.getBoundingClientRect(), w=tip.offsetWidth,h=tip.offsetHeight;
