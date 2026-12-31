@@ -1,4 +1,5 @@
 import { registerResourceStudio } from './lib/resource-studio.js';
+import { registerThemeStudio } from './lib/theme-studio.js';
 import { registerTeam } from './lib/team.js';
 import { registerTeamChat } from './lib/team-chat.js';
 import { registerManagementTeam } from './lib/management-team.js';
@@ -514,6 +515,7 @@ app.get('/team/admin/link-check-status', async (req, res) => {
 });
 
 registerResourceStudio(app, handleJsxPage);
+registerThemeStudio(app);
 
 app.all('/team/admin/:action?', async (req, res, next) => {
     const action = req.params.action || 'index';
