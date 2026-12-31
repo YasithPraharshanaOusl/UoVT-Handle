@@ -301,10 +301,26 @@ function initCreate(panel) {
    current=el;el.setAttribute('aria-describedby',tip.id);
    tip.style.whiteSpace=el.classList.contains('rs-info')?'pre-line':'normal';
    tip.style.maxWidth=el.classList.contains('rs-info')?'min(420px, calc(100vw - 24px))':'min(280px, calc(100vw - 24px))';
-   tip.textContent=value;tip.hidden=false;
+   if(el.classList.contains('rs-visibility-icon')){
+     tip.style.maxWidth='min(460px, calc(100vw - 24px))';
+     const [heading,...entries]=value.split(/\r?\n/);
+     const title=document.createElement('strong');
+     title.textContent=heading;
+     title.style.display='block';
+     tip.replaceChildren(title);
+     const list=document.createElement('ul');
+     Object.assign(list.style,{margin:'8px 0 0',paddingInlineStart:'18px',display:'grid',gap:'7px',fontSize:'12px',lineHeight:'1.5'});
+     for(const entry of entries.filter(Boolean)){
+       const item=document.createElement('li');
+       item.textContent=entry;
+       list.append(item);
+     }
+     if(list.childElementCount)tip.append(list);
+   }else{tip.textContent=value;}
+   tip.hidden=false;
    const r=el.getBoundingClientRect(), w=tip.offsetWidth,h=tip.offsetHeight;
    tip.style.left=Math.max(12,Math.min(innerWidth-w-12,r.left+r.width/2-w/2))+'px';
-   tip.style.top=(r.top-h-8>=12?r.top-h-8:Math.min(innerHeight-h-12,r.bottom+8))+'px';
+   tip.style.top=Math.max(12,r.top-h-8>=12?r.top-h-8:Math.min(innerHeight-h-12,r.bottom+8))+'px';
  }
  const target=e=>e.target.closest?.('.rs-link-indicator[title], .rs-link-indicator[data-rs-tooltip]');
  document.addEventListener('pointerover',e=>{const el=target(e);if(el&&e.pointerType!=='touch')showTip(el);});
