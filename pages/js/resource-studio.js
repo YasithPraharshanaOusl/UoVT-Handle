@@ -399,9 +399,29 @@ function openResourceDetails(trigger) {
      section.append(h,metrics);body.append(section);continue;
    }
    if(label==='Academic access'){
-     const access=document.createElement('div');access.className='rs-detail-access';
-     for(const [,value] of items){for(const part of value.split(/\s+(?=Degree course\s*·)/i)){const item=document.createElement('div');item.textContent=part;item.style.fontSize='13px';access.append(item);}}
-     section.append(h,access);body.append(section);continue;
+     const values=items.flatMap(([,value])=>value.split(/\s+(?=(?:Degree course|University|Faculty|Department)\s*·)/i)).map(v=>v.trim()).filter(Boolean);
+     const count=document.createElement('span');count.textContent=String(values.length);Object.assign(count.style,{float:'right',fontSize:'12px',color:'var(--t-muted)',border:'1px solid var(--t-border)',borderRadius:'12px',padding:'0 8px'});h.append(count);
+     const search=document.createElement('input');search.type='search';search.placeholder='Find academic access…';search.setAttribute('aria-label','Search academic access');
+     Object.assign(search.style,{width:'100%',boxSizing:'border-box',padding:'9px 10px',marginBottom:'10px',border:'1px solid var(--t-border)',borderRadius:'8px',background:'var(--t-surface)',color:'var(--t-text)',fontSize:'13px'});
+     const access=document.createElement('div');access.className='rs-detail-access';Object.assign(access.style,{maxHeight:'280px',overflowY:'auto',overscrollBehavior:'contain',paddingRight:'3px'});
+     const summary=document.createElement('div');Object.assign(summary.style,{fontSize:'12px',color:'var(--t-muted)',marginTop:'9px'});summary.setAttribute('aria-live','polite');
+     function renderAccess(){
+       const filtered=values.filter(v=>v.toLowerCase().includes(search.value.trim().toLowerCase()));
+       access.replaceChildren();
+       for(const part of filtered){
+         const item=document.createElement('article');Object.assign(item.style,{border:'1px solid var(--t-border)',borderRadius:'8px',padding:'10px',minWidth:'0',overflowWrap:'anywhere'});
+         const split=part.indexOf(' · '), type=split<0?'Access':part.slice(0,split), detail=split<0?part:part.slice(split+3);
+         const path=detail.split(' → ');
+         const tag=document.createElement('span');tag.textContent=type;Object.assign(tag.style,{fontSize:'11px',color:'var(--t-muted)',display:'block',marginBottom:'4px'});
+         const title=document.createElement('strong');title.textContent=path.pop();Object.assign(title.style,{display:'block',fontSize:'13px',lineHeight:'1.45'});
+         item.append(tag,title);
+         if(path.length){const parent=document.createElement('small');parent.textContent=path.join(' → ');Object.assign(parent.style,{display:'block',color:'var(--t-muted)',fontSize:'12px',marginTop:'4px'});item.append(parent);}
+         access.append(item);
+       }
+       summary.textContent=filtered.length?'Showing '+filtered.length+' of '+values.length+' access entries':'No matching access entries';
+     }
+     search.addEventListener('input',renderAccess);renderAccess();
+     section.append(h);if(values.length>4)section.append(search);section.append(access,summary);body.append(section);continue;
    }
    const dl=document.createElement('dl');Object.assign(dl.style,{display:'grid',gridTemplateColumns:'minmax(80px, 100px) minmax(0,1fr)',gap:'10px 12px',margin:'0',fontSize:'13px',lineHeight:'1.5'});
    for(const [key,value] of items){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=key==='Visibility'?'Access':key;dt.style.color='var(--t-muted)';dd.textContent=value;Object.assign(dd.style,{margin:'0',overflowWrap:'anywhere',whiteSpace:'pre-line'});dl.append(dt,dd);}
