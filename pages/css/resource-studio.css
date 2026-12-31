@@ -409,3 +409,7 @@ html:has(#rs-create[open]) { overflow: hidden; }
 /* Compact platform column with brand glyphs. */
 #admin-main.rs-library .rs-platform-icon{width:28px;height:28px;cursor:help}
 @media(min-width:761px){#admin-main.rs-library [data-bulk] :is(.am-listhead,.am-link-row){grid-template-columns:1.3rem minmax(260px,2.5fr) minmax(108px,.8fr) 64px 64px 92px 82px 96px 52px 86px 142px}#admin-main.rs-library .am-link-row .rs-platform{text-align:center}#admin-main.rs-library .am-listhead>span:nth-child(5){text-align:center}}
+
+#admin-main.rs-library .rs-category-icon{width:28px;height:28px;cursor:help}
+#admin-main.rs-library .rs-category-icon .category-icon{width:20px;height:20px;object-fit:contain;flex:none}
+@media(min-width:761px){#admin-main.rs-library [data-bulk] :is(.am-listhead,.am-link-row){grid-template-columns:1.3rem minmax(290px,2.5fr) 70px 64px 64px 92px 82px 96px 52px 86px 142px}#admin-main.rs-library .am-link-row .rs-category,#admin-main.rs-library .am-listhead>span:nth-child(3){text-align:center}}
