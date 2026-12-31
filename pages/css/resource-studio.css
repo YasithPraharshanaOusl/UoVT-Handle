@@ -396,3 +396,12 @@ html:has(#rs-create[open]) { overflow: hidden; }
 #admin-main.rs-library .am-listhead>span:nth-child(9),#admin-main.rs-library .am-listhead>span:nth-child(10){text-align:center}
 #admin-main.rs-library .am-link-row .rs-info{padding-right:.35rem}
 }
+
+/* Click activity: subtle range-based emphasis, no continuous animation. */
+#admin-main.rs-library .rs-click-level{width:28px;height:28px;cursor:help;border-radius:50%;transition:filter .15s,transform .15s}
+#admin-main.rs-library .rs-click-level[data-level="none"],#admin-main.rs-library .rs-click-level[data-level="unknown"]{color:var(--t-muted);opacity:.65}
+#admin-main.rs-library .rs-click-level[data-level="low"]{color:var(--t-text)}
+#admin-main.rs-library .rs-click-level[data-level="medium"]{color:var(--t-accent-dark,var(--t-text));filter:drop-shadow(0 0 2px currentColor)}
+#admin-main.rs-library .rs-click-level[data-level="high"]{color:var(--t-accent-dark,var(--t-text));filter:drop-shadow(0 0 4px currentColor)}
+#admin-main.rs-library .rs-click-level:is(:hover,:focus-visible){opacity:1;transform:scale(1.12)}
+@media(prefers-reduced-motion:reduce){#admin-main.rs-library .rs-click-level{transition:none;transform:none!important}}
