@@ -7,8 +7,8 @@ CREATE TABLE IF NOT EXISTS public.portal_resource_placements (
     resource_id BIGINT NOT NULL REFERENCES public.portal_resources(id) ON DELETE CASCADE,
     department_id BIGINT NOT NULL REFERENCES public.portal_departments(id) ON DELETE RESTRICT,
     degree_course_id BIGINT,
-    study_year SMALLINT NOT NULL CHECK (study_year BETWEEN 1 AND 10),
-    semester SMALLINT NOT NULL CHECK (semester BETWEEN 1 AND 12),
+    study_year SMALLINT NOT NULL CHECK (study_year BETWEEN 1 AND 8),
+    semester SMALLINT NOT NULL CHECK (semester BETWEEN 1 AND 24),
     subject_title TEXT NOT NULL CHECK (char_length(subject_title) BETWEEN 1 AND 200),
     module_code TEXT CHECK (char_length(module_code) <= 40),
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -19,5 +19,11 @@ CREATE UNIQUE INDEX IF NOT EXISTS portal_resource_placements_uq
     ON public.portal_resource_placements (resource_id, department_id, COALESCE(degree_course_id, 0), study_year, semester);
 CREATE INDEX IF NOT EXISTS portal_resource_placements_audience_idx
     ON public.portal_resource_placements (department_id, degree_course_id);
+-- Same limits as lib/study-period.js. Safe to re-run over an earlier copy of this table.
+ALTER TABLE public.portal_resource_placements
+    DROP CONSTRAINT IF EXISTS portal_resource_placements_study_year_check,
+    DROP CONSTRAINT IF EXISTS portal_resource_placements_semester_check,
+    ADD CONSTRAINT portal_resource_placements_study_year_check CHECK (study_year BETWEEN 1 AND 8),
+    ADD CONSTRAINT portal_resource_placements_semester_check CHECK (semester BETWEEN 1 AND 24);
 ALTER TABLE public.portal_resource_placements ENABLE ROW LEVEL SECURITY;
 COMMIT;

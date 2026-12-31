@@ -297,7 +297,7 @@ export default async function (req, res) {
         const filters = req.method === 'POST' ? req.body : req.query;
         const resourceSearch = typeof filters?.resourceSearch === 'string' ? filters.resourceSearch.trim().slice(0, 100) : '';
         const resourceVisibility = ['all', 'public', 'selected'].includes(filters?.resourceVisibility) ? filters.resourceVisibility : 'all';
-        const resourceStatus = ['all', 'active', 'inactive', 'broken'].includes(filters?.resourceStatus) ? filters.resourceStatus : 'all';
+        const resourceStatus = ['all', 'active', 'inactive', 'broken', 'duplicate'].includes(filters?.resourceStatus) ? filters.resourceStatus : 'all';
         const resourceCover = ['pending','generated','failed','unsupported','fallback','manual'].includes(filters?.resourceCover) ? filters.resourceCover : 'all';
         const resourceSort = readSort(filters?.resourceSort);
         const resourcePage = Math.max(Number(filters?.resourcePage) || 1, 1);
