@@ -181,7 +181,7 @@ export default async function(req, res) {
                 batch: batchRead.value
             }, audience.visibility, { by: await adminUsername(store) || 'admin', role: 'admin' })) {
                 if (imageRead.value && typeof resolvedPeriod === 'string') await store.setSubjectImage?.(pageClass, resolvedPeriod, title.trim(), imageRead.value);
-                message = 'Resource saved. Access was updated for the selected audience without duplicating the link.';
+                message = 'Resource saved. Access was updated for the selected access groups without duplicating the link.';
                 messageType = 'success';
             }
         }
@@ -254,8 +254,8 @@ export default async function(req, res) {
                 <label class="admin-choice"><input type="radio" name="visibilityMode" value="admin"${mode === 'admin' ? ' checked' : ''}><span>Admin only</span></label>
                 <dialog class="admin-audience-dialog" data-audience-dialog aria-labelledby="audienceDialogTitle">
                     <div class="admin-audience-dialog-head">
-                        <div><h3 id="audienceDialogTitle">Select audience</h3><p>Search and select the departments or degree courses that can view these resources.</p></div>
-                        <button class="admin-link-button" type="button" data-audience-cancel aria-label="Close audience selector">Close</button>
+                        <div><h3 id="audienceDialogTitle">Configure access</h3><p>Search and select the departments or degree courses that can view these resources.</p></div>
+                        <button class="admin-link-button" type="button" data-audience-cancel aria-label="Close access selector">Close</button>
                     </div>
                     <div class="admin-audience-dialog-body">
                         <div class="admin-department-choices" hidden>${departmentPicker(preselected)}</div>
@@ -269,11 +269,11 @@ export default async function(req, res) {
                         <button class="admin-button" type="button" data-audience-next>${importTab ? 'Continue' : 'Next Step →'}</button>
                     </div>
                 </dialog>
-                ${presets ? `<details class="resource-presets"><summary>Saved audiences</summary><div class="admin-audience-presets" data-audience-presets data-preset-owner="${escapeHtml(String(presetOwner || ''))}">
-                    <label for="audiencePreset">Saved audience presets</label>
-                    <div><select id="audiencePreset" data-preset-select aria-label="Choose a saved audience preset"><option value="">Choose a preset</option></select><button class="admin-secondary-button" type="button" data-preset-apply disabled>Use preset</button><button class="admin-secondary-button" type="button" data-preset-delete disabled>Delete preset</button></div>
+                ${presets ? `<details class="resource-presets"><summary>Saved access presets</summary><div class="admin-audience-presets" data-audience-presets data-preset-owner="${escapeHtml(String(presetOwner || ''))}">
+                    <label for="audiencePreset">Saved access presets</label>
+                    <div><select id="audiencePreset" data-preset-select aria-label="Choose a saved access preset"><option value="">Choose a preset</option></select><button class="admin-secondary-button" type="button" data-preset-apply disabled>Use preset</button><button class="admin-secondary-button" type="button" data-preset-delete disabled>Delete preset</button></div>
                     <div><input type="text" data-preset-name maxlength="60" placeholder="e.g. IT &amp; Engineering Sem 1" aria-label="Preset name"><button class="admin-link-button" type="button" data-preset-save>Save current selection</button></div>
-                    <p class="admin-field-hint" data-preset-status role="status" aria-live="polite">Presets store audience selections only in this browser.</p>
+                    <p class="admin-field-hint" data-preset-status role="status" aria-live="polite">Presets store access selections only in this browser.</p>
                 </div></details>` : ''}
             </fieldset>`;
 
@@ -307,8 +307,8 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
                     </ol>
                 </nav>
                 <section class="admin-import-step" data-import-step="1" aria-labelledby="importStepOne">
-<article class="admin-import-card" aria-label="Audience">
-<div class="admin-import-card-head"><div><p class="admin-import-kicker">1 · AUDIENCE</p><h3>Who can see these links?</h3></div></div>
+<article class="admin-import-card" aria-label="Access">
+<div class="admin-import-card-head"><div><p class="admin-import-kicker">1 · ACCESS</p><h3>Who can see these links?</h3></div></div>
                         ${visibilityFieldset('Who can see the imported links?', 'Public — all registered students', { mode: 'selected', departments: new Set(), courses: new Set(), presets: true })}
 </article>
                     <article class="admin-import-card" aria-labelledby="importStepOne">
@@ -349,7 +349,7 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
                     </article>
                     <article class="admin-import-card" aria-labelledby="defaultSettingsTitle">
                         <div class="admin-import-card-head"><div><p class="admin-import-kicker">3 · DEFAULT SCOPE</p><h3 id="defaultSettingsTitle">Defaults for empty cells</h3><p>Values in the file take priority.</p></div></div>
-                        <p class="admin-field-hint" data-audience-first role="status">Choose the audience first</p>
+                        <p class="admin-field-hint" data-audience-first role="status">Configure access first</p>
 <fieldset class="admin-scope-picker" data-default-scope-picker>
                             <legend>Applies to</legend>
                             <div class="admin-scope-options">
@@ -401,7 +401,7 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
                 </section>
                 <section class="admin-import-step" data-import-step="3" aria-labelledby="importStepThree" hidden>
                     <article class="admin-import-card" aria-labelledby="importStepThree">
-                        <div class="admin-import-card-head"><div><p class="admin-import-kicker">STEP 3 · CONFIRM</p><h3 id="importStepThree">Audience &amp; visibility</h3><p>Every imported resource will use this audience. You can save department or course selections as a preset.</p></div></div>
+                        <div class="admin-import-card-head"><div><p class="admin-import-kicker">STEP 3 · CONFIRM</p><h3 id="importStepThree">Access settings</h3><p>Every imported resource will use these access settings. You can save department or course selections as a preset.</p></div></div>
                         <div class="admin-import-confirm" data-import-confirm aria-live="polite" tabindex="-1"></div>
                     </article>
                 </section>
@@ -417,16 +417,16 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
             <nav class="admin-resource-progress" aria-label="Resource form progress" data-form-progress>
                 <div class="admin-resource-progress-head"><strong>Quick setup</strong><span data-progress-count aria-live="polite">0 of 4 steps ready</span></div>
                 <ol>
-                    ${[['stepWho', 'Audience'], ['stepWhat', 'Scope'], ['stepLink', 'Link details'], ['stepSave', 'Review']].map(([id, label], index) => `<li data-progress-item="${index + 1}"><a href="#${id}"><span class="admin-progress-number">${index + 1}</span><span class="admin-progress-label">${label}</span><span class="admin-progress-state" data-progress-state>To do</span></a></li>`).join('')}
+                    ${[['stepWho', 'Access'], ['stepWhat', 'Scope'], ['stepLink', 'Link details'], ['stepSave', 'Review']].map(([id, label], index) => `<li data-progress-item="${index + 1}"><a href="#${id}"><span class="admin-progress-number">${index + 1}</span><span class="admin-progress-label">${label}</span><span class="admin-progress-state" data-progress-state>To do</span></a></li>`).join('')}
                 </ol>
             </nav>
             <section class="admin-step" data-wizard-step="1" aria-labelledby="stepWho">
                 <div class="admin-step-head"><span class="admin-step-num" aria-hidden="true">1</span><h2 id="stepWho">Who can see it?</h2></div>
-                ${visibilityFieldset('Choose the audience', 'Public — all registered students, including other universities', { mode: keptMode, departments: keptDepartments, courses: keptCourses, presets: true })}
+                ${visibilityFieldset('Configure access', 'Public — all registered students, including other universities', { mode: keptMode, departments: keptDepartments, courses: keptCourses, presets: true })}
             </section>
             <section class="admin-step" data-wizard-step="2" aria-labelledby="stepWhat" hidden>
                 <div class="admin-step-head"><span class="admin-step-num" aria-hidden="true">2</span><h2 id="stepWhat">Category and study period</h2></div>
-                <p class="admin-field-hint" data-audience-first role="status" hidden>Choose the audience first</p>
+                <p class="admin-field-hint" data-audience-first role="status" hidden>Configure access first</p>
                 <fieldset class="admin-scope-picker" data-resource-scope-picker>
                     <legend>Applies to</legend>
                     <div class="admin-scope-options">
@@ -477,12 +477,12 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
                         <p class="admin-student-preview-meta" data-preview-meta>Category · Semester</p>
                         <div data-student-card-preview></div>
                     </article>
-                    <aside class="admin-review-summary" aria-label="Audience and readiness summary">
-                        <h3>Audience &amp; readiness</h3>
+                    <aside class="admin-review-summary" aria-label="Access and readiness summary">
+                        <h3>Access &amp; readiness</h3>
                         <p class="admin-review-status is-warning" data-review-status role="status" aria-live="polite">Missing information · Complete the required fields before saving.</p>
-                        <p class="admin-summary" id="resourceSummary" role="status" aria-live="polite" data-preview-audience>Will appear under the selected category and semester for the chosen audience.</p>
+                        <p class="admin-summary" id="resourceSummary" role="status" aria-live="polite" data-preview-audience>Will appear under the selected category and semester for the selected access groups.</p>
                         <ul class="admin-review-checklist" aria-label="Resource checklist">
-                            <li data-review-item="0"><span class="admin-review-check" aria-hidden="true"></span><span><strong>Step 1: Audience selection</strong><small data-review-detail>Choose who can see this resource</small></span><a href="#stepWho" data-review-edit="0">Edit</a><span class="admin-review-state" data-review-state>To do</span></li>
+                            <li data-review-item="0"><span class="admin-review-check" aria-hidden="true"></span><span><strong>Step 1: Access selection</strong><small data-review-detail>Choose who can see this resource</small></span><a href="#stepWho" data-review-edit="0">Edit</a><span class="admin-review-state" data-review-state>To do</span></li>
                             <li data-review-item="1"><span class="admin-review-check" aria-hidden="true"></span><span><strong>Step 2: Scope &amp; category</strong><small data-review-detail>Choose a category and scope</small></span><a href="#stepWhat" data-review-edit="1">Edit</a><span class="admin-review-state" data-review-state>To do</span></li>
                             <li data-review-item="2"><span class="admin-review-check" aria-hidden="true"></span><span><strong>Step 3: Resource title &amp; URL</strong><small data-review-detail>Add the resource title and a secure link</small></span><a href="#stepLink" data-review-edit="2">Edit</a><span class="admin-review-state" data-review-state>To do</span></li>
                             <li data-review-item="3"><span class="admin-review-check" aria-hidden="true"></span><span><strong>Step 4: Student preview</strong><small data-review-detail>Review the student card before saving</small></span><a href="#stepSave" data-review-edit="3">Review</a><span class="admin-review-state" data-review-state>To do</span></li>
@@ -491,7 +491,7 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
                 </div>
             </section>
             <div class="admin-resource-footer">
-                <p class="admin-resource-save-summary" data-resource-save-summary role="status" aria-live="polite">Complete the required fields to save · Audience: 0 departments</p>
+                <p class="admin-resource-save-summary" data-resource-save-summary role="status" aria-live="polite">Complete the required fields to save · Access: 0 departments</p>
                 <div class="admin-resource-footer-actions">
                     <a class="admin-secondary-button" href="/team/admin/dashboard">Cancel</a>
                     <button class="admin-secondary-button" type="button" data-wizard-back hidden>← Back</button>
