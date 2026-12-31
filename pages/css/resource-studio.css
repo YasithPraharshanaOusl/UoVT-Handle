@@ -436,3 +436,10 @@ html:has(#rs-create[open]) { overflow: hidden; }
 #admin-main.rs-library .rs-click-number{font-weight:500;line-height:1.4;color:var(--t-text)}
 #admin-main.rs-library .rs-period-icon svg{width:18px;height:18px}
 @media(min-width:761px){#admin-main.rs-library [data-bulk] :is(.am-listhead,.am-link-row),#admin-main.rs-library [data-bulk] .am-list{min-width:1210px}}
+
+#admin-main.rs-library .rs-feedback-compact{display:grid;gap:5px;width:100%;cursor:help;background:transparent;border:0;box-shadow:none}
+#admin-main.rs-library .rs-feedback-top{display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#admin-main.rs-library .rs-feedback-percent{margin-inline-start:auto;font-weight:600}
+#admin-main.rs-library .rs-feedback-compact .rs-rating-track{display:block;width:100%;height:4px}
+#admin-main.rs-library .rs-feedback-compact .rs-rating-track>span{display:block;height:100%;border-radius:inherit;background:var(--t-accent-dark,var(--t-text))}
+@media(min-width:761px){#admin-main.rs-library .am-link-row .rs-rating{max-width:110px;width:100%;min-width:0}#admin-main.rs-library [data-bulk] :is(.am-listhead,.am-link-row){grid-template-columns:1.3rem minmax(245px,2.6fr) minmax(76px,.65fr) minmax(62px,.5fr) minmax(76px,.65fr) minmax(94px,.85fr) minmax(92px,.8fr) minmax(100px,.85fr) minmax(84px,.65fr) minmax(108px,.8fr) 152px}}
