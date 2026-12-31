@@ -301,7 +301,24 @@ function initCreate(panel) {
    current=el;el.setAttribute('aria-describedby',tip.id);
    tip.style.whiteSpace=el.classList.contains('rs-info')?'pre-line':'normal';
    tip.style.maxWidth=el.classList.contains('rs-info')?'min(420px, calc(100vw - 24px))':'min(280px, calc(100vw - 24px))';
-   if(el.classList.contains('rs-visibility-icon')){
+   if(el.classList.contains('rs-metadata-info')){
+     tip.style.maxWidth='min(420px, calc(100vw - 24px))';
+     const [heading,...entries]=value.split(/\r?\n/);
+     const title=document.createElement('strong');
+     title.textContent=heading;
+     tip.replaceChildren(title);
+     const grid=document.createElement('dl');
+     Object.assign(grid.style,{display:'grid',gridTemplateColumns:'max-content minmax(0,1fr)',gap:'6px 12px',margin:'8px 0 0',paddingTop:'8px',borderTop:'1px solid var(--t-border, #777)',fontSize:'12px'});
+     for(const entry of entries){
+       const i=entry.indexOf(': ');
+       if(i<0)continue;
+       const key=document.createElement('dt'), val=document.createElement('dd');
+       key.textContent=entry.slice(0,i);key.style.color='var(--t-muted)';
+       val.textContent=entry.slice(i+2);val.style.margin='0';
+       grid.append(key,val);
+     }
+     tip.append(grid);
+   }else if(el.classList.contains('rs-visibility-icon')){
      tip.style.maxWidth='min(460px, calc(100vw - 24px))';
      const [heading,...entries]=value.split(/\r?\n/);
      const title=document.createElement('strong');
