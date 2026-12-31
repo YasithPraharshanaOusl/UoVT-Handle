@@ -405,3 +405,7 @@ html:has(#rs-create[open]) { overflow: hidden; }
 #admin-main.rs-library .rs-click-level[data-level="high"]{color:var(--t-accent-dark,var(--t-text));filter:drop-shadow(0 0 4px currentColor)}
 #admin-main.rs-library .rs-click-level:is(:hover,:focus-visible){opacity:1;transform:scale(1.12)}
 @media(prefers-reduced-motion:reduce){#admin-main.rs-library .rs-click-level{transition:none;transform:none!important}}
+
+/* Compact platform column with brand glyphs. */
+#admin-main.rs-library .rs-platform-icon{width:28px;height:28px;cursor:help}
+@media(min-width:761px){#admin-main.rs-library [data-bulk] :is(.am-listhead,.am-link-row){grid-template-columns:1.3rem minmax(260px,2.5fr) minmax(108px,.8fr) 64px 64px 92px 82px 96px 52px 86px 142px}#admin-main.rs-library .am-link-row .rs-platform{text-align:center}#admin-main.rs-library .am-listhead>span:nth-child(5){text-align:center}}
