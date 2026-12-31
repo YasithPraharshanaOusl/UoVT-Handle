@@ -270,3 +270,14 @@ html:has(#rs-create[open]) { overflow: hidden; }
     #rs-create .admin-resource-progress a { gap: .35rem; }
     #rs-create .admin-step-grid, #rs-create .admin-audience-presets > div { grid-template-columns: minmax(0,1fr); }
 }
+
+
+/* Compact visibility disclosure: hover, keyboard and touch. */
+.rs-library .rs-visibility{position:relative;min-width:0;max-width:100%}
+.rs-library .rs-visibility summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:.3rem}
+.rs-library .rs-visibility summary::-webkit-details-marker{display:none}
+.rs-library .rs-visibility summary::after{content:"ⓘ";font-size:.85em}
+.rs-library .rs-visibility-details{display:none;position:absolute;z-index:8;inset-inline-start:0;top:100%;width:max-content;max-width:min(19rem,75vw);padding:.65rem .8rem;background:var(--t-surface);color:var(--t-text);border:1px solid var(--t-border);border-radius:.55rem;box-shadow:var(--elev-3);white-space:pre-line;overflow-wrap:anywhere;font-size:.9rem;line-height:1.5}
+.rs-library .rs-visibility[open] .rs-visibility-details,.rs-library .rs-visibility:focus-within .rs-visibility-details{display:block}
+@media(hover:hover){.rs-library .rs-visibility:hover .rs-visibility-details{display:block}}
+@media(max-width:760px){.rs-library .rs-visibility-details{position:static;width:auto;max-width:100%;margin-top:.3rem}}
