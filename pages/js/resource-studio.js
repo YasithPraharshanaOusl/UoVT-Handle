@@ -301,24 +301,7 @@ function initCreate(panel) {
    current=el;el.setAttribute('aria-describedby',tip.id);
    tip.style.whiteSpace=el.classList.contains('rs-info')?'pre-line':'normal';
    tip.style.maxWidth=el.classList.contains('rs-info')?'min(420px, calc(100vw - 24px))':'min(280px, calc(100vw - 24px))';
-   if(el.classList.contains('rs-metadata-info')){
-     tip.style.maxWidth='min(420px, calc(100vw - 24px))';
-     const [heading,...entries]=value.split(/\r?\n/);
-     const title=document.createElement('strong');
-     title.textContent=heading;
-     tip.replaceChildren(title);
-     const grid=document.createElement('dl');
-     Object.assign(grid.style,{display:'grid',gridTemplateColumns:'max-content minmax(0,1fr)',gap:'6px 12px',margin:'8px 0 0',paddingTop:'8px',borderTop:'1px solid var(--t-border, #777)',fontSize:'12px'});
-     for(const entry of entries){
-       const i=entry.indexOf(': ');
-       if(i<0)continue;
-       const key=document.createElement('dt'), val=document.createElement('dd');
-       key.textContent=entry.slice(0,i);key.style.color='var(--t-muted)';
-       val.textContent=entry.slice(i+2);val.style.margin='0';
-       grid.append(key,val);
-     }
-     tip.append(grid);
-   }else if(el.classList.contains('rs-visibility-icon')){
+   if(el.classList.contains('rs-metadata-info')){tip.textContent='View resource details';tip.style.maxWidth='280px';}else if(el.classList.contains('rs-visibility-icon')){
      tip.style.maxWidth='min(460px, calc(100vw - 24px))';
      const [heading,...entries]=value.split(/\r?\n/);
      const title=document.createElement('strong');
@@ -358,8 +341,45 @@ function initCreate(panel) {
  document.addEventListener('pointerout',e=>{if(current&&current.contains(e.target)&&!current.contains(e.relatedTarget))hideTip();});
  document.addEventListener('focusin',e=>{const el=target(e);if(el)showTip(el);});
  document.addEventListener('focusout',e=>{if(current===target(e))hideTip();});
- document.addEventListener('click',e=>{const el=target(e);if(el)showTip(el);else hideTip();});
+ document.addEventListener('click',e=>{const el=target(e);if(el?.classList.contains('rs-metadata-info')){e.preventDefault();hideTip();openResourceDetails(el);}else if(el)showTip(el);else hideTip();});
  document.addEventListener('keydown',e=>{if(e.key==='Escape')hideTip();});
  window.addEventListener('scroll',hideTip,true);
  window.addEventListener('resize',hideTip);
+}
+
+/* Read-only resource metadata drawer, independent of the edit inspector. */
+function openResourceDetails(trigger) {
+ const raw=trigger.dataset.rsTooltip || trigger.getAttribute('title');
+ if(!raw || document.querySelector('#rs-resource-details[open]')) return;
+ const dialog=document.createElement('dialog');
+ dialog.id='rs-resource-details';
+ dialog.setAttribute('aria-labelledby','rs-resource-details-title');
+ Object.assign(dialog.style,{position:'fixed',inset:'0 0 0 auto',margin:'0',width:'min(480px, 100vw)',maxWidth:'100vw',height:'100dvh',maxHeight:'100dvh',boxSizing:'border-box',padding:'0',border:'1px solid var(--t-border)',background:'var(--t-surface)',color:'var(--t-text)',overflow:'hidden',zIndex:'10001'});
+ const style=document.createElement('style');
+ style.textContent='#rs-resource-details::backdrop{background:rgba(0,0,0,.42)} #rs-resource-details button:focus-visible{outline:2px solid currentColor;outline-offset:2px}';
+ dialog.append(style);
+ const shell=document.createElement('div');
+ Object.assign(shell.style,{display:'flex',flexDirection:'column',height:'100%',minHeight:'0'});
+ const header=document.createElement('header');
+ Object.assign(header.style,{display:'flex',alignItems:'center',justifyContent:'space-between',gap:'12px',padding:'18px 20px',borderBottom:'1px solid var(--t-border)'});
+ const heading=document.createElement('h2');heading.id='rs-resource-details-title';heading.textContent='Resource details';heading.style.margin='0';heading.style.fontSize='18px';
+ const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Close resource details');
+ Object.assign(close.style,{width:'44px',height:'44px',fontSize:'24px',border:'1px solid var(--t-border)',borderRadius:'8px',background:'transparent',color:'inherit',cursor:'pointer'});
+ header.append(heading,close);
+ const body=document.createElement('div');Object.assign(body.style,{overflowY:'auto',overscrollBehavior:'contain',padding:'20px',flex:'1',minHeight:'0'});
+ const entries=raw.split(/\r?\n/).slice(1).map(line=>{const i=line.indexOf(': ');return i<0?null:[line.slice(0,i),line.slice(i+2)];}).filter(Boolean);
+ const groups=[['General information',entries.filter(([k])=>!['Visibility','Access','Clicks','Likes','Dislikes','Link status'].includes(k))],['Academic access',entries.filter(([k])=>['Visibility','Access'].includes(k))],['Engagement',entries.filter(([k])=>['Clicks','Likes','Dislikes'].includes(k))],['Link status',entries.filter(([k])=>k==='Link status')]];
+ for(const [label,items] of groups){
+   if(!items.length)continue;
+   const section=document.createElement('section');section.style.marginBottom='24px';
+   const h=document.createElement('h3');h.textContent=label;Object.assign(h.style,{fontSize:'14px',margin:'0 0 12px',paddingBottom:'8px',borderBottom:'1px solid var(--t-border)'});
+   const dl=document.createElement('dl');Object.assign(dl.style,{display:'grid',gridTemplateColumns:'minmax(80px, 100px) minmax(0,1fr)',gap:'10px 12px',margin:'0',fontSize:'13px',lineHeight:'1.5'});
+   for(const [key,value] of items){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=key==='Visibility'?'Access':key;dt.style.color='var(--t-muted)';dd.textContent=value;Object.assign(dd.style,{margin:'0',overflowWrap:'anywhere',whiteSpace:'pre-line'});dl.append(dt,dd);}
+   section.append(h,dl);body.append(section);
+ }
+ shell.append(header,body);dialog.append(shell);document.body.append(dialog);
+ close.addEventListener('click',()=>dialog.close());
+ dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
+ dialog.addEventListener('close',()=>{dialog.remove();trigger.focus({preventScroll:true});},{once:true});
+ dialog.showModal();close.focus();
 }
