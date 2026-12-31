@@ -350,3 +350,15 @@ html:has(#rs-create[open]) { overflow: hidden; }
 }
 
 #admin-main.rs-library .rs-description-inline{font-size:.85rem;color:var(--t-muted);line-height:1.4;overflow-wrap:anywhere;margin-top:.25rem}
+
+
+/* Icon-only link health and duplicate indicators. */
+#admin-main.rs-library .am-row-meta .rs-link-indicator{position:relative;display:inline-flex;padding:.25rem .35rem;min-height:1.8rem;overflow:visible}
+#admin-main.rs-library .rs-link-indicator summary{display:inline-flex;align-items:center;gap:.2rem;cursor:pointer;list-style:none}
+#admin-main.rs-library .rs-link-indicator summary::-webkit-details-marker{display:none}
+#admin-main.rs-library .rs-link-indicator summary::marker{content:""}
+#admin-main.rs-library .rs-link-indicator svg{width:15px;height:15px;flex:none}
+#admin-main.rs-library .rs-link-tooltip{display:none;position:absolute;z-index:12;top:100%;inset-inline-end:0;width:max-content;max-width:15rem;padding:.55rem .7rem;background:var(--t-surface);color:var(--t-text);border:1px solid var(--t-border);border-radius:.5rem;white-space:normal;overflow-wrap:anywhere;font-size:.85rem}
+#admin-main.rs-library .rs-link-indicator[open] .rs-link-tooltip,#admin-main.rs-library .rs-link-indicator:focus-within .rs-link-tooltip{display:block}
+@media(hover:hover){#admin-main.rs-library .rs-link-indicator:hover .rs-link-tooltip{display:block}}
+@media(max-width:760px){#admin-main.rs-library .rs-link-tooltip{inset-inline-start:0;inset-inline-end:auto}}
