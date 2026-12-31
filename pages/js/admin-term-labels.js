@@ -1,11 +1,6 @@
 // Add resource / Bulk import: the period words follow the chosen degrees ("A trimester", "Trimester 1 ... Trimester 9").
 // The stored period codes never change. Runs in the capture phase, so the captions and the preview read the new words.
-(() => {
-    const map = document.querySelector('[data-term-map]');
-    if (!map) return;
-    let courses = [];
-    try { courses = JSON.parse(map.dataset.termMap); } catch { return; }
-
+export function bindTermLabels(form, courses) {
     const numberOf = code => (code >= 10 ? code - 1 : code);
 
     // The degrees the ticked boxes stand for: [{ l: label, n: periods }]. Nothing ticked (or public) = every degree.
@@ -56,11 +51,8 @@
         });
     }
 
-    const forms = () => [...document.querySelectorAll('form')].filter(form => form.querySelector('#semNumber, #defaultSemester'));
-    document.addEventListener('change', () => forms().forEach(update), true);
-    document.addEventListener('click', () => setTimeout(() => forms().forEach(update), 0));
-    forms().forEach(form => {
-        update(form);
-        form.querySelector('#semNumber, #defaultSemester')?.dispatchEvent(new Event('change', { bubbles: true }));
-    });
-})();
+    form.addEventListener('change', () => update(form), true);
+    form.addEventListener('admin-resource:access', () => update(form));
+    update(form);
+    form.querySelector('#semNumber, #defaultSemester')?.dispatchEvent(new Event('change', { bubbles: true }));
+}

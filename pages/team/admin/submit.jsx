@@ -193,6 +193,12 @@ export default async function(req, res) {
             await Promise.resolve(store.recordSecurityEvent?.({ eventType: 'resource_added', actor: await adminUsername(store) || 'admin', subject: bulk ? 'bulk import' : String(req.body?.title || '').slice(0, 80) || null, detail: message.slice(0, 400) }));
         }
 
+        // The Studio dialog uses the same permissions, validation and save operation as this page.
+        const studioPanel = req.path === '/team/resource-studio/create' && req.query?.panel === '1' && !importTab;
+        if (studioPanel && req.method === 'POST') {
+            return res.json({ saved: messageType === 'success', message: message || 'Resource could not be saved.' });
+        }
+
         // Keep what the admin typed when a save did not go through, so nothing has to be typed twice.
         const kept = req.method === 'POST' && messageType === 'error' && req.body?.action !== 'bulk-import' ? (req.body || {}) : {};
         const keptDepartments = new Set(normalizeDepartmentIds(kept.departmentIds));
@@ -278,6 +284,98 @@ export default async function(req, res) {
                     <p class="admin-field-hint" data-preset-status role="status" aria-live="polite">Presets store access selections only in this browser.</p>
                 </div></details>` : ''}
             </fieldset>`;
+
+        const singleForm = importTab ? '' : `        <form method="POST" action="/team/admin/submit" id="resourceForm">
+            <nav class="admin-resource-progress" aria-label="Resource form progress" data-form-progress>
+                <div class="admin-resource-progress-head"><strong>Quick setup</strong><span data-progress-count aria-live="polite">0 of 4 steps ready</span></div>
+                <ol>
+                    ${[['stepWho', 'Access'], ['stepWhat', 'Scope'], ['stepLink', 'Link details'], ['stepSave', 'Review']].map(([id, label], index) => `<li data-progress-item="${index + 1}"><a href="#${id}"><span class="admin-progress-number">${index + 1}</span><span class="admin-progress-label">${label}</span><span class="admin-progress-state" data-progress-state>To do</span></a></li>`).join('')}
+                </ol>
+            </nav>
+            <section class="admin-step" data-wizard-step="1" aria-labelledby="stepWho">
+                <div class="admin-step-head"><span class="admin-step-num" aria-hidden="true">1</span><h2 id="stepWho">Who can see it?</h2></div>
+                ${visibilityFieldset('Configure access', 'Public — all registered students, including other universities', { mode: keptMode, departments: keptDepartments, courses: keptCourses, presets: true })}
+            </section>
+            <section class="admin-step" data-wizard-step="2" aria-labelledby="stepWhat" hidden>
+                <div class="admin-step-head"><span class="admin-step-num" aria-hidden="true">2</span><h2 id="stepWhat">Category and study period</h2></div>
+                <p class="admin-field-hint" data-audience-first role="status" hidden>Configure access first</p>
+                <fieldset class="admin-scope-picker" data-resource-scope-picker>
+                    <legend>Applies to</legend>
+                    <div class="admin-scope-options">
+                        <label class="admin-scope-choice"><input type="radio" name="periodKind" value="semester"${keptScope === 'semester' ? ' checked' : ''}><span><strong>A semester</strong><small>For a semester in the selected degree plan</small></span></label>
+                        <label class="admin-scope-choice"><input type="radio" name="periodKind" value="pre-academic"${keptScope === 'pre-academic' ? ' checked' : ''}><span><strong>Pre-academic</strong><small>For orientation &amp; pre-academic resources</small></span></label>
+                        <label class="admin-scope-choice"><input type="radio" name="periodKind" value="common"${keptScope === 'common' ? ' checked' : ''}><span><strong>Common</strong><small>For all semesters / general degree resources</small></span></label>
+                    </div>
+                </fieldset>
+                <div class="admin-step-grid">
+                    <div class="admin-form-group"><label for="pageClass">Category</label>
+                        <select id="pageClass" name="pageClass" required>${categoryOptions(kept.pageClass)}</select></div>
+                    <div class="admin-form-group" data-semester-picker${keptScope !== 'semester' ? ' hidden' : ''}><label for="semNumber">Semester</label>
+                        <select id="semNumber" name="semNumber" aria-describedby="semesterCaption"${keptScope === 'semester' ? ' required' : ' disabled'}>${semesterOptions(kept.semNumber)}</select>
+                        <input type="hidden" name="semNumber" data-fixed-semester value="${keptScope === 'common' ? '0' : '9'}"${keptScope === 'semester' ? ' disabled' : ''}>
+                        <p class="admin-field-hint" id="semesterCaption" data-semester-caption aria-live="polite">Appears in the Semester 1 tab for semester-specific subjects and resources.</p></div>
+                    <div class="admin-form-group"><label for="batch">Batch (optional)</label>
+                        <input id="batch" type="text" name="batch" maxlength="20" autocomplete="off" placeholder="For example: 20/21 or 24" value="${escapeHtml(kept.batch || '')}">
+                        <p class="admin-field-hint">Which batch is this for? Students see it beside the link, and you can filter by it.</p></div>
+                </div>
+            </section>
+            <section class="admin-step" data-wizard-step="3" aria-labelledby="stepLink" hidden>
+                <div class="admin-step-head"><span class="admin-step-num" aria-hidden="true">3</span><h2 id="stepLink">Link details</h2></div>
+                <div class="admin-form-group"><label for="title">Subject or title</label>
+                    <input id="title" type="text" name="title" maxlength="160" placeholder="For example: Mathematics for IT (IT1101)" value="${escapeHtml(kept.title || '')}" required></div>
+                <div class="admin-form-group"><label for="url">Full link address</label>
+                    <input id="url" aria-describedby="resourceUrlHint" type="url" name="url" maxlength="2048" inputmode="url" placeholder="https://..." value="${escapeHtml(kept.url || '')}" required>
+                    <p class="admin-field-hint" id="resourceUrlHint" role="status">Paste a full HTTPS link to detect its platform.</p></div>
+                <div class="admin-step-grid">
+                    <div class="admin-form-group"><label for="linkType">Link type</label>
+                        <select id="linkType" name="linkType" required>${linkTypeOptions}</select><p class="admin-field-hint" data-platform-status role="status"></p></div>
+                    <div class="admin-form-group"><label for="label">Button label</label>
+                        <input id="label" type="text" name="label" maxlength="120" placeholder="Open resource" value="${escapeHtml(kept.label || '')}" required>
+                        <button class="admin-link-button" type="button" data-suggest-label hidden></button></div>
+                </div>
+                <div class="admin-step-grid">
+                    <div class="admin-form-group"><label for="subjectImageSample">Cover image (optional)</label>
+                        <select id="subjectImageSample" name="subjectImageSample"><option value="">Automatic cover</option>${SAMPLE_PICTURES.map(item => `<option value="${escapeHtml(item.value)}"${item.value === kept.subjectImageSample ? ' selected' : ''}>${escapeHtml(item.label)}</option>`).join('')}</select></div>
+                    <div class="admin-form-group"><label for="subjectImageUrl">Custom image URL (optional)</label>
+                        <input id="subjectImageUrl" aria-describedby="coverUrlHint" type="url" name="subjectImageUrl" maxlength="2048" inputmode="url" placeholder="https://..." autocomplete="off" value="${escapeHtml(kept.subjectImageUrl || '')}">
+                        <p class="admin-field-hint" id="coverUrlHint" role="status">A custom URL overrides the sample. Leave both blank to keep an existing cover.</p></div>
+                </div>
+            </section>
+            <section class="admin-step admin-step-last" data-wizard-step="4" aria-labelledby="stepSave" hidden>
+                <div class="admin-step-head"><span class="admin-step-num" aria-hidden="true">4</span><h2 id="stepSave">Check and save</h2></div>
+                <div class="admin-review-grid">
+                    <article class="admin-student-preview" aria-label="Student card preview">
+                        <span class="admin-preview-badge">STUDENT PREVIEW</span>
+                        <p class="admin-student-preview-meta" data-preview-meta>Category · Semester</p>
+                        <div data-student-card-preview></div>
+                    </article>
+                    <aside class="admin-review-summary" aria-label="Access and readiness summary">
+                        <h3>Access &amp; readiness</h3>
+                        <p class="admin-review-status is-warning" data-review-status role="status" aria-live="polite">Missing information · Complete the required fields before saving.</p>
+                        <p class="admin-summary" id="resourceSummary" role="status" aria-live="polite" data-preview-audience>Will appear under the selected category and semester for the selected access groups.</p>
+                        <ul class="admin-review-checklist" aria-label="Resource checklist">
+                            <li data-review-item="0"><span class="admin-review-check" aria-hidden="true"></span><span><strong>Step 1: Access selection</strong><small data-review-detail>Choose who can see this resource</small></span><a href="#stepWho" data-review-edit="0">Edit</a><span class="admin-review-state" data-review-state>To do</span></li>
+                            <li data-review-item="1"><span class="admin-review-check" aria-hidden="true"></span><span><strong>Step 2: Scope &amp; category</strong><small data-review-detail>Choose a category and scope</small></span><a href="#stepWhat" data-review-edit="1">Edit</a><span class="admin-review-state" data-review-state>To do</span></li>
+                            <li data-review-item="2"><span class="admin-review-check" aria-hidden="true"></span><span><strong>Step 3: Resource title &amp; URL</strong><small data-review-detail>Add the resource title and a secure link</small></span><a href="#stepLink" data-review-edit="2">Edit</a><span class="admin-review-state" data-review-state>To do</span></li>
+                            <li data-review-item="3"><span class="admin-review-check" aria-hidden="true"></span><span><strong>Step 4: Student preview</strong><small data-review-detail>Review the student card before saving</small></span><a href="#stepSave" data-review-edit="3">Review</a><span class="admin-review-state" data-review-state>To do</span></li>
+                        </ul>
+                    </aside>
+                </div>
+            </section>
+            <div class="admin-resource-footer">
+                <p class="admin-resource-save-summary" data-resource-save-summary role="status" aria-live="polite">Complete the required fields to save · Access: 0 departments</p>
+                <div class="admin-resource-footer-actions">
+                    <a class="admin-secondary-button" href="/team/admin/dashboard">Cancel</a>
+                    <button class="admin-secondary-button" type="button" data-wizard-back hidden>← Back</button>
+                    <button class="admin-button" type="button" data-wizard-next>Next Step →</button>
+                    <button class="admin-button" type="submit" data-wizard-save hidden>Save resource</button>
+                </div>
+            </div>
+        </form>`;
+        if (studioPanel) {
+            res.setHeader('Cache-Control', 'private, no-store');
+            return res.json({ form: singleForm, termMap });
+        }
 
         return res.send(`<!DOCTYPE html>
 <html lang="en">
@@ -415,275 +513,13 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
                         <button class="admin-button" type="submit" data-import-submit hidden disabled>Import links</button></div>
                 </div>
             </form>
-        </section>` : `        <form method="POST" action="/team/admin/submit" id="resourceForm">
-            <nav class="admin-resource-progress" aria-label="Resource form progress" data-form-progress>
-                <div class="admin-resource-progress-head"><strong>Quick setup</strong><span data-progress-count aria-live="polite">0 of 4 steps ready</span></div>
-                <ol>
-                    ${[['stepWho', 'Access'], ['stepWhat', 'Scope'], ['stepLink', 'Link details'], ['stepSave', 'Review']].map(([id, label], index) => `<li data-progress-item="${index + 1}"><a href="#${id}"><span class="admin-progress-number">${index + 1}</span><span class="admin-progress-label">${label}</span><span class="admin-progress-state" data-progress-state>To do</span></a></li>`).join('')}
-                </ol>
-            </nav>
-            <section class="admin-step" data-wizard-step="1" aria-labelledby="stepWho">
-                <div class="admin-step-head"><span class="admin-step-num" aria-hidden="true">1</span><h2 id="stepWho">Who can see it?</h2></div>
-                ${visibilityFieldset('Configure access', 'Public — all registered students, including other universities', { mode: keptMode, departments: keptDepartments, courses: keptCourses, presets: true })}
-            </section>
-            <section class="admin-step" data-wizard-step="2" aria-labelledby="stepWhat" hidden>
-                <div class="admin-step-head"><span class="admin-step-num" aria-hidden="true">2</span><h2 id="stepWhat">Category and study period</h2></div>
-                <p class="admin-field-hint" data-audience-first role="status" hidden>Configure access first</p>
-                <fieldset class="admin-scope-picker" data-resource-scope-picker>
-                    <legend>Applies to</legend>
-                    <div class="admin-scope-options">
-                        <label class="admin-scope-choice"><input type="radio" name="periodKind" value="semester"${keptScope === 'semester' ? ' checked' : ''}><span><strong>A semester</strong><small>For a semester in the selected degree plan</small></span></label>
-                        <label class="admin-scope-choice"><input type="radio" name="periodKind" value="pre-academic"${keptScope === 'pre-academic' ? ' checked' : ''}><span><strong>Pre-academic</strong><small>For orientation &amp; pre-academic resources</small></span></label>
-                        <label class="admin-scope-choice"><input type="radio" name="periodKind" value="common"${keptScope === 'common' ? ' checked' : ''}><span><strong>Common</strong><small>For all semesters / general degree resources</small></span></label>
-                    </div>
-                </fieldset>
-                <div class="admin-step-grid">
-                    <div class="admin-form-group"><label for="pageClass">Category</label>
-                        <select id="pageClass" name="pageClass" required>${categoryOptions(kept.pageClass)}</select></div>
-                    <div class="admin-form-group" data-semester-picker${keptScope !== 'semester' ? ' hidden' : ''}><label for="semNumber">Semester</label>
-                        <select id="semNumber" name="semNumber" aria-describedby="semesterCaption"${keptScope === 'semester' ? ' required' : ' disabled'}>${semesterOptions(kept.semNumber)}</select>
-                        <input type="hidden" name="semNumber" data-fixed-semester value="${keptScope === 'common' ? '0' : '9'}"${keptScope === 'semester' ? ' disabled' : ''}>
-                        <p class="admin-field-hint" id="semesterCaption" data-semester-caption aria-live="polite">Appears in the Semester 1 tab for semester-specific subjects and resources.</p></div>
-                    <div class="admin-form-group"><label for="batch">Batch (optional)</label>
-                        <input id="batch" type="text" name="batch" maxlength="20" autocomplete="off" placeholder="For example: 20/21 or 24" value="${escapeHtml(kept.batch || '')}">
-                        <p class="admin-field-hint">Which batch is this for? Students see it beside the link, and you can filter by it.</p></div>
-                </div>
-            </section>
-            <section class="admin-step" data-wizard-step="3" aria-labelledby="stepLink" hidden>
-                <div class="admin-step-head"><span class="admin-step-num" aria-hidden="true">3</span><h2 id="stepLink">Link details</h2></div>
-                <div class="admin-form-group"><label for="title">Subject or title</label>
-                    <input id="title" type="text" name="title" maxlength="160" placeholder="For example: Mathematics for IT (IT1101)" value="${escapeHtml(kept.title || '')}" required></div>
-                <div class="admin-form-group"><label for="url">Full link address</label>
-                    <input id="url" aria-describedby="resourceUrlHint" type="url" name="url" maxlength="2048" inputmode="url" placeholder="https://..." value="${escapeHtml(kept.url || '')}" required>
-                    <p class="admin-field-hint" id="resourceUrlHint" role="status">Paste a full HTTPS link to detect its platform.</p></div>
-                <div class="admin-step-grid">
-                    <div class="admin-form-group"><label for="linkType">Link type</label>
-                        <select id="linkType" name="linkType" required>${linkTypeOptions}</select><p class="admin-field-hint" data-platform-status role="status"></p></div>
-                    <div class="admin-form-group"><label for="label">Button label</label>
-                        <input id="label" type="text" name="label" maxlength="120" placeholder="Open resource" value="${escapeHtml(kept.label || '')}" required>
-                        <button class="admin-link-button" type="button" data-suggest-label hidden></button></div>
-                </div>
-                <div class="admin-step-grid">
-                    <div class="admin-form-group"><label for="subjectImageSample">Cover image (optional)</label>
-                        <select id="subjectImageSample" name="subjectImageSample"><option value="">Automatic cover</option>${SAMPLE_PICTURES.map(item => `<option value="${escapeHtml(item.value)}"${item.value === kept.subjectImageSample ? ' selected' : ''}>${escapeHtml(item.label)}</option>`).join('')}</select></div>
-                    <div class="admin-form-group"><label for="subjectImageUrl">Custom image URL (optional)</label>
-                        <input id="subjectImageUrl" aria-describedby="coverUrlHint" type="url" name="subjectImageUrl" maxlength="2048" inputmode="url" placeholder="https://..." autocomplete="off" value="${escapeHtml(kept.subjectImageUrl || '')}">
-                        <p class="admin-field-hint" id="coverUrlHint" role="status">A custom URL overrides the sample. Leave both blank to keep an existing cover.</p></div>
-                </div>
-            </section>
-            <section class="admin-step admin-step-last" data-wizard-step="4" aria-labelledby="stepSave" hidden>
-                <div class="admin-step-head"><span class="admin-step-num" aria-hidden="true">4</span><h2 id="stepSave">Check and save</h2></div>
-                <div class="admin-review-grid">
-                    <article class="admin-student-preview" aria-label="Student card preview">
-                        <span class="admin-preview-badge">STUDENT PREVIEW</span>
-                        <p class="admin-student-preview-meta" data-preview-meta>Category · Semester</p>
-                        <div data-student-card-preview></div>
-                    </article>
-                    <aside class="admin-review-summary" aria-label="Access and readiness summary">
-                        <h3>Access &amp; readiness</h3>
-                        <p class="admin-review-status is-warning" data-review-status role="status" aria-live="polite">Missing information · Complete the required fields before saving.</p>
-                        <p class="admin-summary" id="resourceSummary" role="status" aria-live="polite" data-preview-audience>Will appear under the selected category and semester for the selected access groups.</p>
-                        <ul class="admin-review-checklist" aria-label="Resource checklist">
-                            <li data-review-item="0"><span class="admin-review-check" aria-hidden="true"></span><span><strong>Step 1: Access selection</strong><small data-review-detail>Choose who can see this resource</small></span><a href="#stepWho" data-review-edit="0">Edit</a><span class="admin-review-state" data-review-state>To do</span></li>
-                            <li data-review-item="1"><span class="admin-review-check" aria-hidden="true"></span><span><strong>Step 2: Scope &amp; category</strong><small data-review-detail>Choose a category and scope</small></span><a href="#stepWhat" data-review-edit="1">Edit</a><span class="admin-review-state" data-review-state>To do</span></li>
-                            <li data-review-item="2"><span class="admin-review-check" aria-hidden="true"></span><span><strong>Step 3: Resource title &amp; URL</strong><small data-review-detail>Add the resource title and a secure link</small></span><a href="#stepLink" data-review-edit="2">Edit</a><span class="admin-review-state" data-review-state>To do</span></li>
-                            <li data-review-item="3"><span class="admin-review-check" aria-hidden="true"></span><span><strong>Step 4: Student preview</strong><small data-review-detail>Review the student card before saving</small></span><a href="#stepSave" data-review-edit="3">Review</a><span class="admin-review-state" data-review-state>To do</span></li>
-                        </ul>
-                    </aside>
-                </div>
-            </section>
-            <div class="admin-resource-footer">
-                <p class="admin-resource-save-summary" data-resource-save-summary role="status" aria-live="polite">Complete the required fields to save · Access: 0 departments</p>
-                <div class="admin-resource-footer-actions">
-                    <a class="admin-secondary-button" href="/team/admin/dashboard">Cancel</a>
-                    <button class="admin-secondary-button" type="button" data-wizard-back hidden>← Back</button>
-                    <button class="admin-button" type="button" data-wizard-next>Next Step →</button>
-                    <button class="admin-button" type="submit" data-wizard-save hidden>Save resource</button>
-                </div>
-            </div>
-        </form>`}
+        </section>` : singleForm}
     </main>
-    <script>
-        // Each form with an audience choice controls only its own university, faculty, department and degree-course lists.
-        document.querySelectorAll('form').forEach(form => {
-            const radios = form.querySelectorAll('input[name="visibilityMode"]');
-            const choices = form.querySelector('.admin-department-choices');
-            const courseChoices = form.querySelector('.admin-course-choices');
-            const uniChoices = form.querySelector('.admin-university-choices');
-            const facChoices = form.querySelector('.admin-faculty-choices');
-            const audienceDialog = form.querySelector('[data-audience-dialog]');
-            const audienceValidation = form.querySelector('[data-audience-validation]');
-            if (!radios.length || !choices) return;
-            const boxes = (wrap = choices) => wrap ? [...wrap.querySelectorAll('input[type="checkbox"]')] : [];
-            // Only the active audience controls are submitted; readiness is checked before moving to the next step.
-            const arm = (inputs, active) => {
-                inputs.forEach(input => { input.disabled = !active; input.required = false; });
-            };
-            const count = choices.querySelector('[data-dept-count]');
-            const courseCount = courseChoices?.querySelector('[data-course-count]');
-            const summary = form.querySelector('#resourceSummary');
-            function currentPeriodText() {
-                const scope = form.querySelector('[name="periodKind"]:checked')?.value;
-                if (scope === 'common') return 'Common';
-                if (scope === 'pre-academic') return 'Pre-academic';
-                const semester = form.querySelector('#semNumber');
-                return semester && semester.selectedOptions[0] ? semester.selectedOptions[0].text : 'Semester';
-            }
-            function sentence() {
-                if (!summary) return;
-                const mode = form.querySelector('input[name="visibilityMode"]:checked');
-                const category = form.querySelector('#pageClass');
-                const where = category ? 'Will appear under ' + category.selectedOptions[0].text + ' · ' + currentPeriodText() + ' for ' : '';
-                if (mode && mode.value === 'public') { summary.textContent = where + 'all registered students, from every university.'; return; }
-                if (mode && mode.value === 'admin') { summary.textContent = where + 'only admin (hidden from students).'; return; }
-                if (mode && (mode.value === 'university' || mode.value === 'faculty' || mode.value === 'course')) {
-                    const wrap = mode.value === 'university' ? uniChoices : mode.value === 'faculty' ? facChoices : courseChoices;
-                    const picked = boxes(wrap).filter(box => box.checked).map(box => box.dataset.label);
-                    if (!picked.length) { summary.textContent = 'Choose at least one ' + mode.value + ', or change who sees it.'; return; }
-                    summary.textContent = where + picked.join(', ') + '.';
-                    return;
-                }
-                const names = boxes(choices).filter(box => box.checked).map(box => box.dataset.label);
-                if (!names.length) { summary.textContent = 'Choose at least one department, or make it public.'; return; }
-                const who = names.length === 1 ? names[0] : names.length === 2 ? names[0] + ' and ' + names[1] : names[0] + ' and ' + (names.length - 1) + ' more departments';
-                summary.textContent = where + 'students of ' + who + '.';
-            }
-            function updateChips(wrap, selector, name) {
-                const chips = wrap?.querySelector(selector);
-                if (!chips) return;
-                const selectedBoxes = boxes(wrap).filter(input => input.checked);
-                chips.hidden = !selectedBoxes.length;
-                chips.replaceChildren(...selectedBoxes.map(box => {
-                    const label = box.dataset.chipLabel || box.dataset.label || name;
-                    const chip = document.createElement('button');
-                    chip.type = 'button';
-                    chip.className = 'admin-selected-chip';
-                    chip.setAttribute('aria-label', 'Remove ' + label);
-                    chip.textContent = label + ' ×';
-                    chip.addEventListener('click', () => { box.checked = false; update(); });
-                    return chip;
-                }));
-            }
-            function updateAudienceSummary(mode) {
-                for (const trigger of form.querySelectorAll('[data-audience-trigger]')) {
-                    const active = trigger.dataset.audienceTrigger === mode;
-                    trigger.hidden = !active;
-                    const wrap = active ? (mode === 'course' ? courseChoices : choices) : null;
-                    const selected = boxes(wrap).filter(input => input.checked).map(input => input.dataset.chipLabel || input.dataset.label || 'Selected');
-                    const target = trigger.querySelector('[data-audience-selection-summary]');
-                    if (target) target.textContent = selected.length
-                        ? selected.slice(0, 3).join(' · ') + (selected.length > 3 ? ' · +' + (selected.length - 3) + ' more' : '') + ' (' + selected.length + ' selected)'
-                        : 'No selections yet';
-                }
-            }
-            function update() {
-                const checked = form.querySelector('input[name="visibilityMode"]:checked')?.value || 'selected';
-                choices.hidden = checked !== 'selected';
-                if (courseChoices) courseChoices.hidden = checked !== 'course';
-                if (uniChoices) uniChoices.hidden = checked !== 'university';
-                if (facChoices) facChoices.hidden = checked !== 'faculty';
-                arm(boxes(choices), checked === 'selected');
-                arm(boxes(courseChoices), checked === 'course');
-                arm(boxes(uniChoices), checked === 'university');
-                arm(boxes(facChoices), checked === 'faculty');
-                if (count) {
-                    const selected = boxes(choices).filter(input => input.checked).length;
-                    count.textContent = selected + ' ' + (selected === 1 ? 'department' : 'departments') + ' selected';
-                }
-                if (courseCount) {
-                    const selected = boxes(courseChoices).filter(input => input.checked).length;
-                    courseCount.textContent = selected + ' ' + (selected === 1 ? 'course' : 'courses') + ' selected';
-                }
-                updateChips(choices, '[data-selected-dept-chips]', 'department');
-                updateChips(courseChoices, '[data-selected-course-chips]', 'course');
-                updateAudienceSummary(checked);
-                if (audienceValidation) audienceValidation.textContent = '';
-                sentence();
-            }
-            radios.forEach(input => input.addEventListener('change', () => {
-                update();
-                if (['selected', 'course'].includes(input.value)) openAudienceDialog();
-            }));
-            [choices, courseChoices, uniChoices, facChoices].filter(Boolean).forEach(w => w.addEventListener('change', update));
-            form.addEventListener('change', event => { if (event.target.matches('#pageClass, #semNumber, [name="periodKind"]')) sentence(); });
-            choices.addEventListener('click', event => {
-                const button = event.target.closest('[data-pick]');
-                if (!button) return;
-                button.closest('[data-dept-group]').querySelectorAll('input[type="checkbox"]').forEach(box => { box.checked = button.dataset.pick === 'all'; });
-                update();
-            });
-            const filter = choices.querySelector('[data-dept-filter]');
-            if (filter) filter.addEventListener('input', () => {
-                const query = filter.value.trim().toLowerCase();
-                choices.querySelectorAll('[data-dept-item]').forEach(item => { item.hidden = Boolean(query) && !item.dataset.name.includes(query); });
-                choices.querySelectorAll('[data-dept-group]').forEach(group => { group.hidden = ![...group.querySelectorAll('[data-dept-item]')].some(item => !item.hidden); });
-            });
-            const courseFilter = courseChoices?.querySelector('[data-course-filter]');
-            if (courseFilter) courseFilter.addEventListener('input', () => {
-                const query = courseFilter.value.trim().toLowerCase();
-                courseChoices.querySelectorAll('[data-course-item]').forEach(item => { item.hidden = Boolean(query) && !item.dataset.courseName.includes(query); });
-                courseChoices.querySelectorAll('[data-course-group]').forEach(group => { group.hidden = ![...group.querySelectorAll('[data-course-item]')].some(item => !item.hidden); });
-            });
-            let audienceSelectionBeforeOpen = [];
-            function activeAudienceChoices() {
-                return form.querySelector('input[name="visibilityMode"]:checked')?.value === 'course' ? courseChoices : choices;
-            }
-            function openAudienceDialog() {
-                if (!audienceDialog || audienceDialog.open) return;
-                const active = activeAudienceChoices();
-                audienceSelectionBeforeOpen = boxes(active).map(input => input.checked);
-                if (active) active.hidden = false;
-                audienceDialog.showModal();
-                active?.querySelector('input[type="search"]')?.focus();
-            }
-            function closeAudienceDialog({ restore = false } = {}) {
-                if (!audienceDialog) return;
-                if (restore) boxes(activeAudienceChoices()).forEach((input, index) => { input.checked = Boolean(audienceSelectionBeforeOpen[index]); });
-                audienceDialog.close();
-                update();
-            }
-            form.querySelectorAll('[data-open-audience]').forEach(button => button.addEventListener('click', openAudienceDialog));
-            form.querySelectorAll('[data-audience-cancel]').forEach(button => button.addEventListener('click', () => closeAudienceDialog({ restore: true })));
-            audienceDialog?.addEventListener('cancel', event => { event.preventDefault(); closeAudienceDialog({ restore: true }); });
-            form.querySelector('[data-audience-apply]')?.addEventListener('click', () => closeAudienceDialog());
-            form.querySelector('[data-audience-back]')?.addEventListener('click', () => {
-                closeAudienceDialog();
-                if (form.matches('[data-bulk-import-form]')) form.querySelector('[data-import-back]')?.click();
-                else form.dispatchEvent(new CustomEvent('admin-resource:set-step', { detail: { step: 0 } }));
-            });
-            form.querySelector('[data-audience-next]')?.addEventListener('click', () => {
-                const active = activeAudienceChoices();
-                if (!boxes(active).some(input => input.checked)) {
-                    if (audienceValidation) audienceValidation.textContent = 'Select at least one department or degree course to continue.';
-                    active?.querySelector('input[type="search"]')?.focus();
-                    return;
-                }
-                closeAudienceDialog();
-                if (form.matches('[data-bulk-import-form]')) {
-                    const source = form.querySelector('[data-source-tab][aria-selected="true"]');
-                    source?.focus({ preventScroll: true });
-                    source?.scrollIntoView({ block: 'center' });
-                }
-                else form.dispatchEvent(new CustomEvent('admin-resource:set-step', { detail: { step: 1 } }));
-            });
-            update();
-        });
-        // A sensible suggestion for the button label (only a placeholder, never filled in for you).
-        const typeSelect = document.getElementById('linkType');
-        const labelInput = document.getElementById('label');
-        if (typeSelect && labelInput) {
-            const hints = { yt: 'YouTube Playlist 1', telegram: 'Telegram group', drive: 'Notes (Google Drive)', whatsapp: 'WhatsApp group', default: 'Open the link' };
-            const hint = () => { labelInput.placeholder = hints[typeSelect.value] || ''; };
-            typeSelect.addEventListener('change', hint);
-            hint();
-        }
-    </script>
     <script src="/js/category-icons.js" defer></script>
     <script src="/js/library-card.js" defer></script>
     <div hidden data-term-map="${escapeHtml(JSON.stringify(termMap))}"></div>
-    <script type="module" src="/js/admin-term-labels.js"></script>
-    <script type="module" src="/js/admin-resource-form.js"></script>
-    ${importTab ? '<script type="module" src="/js/admin-resource-import.js"></script>' : ''}<script type="module" src="/js/admin-resource-audience-presets.js"></script>
+    <script type="module" src="/js/admin-resource-entry.js"></script>
+    ${importTab ? '<script type="module" src="/js/admin-resource-import.js"></script>' : ''}
 </body>
 </html>`);
     } catch (error) {

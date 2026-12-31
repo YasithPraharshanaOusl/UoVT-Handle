@@ -1,6 +1,8 @@
 (function () {
     const panel = document.getElementById('cover-management');
     if (!panel) return;
+    const open = document.getElementById('cover-open');
+    const activity = document.getElementById('cover-activity');
     const mode = document.getElementById('cover-mode');
     const start = document.getElementById('cover-start');
     const pause = document.getElementById('cover-pause');
@@ -18,6 +20,8 @@
     if (state) { mode.value = state.mode; state.fallback ||= 0; state.retained ||= 0; }
     function persist() { try { if (state) sessionStorage.setItem(key, JSON.stringify(state)); else sessionStorage.removeItem(key); } catch {} }
     function controls() {
+        activity.hidden = !working && !state;
+        activity.textContent = working ? 'Working' : state ? 'Paused' : '';
         start.disabled = working;
         if (retry) retry.disabled = working || Boolean(state);
         start.textContent = state ? 'Resume generation' : 'Generate covers';
@@ -98,7 +102,30 @@
             try { await refresh(); } catch {}
         }
     }
-    panel.addEventListener('toggle', () => { if (panel.open) refresh().catch(error => { status.textContent = error.message; }); });
+    let loaded = false;
+    async function showManager() {
+        if (!panel.open) panel.showModal();
+        if (working || loaded) return;
+        working = true;
+        controls();
+        status.textContent = 'Loading cover counts…';
+        try {
+            await refresh();
+            loaded = true;
+            status.textContent = state ? 'Resume the previous batch or cancel it.' : 'Choose a mode, then select Generate covers to begin.';
+        } catch (error) {
+            status.textContent = error.message + ' Reopen this panel to retry.';
+        } finally {
+            working = false;
+            controls();
+            if (!loaded && !state) start.disabled = true;
+        }
+    }
+    open.addEventListener('click', showManager);
+    document.getElementById('cover-close').addEventListener('click', () => panel.close());
+    window.addEventListener('hashchange', () => {
+        if (location.hash === '#cover-management') showManager();
+    });
     retry?.addEventListener('click', async () => {
         if (working || state) return;
         const selectedIds = [...panel.querySelectorAll('[data-cover-select]:checked')].map(input=>Number(input.value));
@@ -122,6 +149,5 @@
         controls();
     });
     controls();
-    if (location.hash === '#cover-management') panel.open = true;
-    refresh().catch(error => { status.textContent = error.message; });
+    if (location.hash === '#cover-management') showManager();
 })();

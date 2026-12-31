@@ -72,9 +72,9 @@ test('departments are grouped by faculty, can be searched, ticked or cleared per
 
 test('a plain-words sentence before saving, announced politely, written with textContent (never innerHTML)', () => {
     assert.match(page, /id="resourceSummary" role="status" aria-live="polite"/);
-    assert.match(page, /Will appear under /);
-    assert.match(page, /Choose at least one department, or make it public\./);
-    const script = page.slice(page.indexOf('<script>'));
+    const script = fs.readFileSync(path.join(root, 'pages/js/admin-resource-access.js'), 'utf8');
+    assert.match(script, /Will appear under /);
+    assert.match(script, /Choose at least one department, or make it public\./);
     assert.ok(!/innerHTML/.test(script));
 });
 

@@ -1,6 +1,5 @@
-(() => {
-    const form = document.querySelector('[data-bulk-import-form], #resourceForm');
-    if (!form) return;
+export function bindResourcePresets(form) {
+    if (!form?.matches('#resourceForm, [data-bulk-import-form]')) return;
     const currentMode = () => form.querySelector('[name="visibilityMode"]:checked')?.value || 'selected';
     const presetRoot = form.querySelector('[data-audience-presets]');
     if (presetRoot) {
@@ -29,7 +28,7 @@
             if (!presetSelect.value || !preset) return;
             const radio = form.querySelector(`[name="visibilityMode"][value="${preset.mode}"]`);
             if (!radio) {
-                presetStatus.textContent = 'This preset is no longer available because its audience type was removed.';
+                presetStatus.textContent = 'This preset is no longer available because its access type was removed.';
                 return;
             }
             const name = fields[preset.mode];
@@ -37,7 +36,7 @@
             const chosen = new Set(preset.ids.map(String));
             const available = new Set(inputs.map(input => input.value));
             if (!chosen.size || [...chosen].some(id => !available.has(id))) {
-                presetStatus.textContent = 'Some saved audience selections are no longer available. Choose the audience again.';
+                presetStatus.textContent = 'Some saved access selections are no longer available. Choose access again.';
                 return;
             }
             radio.checked = true;
@@ -73,7 +72,7 @@
             const field = fields[mode];
             const ids = [...form.querySelectorAll(`[name="${field}"]:checked`)].map(input => input.value);
             if (!name || !ids.length) {
-                presetStatus.textContent = 'Enter a preset name and select at least one audience.';
+                presetStatus.textContent = 'Enter a preset name and select at least one access group.';
                 return;
             }
             presets = [...presets.filter(item => item.name.toLowerCase() !== name.toLowerCase()), { name, mode, ids }].slice(-20);
@@ -88,4 +87,4 @@
         });
     }
 
-})();
+}

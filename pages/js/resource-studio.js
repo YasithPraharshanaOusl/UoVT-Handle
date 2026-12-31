@@ -1,0 +1,278 @@
+// Studio enhancements. Links and GET forms still work as standalone pages.
+const main = document.querySelector('#admin-main');
+const topBar = document.querySelector(".admin-topbar");
+if (topBar && window.ResizeObserver) new ResizeObserver(() => {
+    document.body.style.setProperty("--rs-header", topBar.offsetHeight + "px");
+}).observe(topBar);
+const toggle = document.querySelector('.rs-rail-toggle');
+if (toggle) {
+    const key = 'ullms-studio-rail';
+    function setRail(collapsed) {
+        document.body.classList.toggle('rs-rail-collapsed', collapsed);
+        toggle.setAttribute('aria-expanded', String(!collapsed));
+        toggle.title = collapsed ? 'Expand navigation' : 'Collapse navigation';
+        toggle.setAttribute('aria-label', toggle.title);
+    }
+    let collapsed = false;
+    try { collapsed = sessionStorage.getItem(key) === '1'; } catch {}
+    setRail(collapsed);
+    toggle.addEventListener('click', () => {
+        setRail(collapsed = !collapsed);
+        try { sessionStorage.setItem(key, collapsed ? '1' : '0'); } catch {}
+    });
+}
+
+const search = main.querySelector('input[type=search][name=resourceSearch], input[name=q]');
+const filters = main.querySelector('#rs-filters');
+if (filters) {
+    const trigger = main.querySelector('.rs-filter-toggle');
+    const show = on => {
+        filters.hidden = !on;
+        trigger.setAttribute('aria-expanded', String(on));
+    };
+    trigger.hidden = false;
+    show(Number(filters.dataset.active) > 0);
+    trigger.addEventListener('click', () => show(filters.hidden));
+    filters.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && !e.isComposing) { show(false); trigger.focus(); }
+    });
+    filters.querySelector('[name=resourceCover]').addEventListener('change', () => filters.closest('form').requestSubmit());
+}
+if (search) {
+    search.setAttribute('aria-keyshortcuts', '/ Control+k Meta+k');
+    search.title = 'Search resources ( / or Ctrl + K )';
+    document.addEventListener('keydown', e => {
+        if (e.defaultPrevented || e.isComposing || e.altKey || e.shiftKey || e.target.isContentEditable ||
+            e.target.matches('input,textarea,select') || document.querySelector('dialog[open], .am-drawer.is-open, .admin-sidebar-open, .staff-shortcuts')) return;
+        if (e.key === '/' && !e.ctrlKey && !e.metaKey || (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            search.focus();
+            search.select();
+        }
+    }, true);
+}
+
+// Keep the same tab when moving between links on the current results page.
+const inspector = document.querySelector('#link-drawer');
+if (inspector && main.classList.contains('rs-library')) {
+    const buttons = [...main.querySelectorAll('[data-drawer-open="link-drawer"]')];
+    const previous = inspector.querySelector('[data-rs-prev]');
+    const next = inspector.querySelector('[data-rs-next]');
+    const position = inspector.querySelector('[data-rs-position]');
+    let index = -1, modified = false;
+    function syncInspector() {
+        const id = inspector.querySelector('[name=resourceId]').value;
+        index = buttons.findIndex(button => button.dataset.resource === id);
+        modified = false;
+        previous.disabled = index < 1;
+        next.disabled = index < 0 || index + 1 >= buttons.length;
+        position.textContent = index < 0 ? '' : (index + 1) + ' / ' + buttons.length;
+    }
+    inspector.addEventListener('drawer-filled', syncInspector);
+    if (!inspector.hidden) syncInspector();
+    inspector.addEventListener('input', e => {
+        if (e.target.name && e.target.type !== 'search') modified = true;
+    });
+    const discard = () => !modified || window.confirm('Discard your unsaved changes to this resource?');
+    function move(offset) {
+        const target = buttons[index + offset];
+        if (!target || !discard()) return;
+        const active = inspector.querySelector('[data-p1-tab][aria-pressed=true]');
+        target.click();
+        if (active) {
+            active.click();
+            requestAnimationFrame(() => active.focus({ preventScroll: true }));
+        }
+    }
+    previous.addEventListener('click', () => move(-1));
+    next.addEventListener('click', () => move(1));
+    function guardClose(e) {
+        if (!discard()) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+        }
+    }
+    document.addEventListener('click', e => {
+        if (inspector.classList.contains('is-open') && e.target.closest('#link-drawer [data-drawer-close], [data-drawer-backdrop="link-drawer"]')) guardClose(e);
+    }, true);
+    document.addEventListener('keydown', e => {
+        if (!inspector.classList.contains('is-open') || e.isComposing || e.defaultPrevented) return;
+        if (e.key === 'Escape') guardClose(e);
+        if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.target.matches('select') || !['ArrowUp', 'ArrowDown'].includes(e.key)) return;
+        e.preventDefault();
+        if (!e.repeat) move(e.key === 'ArrowUp' ? -1 : 1);
+    }, true);
+}
+
+const dialog = main.querySelector('#rs-create');
+if (dialog?.showModal) initCreate(dialog);
+
+function initCreate(panel) {
+    const endpoint = '/team/resource-studio/create';
+    const mount = panel.querySelector('[data-rs-scroll]');
+    const status = panel.querySelector('[role=status]');
+    const options = panel.querySelector('.rs-entry-options');
+    const full = options.querySelector('[data-rs-full]');
+    const closeButton = panel.querySelector('header button');
+    const another = options.querySelector('[data-rs-again]');
+    const done = options.querySelector('[data-rs-close]');
+    const library = main.classList.contains('rs-library');
+    let saving = false, loaded = false, changed = false, saved = false;
+    let current = null, refreshNeeded = false;
+    const notice = (text, error = false) => {
+        status.hidden = !text;
+        status.classList.toggle('is-error', error);
+        status.textContent = text;
+    };
+    const warn = event => { if (changed) { event.preventDefault(); event.returnValue = ''; } };
+    function dirty(value) {
+        changed = value;
+        if (value) window.addEventListener('beforeunload', warn);
+        else window.removeEventListener('beforeunload', warn);
+    }
+    function dismiss() {
+        if (saving || (changed && !window.confirm('Discard this unsaved resource?'))) return;
+        dirty(false);
+        current?.abort();
+        current = null;
+        panel.close();
+        mount.replaceChildren();
+        if (refreshNeeded && (library || main.classList.contains('rs-home'))) {
+            // Always a GET. Reloading a response to a POST could run maintenance twice.
+            const applied = main.querySelector('[data-link-check]')?.dataset.doneUrl;
+            const url = new URL(applied || location.href, location.origin);
+            url.hash = '';
+            url.searchParams.delete('edit');
+            url.searchParams.delete('done');
+            location.replace(url.href);
+        }
+    }
+    panel.addEventListener('cancel', e => {
+        if (e.target === panel) { e.preventDefault(); dismiss(); }
+    });
+    panel.querySelectorAll('[data-rs-close]').forEach(button => button.addEventListener('click', dismiss));
+
+    async function request(init) {
+        const response = await fetch(endpoint + '?panel=1', {
+            credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' }, ...init
+        });
+        if (response.redirected) throw Error('Sign in again to add resources.');
+        if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) {
+            throw Error(response.status === 503 ? 'Resource submissions are currently unavailable.' :
+                init.method === 'POST' ? 'Save could not be confirmed. Check the Library before retrying.' : 'Unable to load the resource form.');
+        }
+        return response.json();
+    }
+
+    async function save(e) {
+        e.stopPropagation();
+        if (e.defaultPrevented) return;
+        e.preventDefault();
+        if (saving || saved) return;
+        const form = e.currentTarget;
+        const body = new URLSearchParams(new FormData(form));
+        saving = true;
+        closeButton.disabled = true;
+        form.inert = true;
+        notice('Saving resource…');
+        try {
+            const result = await request({ method: 'POST', body, signal: AbortSignal.timeout?.(45000) });
+            if (!result.saved) throw Error(result.message || 'Please check the form and try again.');
+            refreshNeeded = true;
+            saved = true;
+            dirty(false);
+            mount.replaceChildren();
+            notice('Resource saved with the selected access.');
+            full.hidden = library;
+            full.href = '/team/resource-studio/library';
+            full.textContent = 'View library';
+            options.hidden = false;
+            another.hidden = false;
+            done.focus();
+        } catch (error) {
+            notice(error instanceof TypeError || error.name === 'TimeoutError'
+                ? 'Save could not be confirmed. Check the Library before retrying.' : error.message, true);
+            status.focus();
+        } finally {
+            saving = false;
+            form.inert = false;
+            closeButton.disabled = false;
+        }
+    }
+
+    async function open() {
+        if (panel.open && !saved) return;
+        saved = false;
+        another.hidden = true;
+        options.hidden = true;
+        notice('Loading resource options…');
+        if (!panel.open) panel.showModal();
+        else closeButton.focus();
+        const controller = current = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 20000);
+        try {
+            if (!loaded) {
+                for (const name of ['admin-resource-entry', 'admin-resource-wizard', 'library-cards']) {
+                    const href = '/css/' + name + '.css';
+                    if (document.querySelector('link[href^="' + href + '"]')) continue;
+                    const style = Object.assign(document.createElement('link'), { rel: 'stylesheet', href });
+                    document.head.insertBefore(style, document.querySelector('link[href^="/css/resource-studio.css"]'));
+                }
+                loaded = true;
+            }
+            const [data, entry, platform] = await Promise.all([
+                request({ signal: controller.signal }),
+                import('./admin-resource-entry.js'),
+                import('./admin-link-platform.js?studio=1'),
+                window.ullmsLibraryCard || import('./library-card.js')
+            ]);
+            if (controller !== current) return;
+            const doc = new DOMParser().parseFromString(data.form, 'text/html');
+            const form = doc.querySelector('#resourceForm');
+            if (!form) throw Error('Unable to load the resource form.');
+            form.action = endpoint;
+            // The import screen also has a separate access selector and presets.
+            for (const id of ['audienceDialogTitle','audiencePreset']) {
+                const field = form.querySelector('#' + id);
+                if (field) field.id = 'rs-' + id;
+                for (const attr of ['aria-labelledby', 'for']) {
+                    form.querySelector('[' + attr + '="' + id + '"]')?.setAttribute(attr, 'rs-' + id);
+                }
+            }
+            const cancel = form.querySelector('.admin-resource-footer a');
+            cancel.setAttribute('data-no-loading','');
+            cancel.addEventListener('click', e => { e.preventDefault(); dismiss(); });
+            mount.replaceChildren(form);
+            platform.bindLinkPlatform(form);
+            entry.bindEntry(form, data.termMap);
+            form.addEventListener('submit', save);
+            form.addEventListener('input', () => dirty(true));
+            form.addEventListener('change', () => dirty(true));
+            notice('');
+            mount.scrollTop = 0;
+            form.querySelector('[name=visibilityMode]:checked')?.focus({ preventScroll: true });
+        } catch (error) {
+            if (controller !== current) return;
+            mount.replaceChildren();
+            notice(error.name === 'AbortError' ? 'Loading took too long. Please try again.' : error.message, true);
+            full.href = endpoint;
+            full.textContent = 'Open full page';
+            full.hidden = options.hidden = false;
+        } finally { clearTimeout(timer); }
+    }
+    another.addEventListener('click', open);
+    for (const link of document.querySelectorAll('a[href="' + endpoint + '"]:not([data-rs-full])')) {
+        link.setAttribute('aria-haspopup','dialog');
+        link.setAttribute('data-no-loading','');
+        link.addEventListener('click', e => {
+            if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.button !== 0) return;
+            e.preventDefault();
+            if (document.body.classList.contains('admin-sidebar-open')) {
+                document.querySelector('.admin-sidebar-close').click();
+                document.querySelector('.admin-sidebar-toggle').focus();
+            }
+            open();
+        });
+    }
+}

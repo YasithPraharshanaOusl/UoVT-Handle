@@ -64,9 +64,13 @@ test('beforeunload is limited to content editors and guards unsaved text', () =>
     for (const file of sourceFiles.filter((f) => /\.(js|jsx)$/.test(f))) {
         if (/beforeunload/.test(read(file))) hits.push(file);
     }
-    assert.deepEqual(hits.sort(), ['admin-phrase-library.js', 'admin-priority.js', 'resource-access.js', 'translator-phrases.js', 'translator-resources.js', 'translator-studio.js'].map(name => path.join('pages', 'js', name)));
+    assert.deepEqual(hits.sort(), ['admin-phrase-library.js', 'admin-priority.js', 'resource-access.js', 'resource-studio.js', 'translator-phrases.js', 'translator-resources.js', 'translator-studio.js'].map(name => path.join('pages', 'js', name)));
     assert.match(read('pages/js/translator-resources.js'), /if \(edits.some\(changed\)\) window.addEventListener/);
     assert.match(read('pages/js/resource-access.js'), /if \(!dirty.size\) window.removeEventListener/);
+    const studio = read('pages/js/resource-studio.js');
+    assert.match(studio, /if [(]value[)] window.addEventListener[(]'beforeunload', warn[)]/);
+    assert.match(studio, /else window.removeEventListener[(]'beforeunload', warn[)]/);
+    assert.match(studio, /saved = true;\s*dirty[(]false[)]/);
     const adminPhrase = read('pages/js/admin-phrase-library.js');
     assert.match(adminPhrase, /if \(!dirty\(\)\) return;/);
     assert.match(adminPhrase, /if \(dirty\(\)\) window.addEventListener\('beforeunload', warnUnsaved\)/);

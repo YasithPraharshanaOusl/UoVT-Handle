@@ -1,5 +1,3 @@
-.cover-management > summary { cursor: pointer; font-weight: 700; color: var(--t-text); }
-.cover-management[open] > summary { margin-bottom: var(--sp-4); }
 .cover-counts { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,110px),1fr)); gap: var(--sp-2); margin-bottom: var(--sp-4); }
 .cover-counts > div { display: grid; gap: var(--sp-1); padding: var(--sp-3); border: 1px solid var(--t-border); border-radius: var(--r-md); background: var(--t-surface-muted); }
 .cover-counts span { color: var(--t-muted); font-size: .875rem; }
@@ -17,3 +15,58 @@
 .cover-issues table { width: 100%; border-collapse: collapse; font-size: .875rem; text-align: left; }
 .cover-issues th, .cover-issues td { padding: var(--sp-2); border-bottom: 1px solid var(--t-border); overflow-wrap: anywhere; }
 .cover-issues th { position: sticky; top: 0; background: var(--t-surface); }
+
+/* Keep maintenance actions together without displacing the resource list. */
+#admin-main .library-tools {
+    display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap;
+    gap: .65rem; padding: .75rem 1rem; margin-block: 1rem;
+    background: var(--t-surface); border: 1px solid var(--t-border); border-radius: var(--r-lg);
+}
+.library-tools .am-health { flex: 1 1 28rem; min-width: 0; margin: 0; padding: 0; border: 0; background: transparent; gap: .65rem; }
+.library-tools .am-health-text { flex: 1 1 16rem; }
+.library-tools .am-health-line { display: flex; flex-wrap: wrap; gap: .2rem 1rem; margin: 0; font-size: 1rem; line-height: 1.5; }
+.library-tools .am-health-line span, #cover-management .am-hint { color: var(--t-muted); }
+.library-tools .am-health-bar[hidden], #cover-activity[hidden] { display: none; }
+#admin-main .library-tools .admin-secondary-button, #cover-management button {
+    display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+    width: auto; min-height: 2.75rem; padding: .5rem .85rem; margin: 0; font-size: 1rem;
+}
+#cover-activity { border-radius: 1rem; padding: .12rem .5rem; background: var(--t-soft); color: var(--t-text); }
+html:has(#cover-management[open]) { overflow: hidden; }
+#cover-management {
+    box-sizing: border-box; width: min(46rem, 96vw); max-width: 96vw;
+    max-height: 90vh; max-height: 90dvh; padding: 0; margin: auto; overflow: auto;
+    overscroll-behavior: contain; scroll-padding-block-start: 5rem;
+    background: var(--t-surface); color: var(--t-text); border: 1px solid var(--t-border); border-radius: var(--r-lg);
+}
+#cover-management::backdrop { background: var(--t-overlay); }
+#cover-management .cover-heading {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    padding: .7rem 1rem; position: sticky; top: 0; z-index: 2;
+    border-bottom: 1px solid var(--t-border); background: var(--t-surface);
+}
+#cover-heading { font-size: 1.3rem; margin: 0; }
+#cover-management #cover-close { width: 2.75rem; padding: 0; }
+.cover-body { padding: 1rem; }
+#cover-management .am-hint { font-size: .96rem; line-height: 1.55; margin: 0 0 .8rem; }
+#cover-management .cover-counts { grid-template-columns: repeat(3,minmax(0,1fr)); }
+#cover-management .cover-counts > div { min-width: 0; padding: .65rem; gap: .25rem; overflow-wrap: anywhere; }
+#cover-management .cover-counts span, #cover-management .cover-actions label { font-size: .96rem; }
+#cover-management .cover-actions { margin-block: 1rem; }
+#cover-management .cover-actions label { min-width: 0; }
+#cover-mode { box-sizing: border-box; min-width: 0; max-width: 100%; padding: .5rem; border-radius: var(--r-md); border: 1px solid var(--t-border); font: inherit; color: var(--t-text); background: var(--t-surface-muted); }
+#cover-mode option { color: var(--t-text); background: var(--t-surface); }
+#cover-management [hidden] { display: none; }
+.cover-issues-scroll { margin-block: .8rem; }
+.cover-issues table { min-width: 30rem; }
+.cover-issues input[type=checkbox] { width: 1.15rem; height: 1.15rem; accent-color: var(--t-accent); }
+@media (max-width: 48rem) {
+    #admin-main .library-tools { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); padding: .75rem; }
+    .library-tools .am-health { display: contents; }
+    .library-tools .am-health-text, .library-tools > :only-child { grid-column: 1/-1; }
+    #admin-main .library-tools .admin-secondary-button { width: 100%; height: 100%; flex-wrap: wrap; padding: .45rem; white-space: normal; }
+}
+@media (max-width: 32rem) {
+    #cover-management .cover-counts { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    #cover-management .cover-actions label { flex-basis: 100%; }
+}

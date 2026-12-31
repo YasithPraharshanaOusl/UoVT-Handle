@@ -296,7 +296,7 @@ export default async function (req, res) {
 
         const filters = req.method === 'POST' ? req.body : req.query;
         const resourceSearch = typeof filters?.resourceSearch === 'string' ? filters.resourceSearch.trim().slice(0, 100) : '';
-        const resourceVisibility = ['all', 'public', 'selected'].includes(filters?.resourceVisibility) ? filters.resourceVisibility : 'all';
+        const resourceVisibility = ['all', 'public', 'selected', 'admin'].includes(filters?.resourceVisibility) ? filters.resourceVisibility : 'all';
         const resourceStatus = ['all', 'active', 'inactive', 'broken', 'duplicate'].includes(filters?.resourceStatus) ? filters.resourceStatus : 'all';
         const resourceCover = ['pending','generated','failed','unsupported','fallback','manual'].includes(filters?.resourceCover) ? filters.resourceCover : 'all';
         const resourceSort = readSort(filters?.resourceSort);
@@ -348,7 +348,7 @@ export default async function (req, res) {
         if (wantsLinks) {
             const resources = await addExtras(store, Array.isArray(resourceData) ? resourceData : (resourceData.items || []));
             const total = typeof resourceData.total === 'number' ? resourceData.total : resources.length;
-            return res.send(renderLinksPage({ categories, termLabel: siteTermLabel(degreeRows || []),
+            return res.send(renderLinksPage({ studio: req.path === '/team/resource-studio/library', categories, termLabel: siteTermLabel(degreeRows || []),
                 resources, departments, pickableCourses, universities, faculties, placeChoice,
                 filters: {
                     search: resourceSearch, visibility: resourceVisibility, status: resourceStatus, cover: resourceCover, sort: resourceSort, category: resourceCategory, batch: resourceBatch, batchChoices, audience: audienceFilter, semester: resourceSemester === null ? '' : String(resourceSemester), pageSize: resourcePageSize, total,

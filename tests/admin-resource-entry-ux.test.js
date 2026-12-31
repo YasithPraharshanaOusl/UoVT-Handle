@@ -9,7 +9,7 @@ import { renderCoursePicker } from '../lib/resource-audience.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
-const page = read('pages/team/admin/submit.jsx');
+const page = read('pages/team/admin/submit.jsx') + read('pages/js/admin-resource-access.js');
 const script = read('pages/js/admin-resource-form.js');
 const importScript = read('pages/js/admin-resource-import.js');
 const wizardStyles = read('pages/css/admin-resource-wizard.css');

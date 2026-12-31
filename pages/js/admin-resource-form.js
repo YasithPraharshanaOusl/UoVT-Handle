@@ -1,7 +1,6 @@
 import { renderStudentCardPreview } from './admin-student-card-preview.js';
 
-(() => {
-    const form = document.getElementById('resourceForm');
+export function bindResourceWizard(form) {
     if (form) {
         const progress = form.querySelector('[data-form-progress]');
         const steps = [...form.querySelectorAll('.admin-step')];
@@ -141,7 +140,7 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
             });
             text('[data-preview-meta]', `${categoryText} • ${periodLabel()}`);
             text('[data-preview-audience]', selectedAudience() === 'admin' ? 'Admin only · Hidden from students'
-                : `Will appear under ${categoryText} · ${periodLabel()} · Audience: ${audienceSummary()}`);
+                : `Will appear under ${categoryText} · ${periodLabel()} · Access: ${audienceSummary()}`);
         }
 
         function stepReady(index) {
@@ -193,7 +192,7 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
                     : !safeAddress(address.value.trim()) ? 'Add a valid HTTPS link'
                     : !labelInput.value.trim() ? 'Enter or use the suggested button label'
                     : !complete[2] ? 'Check the custom image URL' : '';
-                saveSummary.textContent = !complete[0] || !validBatch() ? missing : 'Audience: ' + audienceSummary()
+                saveSummary.textContent = !complete[0] || !validBatch() ? missing : 'Access: ' + audienceSummary()
                     + (activeStep >= 2 ? ' · ' + (missing || (activeStep === 3 ? 'Ready to save' : 'Ready for review')) : '');
             }
             const reviewDetails = [
@@ -216,7 +215,7 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
                 reviewStatus.classList.toggle('is-warning', !ready);
                 reviewStatus.textContent = ready
                     ? 'Ready to save · All required information is complete.'
-                    : `Missing information · ${!complete[0] ? 'Choose an audience before saving.' : !complete[1] ? 'Choose a category and scope before saving.' : 'Add a resource title, button label, and secure URL.'}`;
+                    : `Missing information · ${!complete[0] ? 'Choose who can access this resource.' : !complete[1] ? 'Choose a category and scope before saving.' : 'Add a resource title, button label, and secure URL.'}`;
             }
             if (nextButton) {
                 nextButton.disabled = !complete[activeStep];
@@ -241,7 +240,8 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
                 const heading = steps[activeStep]?.querySelector('.admin-step-head h2');
                 heading?.setAttribute('tabindex', '-1');
                 heading?.focus({ preventScroll: true });
-                window.scrollTo({ top: 0, behavior: "auto" });
+                const scrollRoot = form.closest('[data-rs-scroll]') || window;
+                scrollRoot.scrollTo({ top: 0, behavior: 'auto' });
             }
         }
 
@@ -289,10 +289,11 @@ import { renderStudentCardPreview } from './admin-student-card-preview.js';
                 validateCurrentStep();
             }
         });
+        form.addEventListener('admin-resource:access', refresh);
         form.addEventListener('input', refresh);
         form.addEventListener('change', refresh);
         setStep(0);
         refresh();
     }
 
-})();
+}
