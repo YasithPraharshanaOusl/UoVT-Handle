@@ -28,3 +28,19 @@ test('hidden, admin-only and other-batch resources are not granted', () => {
         assert.deepEqual(applyPlacements([], [{ ...resource, ...extra }], [row], { batch: '2024' }), []);
     }
 });
+
+test('form rows without a department are left out', async () => {
+    const { rowsFromBody } = await import('../lib/resource-access-page.js');
+    const rows = rowsFromBody({ target: ['1:3', ''], year: ['2', ''], semester: ['3', ''], subject: ['New', ''], code: ['A1', ''] });
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].degreeCourseId, '3');
+});
+
+test('the shared student rule reads placements only when switched on', async () => {
+    const { visibleToStudentSql } = await import('../lib/resource-scope.js');
+    delete process.env.RESOURCE_PLACEMENTS;
+    assert.doesNotMatch(visibleToStudentSql('resource', '$1', '$2'), /placements/);
+    process.env.RESOURCE_PLACEMENTS = 'on';
+    assert.match(visibleToStudentSql('resource', '$1', '$2'), /portal_resource_placements/);
+    delete process.env.RESOURCE_PLACEMENTS;
+});

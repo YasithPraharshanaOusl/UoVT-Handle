@@ -1,4 +1,5 @@
 import { resolveResourcePlatform } from '../../../pages/js/resource-link-platform.js';
+import { addExtras } from '../../../lib/library-extras.js';
 import { adminMay, adminUsername } from '../../../lib/admin-auth.js';
 import { recordAdminAudit } from '../../../lib/admin-audit.js';
 import { readPeriod } from '../../../lib/library-period.js';
@@ -345,7 +346,7 @@ export default async function (req, res) {
             : [];
 
         if (wantsLinks) {
-            const resources = Array.isArray(resourceData) ? resourceData : (resourceData.items || []);
+            const resources = await addExtras(store, Array.isArray(resourceData) ? resourceData : (resourceData.items || []));
             const total = typeof resourceData.total === 'number' ? resourceData.total : resources.length;
             return res.send(renderLinksPage({ categories, termLabel: siteTermLabel(degreeRows || []),
                 resources, departments, pickableCourses, universities, faculties, placeChoice,
