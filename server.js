@@ -1,3 +1,4 @@
+import { registerResourceStudio } from './lib/resource-studio.js';
 import { registerTeam } from './lib/team.js';
 import { registerTeamChat } from './lib/team-chat.js';
 import { registerManagementTeam } from './lib/management-team.js';
@@ -118,7 +119,7 @@ app.use(app.locals.security.sameOriginGuard);
 const THEME_BOOT_SCRIPT = `<script>${fs.readFileSync(path.join(__dirname, 'pages', 'js', 'theme-boot.js'), 'utf8').replace(/<\/script/gi, '<\\/script')}</script>`;
 // Staff pages (admin, developer, support, team hub, team chat) get the theme only. The student chat button,
 // the language list and the display-settings panel (site-preferences.js) are for student and public pages.
-const STAFF_PAGE = /^\/(?:translate|lecturer|translator)(?:\/|$)|^\/team(?:\/(?:admin|develop|support|management|moderator|translator|lecturer|collaboration|chat|representative\/chat)(?:\/|$)|\/?$)/;
+const STAFF_PAGE = /^\/(?:translate|lecturer|translator)(?:\/|$)|^\/team(?:\/(?:admin|resource-studio|develop|support|management|moderator|translator|lecturer|collaboration|chat|representative\/chat)(?:\/|$)|\/?$)/;
 app.use((req, res, next) => {
     const send = res.send.bind(res);
     res.send = body => {
@@ -510,6 +511,8 @@ app.get('/team/admin/link-check-status', async (req, res) => {
         return res.status(503).json({ error: 'Progress is not available right now.' });
     }
 });
+
+registerResourceStudio(app, handleJsxPage);
 
 app.all('/team/admin/:action?', async (req, res, next) => {
     const action = req.params.action || 'index';
