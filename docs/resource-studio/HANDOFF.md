@@ -1,17 +1,16 @@
-# Resource Studio: part 1 (academic placements, data layer)
-Base commit: 842376f93e7e363b5ec60218ea97a0e0799f9183
+# Resource Studio through Part 11
 
-Done: migration, rollback, lib/resource-placements.js, unit tests.
-Not run: the SQL (no Supabase access). Test it on a copy first.
-Not connected: nothing imports the module yet, so the live site behaves as before.
+Open `/team/resource-studio` as a system administrator. The workspace reuses existing creation, import, library, organisation and category pages. Covers supports retries. The overview reports resource counts.
 
-Next
-1. Resource editor: placement rows, saved with savePlacements (allowed = null only for System Admin).
-2. Learn page: placementsFor + applyPlacements; fetch the placed resources by id.
-   Check there that likes, bookmarks and counts cope with one resource listed twice.
-3. Library, import, covers, analytics, roles, full documents and preview.
+## Enabling extra placements
 
-Part 2: Access page saves placements and the student library reads them. Not tried against a real database.
-Still open: feedback, report and bookmark checks for resources reached only through a placement.
+Leave `RESOURCE_PLACEMENTS` unset for existing university, faculty, department and degree access. The Access page can still search and edit link details. Custom placements are an additional access grant. Removing one does not revoke an existing broad grant.
 
-Part 3: pins, recent, new and counts follow placements. Order: run the SQL, then set RESOURCE_PLACEMENTS=on and redeploy.
+1. Test `supabase/migrations/resource_placements.sql` on a copy of the PostgreSQL database. Run it on the intended database before turning on reads. Confirm that the server database role can read and write the table with row security enabled.
+2. Set `RESOURCE_PLACEMENTS=on` and redeploy. In Access mapping, pick a resource and add a department or degree, year, human semester number and subject. Placement semester 9 maps to library code 10. Library code 9 remains Pre-academic.
+3. Check a matching student and an unrelated student. Confirm visibility, saved links, counts and reporting. Bulk preview skips ambiguous active URLs and accepts up to 500 unique URLs.
+4. To disable placements, unset the flag and redeploy. Keep the mapping table for later use. The optional rollback SQL deletes all placements. Export before considering it.
+
+## Remaining checks
+
+Verify production data, real cover providers, responsive layouts and themes. Custom placement filters, separate per-row import destinations, and dashboard breakdowns by category, activity and engagement remain open.
