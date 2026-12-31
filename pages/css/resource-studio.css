@@ -384,3 +384,15 @@ html:has(#rs-create[open]) { overflow: hidden; }
 #admin-main.rs-library .rs-description-inline{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 #admin-main.rs-library .am-link-row .rs-clicks{gap:4px}
 }
+
+/* Final desktop spacing: separate metrics from actions, keep metadata readable. */
+@media(min-width:761px){
+#admin-main.rs-library [data-bulk] :is(.am-listhead,.am-link-row){grid-template-columns:1.3rem minmax(250px,2.5fr) minmax(108px,.8fr) 64px 90px 92px 82px 96px 52px 86px 142px;column-gap:8px;align-items:center}
+#admin-main.rs-library .am-link-row{padding-block:.65rem;min-height:68px}
+#admin-main.rs-library .am-link-row .rs-rating{max-width:80px;justify-self:center}
+#admin-main.rs-library .am-link-row .am-row-actions{gap:5px;justify-content:flex-end}
+#admin-main.rs-library .am-link-row .am-row-meta{gap:4px;flex-wrap:nowrap}
+#admin-main.rs-library .am-link-row .rs-clicks{justify-content:center}
+#admin-main.rs-library .am-listhead>span:nth-child(9),#admin-main.rs-library .am-listhead>span:nth-child(10){text-align:center}
+#admin-main.rs-library .am-link-row .rs-info{padding-right:.35rem}
+}
