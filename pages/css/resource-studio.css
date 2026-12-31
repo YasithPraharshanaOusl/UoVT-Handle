@@ -451,3 +451,6 @@ html:has(#rs-create[open]) { overflow: hidden; }
 #admin-main.rs-library .rs-feedback-youtube .rs-rating-track{height:4px;margin-top:3px;background:var(--t-border);border-radius:3px;overflow:hidden}
 #admin-main.rs-library .rs-feedback-youtube .rs-rating-track>span{background:var(--t-muted);border-radius:3px}
 @media(min-width:761px){#admin-main.rs-library .am-link-row .rs-rating{width:100%;max-width:110px;justify-self:center}}
+
+/* Align both feedback numbers to the same right edge. */
+#admin-main.rs-library .am-link-row .rs-rating .rs-feedback-youtube > :is(small,.rs-feedback-percent){display:block;width:100%;text-align:right!important;justify-self:stretch;margin-inline:0;}
