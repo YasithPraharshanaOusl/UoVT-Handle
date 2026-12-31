@@ -299,6 +299,8 @@ function initCreate(panel) {
    if(!value)return;
    el.dataset.rsTooltip=value;el.removeAttribute('title');
    current=el;el.setAttribute('aria-describedby',tip.id);
+   tip.style.whiteSpace=el.classList.contains('rs-info')?'pre-line':'normal';
+   tip.style.maxWidth=el.classList.contains('rs-info')?'min(420px, calc(100vw - 24px))':'min(280px, calc(100vw - 24px))';
    tip.textContent=value;tip.hidden=false;
    const r=el.getBoundingClientRect(), w=tip.offsetWidth,h=tip.offsetHeight;
    tip.style.left=Math.max(12,Math.min(innerWidth-w-12,r.left+r.width/2-w/2))+'px';
