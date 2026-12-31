@@ -465,3 +465,12 @@ html:has(#rs-create[open]) { overflow: hidden; }
 #admin-main.rs-library .am-link-row .rs-info{min-width:0;overflow:hidden}
 #admin-main.rs-library .rs-info .am-row-title{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.4}
 #admin-main.rs-library .rs-info .rs-description-inline{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.4}
+
+/* Fit all four actions inside the table, with a consistent trailing inset. */
+@media(min-width:761px){
+#admin-main.rs-library [data-bulk] :is(.am-listhead,.am-link-row){box-sizing:border-box;width:100%;min-width:1120px;padding-inline:14px 18px;column-gap:8px;grid-template-columns:1.3rem minmax(210px,1fr) 68px 58px 68px 88px 78px 96px 76px 102px 146px}
+#admin-main.rs-library [data-bulk] .am-list{min-width:1120px;box-sizing:border-box}
+#admin-main.rs-library .am-link-row .am-row-actions{min-width:0;justify-content:flex-end;gap:5px;flex-wrap:nowrap}
+#admin-main.rs-library .am-row-actions .am-icon-button{box-sizing:border-box;width:32px;height:32px;min-width:32px;min-height:32px;flex:0 0 32px}
+#admin-main.rs-library .am-listhead>span:last-child{text-align:right}
+}
