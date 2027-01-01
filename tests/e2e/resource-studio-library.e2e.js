@@ -69,7 +69,13 @@ test('Resource Studio Library Inspector interactions preserve page state and bro
     const page = await browser.newPage({ viewport: { width: 1366, height: 900 } });
     await page.goto(`http://127.0.0.1:${server.address().port}/team/resource-studio/library?resourcePage=2`);
     const firstRow = page.locator('.am-link-row').first();
-    assert.match(await firstRow.locator('.rs-description-inline').innerText(), /Safe local fixture description 1/);
+    assert.equal(await firstRow.locator('.rs-description-inline').count(), 0, 'the long description is not repeated in the compact list row');
+    assert.equal(await firstRow.locator('.rs-row-context').count(), 0, 'the redundant category/period/platform context string is removed');
+    assert.equal(await firstRow.locator('.rs-link-title').innerText(), 'Fixture source', 'the link title replaces the description line');
+    const titleLine = firstRow.locator('.rs-title-line');
+    const titleBox = await titleLine.locator('.rs-inspector-open').boundingBox();
+    const infoBox = await titleLine.locator('.rs-metadata-info').boundingBox();
+    assert.ok(infoBox.x > titleBox.x && infoBox.y <= titleBox.y + 3, 'the info control sits neatly at the top-right of the resource title');
     for (const selector of ['.rs-category', '.rs-period', '.rs-platform', '.rs-date', '.rs-clicks', '.rs-rating']) {
         assert.equal(await firstRow.locator(selector).isVisible(), true, `${selector} is visible in the Library row`);
     }
