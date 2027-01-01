@@ -98,17 +98,30 @@ test('Studio saves skip an existing address before touching access or presentati
     assert.ok(!calls.some(sql => /INSERT|UPDATE|DELETE/.test(sql)));
 });
 
-test('analytics exports daily totals only, binds the period and escapes link titles', async () => {
-    const data = { clicks: 3, readers: 2, resources: 1, series: [{ day: '2027-01-01', clicks: 3 }],
-        leaders: [{ id: '1', title: '<img>', label: 'Notes', category: 'IT', clicks: 3 }] };
-    let days;
-    const store = { initialize: async () => {}, getPool: () => ({ query: async (sql, args) => { days = args[0]; return { rows: [data] }; } }) };
+test('analytics exports filtered aggregates, rejects malformed ranges and escapes resource titles', async () => {
+    const data = {
+        metrics: { clicks: 3, students: 2, likes: 1, resources: 1, previous_clicks: 2, previous_students: 1,
+            added_resources: 1, previous_added_resources: 0, new_reports: 0, reviewing_reports: 0,
+            broken_links: 0, missing_covers: 0, duplicates: 0 },
+        series: [], resourceSeries: [], categories: [], platforms: [],
+        leaders: [{ id: '1', title: '=HYPERLINK("https://example.org") <img>', label: 'Notes', category: 'IT', platform: 'default', clicks: 3, previous_clicks: 2, likes: 1 }]
+    };
+    const calls = [];
+    const store = {
+        initialize: async () => {},
+        getUniversities: async () => [], getFaculties: async () => [], getDepartments: async () => [],
+        getAllDegreeCourseRows: async () => [], getResourceCategories: async () => [],
+        getResourceStudioFilterOptions: async () => ({ platforms: ['default'], semesters: [] }),
+        getResourceStudioAnalytics: async args => { calls.push(args); return data; }
+    };
     const result = await analyticsPage(store, { format: 'csv', days: '7' });
-    assert.equal(days, 7);
-    assert.equal(result.csv, 'date_colombo,clicks\r\n2027-01-01,3\r\n');
+    assert.match(result.csv, /"KPI","Total clicks","3","2"/);
+    assert.ok(result.csv.includes('"\'=HYPERLINK(""https://example.org"") <img>"'));
+    assert.equal(calls.at(-1).end.getTime() - calls.at(-1).start.getTime(), 7 * 24 * 60 * 60 * 1000);
     const { html } = await analyticsPage(store, { days: '7 OR TRUE' });
-    assert.equal(days, 28);
+    assert.equal(calls.at(-1).end.getTime() - calls.at(-1).start.getTime(), 28 * 24 * 60 * 60 * 1000);
     assert.match(html, /&lt;img&gt;/);
+    assert.match(html, /Current helpful votes on matching resources/);
 });
 
 test('Studio reports preserve the admin handler and redirect inside Studio, analytics is read-only', async () => {

@@ -638,6 +638,7 @@ html:has(.rs-studio-shell dialog[open]), .rs-studio-shell:has(dialog[open]) { ov
 .rs-access #rs-share [data-grant] { display: flex; align-items: center; gap: .7rem; border-top: var(--rs-line); padding: .8rem .3rem; cursor: pointer; }
 .rs-access #rs-share [data-grant]:is(:hover,:has(:checked)) { background: var(--t-soft); }
 .rs-access #rs-share [data-grant] input[type=checkbox] { width: 1.2rem; height: 1.2rem; min-height: 0; flex: none; accent-color: var(--t-accent); }
+
 .rs-access .rs-grants .rs-place-panel :is(input,select) { width: 100%; }
 .rs-access .rs-grants .rs-place-panel form { display: block; }
 .rs-access .rs-grants { align-items: stretch; }
