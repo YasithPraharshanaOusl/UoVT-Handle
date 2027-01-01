@@ -52,3 +52,39 @@
     #admin-main.rs-library .am-link-row > .rs-cell::before { content: attr(data-label) ": "; color: var(--t-muted); font-weight: 600; }
     #admin-main.rs-library .am-link-row .rs-info, #admin-main.rs-library .am-link-row .p2-thumb { grid-column: 2; grid-row: 1; }
 }
+
+/* Degree visibility: compact selected-programme count attached to the cap icon. */
+#admin-main.rs-library .rs-visibility-mark {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 20px;
+    width: 20px;
+    height: 20px;
+}
+#admin-main.rs-library .rs-visibility-mark > svg { display: block; }
+#admin-main.rs-library .rs-visibility-count {
+    position: absolute;
+    top: -7px;
+    right: -11px;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 19px;
+    height: 15px;
+    padding: 0 3px;
+    border: 1px solid var(--t-surface, #fff);
+    border-radius: 999px;
+    background: var(--t-accent);
+    color: var(--t-on-accent, #fff);
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -.02em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 12%);
+    pointer-events: none;
+}
