@@ -398,6 +398,7 @@ export default async function(req, res) {
                     </aside>
                 </div>
             </section>
+            ${placementComposer}
             <div class="admin-resource-footer">
                 <p class="admin-resource-save-summary" data-resource-save-summary role="status" aria-live="polite">Complete the required fields to save · Access: 0 departments</p>
                 <div class="admin-resource-footer-actions">
@@ -551,7 +552,7 @@ ${createOnly ? '<link href="/css/resource-studio-create.css" rel="stylesheet">' 
                         <button class="admin-button" type="submit" data-import-submit hidden disabled>Import links</button></div>
                 </div>
             </form>
-        </section>` : `<div class="rs-create-grid"><div class="rs-create-main">${singleForm}${placementComposer}</div>${previewPanel}</div>`}
+        </section>` : `<div class="rs-create-grid"><div class="rs-create-main">${singleForm}</div>${previewPanel}</div>`}
     </main>
     <script src="/js/category-icons.js" defer></script>
     <script src="/js/library-card.js" defer></script>

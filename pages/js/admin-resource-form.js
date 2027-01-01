@@ -27,7 +27,6 @@ export function bindResourceWizard(form) {
         const coverHint = form.querySelector('#coverUrlHint');
         const coverHelp = coverHint.textContent;
         let suggestedLabel = '';
-        const studioOnePage = Boolean(form.closest('.rs-create-main'));
         let activeStep = 0;
 
         function safeAddress(raw) {
@@ -295,7 +294,7 @@ export function bindResourceWizard(form) {
         form.addEventListener('admin-resource:access', refresh);
         form.addEventListener('input', refresh);
         form.addEventListener('change', refresh);
-        setStep(studioOnePage ? 3 : 0);
+        setStep(0);
         refresh();
     }
 
