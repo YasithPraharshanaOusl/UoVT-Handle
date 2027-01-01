@@ -943,10 +943,12 @@ html:has(.rs-studio-shell dialog[open]), .rs-studio-shell:has(dialog[open]) { ov
 }
 .rs-studio-shell #link-drawer .rs-inspector-grants-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: .55rem;
 }
 .rs-studio-shell #link-drawer .rs-inspector-grant-card {
+    width: 100%;
+    box-sizing: border-box;
     display: grid;
     align-content: start;
     gap: .35rem;
