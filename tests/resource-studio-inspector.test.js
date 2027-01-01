@@ -103,6 +103,11 @@ test('Library renders real counts, removable server filters, Inspector triggers 
         assert.match(html, /data-placement-search/);
         assert.match(html, /data-placement-retry/);
         assert.match(html, /data-fill-text="engagementText"/);
+        assert.match(html, /data-column="category">Category/);
+        assert.match(html, /data-column="feedback">Likes \/ dislikes/);
+        assert.match(html, /class="rs-feedback-up"/);
+        assert.match(html, /class="rs-feedback-down"/);
+        assert.match(html, /7 likes · 2 dislikes/);
         assert.match(html, /href="\/team\/resource-studio\/access">Manage access/);
         assert.doesNotMatch(html, /Student view/);
     } finally {
