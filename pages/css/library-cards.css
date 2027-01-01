@@ -210,13 +210,3 @@ html body .resource-actions .resource-feedback button[aria-pressed="true"] {
 
 .am-link-cover-preview { width: min(100%, 200px); }
 .am-link-cover-preview .subject-card-picture { margin: 0; }
-
-
-/* Optional resource description shown beneath the subject title. */
-.subject-card-description {
-    margin: 5px 0 12px;
-    color: var(--t-muted, #777);
-    font-size: 13px;
-    line-height: 1.5;
-    overflow-wrap: anywhere;
-}
