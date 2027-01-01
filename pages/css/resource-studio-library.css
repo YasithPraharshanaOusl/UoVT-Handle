@@ -110,18 +110,27 @@
     line-height: 1.4;
 }
 #admin-main.rs-library .rs-title-line .rs-metadata-info {
+    display: grid;
+    place-items: center;
     flex: 0 0 22px;
     width: 22px;
     height: 22px;
-    margin: -2px 0 0;
+    box-sizing: border-box;
+    padding: 0;
+    margin: 0;
+    align-self: center;
+    line-height: 1;
     border: 1px solid var(--t-border);
+    border-radius: 50%;
     background: var(--t-surface);
     color: var(--t-muted);
     box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
 }
 #admin-main.rs-library .rs-title-line .rs-metadata-info svg {
-    width: 14px;
-    height: 14px;
+    display: block;
+    width: 12px;
+    height: 12px;
+    margin: 0;
 }
 #admin-main.rs-library .rs-title-line .rs-metadata-info:hover {
     border-color: var(--t-accent);
