@@ -93,13 +93,16 @@
 #admin-main.rs-library .rs-title-line {
     display: flex;
     align-items: flex-start;
+    justify-content: flex-start;
     gap: .3rem;
     min-width: 0;
     width: 100%;
 }
 #admin-main.rs-library .rs-title-line .rs-inspector-open {
     display: block;
-    flex: 1 1 auto;
+    flex: 0 1 auto;
+    width: auto;
+    max-width: calc(100% - 28px);
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
