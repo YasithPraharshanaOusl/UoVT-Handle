@@ -9,20 +9,19 @@ import { fileURLToPath } from 'node:url';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const page = fs.readFileSync(path.join(root, 'pages/team/admin/submit.jsx'), 'utf8');
 
-test('four numbered wizard screens, one visible at a time, in the order audience -> scope -> link -> review', () => {
-    const steps = [...page.matchAll(/<section class="admin-step[^"]*" data-wizard-step="(\d)" aria-labelledby="(\w+)"( hidden)?>/g)];
-    assert.deepEqual(steps.map(match => [match[1], match[2], Boolean(match[3])]), [
-        ['1', 'stepWho', false], ['2', 'stepWhat', true], ['3', 'stepLink', true], ['4', 'stepSave', true]
-    ]);
+test('legacy Admin retains its wizard while Resource Studio uses a one-page authoring form', () => {
     for (const id of ['stepWhat', 'stepLink', 'stepWho', 'stepSave']) assert.match(page, new RegExp(`<h2 id="${id}">`));
-    assert.match(page, /data-wizard-back/);
+    assert.match(page, /studioWorkspace \? '' : `<nav class="admin-resource-progress"/);
+    assert.match(page, /studioWorkspace \? '' : ' hidden'/);
+    assert.match(page, /data-resource-studio-workspace/);
+    assert.match(page, /studioWorkspace \? '' : '<button class="admin-secondary-button" type="button" data-wizard-back hidden>/);
     assert.match(page, /data-wizard-next/);
     assert.match(page, /data-wizard-save/);
 });
 
 test('the single-link form keeps every field name and the POST address the server reads', () => {
     for (const name of ['pageClass', 'semNumber', 'title', 'linkType', 'label', 'url', 'visibilityMode', 'departmentIds']) assert.match(page, new RegExp(`name="${name}"`), name);
-    assert.match(page, /<form method="POST" action="\/team\/admin\/submit" id="resourceForm">/);
+    assert.match(page, /<form method="POST" action="\$\{studioWorkspace \? '\/team\/resource-studio\/create' : '\/team\/admin\/submit'\}" id="resourceForm"/);
     assert.match(page, /name="action" value="bulk-import"/);
     assert.match(page, /enctype="multipart\/form-data"/);
     for (const [value, title, subtitle] of [

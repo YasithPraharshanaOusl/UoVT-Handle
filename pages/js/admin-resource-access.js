@@ -101,7 +101,7 @@ export function bindResourceAccess(form) {
     }
     radios.forEach(input => input.addEventListener('change', () => {
         update();
-        if (['selected', 'course'].includes(input.value)) openAudienceDialog();
+        if (!form.hasAttribute('data-resource-studio-workspace') && ['selected', 'course'].includes(input.value)) openAudienceDialog();
     }));
     [choices, courseChoices, uniChoices, facChoices].filter(Boolean).forEach(w => w.addEventListener('change', update));
     form.addEventListener('change', event => { if (event.target.matches('#pageClass, #semNumber, [name="periodKind"]')) sentence(); });

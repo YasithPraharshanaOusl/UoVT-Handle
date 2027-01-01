@@ -71,10 +71,21 @@ test('Studio popup and standalone page share the authenticated resource form and
         assert.match(html, /Resource Studio sections/);
         if (page === 'create') {
             assert.match(html, /action="\/team\/resource-studio\/create" id="resourceForm"/);
+            assert.match(html, /data-resource-studio-workspace/);
+            assert.doesNotMatch(html, /data-form-progress/);
+            assert.match(html, /data-wizard-step="2" aria-labelledby="stepWhat">/);
+            assert.match(html, /data-wizard-step="3" aria-labelledby="stepLink">/);
+            assert.match(html, /data-wizard-step="4" aria-labelledby="stepCover"/);
+            assert.doesNotMatch(html, /id="stepSave"/);
+            assert.match(html, /data-rs-preview-type/);
             assert.match(html, /data-placement-inline/);
             assert.match(html, /data-place-targets/);
             const resourceForm = html.match(/<form[^>]+id="resourceForm"[^>]*>[\s\S]*?<\/form>/)?.[0] || '';
             assert.match(resourceForm, /name="placementPayload" value="\[\]"/);
+            assert.match(resourceForm, /data-resource-studio-placement/);
+            assert.match(resourceForm, /id="batch"[^>]*aria-describedby="batchHint"/);
+            assert.match(resourceForm, /id="batchHint" role="status"/);
+            assert.equal((resourceForm.match(/<form\b/g) || []).length, 1, 'placement editing is part of the resource form');
             assert.equal(html.match(/name="placementPayload"/g)?.length, 1);
             assert.doesNotMatch(html, /id="rs-create"/);
         } else {
