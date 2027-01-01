@@ -100,6 +100,10 @@ test('Resource Studio Library Inspector interactions preserve page state and bro
     const grantCards = page.locator('[data-access-grant-cards] .rs-inspector-grant-card');
     assert.ok(await grantCards.count() > 0, 'academic access grants render as individual visible cards');
     assert.match(await page.locator('[data-access-grant-count]').innerText(), /segment/);
+    const grantGrid = page.locator('[data-access-grant-cards]');
+    const gridBox = await grantGrid.boundingBox();
+    const firstGrantBox = await grantCards.first().boundingBox();
+    assert.ok(firstGrantBox.width >= gridBox.width - 2, 'each access segment card spans the full available drawer width');
     assert.equal(await page.locator('details.rs-inspector-grants').count(), 0, 'access grants are not hidden in a collapsed disclosure');
     assert.match(await page.locator('[data-placement-list]').innerText(), /degree #90/);
     await page.locator('[data-placement-next]').click();
