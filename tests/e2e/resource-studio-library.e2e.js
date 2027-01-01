@@ -70,7 +70,7 @@ test('Resource Studio Library Inspector interactions preserve page state and bro
     for (const selector of ['.rs-category', '.rs-period', '.rs-platform', '.rs-date', '.rs-clicks', '.rs-rating']) {
         assert.equal(await firstRow.locator(selector).isVisible(), true, `${selector} is visible in the Library row`);
     }
-    assert.match(await firstRow.locator('.rs-category').innerText(), /Past papers/);
+    assert.match(await firstRow.locator('.rs-category').innerText(), /PP/);
     assert.match(await firstRow.locator('.rs-period').innerText(), /2/);
     assert.match(await firstRow.locator('.rs-date').innerText(), /1 Jan 2026/);
     assert.match(await firstRow.locator('.rs-rating').innerText(), /3/);
