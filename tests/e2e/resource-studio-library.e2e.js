@@ -22,8 +22,11 @@ function libraryHtml(query) {
         id: 100 + index, category: 'pastPaper', semester: 2, subject_title: `Fixture resource ${index + 1}`,
         description: `Safe local fixture description ${index + 1}`, created_at: '2026-01-01T08:00:00.000Z', up: 3, down: 1, link_type: 'default', link_label: 'Fixture source',
         link_url: `https://example.test/resource-${index + 1}`, active: true, visible_to_all_departments: false,
-        admin_only: false, department_ids: [7], department_names: ['North University → Science → Computing'],
-        scope_names: [], degree_course_ids: [], report_count: 0, link_status: 'ok', opens: index + 1
+        admin_only: false,
+        department_ids: index === 0 ? [] : [7],
+        department_names: index === 0 ? [] : ['North University → Science → Computing'],
+        scope_names: index === 0 ? ['Degree course · BSc Computing', 'Degree course · BSc Engineering'] : [],
+        degree_course_ids: index === 0 ? [41, 42] : [], report_count: 0, link_status: 'ok', opens: index + 1
     }));
     let html = renderLinksPage({
         studio: true, resources, departments: [], pickableCourses: [], categories: [{ slug: 'pastPaper', label: 'Past papers' }],
@@ -75,6 +78,9 @@ test('Resource Studio Library Inspector interactions preserve page state and bro
     assert.match(await firstRow.locator('.rs-date').innerText(), /1 Jan 2026/);
     assert.match(await firstRow.locator('.rs-rating').innerText(), /3/);
     assert.match(await firstRow.locator('.rs-rating').innerText(), /1/);
+    assert.equal(await firstRow.locator('.rs-visibility-count').innerText(), '×2');
+    assert.equal(await firstRow.locator('.rs-access-count').count(), 0);
+    assert.match(await firstRow.locator('.rs-visibility-icon').getAttribute('title'), /2 degree programmes selected/);
     const trigger = page.locator('.rs-inspector-open').last();
     await trigger.scrollIntoViewIfNeeded();
     const before = await page.evaluate(() => window.scrollY);
