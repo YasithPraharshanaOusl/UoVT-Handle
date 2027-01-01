@@ -427,7 +427,7 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
     <main id="admin-main" tabindex="-1" class="admin-container admin-form-container admin-add-resource">
         ${importTab
             ? pageHeader({ title: 'Add learning resources', intro: 'Import many links at once from a CSV or Excel file. Only secure https:// links are accepted.' })
-            : pageHeader({ title: 'Add learning resources', intro: 'Four short steps. Students see the link in their library straight away. Only secure https:// links are accepted.' })}
+            : pageHeader({ title: 'Add resource', intro: 'Set student access, choose its academic scope, and add a secure learning link. Preview the student card as you go.' })}
         ${sectionTabs('resources', importTab ? 'import' : 'single', {}, { noLoading: true })}
         ${message ? `<div class="admin-alert ${messageType}" role="${messageType === 'success' ? 'status' : 'alert'}">${escapeHtml(message)}${nextAction ? `<p><a class="admin-secondary-button" href="${escapeHtml(nextAction)}">Continue to Academic access</a></p>` : ''}</div>` : ''}${mapImportedCard(importedLinks)}
         ${importTab ? `        <section class="admin-bulk-import" aria-labelledby="bulkTitle">

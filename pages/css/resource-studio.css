@@ -264,19 +264,31 @@
 
 /* Add Resource keeps the student card in view while the four-step editor is completed. */
 .rs-studio-shell #admin-main.rs-create .rs-create-grid {
-    display: grid; grid-template-columns: minmax(0, 1.64fr) minmax(18rem, 1fr);
+    display: grid; grid-template-columns: minmax(0, 1.64fr) minmax(18rem, .96fr);
     align-items: start; gap: clamp(1rem, 2vw, 1.5rem); min-width: 0;
+    width: 100%; max-width: 84rem; margin-inline: auto;
 }
+.rs-studio-shell #admin-main.rs-create .rs-create-grid:not(:has(.rs-create-preview)) { grid-template-columns: minmax(0, 1fr); }
 .rs-create-main { min-width: 0; }
 .rs-create-preview {
     position: sticky; top: calc(var(--rs-header, 3.8rem) + 1rem);
-    min-width: 0; padding: 1rem; border: var(--rs-line); border-radius: var(--rs-radius);
-    background: var(--t-surface); color: var(--t-text);
+    min-width: 0; padding: 1rem; border: var(--rs-line); border-radius: var(--r-lg, var(--rs-radius));
+    background: var(--t-surface); color: var(--t-text); box-shadow: var(--elev-1);
 }
-.rs-create-preview-sheet > summary { color: var(--t-text); font-size: 1.05rem; font-weight: 650; }
-.rs-create-preview-card { margin-top: .75rem; }
+.rs-create-preview-sheet > summary {
+    display: flex; align-items: center; min-height: 2rem; color: var(--t-text);
+    font-size: 1.05rem; font-weight: 700; cursor: pointer;
+}
+.rs-create-preview-card {
+    display: grid; gap: .75rem; margin-top: .85rem; padding: .85rem;
+    border: var(--rs-line); border-radius: var(--r-md, .65rem); background: var(--t-surface-muted);
+}
+.rs-create-preview-card [data-student-card-preview] { min-width: 0; }
 .rs-create-preview-card > p { color: var(--t-muted); font-size: .92rem; }
-.rs-create-preview-note { margin: .75rem 0 0; color: var(--t-muted); font-size: .86rem; line-height: 1.45; }
+.rs-create-preview-note {
+    margin: .85rem 0 0; padding-top: .75rem; border-top: var(--rs-line);
+    color: var(--t-muted); font-size: .86rem; line-height: 1.5;
+}
 .rs-create-main[data-step="3"] + .rs-create-preview { display: none; }
 .rs-create-main [data-placement-save-status] { margin-block: .75rem 0; }
 .rs-create-main fieldset.rs-place { display: grid; grid-template-columns: 6rem 5rem minmax(0,2fr) minmax(0,1fr) auto; gap: .6rem; padding: .75rem; }
