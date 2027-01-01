@@ -20,7 +20,7 @@ function libraryHtml(query) {
         ? query.resourceStatus : 'all';
     const resources = Array.from({ length: 25 }, (_, index) => ({
         id: 100 + index, category: 'pastPaper', semester: 2, subject_title: `Fixture resource ${index + 1}`,
-        description: `Safe local fixture ${index + 1}`, link_type: 'default', link_label: 'Fixture source',
+        description: `Safe local fixture description ${index + 1}`, created_at: '2026-01-01T08:00:00.000Z', up: 3, down: 1, link_type: 'default', link_label: 'Fixture source',
         link_url: `https://example.test/resource-${index + 1}`, active: true, visible_to_all_departments: false,
         admin_only: false, department_ids: [7], department_names: ['North University → Science → Computing'],
         scope_names: [], degree_course_ids: [], report_count: 0, link_status: 'ok', opens: index + 1, up: 0, down: 0
@@ -65,6 +65,16 @@ test('Resource Studio Library Inspector interactions preserve page state and bro
     t.after(() => browser.close());
     const page = await browser.newPage({ viewport: { width: 1366, height: 900 } });
     await page.goto(`http://127.0.0.1:${server.address().port}/team/resource-studio/library?resourcePage=2`);
+    const firstRow = page.locator('.am-link-row').first();
+    assert.match(await firstRow.locator('.rs-description-inline').innerText(), /Safe local fixture description 1/);
+    for (const selector of ['.rs-category', '.rs-period', '.rs-platform', '.rs-date', '.rs-clicks', '.rs-rating']) {
+        assert.equal(await firstRow.locator(selector).isVisible(), true, `${selector} is visible in the Library row`);
+    }
+    assert.match(await firstRow.locator('.rs-category').innerText(), /Past papers/);
+    assert.match(await firstRow.locator('.rs-period').innerText(), /2/);
+    assert.match(await firstRow.locator('.rs-date').innerText(), /1 Jan 2026/);
+    assert.match(await firstRow.locator('.rs-rating').innerText(), /3/);
+    assert.match(await firstRow.locator('.rs-rating').innerText(), /1/);
     const trigger = page.locator('.rs-inspector-open').last();
     await trigger.scrollIntoViewIfNeeded();
     const before = await page.evaluate(() => window.scrollY);
