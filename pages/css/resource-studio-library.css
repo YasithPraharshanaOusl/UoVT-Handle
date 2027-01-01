@@ -110,22 +110,30 @@
     line-height: 1.4;
 }
 #admin-main.rs-library .rs-title-line .rs-metadata-info {
-    flex: 0 0 22px;
-    width: 22px;
-    height: 22px;
-    margin: -2px 0 0;
-    border: 1px solid var(--t-border);
-    background: var(--t-surface);
+    display: grid;
+    place-items: center;
+    flex: 0 0 16px;
+    width: 16px;
+    height: 16px;
+    box-sizing: border-box;
+    padding: 0;
+    margin: 0;
+    align-self: center;
+    line-height: 1;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
     color: var(--t-muted);
-    box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+    box-shadow: none;
 }
 #admin-main.rs-library .rs-title-line .rs-metadata-info svg {
+    display: block;
     width: 14px;
     height: 14px;
+    margin: 0;
 }
 #admin-main.rs-library .rs-title-line .rs-metadata-info:hover {
-    border-color: var(--t-accent);
-    background: var(--t-soft);
+    background: transparent;
     color: var(--t-accent-dark);
 }
 #admin-main.rs-library .rs-link-title {
@@ -139,4 +147,53 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+/* Keep the Link status heading and its indicator precisely inside the same column. */
+@media (min-width: 761px) {
+    #admin-main.rs-library .am-listhead > [data-column="status"] {
+        text-align: center;
+        justify-self: stretch;
+        min-width: 0;
+    }
+    #admin-main.rs-library .am-link-row .am-row-meta {
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        padding: 0;
+        margin: 0;
+        justify-self: stretch;
+        justify-content: center;
+        align-items: center;
+        overflow: hidden;
+    }
+}
+#admin-main.rs-library .am-row-meta .rs-link-indicator {
+    box-sizing: border-box;
+    display: inline-flex;
+    width: auto;
+    max-width: 100%;
+    min-width: 0;
+    min-height: 20px;
+    margin: 0;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    overflow: hidden;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    white-space: nowrap;
+}
+#admin-main.rs-library .am-row-meta .rs-link-indicator svg {
+    display: block;
+    width: 16px;
+    height: 16px;
+    min-width: 16px;
+    max-width: 16px;
+    flex: 0 0 16px;
+    margin: 0;
 }

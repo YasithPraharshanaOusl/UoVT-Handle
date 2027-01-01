@@ -796,3 +796,112 @@ html:has(.rs-studio-shell dialog[open]), .rs-studio-shell:has(dialog[open]) { ov
         grid-row:auto;
     }
 }
+
+/* Overview tab: clearer content hierarchy and a compact, expandable access summary. */
+.rs-studio-shell #link-drawer .rs-inspector-description-card,
+.rs-studio-shell #link-drawer .rs-inspector-grants {
+    min-width: 0;
+    border: var(--rs-line);
+    border-radius: .7rem;
+    background: var(--t-surface-muted);
+}
+.rs-studio-shell #link-drawer .rs-inspector-description-card {
+    padding: .8rem .9rem;
+}
+.rs-studio-shell #link-drawer .rs-inspector-description-card h3 {
+    margin: 0 0 .35rem;
+    color: var(--t-text);
+    font-size: .9rem;
+    font-weight: 650;
+}
+.rs-studio-shell #link-drawer .rs-inspector-description {
+    margin: 0;
+    color: var(--t-muted);
+    font-size: .9rem;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+.rs-studio-shell #link-drawer .rs-inspector-description:empty {
+    display: none;
+}
+.rs-studio-shell #link-drawer .rs-inspector-description-card:has(.rs-inspector-description:empty) {
+    display: none;
+}
+.rs-studio-shell #link-drawer .rs-inspector-grants {
+    overflow: hidden;
+}
+.rs-studio-shell #link-drawer .rs-inspector-grants > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    min-height: 3.4rem;
+    padding: .65rem .85rem;
+    cursor: pointer;
+    list-style-position: inside;
+}
+.rs-studio-shell #link-drawer .rs-inspector-grants > summary::marker {
+    color: var(--t-accent);
+}
+.rs-studio-shell #link-drawer .rs-inspector-grants > summary > span:first-of-type {
+    display: grid;
+    gap: .15rem;
+    min-width: 0;
+}
+.rs-studio-shell #link-drawer .rs-inspector-grants > summary strong {
+    font-size: .9rem;
+    color: var(--t-text);
+}
+.rs-studio-shell #link-drawer .rs-inspector-grants > summary small {
+    color: var(--t-muted);
+    font-size: .78rem;
+    line-height: 1.35;
+}
+.rs-studio-shell #link-drawer .rs-inspector-grants-action {
+    flex: none;
+    padding: .22rem .55rem;
+    border: 1px solid var(--t-border);
+    border-radius: 999px;
+    color: var(--t-accent-dark);
+    font-size: .75rem;
+    font-weight: 650;
+}
+.rs-studio-shell #link-drawer .rs-inspector-grants[open] .rs-inspector-grants-action {
+    font-size: 0;
+}
+.rs-studio-shell #link-drawer .rs-inspector-grants[open] .rs-inspector-grants-action::after {
+    content: "Hide";
+    font-size: .75rem;
+}
+.rs-studio-shell #link-drawer .rs-inspector-grants-content {
+    padding: .1rem .9rem .85rem 1.65rem;
+    color: var(--t-muted);
+    font-size: .85rem;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+.rs-studio-shell #link-drawer .rs-inspector-metadata > div {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 4.2rem;
+}
+.rs-studio-shell #link-drawer .rs-inspector-metadata dd {
+    line-height: 1.4;
+}
+.rs-studio-shell #link-drawer .rs-inspector-access {
+    padding: .9rem 0 0;
+}
+.rs-studio-shell #link-drawer .rs-inspector-access-head p {
+    margin: .15rem 0 0;
+    color: var(--t-muted);
+    font-size: .82rem;
+    line-height: 1.4;
+}
+@media (max-width: 420px) {
+    .rs-studio-shell #link-drawer .rs-inspector-metadata {
+        grid-template-columns: minmax(0,1fr);
+    }
+}
