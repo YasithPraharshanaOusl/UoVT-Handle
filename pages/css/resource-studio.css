@@ -110,6 +110,16 @@
 .rs-access .rs-card :is(details, input:not([type=hidden]), select, textarea) { width: 100%; }
 .rs-access .rs-card summary { cursor: pointer; color: var(--t-accent-dark); font-weight: 600; padding-block: .45rem; }
 .rs-access .rs-card > img { max-width: 100%; border-radius: .55rem; }
+.rs-access .rs-bulk-review { grid-column: 1/-1; min-width: 0; }
+.rs-access .rs-bulk-review > p { margin-block: .3rem; color: var(--t-muted); }
+.rs-access .rs-bulk-review-group { min-width: 0; border-top: var(--rs-line); }
+.rs-access .rs-bulk-review-group > summary { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }
+.rs-access .rs-bulk-review-group > summary span { color: var(--t-muted); font-variant-numeric: tabular-nums; }
+.rs-access .rs-bulk-review-group ul { display: grid; gap: .5rem; padding-inline-start: 1.25rem; }
+.rs-access .rs-bulk-review-group li { min-width: 0; overflow-wrap: anywhere; }
+.rs-access .rs-bulk-review-group li span { color: var(--t-muted); }
+.rs-access .rs-bulk-review-group code { display: block; color: var(--t-text); overflow-wrap: anywhere; white-space: normal; }
+.rs-access .rs-bulk-review-confirm { margin-top: .8rem; }
 .rs-access :is(fieldset.rs-card, #bulk, details form) { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap: .8rem; align-items: end; margin: .8rem 0; }
 .rs-access #bulk :is(h2,label:has(textarea)), .rs-access details form p { grid-column: 1/-1; }
 .rs-access > .rs-card, .rs-access [data-places] { margin-block: .85rem; }

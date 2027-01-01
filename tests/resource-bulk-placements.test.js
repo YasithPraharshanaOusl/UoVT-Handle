@@ -8,14 +8,38 @@ import { addToMany } from '../lib/resource-bulk-placements.js';
 test('bulk mapping never picks among duplicate links', async () => {
     let inserted;
     const pool = { query: async (sql, values) => {
+        if (sql.startsWith('INSERT')) { inserted = values[0]; return { rowCount: 1 }; }
         if (sql.includes('portal_departments')) return { rows: [{ department_id: 3, active: true }] };
-        if (sql.startsWith('SELECT')) return { rows: [{ link_url: 'a', copies: 1, id: 1 }, { link_url: 'b', copies: 2, id: 2 }] };
-        inserted = values[0];
-        return { rowCount: 1 };
+        if (sql.includes('FROM portal_resources')) return { rows: [{ link_url: 'a', copies: 1, id: 1 }, { link_url: 'b', copies: 2, id: 2 }] };
+        if (sql.includes('portal_resource_placements')) return { rows: [] };
+        throw new Error('Unexpected query');
     } };
     const done = await addToMany(pool, { links: 'a b c', target: '3:', year: '1', semester: '1' });
     assert.deepEqual(inserted, [1]);
-    assert.deepEqual(done, { added: 1, skipped: 0, ambiguous: ['b'], missing: 1 });
+    assert.deepEqual([done.added, done.skipped, done.ambiguous, done.missing], [1, 0, ['b'], 1]);
+});
+
+test('bulk preview lists exact additions, existing mappings, ambiguous and missing URLs without writing', async () => {
+    const pool = { query: async sql => {
+        assert.ok(!sql.startsWith('INSERT'));
+        if (sql.includes('portal_departments')) return { rows: [{ department_id: 3, active: true }] };
+        if (sql.includes('FROM portal_resources')) return { rows: [
+            { link_url: 'add', copies: 1, id: 1, subject_title: 'Added item' },
+            { link_url: 'already', copies: 1, id: 2, subject_title: 'Existing item' },
+            { link_url: 'ambiguous', copies: 2, id: 3, subject_title: 'Duplicate item' }
+        ] };
+        if (sql.includes('portal_resource_placements')) return { rows: [{ resource_id: 2 }] };
+        throw new Error('Unexpected query');
+    } };
+    const result = await addToMany(pool, {
+        links: 'add already ambiguous missing', target: '3:', year: '1', semester: '1'
+    }, { preview: true });
+    assert.deepEqual(result.toAdd.map(item => item.link_url), ['add']);
+    assert.deepEqual(result.alreadyMapped.map(item => item.link_url), ['already']);
+    assert.deepEqual(result.ambiguous, ['ambiguous']);
+    assert.deepEqual(result.missingLinks, ['missing']);
+    assert.equal(result.add, 1);
+    assert.equal(result.skipped, 1);
 });
 
 test('year and semester must fit the degree', () => {

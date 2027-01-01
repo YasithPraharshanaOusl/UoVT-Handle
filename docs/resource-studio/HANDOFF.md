@@ -25,7 +25,7 @@ Open `/team/resource-studio` as a system administrator. The workspace uses the e
 | Organisation | `/team/resource-studio/organisation` | Existing organisation handler and hierarchy routes. | All hierarchy CRUD states, permissions and cross-university duplicate-name fixtures. |
 | Document categories | `/team/resource-studio/categories` | Existing category handler and route. | Full CRUD, icon order, permissions and responsive visual review. |
 | Covers | `/team/resource-studio/covers` | Existing cover retry flow; manual-cover safety remains in the existing store. | End-to-end manual override/preview tests and responsive visual review. |
-| Academic access | `/team/resource-studio/access` | Placement validation, conflict, bulk preview and multi-university tests. | Real PostgreSQL verification, access isolation integration, responsive review and screenshots. |
+| Academic access | `/team/resource-studio/access` | Placement validation/conflict tests; “One place for many links” preview now lists exact additions, existing mappings, ambiguous URLs and missing URLs before confirmation. | Real PostgreSQL verification, access isolation integration, responsive review and screenshots. |
 
 These are not claims of complete V2 acceptance. Safe screenshots and browser interaction evidence remain outstanding.
 
@@ -54,5 +54,7 @@ Studio creation and bulk import skip exact URLs already present. This PostgreSQL
 ## Insights and checks
 
 Reports reuses the existing ticket handler, decisions, notifications and audit log. Analytics aggregates 7, 28 or 90 calendar days in Asia/Colombo and can export daily counts. Clicks include repeated opens. Distinct accounts exclude anonymous clicks.
+
+The Academic access bulk placement review groups the exact new, already mapped, ambiguous and missing resources. Ambiguous links remain skipped rather than guessed, and only an explicit confirmation submits a write. The review uses existing IDs and schema; no migration was added.
 
 Run `node --test tests/resource-store-split.test.js tests/resource-studio-ui.test.js tests/resource-placements.test.js tests/resource-bulk-placements.test.js tests/resource-studio-multicampus.test.js tests/resource-studio-add-editor.test.js` and the full project checks with dependencies installed. Before rollout, verify the migrations and database role on staging, sign in with two independent student accounts, and test both same-name degrees plus an unrelated third degree. Check report notifications with test accounts. No environment changes are made by this branch.
