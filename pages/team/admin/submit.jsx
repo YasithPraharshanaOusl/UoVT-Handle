@@ -1,4 +1,5 @@
-import { mapImportedCard } from '../../../lib/resource-access-page.js';
+import { mapImportedCard, placementOptions, choices as placementChoices } from '../../../lib/resource-access-page.js';
+import { placementEditor, teachingOptions } from '../../../lib/resource-placement-editor.js';
 import { resolveResourcePlatform } from '../../../pages/js/resource-link-platform.js';
 import { escapeHtml } from '../../../lib/html.js';
 import { adminMay, adminUsername } from '../../../lib/admin-auth.js';
@@ -45,6 +46,10 @@ export default async function(req, res) {
                 ? store.getFaculties().catch(() => [])
                 : []
         ]);
+        const placementEnabled = req.resourceStudio === true && process.env.RESOURCE_PLACEMENTS === 'on';
+        const [placementTargets, placementTeachers] = placementEnabled
+            ? await Promise.all([placementOptions(store.getPool()), teachingOptions(store.getPool())])
+            : [[], null];
         const courses = pickableDegreeCourses(departments, degreeRows);
         const semesterLimit = maxConfiguredSemesterCount(degreeRows);
         const placeOf = id => { const own = departments.find(item => String(item.id) === String(id)); return { f: own?.faculty_id, u: own?.university_id }; };
@@ -86,7 +91,7 @@ export default async function(req, res) {
         // Two pages share this file: one link at a time, or a whole file (server.js sets req.resourceTab for /team/admin/import).
         const createOnly = req.resourceStudio === true;
         const importTab = req.resourceTab === 'import';
-        let message = ''; let importedLinks = [];
+        let message = ''; let importedLinks = []; let nextAction = '';
         let messageType = '';
         if (req.method === 'POST') {
             const audience = audienceOf(req.body);
@@ -165,6 +170,7 @@ export default async function(req, res) {
             const parsedSemester = readPeriod(String(submittedSemester ?? ''));
             const resolvedPeriod = parsedSemester === null ? null : String(parsedSemester);
             const batchRead = readBatch(req.body?.batch);
+            const placementRead = readPlacementPayload(req.body?.placementPayload);
             // The picture of the subject (S-08), optional: an address wins over the sample; empty leaves the subject's picture as it is.
             const imageRead = readSubjectImage(String(req.body?.subjectImageUrl || '').trim() || String(req.body?.subjectImageSample || ''));
             const validSubmission = categories.some(category => category.slug === pageClass)
@@ -176,22 +182,27 @@ export default async function(req, res) {
                 && isValidUrl(url)
                 && batchRead.ok
                 && imageRead.ok
+                && !placementRead.error
+                && (placementEnabled || req.body?.placementPayload === undefined)
                 && audience.ok;
 
             if (req.body?.action === 'bulk-import') {
                 // The bulk form is handled above; do not also validate its single-link fields.
             } else if (!validSubmission) {
-                message = !batchRead.ok ? batchRead.error : !imageRead.ok ? imageRead.error : 'Please complete all fields with valid information.';
+                message = !batchRead.ok ? batchRead.error : !imageRead.ok ? imageRead.error
+                    : placementRead.error || (!placementEnabled && req.body?.placementPayload !== undefined ? 'Academic placements are not enabled.' : 'Please complete all fields with valid information.');
                 messageType = 'error';
             } else if (await store.saveResource(pageClass, resolvedPeriod, {
                 title: title.trim(),
                 description: String(description || '').trim(),
                 link: { type: linkType, label: label.trim(), url: url.trim() },
                 batch: batchRead.value
-            }, audience.visibility, { by: await adminUsername(store) || 'admin', role: 'admin', createOnly })) {
+            }, audience.visibility, { by: await adminUsername(store) || 'admin', role: 'admin', createOnly,
+                ...(placementEnabled ? { placements: placementRead.rows } : {}) })) {
                 if (imageRead.value && typeof resolvedPeriod === 'string') await store.setSubjectImage?.(pageClass, resolvedPeriod, title.trim(), imageRead.value);
                 message = createOnly ? 'Resource saved with the selected access.' : 'Resource saved. Access was updated for the selected access groups without duplicating the link.';
                 messageType = 'success';
+                if (createOnly) nextAction = `/team/resource-studio/access?q=${encodeURIComponent(title.trim().slice(0, 80))}`;
             } else if (createOnly) {
                 message = 'This address already exists. Open the resource in Academic access to share it. Existing access is unchanged.';
                 messageType = 'error';
@@ -208,9 +219,20 @@ export default async function(req, res) {
         if (studioPanel && req.method === 'POST') {
             return res.json({ saved: messageType === 'success', message: message || 'Resource could not be saved.' });
         }
-
         // Keep what the admin typed when a save did not go through, so nothing has to be typed twice.
         const kept = req.method === 'POST' && messageType === 'error' && req.body?.action !== 'bulk-import' ? (req.body || {}) : {};
+        const retainedPlacements = placementRowsForDisplay(kept.placementPayload);
+        const placementComposer = placementEnabled && !importTab ? `
+            <p class="admin-field-hint" data-placement-save-status role="status">${retainedPlacements.length ? 'Review the retained placements before saving.' : 'No additional semester placements selected. Resource Access remains controlled by the selections above.'}</p>
+            <div hidden><select data-place-targets>${placementChoices(placementTargets)}</select></div>
+            ${placementEditor({ id: 0, subject_title: String(kept.title || '').slice(0, 200) }, placementTargets, retainedPlacements, '', placementTeachers, { inline: true })}` : '';
+        const previewPanel = placementEnabled && !importTab ? `<aside class="rs-create-preview" aria-label="Live Student preview and Access">
+            <details class="rs-create-preview-sheet" open><summary>Student preview</summary>
+            <div class="rs-create-preview-card"><span class="admin-preview-badge">SIMULATED STUDENT PREVIEW</span>
+                <p data-rs-preview-meta>Category · Semester</p><div data-student-card-preview></div>
+                <p data-rs-preview-access role="status">Choose Access to see the visibility summary.</p></div></details>
+            <p class="rs-create-preview-note">Preview is illustrative. Only server-validated Access rules determine student visibility.</p></aside>` : '';
+
         const keptDepartments = new Set(normalizeDepartmentIds(kept.departmentIds));
         const keptCourses = new Set(cleanIdList(kept.degreeCourseIds).map(String));
         const keptUniversities = new Set(normalizeDepartmentIds(kept.universityIds));
@@ -296,6 +318,7 @@ export default async function(req, res) {
             </fieldset>`;
 
         const singleForm = importTab ? '' : `        <form method="POST" action="/team/admin/submit" id="resourceForm">
+            ${placementEnabled && !studioPanel ? `<input type="hidden" name="placementPayload" value="${escapeHtml(retainedPlacements.length ? kept.placementPayload : '[]')}">` : ''}
             <nav class="admin-resource-progress" aria-label="Resource form progress" data-form-progress>
                 <div class="admin-resource-progress-head"><strong>Quick setup</strong><span data-progress-count aria-live="polite">0 of 4 steps ready</span></div>
                 <ol>
@@ -406,7 +429,7 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
             ? pageHeader({ title: 'Add learning resources', intro: 'Import many links at once from a CSV or Excel file. Only secure https:// links are accepted.' })
             : pageHeader({ title: 'Add learning resources', intro: 'Four short steps. Students see the link in their library straight away. Only secure https:// links are accepted.' })}
         ${sectionTabs('resources', importTab ? 'import' : 'single', {}, { noLoading: true })}
-        ${message ? `<div class="admin-alert ${messageType}" role="${messageType === 'success' ? 'status' : 'alert'}">${escapeHtml(message)}</div>` : ''}${mapImportedCard(importedLinks)}
+        ${message ? `<div class="admin-alert ${messageType}" role="${messageType === 'success' ? 'status' : 'alert'}">${escapeHtml(message)}${nextAction ? `<p><a class="admin-secondary-button" href="${escapeHtml(nextAction)}">Continue to Academic access</a></p>` : ''}</div>` : ''}${mapImportedCard(importedLinks)}
         ${importTab ? `        <section class="admin-bulk-import" aria-labelledby="bulkTitle">
             <h2 id="bulkTitle">Import a file</h2>
             <p class="admin-import-intro">Bring your learning links into one place. Review every row before importing; only secure HTTPS addresses are accepted.</p>
@@ -527,13 +550,13 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
                         <button class="admin-button" type="submit" data-import-submit hidden disabled>Import links</button></div>
                 </div>
             </form>
-        </section>` : singleForm}
+        </section>` : `<div class="rs-create-grid"><div class="rs-create-main">${singleForm}${placementComposer}</div>${previewPanel}</div>`}
     </main>
     <script src="/js/category-icons.js" defer></script>
     <script src="/js/library-card.js" defer></script>
     <div hidden data-term-map="${escapeHtml(JSON.stringify(termMap))}"></div>
     <script type="module" src="/js/admin-resource-entry.js"></script>
-    ${importTab ? '<script type="module" src="/js/admin-resource-import.js"></script>' : ''}
+    ${importTab ? '<script type="module" src="/js/admin-resource-import.js"></script>' : placementEnabled ? '<script type="module" src="/js/resource-access.js"></script>' : ''}
 </body>
 </html>`);
     } catch (error) {
@@ -555,4 +578,26 @@ function isValidUrl(value) {
     } catch {
         return false;
     }
+}
+
+function readPlacementPayload(value) {
+    if (value === undefined || value === '') return { rows: [] };
+    if (typeof value !== 'string' || value.length > 100000) return { rows: [], error: 'Placement data is too large or malformed.' };
+    try {
+        const rows = JSON.parse(value);
+        const allowed = new Set(['departmentId', 'degreeCourseId', 'studyYear', 'semester', 'subjectTitle', 'moduleCode', 'assignmentId', 'curriculum']);
+        if (!Array.isArray(rows) || rows.length > 100 || rows.some(row => !row || typeof row !== 'object' || Array.isArray(row)
+            || Object.keys(row).some(key => !allowed.has(key)))) return { rows: [], error: 'Placement data is malformed.' };
+        return { rows };
+    } catch { return { rows: [], error: 'Placement data is malformed.' }; }
+}
+
+function placementRowsForDisplay(value) {
+    const result = readPlacementPayload(value);
+    if (result.error) return [];
+    return result.rows.map(row => ({
+        department_id: row.departmentId, degree_course_id: row.degreeCourseId, study_year: row.studyYear,
+        semester: row.semester, subject_title: row.subjectTitle, module_code: row.moduleCode,
+        lecturer_assignment_id: row.assignmentId, curriculum_label: row.curriculum
+    }));
 }

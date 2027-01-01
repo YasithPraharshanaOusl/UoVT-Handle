@@ -1,0 +1,113 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import express from 'express';
+import { renderLinksPage } from '../../lib/admin-links-page.js';
+
+const repo = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..');
+let chromium;
+let skipReason = false;
+try {
+    ({ chromium } = await import('playwright-core').catch(() => import('@playwright/test')));
+} catch {
+    skipReason = 'Install Playwright and Chromium to run the browser interaction checks.';
+}
+
+function libraryHtml(query) {
+    const page = Number(query.resourcePage) || 1;
+    const status = ['all', 'active', 'inactive', 'broken-only', 'reported', 'duplicate', 'cross-university'].includes(query.resourceStatus)
+        ? query.resourceStatus : 'all';
+    const resources = Array.from({ length: 25 }, (_, index) => ({
+        id: 100 + index, category: 'pastPaper', semester: 2, subject_title: `Fixture resource ${index + 1}`,
+        description: `Safe local fixture ${index + 1}`, link_type: 'default', link_label: 'Fixture source',
+        link_url: `https://example.test/resource-${index + 1}`, active: true, visible_to_all_departments: false,
+        admin_only: false, department_ids: [7], department_names: ['North University → Science → Computing'],
+        scope_names: [], degree_course_ids: [], report_count: 0, link_status: 'ok', opens: index + 1, up: 0, down: 0
+    }));
+    let html = renderLinksPage({
+        studio: true, resources, departments: [], pickableCourses: [], categories: [{ slug: 'pastPaper', label: 'Past papers' }],
+        base: '/team/resource-studio/library',
+        filters: { search: query.resourceSearch || '', visibility: 'all', status, cover: 'all', category: '', batch: '', sort: 'newest',
+            page, pageSize: 25, total: 50, pageCount: 2, semester: '',
+            audience: { level: '', university: '', faculty: '', department: '', course: '', facultyOptions: [], departmentOptions: [], courseOptions: [], manyUniversities: false } }
+    });
+    html = html
+        .replace('<link href="/css/library-cards.css"', '<link href="/css/resource-studio.css" rel="stylesheet"><script type="module" src="/js/resource-studio.js"></script><link href="/css/library-cards.css"')
+        .replace('<body>', '<body class="rs-studio-shell">')
+        .replace('class="admin-container admin-settings-container"', 'class="rs-library admin-container admin-settings-container"');
+    return html;
+}
+
+test('Resource Studio Library Inspector interactions preserve page state and browse long Academic access lists', { skip: skipReason }, async t => {
+    const placements = Array.from({ length: 21 }, (_, index) => ({
+        id: String(index + 1), university: index % 2 ? 'South University' : 'North University',
+        faculty: 'Science', department: 'Computing', degree: 'BSc Computing', degreeId: String(90 + index),
+        studyYear: 2, semester: 1, subject: `Module ${index + 1}`, moduleCode: `NET${index + 1}`,
+        lecturer: `Lecturer ${index + 1}`, curriculum: 'Core'
+    }));
+    const app = express();
+    app.use(express.static(path.join(repo, 'pages')));
+    app.get('/team/resource-studio/library', (req, res) => res.send(libraryHtml(req.query)));
+    app.get('/team/admin/api/notifications', (_req, res) => res.json({ total: 0, unread: 0, tasks: [], items: [] }));
+    app.get('/team/admin/api/navigation-counts', (_req, res) => res.json({}));
+    app.get('/team/admin/api/resource-studio/resources/:id/placements', (req, res) => {
+        const q = String(req.query.q || '').toLocaleLowerCase();
+        const matching = placements.filter(item => !q || [item.university, item.degree, item.lecturer].some(value => value.toLocaleLowerCase().includes(q)));
+        const page = Math.min(Number(req.query.page) || 1, Math.max(1, Math.ceil(matching.length / 5)));
+        res.setHeader('Cache-Control', 'no-store');
+        res.json({ items: matching.slice((page - 1) * 5, page * 5), total: matching.length, page, pageSize: 5, pageCount: Math.max(1, Math.ceil(matching.length / 5)) });
+    });
+    const server = app.listen(0, '127.0.0.1');
+    t.after(() => server.close());
+    await new Promise(resolve => server.once('listening', resolve));
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage({ viewport: { width: 1366, height: 900 } });
+    await page.goto(`http://127.0.0.1:${server.address().port}/team/resource-studio/library?resourcePage=2`);
+    const trigger = page.locator('.rs-inspector-open').last();
+    await trigger.scrollIntoViewIfNeeded();
+    const before = await page.evaluate(() => window.scrollY);
+    const activeResource = await trigger.getAttribute('data-resource');
+    await trigger.click();
+    await page.locator('#link-drawer.is-open').waitFor();
+    assert.equal(await page.locator('body').evaluate(node => node.classList.contains('am-drawer-lock')), true);
+    await page.locator('[data-placement-list] li').first().waitFor();
+    assert.match(await page.locator('[data-placement-list]').innerText(), /degree #90/);
+    await page.locator('[data-placement-next]').click();
+    await page.getByText('2 / 5 · 21 placements').waitFor();
+    await page.locator('[data-placement-search]').fill('Lecturer 17');
+    await page.waitForFunction(() => document.querySelector('[data-placement-list]')?.textContent.includes('Lecturer 17'));
+    assert.match(await page.locator('[data-placement-list]').innerText(), /North University/);
+    assert.match(await page.locator('[data-placement-list]').innerText(), /degree #106/);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('#link-drawer')?.classList.contains('is-open'));
+    assert.equal(await page.locator('body').evaluate(node => node.classList.contains('am-drawer-lock')), false);
+    assert.ok(Math.abs(await page.evaluate(() => window.scrollY) - before) < 2, 'Escape restores the exact list scroll');
+    assert.equal(await page.evaluate(id => document.activeElement?.dataset.resource === id, activeResource), true);
+
+    await trigger.click();
+    await page.locator('#link-drawer.is-open').waitFor();
+    await page.locator('[data-drawer-backdrop="link-drawer"]').click({ position: { x: 10, y: 10 } });
+    await page.waitForFunction(() => !document.querySelector('#link-drawer')?.classList.contains('is-open'));
+    assert.equal(await page.locator('body').evaluate(node => node.classList.contains('am-drawer-lock')), false);
+    assert.ok(Math.abs(await page.evaluate(() => window.scrollY) - before) < 2, 'backdrop close restores the exact list scroll');
+    assert.equal(await page.evaluate(() => window.location.search), '?resourcePage=2');
+    assert.equal(await page.evaluate(id => document.activeElement?.dataset.resource === id, activeResource), true);
+
+    await page.locator('[data-bulk-row]').first().check();
+    assert.equal(await page.locator('[data-bulk-bar]').evaluate(node => node.classList.contains('is-visible')), true);
+    assert.match(await page.locator('[data-bulk-count]').innerText(), /1 selected/);
+    const reported = page.getByRole('link', { name: 'Reported', exact: true });
+    assert.match(await reported.getAttribute('href'), /resourceStatus=reported/);
+    await reported.click();
+    await page.waitForURL(/resourceStatus=reported/);
+    assert.equal(await page.locator('.am-chip-link[aria-current="true"]').innerText(), 'Reported');
+    for (const width of [1366, 768, 390]) {
+        await page.setViewportSize({ width, height: 844 });
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `no horizontal overflow at ${width}px`);
+    }
+    await page.locator('.rs-inspector-open').first().click();
+    await page.locator('#link-drawer.is-open').waitFor();
+    assert.ok(await page.locator('#link-drawer').evaluate(node => node.getBoundingClientRect().width <= window.innerWidth + 1), 'Inspector fits the phone viewport');
+});

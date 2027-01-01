@@ -52,6 +52,13 @@ test('mapping uses the library period codes and a degree overrides department de
     assert.equal(applyPlacements([{ ...resource, semester: 9 }], [], [])[0].semester, 9);
 });
 
+test('a degree placement overrides a department-wide placement for the same resource', () => {
+    const department = { ...row, degree_course_id: null, semester: 1, subject_title: 'Department title' };
+    const degree = { ...row, semester: 3, subject_title: 'Degree title' };
+    const mapped = applyPlacements([], [{ ...resource, active: true }], [department, degree]);
+    assert.deepEqual(mapped.map(item => [item.subject_title, item.semester]), [['Degree title', 3]]);
+});
+
 test('malformed target fields cannot silently grant department-wide access', async () => {
     const { rowsFromBody } = await import('../lib/resource-access-page.js');
     for (const target of ['2', '2::4', '2:1e2', '2:0']) {

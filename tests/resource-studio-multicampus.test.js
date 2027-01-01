@@ -63,6 +63,20 @@ test('one resource maps to independent semesters and the lecturer must match the
     }
 });
 
+test('one resource has different student cards per university and stays absent for an unrelated degree', () => {
+    const resource = { id: 44, active: true, admin_only: false, batch: null, semester: null, subject_title: 'Platform title' };
+    const placements = [
+        { resource_id: 44, department_id: 5, degree_course_id: 7, study_year: 1, semester: 1, subject_title: 'Fluid Mechanics', module_code: 'FM-A' },
+        { resource_id: 44, department_id: 6, degree_course_id: 8, study_year: 2, semester: 3, subject_title: 'Fluid Mechanics', module_code: 'FM-B' }
+    ];
+    const first = applyPlacements([], [resource], [placements[0]]);
+    const second = applyPlacements([], [resource], [placements[1]]);
+    const unrelated = applyPlacements([], [], []);
+    assert.deepEqual(first.map(row => [row.subject_title, row.semester, row.module_code]), [['Fluid Mechanics', 1, 'FM-A']]);
+    assert.deepEqual(second.map(row => [row.subject_title, row.semester, row.module_code]), [['Fluid Mechanics', 3, 'FM-B']]);
+    assert.deepEqual(unrelated, []);
+});
+
 test('placement CSV preserves quoted fields, rejects malformed rows, refuses extra scope columns', () => {
     const header = 'departmentId,degreeCourseId,year,semester,subject,code\n';
     const [row, department] = readPlacementCsv(header + '5,7,1,1,"IT, ""A""",A\n6,,2,3,Fluids,');

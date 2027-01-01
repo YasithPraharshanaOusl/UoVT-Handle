@@ -11,11 +11,15 @@ test('Studio popup and standalone page share the authenticated resource form and
     const app = express();
     const renderer = createPageRenderer({ rootDir, watchFiles: false });
     const previous = process.env.ADMIN_USERNAME;
+    const previousPlacements = process.env.RESOURCE_PLACEMENTS;
     process.env.ADMIN_USERNAME = 'studio-tester';
     t.after(() => {
         if (previous === undefined) delete process.env.ADMIN_USERNAME;
         else process.env.ADMIN_USERNAME = previous;
+        if (previousPlacements === undefined) delete process.env.RESOURCE_PLACEMENTS;
+        else process.env.RESOURCE_PLACEMENTS = previousPlacements;
     });
+    process.env.RESOURCE_PLACEMENTS = 'on';
     const writes = [];
     let enabled = true;
     let libraryFilters;
@@ -32,6 +36,11 @@ test('Studio popup and standalone page share the authenticated resource form and
         getFaculties: async () => [],
         getAllDegreeCourseRows: async () => [],
         getResourceCategories: async () => [{ slug: 'pastPaper', label: 'Papers' }],
+        getPool: () => ({ query: async sql => sql.includes('information_schema.columns')
+            ? { rows: [{ fields: 0 }] }
+            : { rows: [{ department: 4, course: 9, university_id: 7, faculty_id: 6, faculty: 'Science',
+                department_active: true, semesters_per_year: 2, duration_years: 3, degree: 'BSc IT',
+                department_name: 'Computing', university: 'OUSL', active: true, place: 'OUSL · Science · Computing' }] } }),
         saveResource: async (...args) => { writes.push(args); return true; }
     };
     app.use(express.urlencoded({ extended: false }));
@@ -62,6 +71,11 @@ test('Studio popup and standalone page share the authenticated resource form and
         assert.match(html, /Resource Studio sections/);
         if (page === 'create') {
             assert.match(html, /action="\/team\/resource-studio\/create" id="resourceForm"/);
+            assert.match(html, /data-placement-inline/);
+            assert.match(html, /data-place-targets/);
+            const resourceForm = html.match(/<form[^>]+id="resourceForm"[^>]*>[\s\S]*?<\/form>/)?.[0] || '';
+            assert.match(resourceForm, /name="placementPayload" value="\[\]"/);
+            assert.equal(html.match(/name="placementPayload"/g)?.length, 1);
             assert.doesNotMatch(html, /id="rs-create"/);
         } else {
             assert.match(html, /data-bulk-import-form/);
@@ -91,4 +105,24 @@ test('Studio popup and standalone page share the authenticated resource form and
     assert.equal(writes[0][1], '2');
     assert.deepEqual(writes[0][3].universityIds, [7]);
     assert.equal(writes[0][3].all, false);
+    const placements = [{ departmentId: '4', degreeCourseId: '9', studyYear: '1', semester: '1',
+        subjectTitle: 'Fluid Mechanics', moduleCode: 'FM101', assignmentId: '', curriculum: '' }];
+    assert.equal((await (await submit({ placementPayload: JSON.stringify(placements) })).json()).saved, true);
+    assert.deepEqual(writes[1][4].placements, placements);
+    const malformed = await (await submit({ placementPayload: '{"departmentId":"4"}' })).json();
+    assert.equal(malformed.saved, false);
+    assert.match(malformed.message, /malformed/);
+    assert.equal(writes.length, 2);
+    process.env.RESOURCE_PLACEMENTS = 'off';
+    const featureOff = await (await submit({ placementPayload: JSON.stringify(placements) })).json();
+    assert.equal(featureOff.saved, false);
+    assert.match(featureOff.message, /not enabled/);
+    assert.equal(writes.length, 2);
+    process.env.RESOURCE_PLACEMENTS = 'on';
+    const savePage = async universityIds => (await fetch(base + '/create', {
+        method: 'POST', headers, body: new URLSearchParams({ ...resource, universityIds, placementPayload: JSON.stringify(placements) })
+    })).text();
+    assert.match(await savePage('8'), /name="placementPayload" value="[^"]+FM101/);
+    assert.match(await savePage('7'), /name="placementPayload" value="\[\]"/);
+    assert.deepEqual(writes.at(-1)[4].placements, placements);
 });

@@ -132,6 +132,15 @@
             $$('[data-fill-href="' + key + '"]', drawer).forEach(node => {
                 if (typeof value === 'string' && /^https:\/\//i.test(value)) node.setAttribute('href', value); else node.removeAttribute('href');
             });
+            $$('[data-fill-copy="' + key + '"]', drawer).forEach(node => {
+                if (typeof value === 'string' && /^https:\/\//i.test(value)) node.dataset.p3CopyUrl = value;
+                else delete node.dataset.p3CopyUrl;
+            });
+            $$('[data-fill-src="' + key + '"]', drawer).forEach(node => {
+                const safe = typeof value === 'string' && (/^https:\/\//i.test(value) || /^\/subject-images\/[A-Za-z0-9_.-]+$/.test(value));
+                if (safe) { node.src = value; node.hidden = false; }
+                else { node.removeAttribute('src'); node.hidden = true; }
+            });
         });
         // A period menu shared by every student: name its options after this student's degree ("Trimester 3") and hide the ones the degree does not have.
         if (data.periodTermLabel) {
@@ -158,7 +167,7 @@
         if (backdrop) backdrop.classList.remove('is-open');
         document.body.classList.remove('am-drawer-lock');
         window.setTimeout(() => { if (openDrawer !== drawer) { drawer.hidden = true; if (backdrop) backdrop.hidden = true; } }, 220);
-        if (lastTrigger && document.contains(lastTrigger)) lastTrigger.focus();
+        if (lastTrigger && document.contains(lastTrigger)) lastTrigger.focus({ preventScroll: true });
     }
 
     function showDrawer(id, trigger) {

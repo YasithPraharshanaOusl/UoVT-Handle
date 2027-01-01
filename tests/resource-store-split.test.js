@@ -7,14 +7,16 @@ import { createPortalStore } from '../lib/portal-store.js';
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
 const NAMES = ['getPortalDatabase', 'saveResourceInTransaction', 'saveResource', 'bulkSaveResources'];
 
-function setup({ rows = [], activeDepartments = 1, failSave = false } = {}) {
+function setup({ rows = [], activeDepartments = 1, failSave = false, placementRows = [], failPlacement = false } = {}) {
     const queries = [], clientQueries = [], memoCalls = [];
     let released = 0, legacy = 0, nextId = 10;
     const client = {
         async query(sql, params) {
             clientQueries.push({ sql: sql.trim().split(/\s+/).slice(0, 2).join(' '), params });
             if (failSave && /INSERT INTO portal_resources/.test(sql)) throw new Error('boom');
+            if (failPlacement && /INSERT INTO portal_resource_placements/.test(sql)) throw new Error('placement failed');
             if (/SELECT department.id/.test(sql)) return { rows: [], rowCount: activeDepartments };
+            if (/FROM portal_departments d JOIN portal_faculties f/.test(sql)) return { rows: placementRows, rowCount: placementRows.length };
             if (/INSERT INTO portal_resources/.test(sql)) return { rows: [{ id: ++nextId }], rowCount: 1 };
             return { rows: [], rowCount: 0 };
         },
@@ -89,6 +91,35 @@ test('a failed save rolls back and gives the connection back', async () => {
     await assert.rejects(() => made.store.saveResource('notes', '1', resource, { all: true, departmentIds: [] }), /boom/);
     assert.equal(made.clientQueries.at(-1).sql, 'ROLLBACK');
     assert.equal(made.released(), 1);
+});
+
+test('resource and all validated academic placements commit together', async t => {
+    const previous = process.env.RESOURCE_PLACEMENTS;
+    process.env.RESOURCE_PLACEMENTS = 'on';
+    t.after(() => previous === undefined ? delete process.env.RESOURCE_PLACEMENTS : process.env.RESOURCE_PLACEMENTS = previous);
+    const academic = [
+        { department_id: 4, degree_course_id: 9, duration_years: 3, semesters_per_year: 2, active: true, degree_active: true },
+        { department_id: 8, degree_course_id: 12, duration_years: 4, semesters_per_year: 3, active: true, degree_active: true }
+    ];
+    const placements = [
+        { departmentId: 4, degreeCourseId: 9, studyYear: 1, semester: 1, subjectTitle: 'Fluid Mechanics', assignmentId: '', curriculum: '2026' },
+        { departmentId: 8, degreeCourseId: 12, studyYear: 1, semester: 3, subjectTitle: 'Fluid Mechanics', assignmentId: '', curriculum: '2027' }
+    ];
+    const made = setup({ placementRows: academic, activeDepartments: 2 });
+    assert.equal(await made.store.saveResource('notes', '1', resource, { all: false, departmentIds: [4, 8] }, { createOnly: true, placements }), true);
+    const writes = made.clientQueries.map(row => row.sql);
+    assert.ok(writes.indexOf('BEGIN') < writes.findIndex(sql => sql === 'INSERT INTO'));
+    assert.equal(writes.filter(sql => sql === 'INSERT INTO').length, 5, 'resource, two direct grants and two placements');
+    assert.equal(writes.at(-1), 'COMMIT');
+
+    const invalid = setup({ placementRows: academic.slice(0, 1), activeDepartments: 2 });
+    await assert.rejects(() => invalid.store.saveResource('notes', '1', resource, { all: true, departmentIds: [] }, { createOnly: true, placements }), /not active/);
+    assert.equal(invalid.clientQueries.at(-1).sql, 'ROLLBACK');
+    assert.equal(invalid.clientQueries.some(row => row.sql === 'INSERT INTO'), false);
+
+    const failed = setup({ placementRows: academic, activeDepartments: 2, failPlacement: true });
+    await assert.rejects(() => failed.store.saveResource('notes', '1', resource, { all: true, departmentIds: [] }, { createOnly: true, placements }), /placement failed/);
+    assert.equal(failed.clientQueries.at(-1).sql, 'ROLLBACK');
 });
 
 test('the bulk import accepts 1 to 2,000 rows, reports bad rows by sheet row number and keeps the first 25 errors', async () => {

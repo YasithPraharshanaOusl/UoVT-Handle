@@ -56,11 +56,98 @@ if (search) {
 // Keep the same tab when moving between links on the current results page.
 const inspector = document.querySelector('#link-drawer');
 if (inspector && main.classList.contains('rs-library')) {
-    const buttons = [...main.querySelectorAll('[data-drawer-open="link-drawer"]')];
+    const buttons = [...main.querySelectorAll('.rs-inspector-open[data-drawer-open="link-drawer"]')];
     const previous = inspector.querySelector('[data-rs-prev]');
     const next = inspector.querySelector('[data-rs-next]');
     const position = inspector.querySelector('[data-rs-position]');
+    const placementSearch = inspector.querySelector('[data-placement-search]');
+    const placementList = inspector.querySelector('[data-placement-list]');
+    const placementStatus = inspector.querySelector('[data-placement-status]');
+    const placementRetry = inspector.querySelector('[data-placement-retry]');
+    const placementPageLabel = inspector.querySelector('[data-placement-page]');
+    const placementPrevious = inspector.querySelector('[data-placement-prev]');
+    const placementNext = inspector.querySelector('[data-placement-next]');
     let index = -1, modified = false;
+    let placementPage = 1, placementPages = 1, placementQuery = '', placementController = null, placementTimer = 0;
+    let savedListScroll = null;
+    document.addEventListener('click', event => {
+        if (event.target.closest('[data-drawer-open="link-drawer"]')) savedListScroll = window.scrollY;
+    }, true);
+    new MutationObserver(() => {
+        if (!inspector.classList.contains('is-open') && savedListScroll !== null) {
+            const y = savedListScroll;
+            savedListScroll = null;
+            placementController?.abort();
+            requestAnimationFrame(() => window.scrollTo(0, y));
+        }
+    }).observe(inspector, { attributes: true, attributeFilter: ['class'] });
+    const textElement = (tag, className, value) => {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        node.textContent = value == null ? '' : String(value);
+        return node;
+    };
+    async function loadPlacementPage() {
+        const resourceId = inspector.querySelector('[name=resourceId]')?.value;
+        if (!resourceId || !/^[1-9]\d*$/.test(resourceId)) return;
+        placementController?.abort();
+        const controller = placementController = new AbortController();
+        placementStatus.classList.remove('is-error');
+        placementRetry.hidden = true;
+        placementStatus.textContent = 'Loading academic access…';
+        placementList.replaceChildren();
+        placementList.setAttribute('aria-busy', 'true');
+        placementPageLabel.textContent = '';
+        placementPrevious.disabled = true;
+        placementNext.disabled = true;
+        try {
+            const params = new URLSearchParams({ page: String(placementPage) });
+            if (placementQuery) params.set('q', placementQuery);
+            const response = await fetch(`/team/admin/api/resource-studio/resources/${encodeURIComponent(resourceId)}/placements?${params}`, {
+                credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' }, signal: controller.signal
+            });
+            const answer = await response.json();
+            if (!response.ok || !Array.isArray(answer.items)) throw new Error(answer.error || 'Academic access could not be loaded.');
+            placementPage = answer.page;
+            placementPages = answer.pageCount;
+            placementPageLabel.textContent = answer.total ? `${answer.page} / ${answer.pageCount} · ${answer.total} placements` : '';
+            placementPrevious.disabled = answer.page <= 1;
+            placementNext.disabled = answer.page >= answer.pageCount;
+            if (!answer.items.length) {
+                placementStatus.textContent = placementQuery ? 'No placements match this search.' : 'No academic placements are set for this resource.';
+                return;
+            }
+            for (const item of answer.items) {
+                const li = document.createElement('li');
+                const path = [item.university, item.faculty, item.department].filter(Boolean).join(' › ');
+                const destination = item.degree
+                    ? `${item.degree}${item.degreeId ? ` · degree #${item.degreeId}` : ''}`
+                    : 'Department placement';
+                li.append(textElement('strong', '', destination), textElement('span', '', path));
+                li.append(textElement('span', 'rs-placement-period', `Year ${item.studyYear} · Semester ${item.semester}${item.moduleCode ? ` · ${item.moduleCode}` : ''}`));
+                if (item.subject && item.subject !== item.degree) li.append(textElement('span', '', item.subject));
+                if (item.lecturer || item.curriculum) li.append(textElement('small', '', [item.lecturer, item.curriculum].filter(Boolean).join(' · ')));
+                placementList.append(li);
+            }
+            placementStatus.textContent = '';
+        } catch (error) {
+            if (error.name === 'AbortError') return;
+            placementStatus.textContent = error.message || 'Academic access could not be loaded. Try again.';
+            placementStatus.classList.add('is-error');
+            placementRetry.hidden = false;
+        } finally {
+            if (placementController === controller) placementList.removeAttribute('aria-busy');
+        }
+    }
+    placementSearch.addEventListener('input', () => {
+        window.clearTimeout(placementTimer);
+        placementQuery = placementSearch.value.trim().slice(0, 100);
+        placementPage = 1;
+        placementTimer = window.setTimeout(loadPlacementPage, 250);
+    });
+    placementPrevious.addEventListener('click', () => { if (placementPage > 1) { placementPage--; loadPlacementPage(); } });
+    placementNext.addEventListener('click', () => { if (placementPage < placementPages) { placementPage++; loadPlacementPage(); } });
+    placementRetry.addEventListener('click', loadPlacementPage);
     function syncInspector() {
         const id = inspector.querySelector('[name=resourceId]').value;
         index = buttons.findIndex(button => button.dataset.resource === id);
@@ -68,6 +155,11 @@ if (inspector && main.classList.contains('rs-library')) {
         previous.disabled = index < 1;
         next.disabled = index < 0 || index + 1 >= buttons.length;
         position.textContent = index < 0 ? '' : (index + 1) + ' / ' + buttons.length;
+        placementSearch.value = '';
+        placementQuery = '';
+        placementPage = 1;
+        placementStatus.classList.remove('is-error');
+        loadPlacementPage();
     }
     inspector.addEventListener('drawer-filled', syncInspector);
     if (!inspector.hidden) syncInspector();
