@@ -3,6 +3,7 @@ export function renderStudentCardPreview(container, resource = {}) {
     const { buildSubjectCard, buildResourceItem } = window.ullmsLibraryCard;
     const card = buildSubjectCard({
         title: String(resource.title || '').trim() || 'Your resource title',
+        description: String(resource.description || '').trim(),
         image: resource.picture,
         links: [{
             id: 1,
