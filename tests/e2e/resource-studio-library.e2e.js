@@ -97,6 +97,10 @@ test('Resource Studio Library Inspector interactions preserve page state and bro
     await page.locator('#link-drawer.is-open').waitFor();
     assert.equal(await page.locator('body').evaluate(node => node.classList.contains('am-drawer-lock')), true);
     await page.locator('[data-placement-list] li').first().waitFor();
+    const grantCards = page.locator('[data-access-grant-cards] .rs-inspector-grant-card');
+    assert.ok(await grantCards.count() > 0, 'academic access grants render as individual visible cards');
+    assert.match(await page.locator('[data-access-grant-count]').innerText(), /segment/);
+    assert.equal(await page.locator('details.rs-inspector-grants').count(), 0, 'access grants are not hidden in a collapsed disclosure');
     assert.match(await page.locator('[data-placement-list]').innerText(), /degree #90/);
     await page.locator('[data-placement-next]').click();
     await page.getByText('2 / 5 · 21 placements').waitFor();
