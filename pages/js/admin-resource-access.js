@@ -1,3 +1,4 @@
+import { bindAcademicTree } from './academic-tree.js';
 // Shared by the standalone entry, bulk import and Studio dialog.
 export function bindResourceAccess(form) {
     const radios = form.querySelectorAll('input[name="visibilityMode"]');
@@ -34,7 +35,7 @@ export function bindResourceAccess(form) {
             const wrap = mode.value === 'university' ? uniChoices : mode.value === 'faculty' ? facChoices : courseChoices;
             const picked = boxes(wrap).filter(box => box.checked).map(box => box.dataset.label);
             if (!picked.length) { summary.textContent = 'Choose at least one ' + mode.value + ', or change who sees it.'; return; }
-            summary.textContent = where + picked.join(', ') + '.';
+            summary.textContent = where + picked.slice(0, 3).join(', ') + (picked.length > 3 ? ' and ' + (picked.length - 3) + ' more' : '') + '.';
             return;
         }
         const names = boxes(choices).filter(box => box.checked).map(box => box.dataset.label);
@@ -70,6 +71,7 @@ export function bindResourceAccess(form) {
                 : 'No selections yet';
         }
     }
+    const refreshTree = bindAcademicTree(courseChoices, update, courseChoices?.querySelector('[data-course-filter]'));
     function update() {
         const checked = form.querySelector('input[name="visibilityMode"]:checked')?.value || 'selected';
         choices.hidden = checked !== 'selected';
@@ -90,6 +92,7 @@ export function bindResourceAccess(form) {
         }
         updateChips(choices, '[data-selected-dept-chips]', 'department');
         updateChips(courseChoices, '[data-selected-course-chips]', 'course');
+        refreshTree();
         updateAudienceSummary(checked);
         if (audienceValidation) audienceValidation.textContent = '';
         sentence();
@@ -113,12 +116,6 @@ export function bindResourceAccess(form) {
         const query = filter.value.trim().toLowerCase();
         choices.querySelectorAll('[data-dept-item]').forEach(item => { item.hidden = Boolean(query) && !item.dataset.name.includes(query); });
         choices.querySelectorAll('[data-dept-group]').forEach(group => { group.hidden = ![...group.querySelectorAll('[data-dept-item]')].some(item => !item.hidden); });
-    });
-    const courseFilter = courseChoices?.querySelector('[data-course-filter]');
-    if (courseFilter) courseFilter.addEventListener('input', () => {
-        const query = courseFilter.value.trim().toLowerCase();
-        courseChoices.querySelectorAll('[data-course-item]').forEach(item => { item.hidden = Boolean(query) && !item.dataset.courseName.includes(query); });
-        courseChoices.querySelectorAll('[data-course-group]').forEach(group => { group.hidden = ![...group.querySelectorAll('[data-course-item]')].some(item => !item.hidden); });
     });
     let audienceSelectionBeforeOpen = [];
     function activeAudienceChoices() {

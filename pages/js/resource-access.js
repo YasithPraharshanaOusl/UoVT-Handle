@@ -1,3 +1,5 @@
+import { bindAcademicTree } from './academic-tree.js';
+import { readPlacementCsv } from './placement-csv.js';
 // Resource Studio > Access: filter the degree lists, add and remove place rows, warn about unsaved changes.
 const places = document.querySelector('[data-places]');
 const dirty = new Set();
@@ -38,10 +40,235 @@ document.addEventListener('submit', event => {
     if (!dirty.size) window.removeEventListener('beforeunload', warn);
 });
 
-places?.addEventListener('click', event => {
-    const button = event.target.closest('[data-add], [data-remove]');
-    if (!button) return;
-    if (button.hasAttribute('data-remove')) button.closest('fieldset').remove();
-    else button.before(places.querySelector('template').content.cloneNode(true));
-    changed(places.closest('form'));
-});
+if (places) setupPlacements();
+
+function setupPlacements() {
+    const form = places.closest('form');
+    const panel = form.closest('section').querySelector('.rs-place-panel');
+    const pick = selector => panel.querySelector(selector);
+    const message = pick('[data-place-message]');
+    const apply = pick('[data-place-apply]');
+    const dept = pick('[data-departments]');
+    const courses = pick('[data-course-scroll]');
+    const review = form.querySelector('[data-review]');
+    const template = form.querySelector('[data-place-template]');
+    const staff = [...form.querySelector('[data-teachers]').content.querySelectorAll('option')];
+    const targets = new Map([...document.querySelectorAll('#bulk option[value]')].filter(o => o.value && !o.disabled).map(o => [o.value, o]));
+    const fields = () => [...places.querySelectorAll('fieldset')];
+    const input = (row, key) => row.querySelector(`[name="${key}"]`);
+    const chosen = () => [...courses.querySelectorAll('input:checked')];
+    const original = fields().map(row => input(row, 'target').value);
+    let mode;
+    let confirmed = false;
+    function refresh() {
+        document.querySelector('[data-place-count]').textContent = fields().length + ' / 100 placements';
+    }
+    function prepare(row) {
+        const target = input(row, 'target').value;
+        const option = targets.get(target);
+        const teacher = input(row, 'assignment');
+        if (teacher) {
+            const group = target.split(':')[0] + ':';
+            for (const a of staff) if ((a.dataset.place === group || a.dataset.place === target) && a.value !== teacher.value)
+                teacher.append(a.cloneNode(true));
+        }
+        if (!option || target.endsWith(':')) return;
+        const semester = input(row, 'semester');
+        const year = input(row, 'year');
+        const size = Number(option.dataset.perYear);
+        year.max = option.dataset.years;
+        semester.max = Math.min(24, size * Number(year.max));
+        semester.addEventListener('input', () => { year.value = semester.value ? Math.ceil(Number(semester.value) / size) : ''; });
+    }
+    function add(rows) {
+        if (!rows.length) throw new Error('Choose a department or at least one degree.');
+        if (fields().length + rows.length > 100) throw new Error('A resource can have up to 100 placements.');
+        const fragment = document.createDocumentFragment();
+        for (const values of rows) {
+            const option = targets.get(values.target);
+            if (!option) throw new Error(`Unknown or inactive destination ${values.target}. Check both IDs.`);
+            const row = template.content.firstElementChild.cloneNode(true);
+            row.querySelector('legend').textContent = option.textContent + ' · ' + option.dataset.faculty + ' [' + option.value + ']';
+            for (const [key, value] of Object.entries({ subject: places.dataset.subject, ...values })) input(row, key).value = value;
+            prepare(row);
+            fragment.append(row);
+        }
+        const first = fragment.firstElementChild;
+        places.append(fragment);
+        changed(form);
+        refresh();
+        panel.close();
+        input(first, 'semester').focus();
+    }
+
+    function buildTree() {
+        const groups = new Map();
+        for (const [key, option] of targets) {
+            if (key.endsWith(':')) continue;
+            const d = option.dataset;
+            if (!groups.has(d.departmentId)) {
+                const group = document.createElement('div');
+                Object.assign(group.dataset, d, { courseGroup: '' });
+                groups.set(d.departmentId, group);
+                courses.append(group);
+            }
+            const label = document.createElement('label');
+            label.dataset.courseItem = '';
+            label.dataset.courseName = [d.university, d.faculty, d.department, d.degree, key].join(' ').toLowerCase();
+            const box = document.createElement('input');
+            box.type = 'checkbox';
+            box.value = key;
+            label.append(box, d.degree + ' [' + key + ']');
+            groups.get(d.departmentId).append(label);
+        }
+        const sync = () => {
+            refreshTree();
+            message.textContent = chosen().length + ' degrees selected';
+        };
+        const refreshTree = bindAcademicTree(panel, sync);
+        courses.addEventListener('change', sync);
+    }
+    function departments() {
+        const q = pick('[data-dept-search]').value.trim().toLowerCase();
+        dept.replaceChildren(new Option('Choose a department', ''));
+        for (const [key, option] of targets) {
+            const title = option.parentElement.label + ' [' + key + ']';
+            if (key.endsWith(':') && title.toLowerCase().includes(q)) dept.add(new Option(title, key));
+        }
+    }
+    function open(name, title) {
+        mode = name;
+        message.textContent = '';
+        pick('h2').textContent = title;
+        apply.textContent = mode === 'review' ? 'Save placements' : 'Add to editor';
+        for (const pane of panel.querySelectorAll('[data-pane]')) pane.hidden = pane.dataset.pane !== mode;
+        if (mode === 'degrees') {
+            for (const box of chosen()) box.checked = false;
+            pick('[data-course-filter]').value = '';
+            pick('[data-course-filter]').dispatchEvent(new Event('input'));
+        }
+        if (mode === 'department') departments();
+        panel.showModal();
+        pick('[data-pane]:not([hidden]) input')?.focus();
+    }
+    function preview() {
+        if (!form.reportValidity()) return;
+        const seen = new Set();
+        const list = pick('[data-review-list]');
+        list.replaceChildren();
+        for (const row of fields()) {
+            const value = key => input(row, key)?.value.trim();
+            const key = [value('target'), value('year'), value('semester')].join('/');
+            const problem = !value('subject') ? 'Enter a subject.' : seen.has(key) ? 'This placement appears twice.' :
+                !value('target').endsWith(':') && targets.has(value('target')) &&
+                Math.ceil(Number(value('semester')) / Number(targets.get(value('target')).dataset.perYear)) !== Number(value('year'))
+                    ? 'Check semester and year.' : '';
+            if (problem) {
+                const box = input(row, 'subject');
+                box.setCustomValidity(problem);
+                box.reportValidity();
+                box.setCustomValidity('');
+                return;
+            }
+            seen.add(key);
+            const item = document.createElement('li');
+            const lecturer = input(row, 'assignment');
+            item.textContent = [row.querySelector('legend').textContent, 'Year ' + value('year'), 'Semester ' + value('semester'),
+                value('subject'), value('code'), lecturer?.value && lecturer.selectedOptions[0].text, value('curriculum')].filter(Boolean).join(' · ');
+            list.append(item);
+        }
+        open('review', 'Review placements');
+        const removed = original.filter(key => !fields().some(row => input(row, 'target').value === key));
+        message.textContent = list.children.length ? `${list.children.length} placements · ${removed.length} destinations removed` : 'All extra placements will be removed.';
+    }
+
+    fields().forEach(prepare);
+    buildTree();
+    refresh();
+    document.querySelector('[data-place-actions]').hidden = false;
+    review.hidden = false;
+    document.querySelector('[data-pick-places]').onclick = () => open('degrees', 'Choose degrees');
+    document.querySelector('[data-pick-dept]').onclick = () => open('department', 'Entire department');
+    document.querySelector('[data-pick-csv]').onclick = () => open('csv', 'Import placements');
+    pick('[data-dept-search]').oninput = departments;
+    pick('[data-dismiss]').onclick = () => panel.close();
+    pick('[data-csv-file]').onchange = async event => {
+        const file = event.target.files[0];
+        if (!file) return;
+        pick('[data-csv]').value = '';
+        if (file.size > 100000) { message.textContent = 'Use a CSV up to 100 KB.'; return; }
+        pick('[data-csv]').value = await file.text();
+    };
+    places.addEventListener('click', event => {
+        if (!event.target.closest('[data-remove]')) return;
+        event.target.closest('fieldset').remove();
+        changed(form);
+        refresh();
+    });
+    form.addEventListener('submit', event => {
+        if (confirmed) return;
+        event.preventDefault();
+        event.stopPropagation();
+        preview();
+    });
+    apply.onclick = () => {
+        try {
+            if (mode === 'review') {
+                confirmed = true;
+                panel.close();
+                form.requestSubmit();
+                confirmed = false;
+            } else if (mode === 'csv') add(readPlacementCsv(pick('[data-csv]').value));
+            else if (mode === 'degrees') add(chosen().map(box => ({ target: box.value })));
+            else add(dept.value ? [{ target: dept.value }] : []);
+        } catch (error) { message.textContent = error.message; }
+    };
+}
+
+const grants = document.querySelector('[data-grants]');
+if (grants) {
+    const open = document.querySelector('[data-open-grants]');
+    const search = grants.querySelector('[data-grant-search]');
+    const level = grants.querySelector('[data-level]');
+    const rows = [...grants.querySelectorAll('[data-grant]')];
+    const review = grants.querySelector('[data-show-selected]');
+    const save = grants.querySelector('[type=submit]');
+    let reviewing = false;
+    function display() {
+        const words = search.value.trim().toLowerCase().split(/\s+/);
+        let count = 0;
+        let shown = 0;
+        for (const row of rows) {
+            const picked = row.querySelector('input').checked;
+            if (picked) count++;
+            row.hidden = reviewing ? !picked : (level.value && level.value !== row.dataset.grant)
+                || !words.every(word => row.textContent.toLowerCase().includes(word));
+            if (!row.hidden) shown++;
+        }
+        search.closest('label').hidden = level.closest('label').hidden = reviewing;
+        grants.querySelector('[data-grant-total]').textContent = count + ' / 500 selected';
+        grants.querySelector('[data-no-grants]').hidden = shown > 0;
+        review.textContent = reviewing ? 'Back' : 'Review';
+        review.disabled = !reviewing && (!count || count > 500);
+        save.hidden = !reviewing;
+        save.disabled = !reviewing || !count || count > 500;
+    }
+    open.hidden = false;
+    open.onclick = () => {
+        reviewing = false;
+        display();
+        grants.showModal();
+        search.focus();
+    };
+    grants.querySelector('[data-close-grants]').onclick = () => {
+        grants.querySelector('form').reset();
+        grants.close();
+    };
+    grants.addEventListener('cancel', () => grants.querySelector('form').reset());
+    grants.addEventListener('input', display);
+    review.onclick = () => {
+        reviewing = !reviewing;
+        display();
+        grants.querySelector('.rs-place-body').scrollTop = 0;
+    };
+}

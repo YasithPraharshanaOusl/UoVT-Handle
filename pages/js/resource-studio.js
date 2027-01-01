@@ -394,6 +394,14 @@ function openResourceDetails(trigger) {
  const name=document.createElement('strong');name.textContent=resourceName || 'Resource overview';Object.assign(name.style,{display:'block',fontSize:'17px',overflowWrap:'anywhere'});
  const meta=document.createElement('div');meta.textContent=entries.filter(([k])=>['Resource ID','Category','Platform'].includes(k)).map(([k,v])=>k==='Resource ID'?'#'+v:v).join(' · ');Object.assign(meta.style,{fontSize:'12px',color:'var(--t-muted)',marginTop:'6px'});
  hero.append(name,meta);body.append(hero);
+ const id=entries.find(([key])=>key==='Resource ID')?.[1]?.replace(/^#/,'');
+ if (/^[1-9][0-9]*$/.test(id)) {
+   const link=document.createElement('a');
+   link.href='/team/resource-studio/access?resource='+id;
+   link.className='admin-secondary-button';
+   link.textContent='Manage academic access';
+   hero.append(link);
+ }
  const groups=[['General information',entries.filter(([k])=>!['Visibility','Access','Clicks','Likes','Dislikes','Link status'].includes(k))],['Academic access',entries.filter(([k])=>['Visibility','Access'].includes(k))],['Engagement',entries.filter(([k])=>['Clicks','Likes','Dislikes'].includes(k))],['Link status',entries.filter(([k])=>k==='Link status')]];
  for(const [label,items] of groups){
    if(!items.length)continue;

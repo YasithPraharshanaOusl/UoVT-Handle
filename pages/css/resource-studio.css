@@ -491,3 +491,64 @@ html:has(#rs-create[open]) { overflow: hidden; }
 #admin-main.rs-library .am-link-row .am-row-meta{justify-content:flex-start;align-items:center;gap:3px;flex-wrap:nowrap}
 #admin-main.rs-library .am-row-meta .rs-link-indicator{display:inline-flex;align-items:center;justify-content:flex-start;gap:3px;padding:0;min-height:24px;min-width:0;background:transparent;border:0;box-shadow:none;white-space:nowrap}
 #admin-main.rs-library .am-row-meta .rs-link-indicator svg{width:18px;height:18px;flex:0 0 18px}
+/* Studio insights and the academic selector share the current portal theme. */
+.rs-studio-shell :is(.rs-bars, .rs-trend > *, .rs-leaders > a) { width: 100%; }
+.rs-analytics :is(.rs-trend,.rs-leaders) { margin-top: var(--rs-gap); align-items: stretch; }
+.rs-analytics .rs-actions [aria-current] { background: var(--t-soft) !important; border-color: var(--t-accent) !important; }
+.rs-bars { display: flex; align-items: end; gap: clamp(1px,.4vw,7px); height: 11rem; border-bottom: var(--rs-line);
+    background: repeating-linear-gradient(0deg,transparent 0 calc(25% - 1px),var(--t-border) calc(25% - 1px) 25%); }
+.rs-bars svg { flex: 1; min-width: 0; height: 100%; fill: var(--t-accent); }
+.rs-bars svg:hover { fill: var(--t-accent-dark); }
+.rs-trend ul { columns: 13rem; }
+.rs-leaders a { display: grid; grid-template-columns: 2rem 1fr auto; gap: .65rem; align-items: center; padding: .55rem;
+    text-decoration: none; color: var(--t-text); border-top: var(--rs-line); box-sizing: border-box; }
+.rs-leaders small { color: var(--t-muted); display: block; }
+.rs-leaders a:hover { background: var(--t-soft); }
+.rs-tree { display: block !important; font-size: .92rem; color: var(--t-text); }
+.rs-tree [hidden] { display: none !important; }
+.rs-tree details { min-width: 0; border-inline-start: 1px solid var(--t-border); padding-inline-start: .5rem; margin: .18rem 0; }
+.rs-tree .rs-level-1 { border: 1px solid var(--t-border); border-radius: .65rem; padding: .25rem .5rem; margin: .4rem 0; }
+.rs-tree summary { display: flex; align-items: center; gap: .5rem; cursor: pointer; padding: .42rem .25rem; font-weight: 600; }
+.rs-tree summary::after { content: '›'; font-size: 1.2rem; }
+.rs-tree details[open] > summary::after { transform: rotate(90deg); }
+.rs-tree summary span { flex: 1; overflow-wrap: anywhere; }
+.rs-tree summary small { font-variant-numeric: tabular-nums; color: var(--t-muted); }
+.rs-tree summary button[role=checkbox] { display: grid; place-items: center; flex: 0 0 1.5rem; width: 1.5rem; height: 1.5rem;
+    min-height: 0; border-radius: .35rem; border: 1px solid var(--t-muted); cursor: pointer; padding: 0; background: var(--t-surface); }
+.rs-tree summary button[role=checkbox]:is([aria-checked=true],[aria-checked=mixed]) { background: var(--t-accent); color: var(--t-on-accent); border-color: var(--t-accent); }
+.rs-tree [data-course-item] { display: flex; gap: .6rem; align-items: center; padding: .55rem .4rem; overflow-wrap: anywhere; cursor: pointer; }
+.rs-tree :is(summary,[data-course-item]):hover, .rs-tree [data-course-item]:has(:checked) { background: var(--t-soft); border-radius: .45rem; }
+.rs-studio-shell #admin-main .rs-tree input[type=checkbox] { width: 1.1rem; height: 1.1rem; min-height: 0; flex: none; accent-color: var(--t-accent); }
+.rs-studio-shell :is(.rs-tree,.rs-place-body,[data-rs-scroll],.admin-audience-grid) { scrollbar-width: thin; scrollbar-color: color-mix(in srgb,var(--t-accent) 65%,var(--t-muted)) var(--t-surface); }
+html:has(.rs-studio-shell dialog[open]), .rs-studio-shell:has(dialog[open]) { overflow: hidden; }
+.rs-studio-shell #rs-create:has(dialog[open]) [data-rs-scroll] { overflow: hidden; }
+.rs-access .rs-place-panel { position: fixed; inset: 0 0 0 auto; margin: 0; box-sizing: border-box; padding: 0; width: min(35rem,100vw);
+    height: 100dvh; max-width: 100vw; max-height: 100dvh; border: var(--rs-line); background: var(--t-surface); color: var(--t-text); overflow: hidden; }
+.rs-place-panel[open] { display: grid; grid-template-rows: auto minmax(0,1fr) auto; }
+.rs-place-panel::backdrop { background: rgb(0 0 0/.42); }
+.rs-access .rs-place-panel :is(header,footer) { display: flex; align-items: center; justify-content: space-between; gap: .65rem; flex-wrap: wrap; margin: 0; padding: .85rem 1rem; border-block: var(--rs-line); }
+.rs-place-panel footer span { flex: 1; min-width: 8rem; }
+.rs-place-body { min-width: 0; overflow: auto; overscroll-behavior: contain; padding: 1rem; overflow-wrap: anywhere; }
+.rs-place-body li { padding: .65rem 0; border-bottom: var(--rs-line); }
+.rs-place-body :is(input:not([type=checkbox]),select,textarea) { display: block; width: 100%; box-sizing: border-box; margin-block: .4rem 1rem; }
+.rs-access fieldset.rs-place { grid-template-columns: 6rem 5rem minmax(10rem,2fr) minmax(7rem,1fr) auto; gap: .6rem; padding: .75rem; }
+.rs-access fieldset.rs-place:has([name=assignment]) { grid-template-columns: 6rem 5rem repeat(2,minmax(0,1fr)); }
+.rs-place legend { max-width: 100%; font-weight: 600; overflow-wrap: anywhere; color: var(--t-text); }
+.rs-place [data-remove] { justify-self: start; }
+.rs-place :is(input,select) { box-sizing: border-box; min-width: 0; }
+@media(max-width: 1050px) {
+    .rs-access fieldset.rs-place, .rs-access fieldset.rs-place:has([name=assignment]) { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .rs-access .rs-place label:has([name=subject],[name=assignment]) { grid-column: 1/-1; }
+}
+@media(prefers-reduced-motion:no-preference) {
+    .rs-place-panel[open] { animation: rs-panel-enter .18s ease-out; }
+    @keyframes rs-panel-enter { from { transform: translateX(1.5rem); opacity: .6; } }
+}
+.rs-grants > .rs-hero { width: 100%; margin: 0; }
+.rs-access #rs-share [data-grant] { display: flex; align-items: center; gap: .7rem; border-top: var(--rs-line); padding: .8rem .3rem; cursor: pointer; }
+.rs-access #rs-share [data-grant]:is(:hover,:has(:checked)) { background: var(--t-soft); }
+.rs-access #rs-share [data-grant] input[type=checkbox] { width: 1.2rem; height: 1.2rem; min-height: 0; flex: none; accent-color: var(--t-accent); }
+.rs-access .rs-grants .rs-place-panel :is(input,select) { width: 100%; }
+.rs-access .rs-grants .rs-place-panel form { display: block; }
+.rs-access .rs-grants { align-items: stretch; }
+.rs-access .rs-place-panel .rs-place-body { min-height: 0; }
