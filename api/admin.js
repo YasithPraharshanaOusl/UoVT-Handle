@@ -3,8 +3,40 @@ import { adminMay } from '../lib/admin-auth.js';
 import { COVER_MODES, validCoverSelection } from '../lib/resource-cover-store.js';
 import { clearLibraryCache } from '../lib/library-data.js';
 import { SPECIAL_DAYS, AVURUDU_EFFECTS, avuruduEnabledEffects, colomboDateString, localDateTimeMs } from '../lib/special-day-effects.js';
+import { cleanString, parseId } from '../lib/api-validate.js';
 
 export function registerAdminApi(app) {
+    app.get('/team/admin/api/resource-studio/resources/:id/placements', async (req, res) => {
+        res.setHeader('Cache-Control', 'no-store');
+        try {
+            const store = app.locals.portalStore;
+            if (!await adminMay(req, store, 'admin.settings.manage')) return res.status(401).json({ error: 'Admin authentication is required.' });
+            if (process.env.RESOURCE_PLACEMENTS !== 'on') return res.status(404).json({ error: 'Academic access is unavailable.' });
+            const resourceId = parseId(req.params?.id);
+            const rawQuery = req.query?.q;
+            const rawPage = req.query?.page;
+            if (!resourceId || (rawQuery !== undefined && (typeof rawQuery !== 'string' || rawQuery.length > 100)) ||
+                (rawPage !== undefined && (typeof rawPage !== 'string' || !/^[1-9]\d{0,4}$/.test(rawPage) || Number(rawPage) > 10000))) {
+                return res.status(400).json({ error: 'Invalid placement query.' });
+            }
+            if (typeof store.getResourcePlacementPage !== 'function') return res.status(503).json({ error: 'Academic access is temporarily unavailable.' });
+            const result = await store.getResourcePlacementPage(resourceId, {
+                query: cleanString(rawQuery, 100), page: rawPage === undefined ? 1 : Number(rawPage), pageSize: 5
+            });
+            return res.json({
+                items: result.items.map(row => ({
+                    id: String(row.id), university: row.university_name, faculty: row.faculty_name,
+                    department: row.department_name, degree: row.degree_name, degreeId: row.degree_course_id, studyYear: row.study_year,
+                    semester: row.semester, subject: row.subject_title, moduleCode: row.module_code,
+                    lecturer: row.lecturer_name, curriculum: row.curriculum_label
+                })),
+                total: result.total, page: result.page, pageSize: result.pageSize, pageCount: result.pageCount
+            });
+        } catch {
+            return res.status(503).json({ error: 'Academic access is temporarily unavailable.' });
+        }
+    });
+
     app.get('/team/admin/api/resource-covers', async (req, res) => {
         res.setHeader('Cache-Control', 'no-store');
         try {

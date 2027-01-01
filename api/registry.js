@@ -48,6 +48,7 @@ export const API_ROUTES = [
     { group: 'Representative', method: 'GET', path: '/api/representative/messages', access: 'representative', summary: 'Chat with the admin (?after=id).', answers: '200 { messages }' },
     { group: 'Representative', method: 'POST', path: '/api/representative/messages', access: 'representative', summary: 'Send a message to the admin.', body: '{ message }', answers: '201' },
     // Admin
+    { group: 'Admin', method: 'GET', path: '/team/admin/api/resource-studio/resources/:id/placements', access: 'admin', summary: 'A private, paged view of one resource’s academic placements.', answers: '200 { items, total, page, pageSize, pageCount }, 400, 401, 404, 503' },
     { group: 'Admin', method: 'GET', path: '/team/admin/api/resource-covers', access: 'admin', summary: 'Read automatic cover status counts and up to 100 problem or fallback resources.', answers: '200 { counts, issues }, 401, 503' },
     { group: 'Admin', method: 'POST', path: '/team/admin/api/resource-covers', access: 'admin', summary: 'Generate a bounded batch of automatic cover URLs.', body: '{ mode: missing|failed|unsupported|refresh, after: number }', answers: '200 progress, 400, 401, 409 busy, 503' },
     { group: 'Admin', method: 'GET', path: '/team/admin/api/navigation-counts', access: 'admin', summary: 'Unread counts for the admin menu.', answers: '200 { messages, support }' },

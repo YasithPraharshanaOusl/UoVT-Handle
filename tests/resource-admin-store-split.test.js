@@ -6,7 +6,7 @@ import { createResourceAdminStore } from '../lib/resource-admin-store.js';
 import { createPortalStore } from '../lib/portal-store.js';
 
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
-const NAMES = ['getAdminResources', 'getResourceBatches', 'updateResourceDetails', 'setResourceActive', 'deleteResource', 'updateResourceVisibility'];
+const NAMES = ['getAdminResources', 'getResourceBatches', 'getResourcePlacementPage', 'updateResourceDetails', 'setResourceActive', 'deleteResource', 'updateResourceVisibility'];
 
 function setup({ rowCount = 1, rows = [], activeDepartments = 2, updated = 1 } = {}) {
     const queries = [], clientQueries = [];
@@ -32,7 +32,7 @@ function setup({ rowCount = 1, rows = [], activeDepartments = 2, updated = 1 } =
     return { store, queries, clientQueries, released: () => released };
 }
 
-test('the factory returns exactly the six functions', () => {
+test('the factory returns its resource management functions', () => {
     assert.deepEqual(Object.keys(setup().store).sort(), [...NAMES].sort());
 });
 
