@@ -49,7 +49,7 @@ test('DEG-06: resource store saves semester, study_year, programme, admin_only, 
     assert.equal(saved[0][2], 2, 'year resource stores study_year = 2');
     assert.equal(saved[1][1], null, 'programme resource stores NULL semester');
     assert.equal(saved[1][2], null, 'programme resource stores NULL study_year');
-    assert.equal(saved[1][8], true, 'admin-only resource stores admin_only = true');
+    assert.equal(saved[1][9], true, 'admin-only resource stores admin_only = true');
 
     const lib = await rStore.getPortalDatabase(1, null);
     assert.equal(lib.notes['3'].length, 1);
