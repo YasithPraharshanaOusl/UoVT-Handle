@@ -30,12 +30,13 @@ function filter(box) {
 
 document.addEventListener('input', event => {
     if (event.target.matches('[data-filter]')) filter(event.target);
-    else changed(event.target.closest('[data-guard]'));
+    else changed(event.target.closest('[data-guard], [data-resource-studio-workspace]'));
 });
 // Enter in a filter box must not save the form.
 document.addEventListener('keydown', event => { if (event.key === 'Enter' && event.target.matches('[data-filter]')) event.preventDefault(); });
 // Saving one form still warns if the other has unsaved changes.
 document.addEventListener('submit', event => {
+    if (event.defaultPrevented) return;
     dirty.delete(event.target);
     if (!dirty.size) window.removeEventListener('beforeunload', warn);
 });
@@ -44,13 +45,15 @@ if (places) setupPlacements();
 
 function setupPlacements() {
     const form = places.closest('form');
-    const panel = form.closest('section').querySelector('.rs-place-panel');
+    const inlineRoot = places.closest('[data-resource-studio-placement]');
+    const panel = (inlineRoot?.closest('section') || form?.closest('section'))?.querySelector('.rs-place-panel');
+    if (!form || !panel) return;
     const pick = selector => panel.querySelector(selector);
     const message = pick('[data-place-message]');
     const apply = pick('[data-place-apply]');
     const dept = pick('[data-departments]');
     const courses = pick('[data-course-scroll]');
-    const review = form.querySelector('[data-review]');
+    const review = inlineRoot?.querySelector('[data-review]') || form.querySelector('[data-review]');
     const template = form.querySelector('[data-place-template]');
     const staff = [...form.querySelector('[data-teachers]').content.querySelectorAll('option')];
     const targets = new Map([...document.querySelectorAll('#bulk option[value], [data-place-targets] option[value]')].filter(o => o.value && !o.disabled).map(o => [o.value, o]));
@@ -58,7 +61,8 @@ function setupPlacements() {
     const input = (row, key) => row.querySelector(`[name="${key}"]`);
     const chosen = () => [...courses.querySelectorAll('input:checked')];
     const original = fields().map(row => input(row, 'target').value);
-    const inline = form.hasAttribute('data-placement-inline');
+    const inline = Boolean(inlineRoot || form.hasAttribute('data-placement-inline'));
+    const workspaceInline = Boolean(inlineRoot);
     const resourceForm = inline ? document.querySelector('#resourceForm') : null;
     const placementPayload = () => fields().map(row => {
         const value = key => input(row, key)?.value.trim() || '';
@@ -70,6 +74,22 @@ function setupPlacements() {
     let mode;
     let confirmed = false;
     let resumeResourceSave = false;
+    function restoreResourceSave(message) {
+        const save = resourceForm?.querySelector('[data-wizard-save]');
+        if (save) {
+            save.disabled = false;
+            save.textContent = 'Save resource';
+        }
+        const summary = resourceForm?.querySelector('[data-resource-save-summary]');
+        if (summary) summary.textContent = message;
+    }
+
+    panel.addEventListener('close', () => {
+        if (!resumeResourceSave) return;
+        resumeResourceSave = false;
+        restoreResourceSave('Placement review canceled. Save again to review these changes.');
+    });
+
     function refresh() {
         document.querySelector('[data-place-count]').textContent = fields().length + ' / 100 placements';
     }
@@ -133,7 +153,8 @@ function setupPlacements() {
         }
         const sync = () => {
             refreshTree();
-            message.textContent = chosen().length + ' degrees selected';
+            const count = chosen().length;
+            message.textContent = `${count} degree${count === 1 ? '' : 's'} selected`;
         };
         const refreshTree = bindAcademicTree(panel, sync);
         courses.addEventListener('change', sync);
@@ -163,7 +184,14 @@ function setupPlacements() {
     }
     function preview(resume = false) {
         resumeResourceSave = false;
-        if (!form.reportValidity()) return;
+        const invalid = fields().flatMap(row => [...row.querySelectorAll('input, select, textarea')])
+            .find(control => control.required && !control.checkValidity());
+        if (invalid) {
+            invalid.reportValidity();
+            invalid.focus();
+            if (resume) restoreResourceSave('Complete academic placement details before saving.');
+            return;
+        }
         const seen = new Set();
         const list = pick('[data-review-list]');
         list.replaceChildren();
@@ -179,6 +207,7 @@ function setupPlacements() {
                 box.setCustomValidity(problem);
                 box.reportValidity();
                 box.setCustomValidity('');
+                if (resume) restoreResourceSave('Correct the academic placement details before saving.');
                 return;
             }
             seen.add(key);
@@ -191,7 +220,14 @@ function setupPlacements() {
         resumeResourceSave = resume;
         open('review', 'Review placements');
         const removed = original.filter(key => !fields().some(row => input(row, 'target').value === key));
-        message.textContent = list.children.length ? `${list.children.length} placements · ${removed.length} destinations removed` : 'All extra placements will be removed.';
+        const count = list.children.length;
+        message.textContent = count
+            ? `${count} placement${count === 1 ? '' : 's'} · ${removed.length} destinations removed`
+            : 'All extra placements will be removed.';
+        if (resume) {
+            const summary = resourceForm?.querySelector('[data-resource-save-summary]');
+            if (summary) summary.textContent = 'Review and confirm academic placements before saving the resource.';
+        }
     }
 
     resourceForm?.addEventListener('submit', event => {
@@ -232,7 +268,8 @@ function setupPlacements() {
         changed(form);
         refresh();
     });
-    form.addEventListener('submit', event => {
+    if (workspaceInline) review.addEventListener('click', () => preview());
+    else form.addEventListener('submit', event => {
         if (confirmed) return;
         event.preventDefault();
         event.stopPropagation();
@@ -256,7 +293,11 @@ function setupPlacements() {
                     if (resumeResourceSave) {
                         resumeResourceSave = false;
                         const save = resourceForm?.querySelector('[data-wizard-save]');
-                        if (save && !save.disabled) resourceForm.requestSubmit(save);
+                        if (save) {
+                            save.disabled = false;
+                            save.textContent = 'Save resource';
+                            resourceForm.requestSubmit(save);
+                        }
                     }
                     return;
                 }

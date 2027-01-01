@@ -91,6 +91,8 @@ export default async function(req, res) {
         // Two pages share this file: one link at a time, or a whole file (server.js sets req.resourceTab for /team/admin/import).
         const createOnly = req.resourceStudio === true;
         const importTab = req.resourceTab === 'import';
+        const studioWorkspace = createOnly && !importTab
+            && !(req.path === '/team/resource-studio/create' && req.query?.panel === '1');
         let message = ''; let importedLinks = []; let nextAction = '';
         let messageType = '';
         if (req.method === 'POST') {
@@ -225,12 +227,14 @@ export default async function(req, res) {
         const placementComposer = placementEnabled && !importTab ? `
             <p class="admin-field-hint" data-placement-save-status role="status">${retainedPlacements.length ? 'Review the retained placements before saving.' : 'No additional semester placements selected. Resource Access remains controlled by the selections above.'}</p>
             <div hidden><select data-place-targets>${placementChoices(placementTargets)}</select></div>
-            ${placementEditor({ id: 0, subject_title: String(kept.title || '').slice(0, 200) }, placementTargets, retainedPlacements, '', placementTeachers, { inline: true })}` : '';
-        const previewPanel = placementEnabled && !importTab ? `<aside class="rs-create-preview" aria-label="Live Student preview and Access">
+            ${placementEditor({ id: 0, subject_title: String(kept.title || '').slice(0, 200) }, placementTargets, retainedPlacements, '', placementTeachers, { inline: true, workspace: studioWorkspace })}` : '';
+        const previewPanel = studioWorkspace || placementEnabled && !importTab ? `<aside class="rs-create-preview" aria-label="Live Student preview and Access">
             <details class="rs-create-preview-sheet" open><summary>Student preview</summary>
             <div class="rs-create-preview-card"><span class="admin-preview-badge">SIMULATED STUDENT PREVIEW</span>
-                <p data-rs-preview-meta>Category · Semester</p><div data-student-card-preview></div>
-                <p data-rs-preview-access role="status">Choose Access to see the visibility summary.</p></div></details>
+                <p data-rs-preview-meta>Category · Semester</p>
+                <p class="rs-create-preview-type">Resource type · <span data-rs-preview-type>Other website</span></p>
+                <div data-student-card-preview></div>
+                <p class="rs-create-preview-access" data-rs-preview-access role="status">Choose Access to see the visibility summary.</p></div></details>
             <p class="rs-create-preview-note">Preview is illustrative. Only server-validated Access rules determine student visibility.</p></aside>` : '';
 
         const keptDepartments = new Set(normalizeDepartmentIds(kept.departmentIds));
@@ -283,7 +287,7 @@ export default async function(req, res) {
         // Six choices: common, only admin, university, faculty, selected departments, or (where applicable) selected degree courses.
         const presetOwner = await adminUsername(store);
         const visibilityFieldset = (legend, publicText, { mode, departments: preselected, courses: preselectedCourses, presets = false }) => `<fieldset class="admin-visibility">
-                <legend>${legend}</legend>
+                <legend>${studioWorkspace ? 'Access' : legend}</legend>
                 <label class="admin-choice"><input type="radio" name="visibilityMode" value="public"${mode === 'public' ? ' checked' : ''}><span title="${publicText}">All registered students</span></label>
                 ${activeUniversities.length ? `<label class="admin-choice"><input type="radio" name="visibilityMode" value="university"${mode === 'university' ? ' checked' : ''}><span>Whole university</span></label><div class="admin-university-choices" hidden>${universityPicker()}</div>` : ''}
                 ${activeFaculties.length ? `<label class="admin-choice"><input type="radio" name="visibilityMode" value="faculty"${mode === 'faculty' ? ' checked' : ''}><span>Whole faculty</span></label><div class="admin-faculty-choices" hidden>${facultyPicker()}</div>` : ''}
@@ -294,7 +298,7 @@ export default async function(req, res) {
                 <label class="admin-choice"><input type="radio" name="visibilityMode" value="admin"${mode === 'admin' ? ' checked' : ''}><span>Admin only</span></label>
                 <dialog class="admin-audience-dialog" data-audience-dialog aria-labelledby="audienceDialogTitle">
                     <div class="admin-audience-dialog-head">
-                        <div><h3 id="audienceDialogTitle">Configure access</h3><p>Search and select the departments or degree courses that can view these resources.</p></div>
+                        <div><h3 id="audienceDialogTitle">${studioWorkspace ? 'Choose Access' : 'Configure access'}</h3><p>Search and select the departments or degree courses that can view these resources.</p></div>
                         <button class="admin-link-button" type="button" data-audience-cancel aria-label="Close access selector">Close</button>
                     </div>
                     <div class="admin-audience-dialog-body">
@@ -304,9 +308,10 @@ export default async function(req, res) {
                     <div class="admin-audience-dialog-actions">
                         <p class="admin-audience-validation" data-audience-validation role="status" aria-live="polite"></p>
                         <button class="admin-secondary-button" type="button" data-audience-cancel>Cancel</button>
-                        <button class="admin-secondary-button" type="button" data-audience-back>← Back</button>
+                        ${studioWorkspace ? '' : `<button class="admin-secondary-button" type="button" data-audience-back>← Back</button>
                         <button class="admin-secondary-button" type="button" data-audience-apply>Apply Selection</button>
-                        <button class="admin-button" type="button" data-audience-next>${importTab ? 'Continue' : 'Next Step →'}</button>
+                        <button class="admin-button" type="button" data-audience-next>${importTab ? 'Continue' : 'Next Step →'}</button>`}
+                        ${studioWorkspace ? '<button class="admin-button" type="button" data-audience-apply>Apply selection</button>' : ''}
                     </div>
                 </dialog>
                 ${presets ? `<details class="resource-presets"><summary>Saved access presets</summary><div class="admin-audience-presets" data-audience-presets data-preset-owner="${escapeHtml(String(presetOwner || ''))}">
@@ -317,20 +322,20 @@ export default async function(req, res) {
                 </div></details>` : ''}
             </fieldset>`;
 
-        const singleForm = importTab ? '' : `        <form method="POST" action="/team/admin/submit" id="resourceForm">
+        const singleForm = importTab ? '' : `        <form method="POST" action="${studioWorkspace ? '/team/resource-studio/create' : '/team/admin/submit'}" id="resourceForm"${studioWorkspace ? ' data-resource-studio-workspace' : ''}>
             ${placementEnabled && !studioPanel ? `<input type="hidden" name="placementPayload" value="${escapeHtml(retainedPlacements.length ? kept.placementPayload : '[]')}">` : ''}
-            <nav class="admin-resource-progress" aria-label="Resource form progress" data-form-progress>
+            ${studioWorkspace ? '' : `<nav class="admin-resource-progress" aria-label="Resource form progress" data-form-progress>
                 <div class="admin-resource-progress-head"><strong>Quick setup</strong><span data-progress-count aria-live="polite">0 of 4 steps ready</span></div>
                 <ol>
                     ${[['stepWho', 'Access'], ['stepWhat', 'Scope'], ['stepLink', 'Link details'], ['stepSave', 'Review']].map(([id, label], index) => `<li data-progress-item="${index + 1}"><a href="#${id}"><span class="admin-progress-number">${index + 1}</span><span class="admin-progress-label">${label}</span><span class="admin-progress-state" data-progress-state>To do</span></a></li>`).join('')}
                 </ol>
-            </nav>
-            <section class="admin-step" data-wizard-step="1" aria-labelledby="stepWho">
-                <div class="admin-step-head"><span class="admin-step-num" aria-hidden="true">1</span><h2 id="stepWho">Who can see it?</h2></div>
+            </nav>`}
+            <section class="admin-step${studioWorkspace ? ' rs-authoring-section' : ''}" data-wizard-step="1" aria-labelledby="stepWho">
+                <div class="admin-step-head">${studioWorkspace ? '' : '<span class="admin-step-num" aria-hidden="true">1</span>'}<h2 id="stepWho">${studioWorkspace ? 'Resource Access' : 'Who can see it?'}</h2></div>
                 ${visibilityFieldset('Configure access', 'Public — all registered students, including other universities', { mode: keptMode, departments: keptDepartments, courses: keptCourses, presets: true })}
             </section>
-            <section class="admin-step" data-wizard-step="2" aria-labelledby="stepWhat" hidden>
-                <div class="admin-step-head"><span class="admin-step-num" aria-hidden="true">2</span><h2 id="stepWhat">Category and study period</h2></div>
+            <section class="admin-step${studioWorkspace ? ' rs-authoring-section' : ''}" data-wizard-step="2" aria-labelledby="stepWhat"${studioWorkspace ? '' : ' hidden'}>
+                <div class="admin-step-head">${studioWorkspace ? '' : '<span class="admin-step-num" aria-hidden="true">2</span>'}<h2 id="stepWhat">${studioWorkspace ? 'Resource information' : 'Category and study period'}</h2></div>
                 <p class="admin-field-hint" data-audience-first role="status" hidden>Configure access first</p>
                 <fieldset class="admin-scope-picker" data-resource-scope-picker>
                     <legend>Applies to</legend>
@@ -348,12 +353,12 @@ export default async function(req, res) {
                         <input type="hidden" name="semNumber" data-fixed-semester value="${keptScope === 'common' ? '0' : '9'}"${keptScope === 'semester' ? ' disabled' : ''}>
                         <p class="admin-field-hint" id="semesterCaption" data-semester-caption aria-live="polite">Appears in the Semester 1 tab for semester-specific subjects and resources.</p></div>
                     <div class="admin-form-group"><label for="batch">Batch (optional)</label>
-                        <input id="batch" type="text" name="batch" maxlength="20" autocomplete="off" placeholder="For example: 20/21 or 24" value="${escapeHtml(kept.batch || '')}">
-                        <p class="admin-field-hint">Which batch is this for? Students see it beside the link, and you can filter by it.</p></div>
+                            <input id="batch" type="text" name="batch" maxlength="20" autocomplete="off" placeholder="For example: 20/21 or 24"${studioWorkspace ? ' aria-describedby="batchHint"' : ''} value="${escapeHtml(kept.batch || '')}">
+                            <p class="admin-field-hint"${studioWorkspace ? ' id="batchHint" role="status"' : ''}>Which batch is this for? Students see it beside the link, and you can filter by it.</p></div>
                 </div>
             </section>
-            <section class="admin-step" data-wizard-step="3" aria-labelledby="stepLink" hidden>
-                <div class="admin-step-head"><span class="admin-step-num" aria-hidden="true">3</span><h2 id="stepLink">Link details</h2></div>
+            <section class="admin-step${studioWorkspace ? ' rs-authoring-section' : ''}" data-wizard-step="3" aria-labelledby="stepLink"${studioWorkspace ? '' : ' hidden'}>
+                <div class="admin-step-head">${studioWorkspace ? '' : '<span class="admin-step-num" aria-hidden="true">3</span>'}<h2 id="stepLink">${studioWorkspace ? 'Resource details' : 'Link details'}</h2></div>
                 <div class="admin-form-group"><label for="title">Subject or title</label>
                     <input id="title" type="text" name="title" maxlength="160" placeholder="For example: Mathematics for IT (IT1101)" value="${escapeHtml(kept.title || '')}" required></div>
                 <div class="admin-form-group"><label for="description">Description <span class="admin-field-optional">Optional</span></label>
@@ -369,15 +374,24 @@ export default async function(req, res) {
                         <input id="label" type="text" name="label" maxlength="120" placeholder="Open resource" value="${escapeHtml(kept.label || '')}" required>
                         <button class="admin-link-button" type="button" data-suggest-label hidden></button></div>
                 </div>
-                <div class="admin-step-grid">
+                ${studioWorkspace ? '' : `<div class="admin-step-grid">
                     <div class="admin-form-group"><label for="subjectImageSample">Cover image (optional)</label>
                         <select id="subjectImageSample" name="subjectImageSample"><option value="">Automatic cover</option>${SAMPLE_PICTURES.map(item => `<option value="${escapeHtml(item.value)}"${item.value === kept.subjectImageSample ? ' selected' : ''}>${escapeHtml(item.label)}</option>`).join('')}</select></div>
                     <div class="admin-form-group"><label for="subjectImageUrl">Custom image URL (optional)</label>
                         <input id="subjectImageUrl" aria-describedby="coverUrlHint" type="url" name="subjectImageUrl" maxlength="2048" inputmode="url" placeholder="https://..." autocomplete="off" value="${escapeHtml(kept.subjectImageUrl || '')}">
                         <p class="admin-field-hint" id="coverUrlHint" role="status">A custom URL overrides the sample. Leave both blank to keep an existing cover.</p></div>
-                </div>
+                </div>`}
             </section>
-            <section class="admin-step admin-step-last" data-wizard-step="4" aria-labelledby="stepSave" hidden>
+            ${studioWorkspace ? `<section class="admin-step rs-authoring-section" data-wizard-step="4" aria-labelledby="stepCover">
+                <div class="admin-step-head"><h2 id="stepCover">Cover and appearance</h2></div>
+                <div class="admin-step-grid">
+                    <div class="admin-form-group"><label for="subjectImageSample">Cover image (optional)</label>
+                        <select id="subjectImageSample" name="subjectImageSample"><option value="">Automatic cover</option>${SAMPLE_PICTURES.map(item => `<option value="${escapeHtml(item.value)}"${item.value === kept.subjectImageSample ? ' selected' : ''}>${escapeHtml(item.label)}</option>`).join('')}</select></div>
+                    <div class="admin-form-group"><label for="subjectImageUrl">Custom image URL (optional)</label>
+                        <input id="subjectImageUrl" aria-describedby="coverUrlHint" type="url" name="subjectImageUrl" maxlength="2048" inputmode="url" placeholder="https://..." autocomplete="off" value="${escapeHtml(kept.subjectImageUrl || '')}">
+                        <p class="admin-field-hint" id="coverUrlHint" role="status">A custom URL overrides the sample. The live preview shows the selected cover.</p></div>
+                </div>
+            </section>` : `<section class="admin-step admin-step-last" data-wizard-step="4" aria-labelledby="stepSave" hidden>
                 <div class="admin-step-head"><span class="admin-step-num" aria-hidden="true">4</span><h2 id="stepSave">Check and save</h2></div>
                 <div class="admin-review-grid">
                     <article class="admin-student-preview" aria-label="Student card preview">
@@ -397,14 +411,14 @@ export default async function(req, res) {
                         </ul>
                     </aside>
                 </div>
-            </section>
+            </section>`}
+            ${studioWorkspace ? placementComposer : ''}
             <div class="admin-resource-footer">
-                <p class="admin-resource-save-summary" data-resource-save-summary role="status" aria-live="polite">Complete the required fields to save · Access: 0 departments</p>
+                <p class="admin-resource-save-summary" data-resource-save-summary role="status" aria-live="polite" tabindex="-1">${studioWorkspace ? 'Choose Access, complete the resource details, then save.' : 'Complete the required fields to save · Access: 0 departments'}</p>
                 <div class="admin-resource-footer-actions">
-                    <a class="admin-secondary-button" href="/team/admin/dashboard">Cancel</a>
-                    <button class="admin-secondary-button" type="button" data-wizard-back hidden>← Back</button>
-                    <button class="admin-button" type="button" data-wizard-next>Next Step →</button>
-                    <button class="admin-button" type="submit" data-wizard-save hidden>Save resource</button>
+                    <a class="admin-secondary-button" href="${studioWorkspace ? '/team/resource-studio/library' : '/team/admin/dashboard'}">Cancel</a>
+                    ${studioWorkspace ? '' : '<button class="admin-secondary-button" type="button" data-wizard-back hidden>← Back</button><button class="admin-button" type="button" data-wizard-next>Next Step →</button>'}
+                    <button class="admin-button" type="submit" data-wizard-save${studioWorkspace ? '' : ' hidden'}>Save resource</button>
                 </div>
             </div>
         </form>`;
@@ -427,7 +441,7 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
     <main id="admin-main" tabindex="-1" class="admin-container admin-form-container admin-add-resource">
         ${importTab
             ? pageHeader({ title: 'Add learning resources', intro: 'Import many links at once from a CSV or Excel file. Only secure https:// links are accepted.' })
-            : pageHeader({ title: 'Add learning resources', intro: 'Four short steps. Students see the link in their library straight away. Only secure https:// links are accepted.' })}
+            : pageHeader({ title: 'Add resource', intro: 'Set student access, choose its academic scope, and add a secure learning link. Preview the student card as you go.' })}
         ${sectionTabs('resources', importTab ? 'import' : 'single', {}, { noLoading: true })}
         ${message ? `<div class="admin-alert ${messageType}" role="${messageType === 'success' ? 'status' : 'alert'}">${escapeHtml(message)}${nextAction ? `<p><a class="admin-secondary-button" href="${escapeHtml(nextAction)}">Continue to Academic access</a></p>` : ''}</div>` : ''}${mapImportedCard(importedLinks)}
         ${importTab ? `        <section class="admin-bulk-import" aria-labelledby="bulkTitle">
@@ -550,7 +564,7 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
                         <button class="admin-button" type="submit" data-import-submit hidden disabled>Import links</button></div>
                 </div>
             </form>
-        </section>` : `<div class="rs-create-grid"><div class="rs-create-main">${singleForm}${placementComposer}</div>${previewPanel}</div>`}
+        </section>` : `<div class="rs-create-grid"><div class="rs-create-main">${singleForm}${studioWorkspace ? '' : placementComposer}</div>${previewPanel}</div>`}
     </main>
     <script src="/js/category-icons.js" defer></script>
     <script src="/js/library-card.js" defer></script>

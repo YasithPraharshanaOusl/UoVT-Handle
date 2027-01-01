@@ -264,21 +264,116 @@
 
 /* Add Resource keeps the student card in view while the four-step editor is completed. */
 .rs-studio-shell #admin-main.rs-create .rs-create-grid {
-    display: grid; grid-template-columns: minmax(0, 1.64fr) minmax(18rem, 1fr);
+    display: grid; grid-template-columns: minmax(0, 1.64fr) minmax(18rem, .96fr);
     align-items: start; gap: clamp(1rem, 2vw, 1.5rem); min-width: 0;
+    width: 100%; max-width: 84rem; margin-inline: auto;
 }
+.rs-studio-shell #admin-main.rs-create .rs-create-grid:not(:has(.rs-create-preview)) { grid-template-columns: minmax(0, 1fr); }
 .rs-create-main { min-width: 0; }
 .rs-create-preview {
     position: sticky; top: calc(var(--rs-header, 3.8rem) + 1rem);
-    min-width: 0; padding: 1rem; border: var(--rs-line); border-radius: var(--rs-radius);
-    background: var(--t-surface); color: var(--t-text);
+    min-width: 0; padding: 1rem; border: var(--rs-line); border-radius: var(--r-lg, var(--rs-radius));
+    background: var(--t-surface); color: var(--t-text); box-shadow: var(--elev-1);
 }
-.rs-create-preview-sheet > summary { color: var(--t-text); font-size: 1.05rem; font-weight: 650; }
-.rs-create-preview-card { margin-top: .75rem; }
+.rs-create-preview-sheet > summary {
+    display: flex; align-items: center; min-height: 2rem; color: var(--t-text);
+    font-size: 1.05rem; font-weight: 700; cursor: pointer;
+}
+.rs-create-preview-card {
+    display: grid; gap: .75rem; margin-top: .85rem; padding: .85rem;
+    border: var(--rs-line); border-radius: var(--r-md, .65rem); background: var(--t-surface-muted);
+}
+.rs-create-preview-card [data-student-card-preview] { min-width: 0; }
 .rs-create-preview-card > p { color: var(--t-muted); font-size: .92rem; }
-.rs-create-preview-note { margin: .75rem 0 0; color: var(--t-muted); font-size: .86rem; line-height: 1.45; }
+.rs-create-preview-note {
+    margin: .85rem 0 0; padding-top: .75rem; border-top: var(--rs-line);
+    color: var(--t-muted); font-size: .86rem; line-height: 1.5;
+}
 .rs-create-main[data-step="3"] + .rs-create-preview { display: none; }
 .rs-create-main [data-placement-save-status] { margin-block: .75rem 0; }
+.rs-studio-shell #admin-main.rs-create .rs-create-grid {
+    grid-template-columns: minmax(0, 1.68fr) minmax(19rem, .92fr);
+    gap: clamp(1.25rem, 2.4vw, 2.25rem);
+    max-width: 78rem;
+}
+.rs-studio-shell #admin-main.rs-create .rs-create-main { min-width: 0; }
+.rs-studio-shell #admin-main.rs-create #resourceForm[data-resource-studio-workspace] {
+    display: grid; grid-template-columns: minmax(0, 1fr); gap: 0;
+    width: 100%; max-width: none; margin: 0;
+}
+.rs-studio-shell #admin-main.rs-create .rs-authoring-section {
+    display: grid; gap: 1rem; min-width: 0; margin: 0; padding: 1.35rem 0;
+    border: 0; border-bottom: var(--rs-line); border-radius: 0;
+    background: transparent; box-shadow: none;
+}
+.rs-studio-shell #admin-main.rs-create .rs-authoring-section:first-of-type { border-top: var(--rs-line); }
+.rs-studio-shell #admin-main.rs-create .rs-authoring-section > .admin-step-head { margin: 0; }
+.rs-studio-shell #admin-main.rs-create .rs-authoring-section > .admin-step-head h2 {
+    color: var(--t-text); font-size: 1.1rem; font-weight: 680; letter-spacing: -.01em;
+}
+.rs-studio-shell #admin-main.rs-create .rs-authoring-section .admin-step-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem 1rem;
+}
+.rs-studio-shell #admin-main.rs-create .rs-authoring-section .admin-form-group { min-width: 0; margin: 0; }
+.rs-studio-shell #admin-main.rs-create .rs-authoring-section .admin-form-group label {
+    display: flex; align-items: baseline; flex-wrap: wrap; gap: .3rem;
+}
+.rs-studio-shell #admin-main.rs-create .rs-authoring-section :is(input:not([type=checkbox],[type=radio]),select,textarea) {
+    min-width: 0; width: 100%; max-width: 100%; box-sizing: border-box;
+}
+.rs-studio-shell #admin-main.rs-create .rs-authoring-section .admin-scope-picker {
+    padding: .8rem; border-radius: var(--r-md); background: var(--t-surface-muted);
+}
+.rs-studio-shell #admin-main.rs-create .rs-authoring-section .admin-scope-options { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.rs-studio-shell #admin-main.rs-create .rs-authoring-section .admin-scope-choice { min-height: 3.75rem; padding: .65rem; }
+.rs-studio-shell #admin-main.rs-create .rs-authoring-section .admin-visibility { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.rs-studio-shell #admin-main.rs-create .rs-authoring-section .admin-audience-trigger { padding: .2rem 0 0; }
+.rs-studio-shell #admin-main.rs-create .rs-authoring-section .resource-presets { margin-top: .3rem; }
+.rs-studio-shell #admin-main.rs-create .rs-authoring-section .admin-audience-presets {
+    margin-top: .45rem; padding: .8rem; border: var(--rs-line); border-radius: var(--r-md); background: var(--t-surface-muted);
+}
+.rs-studio-shell #admin-main.rs-create .rs-section:has([data-resource-studio-placement]) {
+    min-width: 0; margin: 0; padding: 1.35rem 0; border-bottom: var(--rs-line);
+}
+.rs-studio-shell #admin-main.rs-create .rs-section > h2 { margin: 0 0 .45rem; font-size: 1.1rem; }
+.rs-studio-shell #admin-main.rs-create .rs-section > p { max-width: 78ch; }
+.rs-studio-shell #admin-main.rs-create [data-placement-save-status] { margin: .65rem 0; }
+.rs-studio-shell #admin-main.rs-create .rs-section .rs-actions { gap: .55rem; }
+.rs-studio-shell #admin-main.rs-create .rs-section [data-place-count] { color: var(--t-muted); font-variant-numeric: tabular-nums; }
+.rs-studio-shell #admin-main.rs-create .rs-place { border-radius: var(--r-md); background: var(--t-surface-muted); }
+.rs-studio-shell #admin-main.rs-create .admin-resource-footer {
+    position: static;
+    margin: 1rem 0 0; padding: .7rem .85rem; border-radius: var(--r-md);
+    background: var(--t-surface); box-shadow: var(--elev-2);
+}
+.rs-studio-shell #admin-main.rs-create .admin-resource-save-summary { min-width: 0; overflow-wrap: anywhere; }
+.rs-studio-shell #admin-main.rs-create .rs-create-preview {
+    top: calc(var(--rs-header, 3.8rem) + 1rem); max-height: calc(100dvh - var(--rs-header, 3.8rem) - 2rem);
+    overflow: auto; overscroll-behavior: contain;
+}
+.rs-studio-shell #admin-main.rs-create .rs-create-preview-card { min-width: 0; }
+.rs-studio-shell #admin-main.rs-create .rs-create-preview-type {
+    margin: 0; color: var(--t-muted); font-size: .85rem;
+}
+.rs-studio-shell #admin-main.rs-create .rs-create-preview-access {
+    margin: 0; padding-top: .65rem; border-top: var(--rs-line); color: var(--t-muted);
+    font-size: .88rem; line-height: 1.45; overflow-wrap: anywhere;
+}
+@media (max-width: 1050px) {
+    .rs-studio-shell #admin-main.rs-create .rs-create-grid { grid-template-columns: minmax(0,1fr); max-width: 58rem; }
+    .rs-studio-shell #admin-main.rs-create .rs-create-preview { position: static; max-height: none; }
+}
+@media (max-width: 760px) {
+    .rs-studio-shell #admin-main.rs-create .rs-create-preview { padding: .75rem; }
+    .rs-studio-shell #admin-main.rs-create .rs-create-preview-sheet > summary { min-height: 2.75rem; }
+    .rs-studio-shell #admin-main.rs-create .rs-authoring-section { padding: 1rem 0; }
+    .rs-studio-shell #admin-main.rs-create .rs-authoring-section .admin-step-grid,
+    .rs-studio-shell #admin-main.rs-create .rs-authoring-section .admin-scope-options,
+    .rs-studio-shell #admin-main.rs-create .rs-authoring-section .admin-visibility { grid-template-columns: minmax(0,1fr); }
+    .rs-studio-shell #admin-main.rs-create .admin-resource-footer { align-items: stretch; }
+    .rs-studio-shell #admin-main.rs-create .admin-resource-footer-actions { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.4fr); }
+    .rs-studio-shell #admin-main.rs-create .admin-resource-footer-actions > * { min-width: 0; }
+}
 .rs-create-main fieldset.rs-place { display: grid; grid-template-columns: 6rem 5rem minmax(0,2fr) minmax(0,1fr) auto; gap: .6rem; padding: .75rem; }
 .rs-create-main fieldset.rs-place:has([name=assignment]) { grid-template-columns: 6rem 5rem repeat(2,minmax(0,1fr)); }
 .rs-create-main .rs-place label { display: grid; gap: .3rem; min-width: 0; }
