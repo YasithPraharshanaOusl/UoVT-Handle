@@ -172,7 +172,7 @@ if (inspector && main.classList.contains('rs-library')) {
         const count = inspector.querySelector('[data-access-grant-count]');
         const empty = inspector.querySelector('[data-access-grant-empty]');
         if (!source || !grid || !count || !empty) return;
-        const entries = source.textContent.split(/\\n+/).map(value => value.trim()).filter(Boolean);
+        const entries = source.textContent.split(/\n+/).map(value => value.trim()).filter(Boolean);
         grid.replaceChildren();
         count.textContent = entries.length ? entries.length + (entries.length === 1 ? ' segment' : ' segments') : '0 segments';
         empty.hidden = entries.length > 0;
