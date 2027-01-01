@@ -116,10 +116,6 @@ window.ullmsSeasonalLayers = (() => {
   </defs>
 </svg>`;
 
-    const MINI_TREE = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
-  <polygon class="xm-fill-green-hi" points="12,3 7,10 17,10"/><polygon class="xm-fill-green" points="12,7.5 5.5,15.5 18.5,15.5"/>
-  <polygon class="xm-fill-green xm-stroke-green-hi" stroke-width="0.6" points="12,12.5 4.2,20 19.8,20"/>
-  <rect class="xm-fill-gold-lo" x="10.6" y="20" width="2.8" height="2.6" rx="0.5"/><circle class="xm-fill-gold-hi" cx="12" cy="2.6" r="1.2"/></svg>`;
     const FLAKE = size => `<svg class="xm-deco-flake" viewBox="0 0 36 36" width="${size}" height="${size}" aria-hidden="true" focusable="false"><use href="#xm-flake"/></svg>`;
     const ROW_ICONS = [
         // bauble
@@ -221,5 +217,5 @@ window.ullmsSeasonalLayers = (() => {
   <circle class="xm-fill-gold-hi" cx="48" cy="84" r="1.6" opacity="0.6"/>
 </svg>`;
 
-    return { stopThemeAudioGlow, SPRITE, MINI_TREE, FLAKE, ROW_ICONS, SANTA, TREE, HOLLY_CORNER };
+    return { stopThemeAudioGlow, SPRITE, FLAKE, ROW_ICONS, SANTA, TREE, HOLLY_CORNER };
 })();

@@ -23,7 +23,7 @@
     let occasionStylesReady = null;
     const PREMIUM_OCCASIONS = new Set(['new-year', 'vesak', 'poson', 'asala']);
 
-    const { stopThemeAudioGlow, SPRITE, MINI_TREE, FLAKE, ROW_ICONS, SANTA, TREE, HOLLY_CORNER } = window.ullmsSeasonalLayers || {};
+    const { stopThemeAudioGlow, SPRITE, FLAKE, ROW_ICONS, SANTA, TREE, HOLLY_CORNER } = window.ullmsSeasonalLayers || {};
     function syncBannerToggle(button, includesMusic) {
         const paused = root.classList.contains('festive-effects-off') && (!includesMusic || !bannerMusicEnabled);
         const subject = includesMusic ? 'festive animations and music' : 'festive animations';
@@ -96,6 +96,15 @@
         delete root.dataset.nyEdition;
         root.classList.remove('avurudu-document-hidden');
     }
+    const MINI_TREE = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+  <polygon class="xm-fill-green-hi" points="12,3 7,10 17,10"/><polygon class="xm-fill-green" points="12,7.5 5.5,15.5 18.5,15.5"/>
+  <polygon class="xm-fill-green xm-stroke-green-hi" stroke-width="0.6" points="12,12.5 4.2,20 19.8,20"/>
+  <rect class="xm-fill-gold-lo" x="10.6" y="20" width="2.8" height="2.6" rx="0.5"/><circle class="xm-fill-gold-hi" cx="12" cy="2.6" r="1.2"/></svg>`;
+    // A small, self-contained sleigh keeps the banner usable if the optional artwork fails to load.
+    const SIMPLE_SLEIGH = `<svg viewBox="0 0 120 64" aria-hidden="true" focusable="false">
+        <path class="xm-fill-red-hi" d="M15 12h21l8 17h41l13-12-9 25H30Z"/>
+        <path class="xm-stroke-gold-hi" d="M37 42v11m41-11v11M16 53h75q15 0 15-12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+    </svg>`;
     // Hanging fairy lights. [cx, cy, halo radius, halo, core fill, animation group]
     const BULBS = [
         [30.3, 27.5, 14, 'warm', 'gold-hi', 'a'], [69.6, 39, 16, 'amber', 'gold', 'b'], [111.5, 44, 15, 'red', 'red-hi', 'c'],
@@ -125,7 +134,7 @@
         scene.setAttribute('aria-hidden', 'true');
         const flight = document.createElement('div');
         flight.className = 'christmas-sleigh-flight';
-        flight.append(markup(SANTA));
+        flight.append(markup(SANTA || SIMPLE_SLEIGH));
         const sparkles = document.createElement('div');
         sparkles.className = 'christmas-sparkles';
         for (let index = 0; index < 6; index += 1) {
@@ -603,7 +612,7 @@
         markEl.className = 'special-day-mark';
         markEl.setAttribute('aria-hidden', 'true');
         const artwork = EVENT_ARTWORK[featured.id];
-        if (isChristmas && SPRITE) {
+        if (isChristmas) {
             markEl.append(markup(MINI_TREE));
             banner.append(createChristmasScene(), garland('left'), garland('right'));
         } else if (isAvurudu) {
