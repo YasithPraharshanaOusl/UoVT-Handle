@@ -796,3 +796,52 @@ html:has(.rs-studio-shell dialog[open]), .rs-studio-shell:has(dialog[open]) { ov
         grid-row:auto;
     }
 }
+
+/* Resource title and inspector control form one tidy top-aligned heading row. */
+#admin-main.rs-library .rs-title-line {
+    display: flex;
+    align-items: flex-start;
+    gap: .3rem;
+    min-width: 0;
+    width: 100%;
+}
+#admin-main.rs-library .rs-title-line .rs-inspector-open {
+    display: block;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    line-height: 1.4;
+}
+#admin-main.rs-library .rs-title-line .rs-metadata-info {
+    flex: 0 0 22px;
+    width: 22px;
+    height: 22px;
+    margin: -2px 0 0;
+    border: 1px solid var(--t-border);
+    background: var(--t-surface);
+    color: var(--t-muted);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+}
+#admin-main.rs-library .rs-title-line .rs-metadata-info svg {
+    width: 14px;
+    height: 14px;
+}
+#admin-main.rs-library .rs-title-line .rs-metadata-info:hover {
+    border-color: var(--t-accent);
+    background: var(--t-soft);
+    color: var(--t-accent-dark);
+}
+#admin-main.rs-library .rs-link-title {
+    display: block;
+    max-width: 100%;
+    margin-top: .2rem;
+    color: var(--t-muted);
+    font-size: .86rem;
+    line-height: 1.35;
+    font-weight: 550;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
