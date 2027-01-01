@@ -73,7 +73,9 @@ test('Studio popup and standalone page share the authenticated resource form and
             assert.match(html, /action="\/team\/resource-studio\/create" id="resourceForm"/);
             assert.match(html, /data-placement-inline/);
             assert.match(html, /data-place-targets/);
-            assert.match(html, /name="placementPayload" form="resourceForm"/);
+            const resourceForm = html.match(/<form[^>]+id="resourceForm"[^>]*>[\s\S]*?<\/form>/)?.[0] || '';
+            assert.match(resourceForm, /name="placementPayload" value="\[\]"/);
+            assert.equal(html.match(/name="placementPayload"/g)?.length, 1);
             assert.doesNotMatch(html, /id="rs-create"/);
         } else {
             assert.match(html, /data-bulk-import-form/);
@@ -116,4 +118,11 @@ test('Studio popup and standalone page share the authenticated resource form and
     assert.equal(featureOff.saved, false);
     assert.match(featureOff.message, /not enabled/);
     assert.equal(writes.length, 2);
+    process.env.RESOURCE_PLACEMENTS = 'on';
+    const savePage = async universityIds => (await fetch(base + '/create', {
+        method: 'POST', headers, body: new URLSearchParams({ ...resource, universityIds, placementPayload: JSON.stringify(placements) })
+    })).text();
+    assert.match(await savePage('8'), /name="placementPayload" value="[^"]+FM101/);
+    assert.match(await savePage('7'), /name="placementPayload" value="\[\]"/);
+    assert.deepEqual(writes.at(-1)[4].placements, placements);
 });

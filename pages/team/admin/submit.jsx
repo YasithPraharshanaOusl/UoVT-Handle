@@ -219,10 +219,13 @@ export default async function(req, res) {
         if (studioPanel && req.method === 'POST') {
             return res.json({ saved: messageType === 'success', message: message || 'Resource could not be saved.' });
         }
-        const placementComposer = placementEnabled && !importTab ? `<input type="hidden" name="placementPayload" form="resourceForm" value="${escapeHtml(String(req.body?.placementPayload || '[]'))}">
-            <p class="admin-field-hint" data-placement-save-status role="status">No additional semester placements selected. Resource Access remains controlled by the selections above.</p>
+        // Keep what the admin typed when a save did not go through, so nothing has to be typed twice.
+        const kept = req.method === 'POST' && messageType === 'error' && req.body?.action !== 'bulk-import' ? (req.body || {}) : {};
+        const retainedPlacements = placementRowsForDisplay(kept.placementPayload);
+        const placementComposer = placementEnabled && !importTab ? `
+            <p class="admin-field-hint" data-placement-save-status role="status">${retainedPlacements.length ? 'Review the retained placements before saving.' : 'No additional semester placements selected. Resource Access remains controlled by the selections above.'}</p>
             <div hidden><select data-place-targets>${placementChoices(placementTargets)}</select></div>
-            ${placementEditor({ id: 0, subject_title: String(req.body?.title || '').slice(0, 200) }, placementTargets, placementRowsForDisplay(req.body?.placementPayload), '', placementTeachers, { inline: true })}` : '';
+            ${placementEditor({ id: 0, subject_title: String(kept.title || '').slice(0, 200) }, placementTargets, retainedPlacements, '', placementTeachers, { inline: true })}` : '';
         const previewPanel = placementEnabled && !importTab ? `<aside class="rs-create-preview" aria-label="Live Student preview and Access">
             <details class="rs-create-preview-sheet" open><summary>Student preview</summary>
             <div class="rs-create-preview-card"><span class="admin-preview-badge">SIMULATED STUDENT PREVIEW</span>
@@ -230,8 +233,6 @@ export default async function(req, res) {
                 <p data-rs-preview-access role="status">Choose Access to see the visibility summary.</p></div></details>
             <p class="rs-create-preview-note">Preview is illustrative. Only server-validated Access rules determine student visibility.</p></aside>` : '';
 
-        // Keep what the admin typed when a save did not go through, so nothing has to be typed twice.
-        const kept = req.method === 'POST' && messageType === 'error' && req.body?.action !== 'bulk-import' ? (req.body || {}) : {};
         const keptDepartments = new Set(normalizeDepartmentIds(kept.departmentIds));
         const keptCourses = new Set(cleanIdList(kept.degreeCourseIds).map(String));
         const keptUniversities = new Set(normalizeDepartmentIds(kept.universityIds));
@@ -317,6 +318,7 @@ export default async function(req, res) {
             </fieldset>`;
 
         const singleForm = importTab ? '' : `        <form method="POST" action="/team/admin/submit" id="resourceForm">
+            ${placementEnabled && !studioPanel ? `<input type="hidden" name="placementPayload" value="${escapeHtml(retainedPlacements.length ? kept.placementPayload : '[]')}">` : ''}
             <nav class="admin-resource-progress" aria-label="Resource form progress" data-form-progress>
                 <div class="admin-resource-progress-head"><strong>Quick setup</strong><span data-progress-count aria-live="polite">0 of 4 steps ready</span></div>
                 <ol>

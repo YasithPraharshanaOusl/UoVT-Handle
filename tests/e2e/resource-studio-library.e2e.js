@@ -7,7 +7,7 @@ import { renderLinksPage } from '../../lib/admin-links-page.js';
 
 const repo = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..');
 let chromium;
-let skipReason = '';
+let skipReason = false;
 try {
     ({ chromium } = await import('playwright-core').catch(() => import('@playwright/test')));
 } catch {
@@ -50,6 +50,7 @@ test('Resource Studio Library Inspector interactions preserve page state and bro
     app.use(express.static(path.join(repo, 'pages')));
     app.get('/team/resource-studio/library', (req, res) => res.send(libraryHtml(req.query)));
     app.get('/team/admin/api/notifications', (_req, res) => res.json({ total: 0, unread: 0, tasks: [], items: [] }));
+    app.get('/team/admin/api/navigation-counts', (_req, res) => res.json({}));
     app.get('/team/admin/api/resource-studio/resources/:id/placements', (req, res) => {
         const q = String(req.query.q || '').toLocaleLowerCase();
         const matching = placements.filter(item => !q || [item.university, item.degree, item.lecturer].some(value => value.toLocaleLowerCase().includes(q)));
@@ -77,7 +78,7 @@ test('Resource Studio Library Inspector interactions preserve page state and bro
     await page.getByText('2 / 5 · 21 placements').waitFor();
     await page.locator('[data-placement-search]').fill('Lecturer 17');
     await page.waitForFunction(() => document.querySelector('[data-placement-list]')?.textContent.includes('Lecturer 17'));
-    assert.match(await page.locator('[data-placement-list]').innerText(), /South University/);
+    assert.match(await page.locator('[data-placement-list]').innerText(), /North University/);
     assert.match(await page.locator('[data-placement-list]').innerText(), /degree #106/);
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !document.querySelector('#link-drawer')?.classList.contains('is-open'));

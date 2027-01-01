@@ -150,7 +150,7 @@ function setupPlacements() {
         mode = name;
         message.textContent = '';
         pick('h2').textContent = title;
-        apply.textContent = mode === 'review' ? 'Save placements' : 'Add to editor';
+        apply.textContent = mode === 'review' ? (inline ? (resumeResourceSave ? 'Confirm and save resource' : 'Use placements') : 'Save placements') : 'Add to editor';
         for (const pane of panel.querySelectorAll('[data-pane]')) pane.hidden = pane.dataset.pane !== mode;
         if (mode === 'degrees') {
             for (const box of chosen()) box.checked = false;
@@ -161,7 +161,8 @@ function setupPlacements() {
         panel.showModal();
         pick('[data-pane]:not([hidden]) input')?.focus();
     }
-    function preview() {
+    function preview(resume = false) {
+        resumeResourceSave = false;
         if (!form.reportValidity()) return;
         const seen = new Set();
         const list = pick('[data-review-list]');
@@ -187,17 +188,18 @@ function setupPlacements() {
                 value('subject'), value('code'), lecturer?.value && lecturer.selectedOptions[0].text, value('curriculum')].filter(Boolean).join(' · ');
             list.append(item);
         }
+        resumeResourceSave = resume;
         open('review', 'Review placements');
         const removed = original.filter(key => !fields().some(row => input(row, 'target').value === key));
         message.textContent = list.children.length ? `${list.children.length} placements · ${removed.length} destinations removed` : 'All extra placements will be removed.';
     }
 
     resourceForm?.addEventListener('submit', event => {
+        if (event.defaultPrevented || !event.submitter?.matches('[data-wizard-save]')) return;
         const hidden = resourceForm.querySelector('[name="placementPayload"]');
         if (!hidden || hidden.value === JSON.stringify(placementPayload())) return;
         event.preventDefault();
-        resumeResourceSave = true;
-        preview();
+        preview(true);
     });
 
     fields().forEach(prepare);
@@ -241,8 +243,9 @@ function setupPlacements() {
             if (mode === 'review') {
                 if (inline) {
                     const payload = placementPayload();
-                    const hidden = document.querySelector('#resourceForm [name="placementPayload"]');
-                    if (hidden) hidden.value = JSON.stringify(payload);
+                    const hidden = resourceForm?.querySelector('[name="placementPayload"]');
+                    if (!hidden) throw new Error('Reload the resource form before reviewing placements.');
+                    hidden.value = JSON.stringify(payload);
                     const status = document.querySelector('[data-placement-save-status]');
                     if (status) status.textContent = payload.length
                         ? `${payload.length} academic placement${payload.length === 1 ? '' : 's'} reviewed. They will be saved with the resource.`
