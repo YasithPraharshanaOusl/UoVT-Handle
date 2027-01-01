@@ -33,7 +33,7 @@ function libraryHtml(query) {
             audience: { level: '', university: '', faculty: '', department: '', course: '', facultyOptions: [], departmentOptions: [], courseOptions: [], manyUniversities: false } }
     });
     html = html
-        .replace('<link href="/css/library-cards.css"', '<link href="/css/resource-studio.css" rel="stylesheet"><script type="module" src="/js/resource-studio.js"></script><link href="/css/library-cards.css"')
+        .replace('<link href="/css/library-cards.css"', '<link href="/css/resource-studio.css" rel="stylesheet"><link href="/css/resource-studio-library.css" rel="stylesheet"><script type="module" src="/js/resource-studio.js"></script><link href="/css/library-cards.css"')
         .replace('<body>', '<body class="rs-studio-shell">')
         .replace('class="admin-container admin-settings-container"', 'class="rs-library admin-container admin-settings-container"');
     return html;
