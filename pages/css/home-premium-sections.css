@@ -265,7 +265,7 @@
     text-underline-offset: .2em;
 }
 html[data-theme="dark"] .public-home-page .home-start-actions > p > a[href="/account/signup"] {
-    color: #ffd18a;
+    color: var(--t-warning, #ffd18a);
 }
 .public-home-page .home-start-actions > p > a[href="/account/signup"]:hover {
     color: var(--t-text);
