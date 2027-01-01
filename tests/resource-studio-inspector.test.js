@@ -99,7 +99,9 @@ test('Library renders real counts, removable server filters, Inspector triggers 
         assert.match(html, /resourceSearch=Signals/);
         assert.match(html, /class="am-row-title rs-inspector-open" data-drawer-open="link-drawer"/);
         assert.match(html, /aria-label="Open resource inspector for Signals"/);
-        assert.match(html, /class="rs-access-count">2 selected targets/);
+        assert.doesNotMatch(html, /class="rs-access-count"/);
+        assert.match(html, /class="[^"]*rs-visibility-icon/);
+        assert.doesNotMatch(html, /class="rs-visibility-count"/);
         assert.match(html, /data-placement-search/);
         assert.match(html, /data-placement-retry/);
         assert.match(html, /data-fill-text="engagementText"/);
