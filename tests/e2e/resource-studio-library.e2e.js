@@ -23,7 +23,7 @@ function libraryHtml(query) {
         description: `Safe local fixture description ${index + 1}`, created_at: '2026-01-01T08:00:00.000Z', up: 3, down: 1, link_type: 'default', link_label: 'Fixture source',
         link_url: `https://example.test/resource-${index + 1}`, active: true, visible_to_all_departments: false,
         admin_only: false, department_ids: [7], department_names: ['North University → Science → Computing'],
-        scope_names: [], degree_course_ids: [], report_count: 0, link_status: 'ok', opens: index + 1, up: 0, down: 0
+        scope_names: [], degree_course_ids: [], report_count: 0, link_status: 'ok', opens: index + 1
     }));
     let html = renderLinksPage({
         studio: true, resources, departments: [], pickableCourses: [], categories: [{ slug: 'pastPaper', label: 'Past papers' }],
