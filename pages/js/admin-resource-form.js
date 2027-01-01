@@ -75,7 +75,7 @@ export function bindResourceWizard(form) {
             if (mode === 'faculty') return selectedCount === 1 ? 'Whole faculty' : `${selectedCount} faculties`;
             if (mode === 'course') return `${selectedCount} ${selectedCount === 1 ? 'degree course' : 'degree courses'}`;
             if (mode === 'selected') return `${selectedCount} ${selectedCount === 1 ? 'department' : 'departments'}`;
-            return 'Choose an audience';
+            return 'Choose Access';
         }
 
         function periodValue() {
@@ -130,19 +130,18 @@ export function bindResourceWizard(form) {
             const picture = form.querySelector('#subjectImageUrl')?.value.trim()
                 || form.querySelector('#subjectImageSample')?.value || '';
 
-            if (activeStep === 3) renderStudentCardPreview(form.querySelector('[data-student-card-preview]'), {
-                title: titleText,
-                description,
-                picture,
-                category: category?.value,
-                linkType: linkType?.value,
-                label,
-                url: urlValue,
-                batch
+            for (const preview of document.querySelectorAll('[data-student-card-preview]')) renderStudentCardPreview(preview, {
+                title: titleText, description, picture, category: category?.value,
+                linkType: linkType?.value, label, url: urlValue, batch
             });
             text('[data-preview-meta]', `${categoryText} • ${periodLabel()}`);
-            text('[data-preview-audience]', selectedAudience() === 'admin' ? 'Admin only · Hidden from students'
-                : `Will appear under ${categoryText} · ${periodLabel()} · Access: ${audienceSummary()}`);
+            const visibility = selectedAudience() === 'admin' ? 'Admin only · Hidden from students'
+                : `Will appear under ${categoryText} · ${periodLabel()} · Access: ${audienceSummary()}`;
+            text('[data-preview-audience]', visibility);
+            const liveMeta = document.querySelector('[data-rs-preview-meta]');
+            const liveAccess = document.querySelector('[data-rs-preview-access]');
+            if (liveMeta) liveMeta.textContent = `${categoryText} · ${periodLabel()}`;
+            if (liveAccess) liveAccess.textContent = visibility;
         }
 
         function stepReady(index) {
@@ -228,6 +227,7 @@ export function bindResourceWizard(form) {
 
         function setStep(index, { focus = false } = {}) {
             activeStep = Math.max(0, Math.min(steps.length - 1, Number(index) || 0));
+            form.closest('.rs-create-main')?.setAttribute('data-step', String(activeStep));
             steps.forEach((step, stepIndex) => { step.hidden = stepIndex !== activeStep; });
             if (backButton) backButton.hidden = activeStep === 0;
             if (nextButton) nextButton.hidden = activeStep === steps.length - 1;

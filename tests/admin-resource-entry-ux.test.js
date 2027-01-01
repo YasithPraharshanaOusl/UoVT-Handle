@@ -175,7 +175,7 @@ test('single resource guidance preserves a typed label and requires the review a
     assert.match(script, /if \(!labelInput\.value\.trim\(\)\) labelInput\.value = suggestedLabel/);
     assert.match(script, /activeStep !== 3 \|\| event\.submitter !== saveButton/);
     assert.match(script, /!cover\.value\.trim\(\) \|\| safeAddress\(cover\.value\.trim\(\)\)/);
-    assert.match(script, /if \(activeStep === 3\) renderStudentCardPreview/);
+    assert.match(script, /for \(const preview of document\.querySelectorAll\('\[data-student-card-preview\]'\)\) renderStudentCardPreview/);
     assert.match(wizardStyles, /@container resource-entry/);
 });
 

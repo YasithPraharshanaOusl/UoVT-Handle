@@ -53,13 +53,23 @@ function setupPlacements() {
     const review = form.querySelector('[data-review]');
     const template = form.querySelector('[data-place-template]');
     const staff = [...form.querySelector('[data-teachers]').content.querySelectorAll('option')];
-    const targets = new Map([...document.querySelectorAll('#bulk option[value]')].filter(o => o.value && !o.disabled).map(o => [o.value, o]));
+    const targets = new Map([...document.querySelectorAll('#bulk option[value], [data-place-targets] option[value]')].filter(o => o.value && !o.disabled).map(o => [o.value, o]));
     const fields = () => [...places.querySelectorAll('fieldset')];
     const input = (row, key) => row.querySelector(`[name="${key}"]`);
     const chosen = () => [...courses.querySelectorAll('input:checked')];
     const original = fields().map(row => input(row, 'target').value);
+    const inline = form.hasAttribute('data-placement-inline');
+    const resourceForm = inline ? document.querySelector('#resourceForm') : null;
+    const placementPayload = () => fields().map(row => {
+        const value = key => input(row, key)?.value.trim() || '';
+        const [departmentId, degreeCourseId] = value('target').split(':');
+        return { departmentId, degreeCourseId: degreeCourseId || null, studyYear: value('year'),
+            semester: value('semester'), subjectTitle: value('subject'), moduleCode: value('code'),
+            assignmentId: value('assignment'), curriculum: value('curriculum') };
+    });
     let mode;
     let confirmed = false;
+    let resumeResourceSave = false;
     function refresh() {
         document.querySelector('[data-place-count]').textContent = fields().length + ' / 100 placements';
     }
@@ -182,7 +192,22 @@ function setupPlacements() {
         message.textContent = list.children.length ? `${list.children.length} placements · ${removed.length} destinations removed` : 'All extra placements will be removed.';
     }
 
+    resourceForm?.addEventListener('submit', event => {
+        const hidden = resourceForm.querySelector('[name="placementPayload"]');
+        if (!hidden || hidden.value === JSON.stringify(placementPayload())) return;
+        event.preventDefault();
+        resumeResourceSave = true;
+        preview();
+    });
+
     fields().forEach(prepare);
+    document.querySelector('#title')?.addEventListener('input', event => {
+        places.dataset.subject = event.target.value.trim();
+        for (const row of fields()) {
+            const subject = input(row, 'subject');
+            if (subject && !subject.value.trim()) subject.value = places.dataset.subject;
+        }
+    });
     buildTree();
     refresh();
     document.querySelector('[data-place-actions]').hidden = false;
@@ -214,6 +239,24 @@ function setupPlacements() {
     apply.onclick = () => {
         try {
             if (mode === 'review') {
+                if (inline) {
+                    const payload = placementPayload();
+                    const hidden = document.querySelector('#resourceForm [name="placementPayload"]');
+                    if (hidden) hidden.value = JSON.stringify(payload);
+                    const status = document.querySelector('[data-placement-save-status]');
+                    if (status) status.textContent = payload.length
+                        ? `${payload.length} academic placement${payload.length === 1 ? '' : 's'} reviewed. They will be saved with the resource.`
+                        : 'No additional placements selected. Existing Access choices above remain unchanged.';
+                    dirty.delete(form);
+                    if (!dirty.size) window.removeEventListener('beforeunload', warn);
+                    panel.close();
+                    if (resumeResourceSave) {
+                        resumeResourceSave = false;
+                        const save = resourceForm?.querySelector('[data-wizard-save]');
+                        if (save && !save.disabled) resourceForm.requestSubmit(save);
+                    }
+                    return;
+                }
                 confirmed = true;
                 panel.close();
                 form.requestSubmit();

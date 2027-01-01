@@ -202,6 +202,29 @@
     .rs-library .am-listhead .admin-sr-only { position: static; clip-path: none; clip: auto; width: auto; height: auto; margin: 0; }
 }
 
+/* Add Resource keeps the student card in view while the four-step editor is completed. */
+.rs-studio-shell #admin-main.rs-create .rs-create-grid {
+    display: grid; grid-template-columns: minmax(0, 1.64fr) minmax(18rem, 1fr);
+    align-items: start; gap: clamp(1rem, 2vw, 1.5rem); min-width: 0;
+}
+.rs-create-main { min-width: 0; }
+.rs-create-preview {
+    position: sticky; top: calc(var(--rs-header, 3.8rem) + 1rem);
+    min-width: 0; padding: 1rem; border: var(--rs-line); border-radius: var(--rs-radius);
+    background: var(--t-surface); color: var(--t-text);
+}
+.rs-create-preview-sheet > summary { color: var(--t-text); font-size: 1.05rem; font-weight: 650; }
+.rs-create-preview-card { margin-top: .75rem; }
+.rs-create-preview-card > p { color: var(--t-muted); font-size: .92rem; }
+.rs-create-preview-note { margin: .75rem 0 0; color: var(--t-muted); font-size: .86rem; line-height: 1.45; }
+.rs-create-main[data-step="3"] + .rs-create-preview { display: none; }
+.rs-create-main [data-placement-save-status] { margin-block: .75rem 0; }
+.rs-create-main fieldset.rs-place { display: grid; grid-template-columns: 6rem 5rem minmax(0,2fr) minmax(0,1fr) auto; gap: .6rem; padding: .75rem; }
+.rs-create-main fieldset.rs-place:has([name=assignment]) { grid-template-columns: 6rem 5rem repeat(2,minmax(0,1fr)); }
+.rs-create-main .rs-place label { display: grid; gap: .3rem; min-width: 0; }
+.rs-create-main .rs-place label:has([name=subject],[name=assignment]) { grid-column: span 2; }
+.rs-create-main .rs-place :is(input,select) { width: 100%; }
+
 /* Creation dialog. Only the form body scrolls, nested access choices stay native. */
 html:has(#rs-create[open]) { overflow: hidden; }
 #rs-create {
@@ -522,23 +545,30 @@ html:has(#rs-create[open]) { overflow: hidden; }
 .rs-studio-shell :is(.rs-tree,.rs-place-body,[data-rs-scroll],.admin-audience-grid) { scrollbar-width: thin; scrollbar-color: color-mix(in srgb,var(--t-accent) 65%,var(--t-muted)) var(--t-surface); }
 html:has(.rs-studio-shell dialog[open]), .rs-studio-shell:has(dialog[open]) { overflow: hidden; }
 .rs-studio-shell #rs-create:has(dialog[open]) [data-rs-scroll] { overflow: hidden; }
-.rs-access .rs-place-panel { position: fixed; inset: 0 0 0 auto; margin: 0; box-sizing: border-box; padding: 0; width: min(35rem,100vw);
+.rs-studio-shell :is(.rs-access,.rs-create) .rs-place-panel { position: fixed; inset: 0 0 0 auto; margin: 0; box-sizing: border-box; padding: 0; width: min(35rem,100vw);
     height: 100dvh; max-width: 100vw; max-height: 100dvh; border: var(--rs-line); background: var(--t-surface); color: var(--t-text); overflow: hidden; }
 .rs-place-panel[open] { display: grid; grid-template-rows: auto minmax(0,1fr) auto; }
-.rs-place-panel::backdrop { background: rgb(0 0 0/.42); }
-.rs-access .rs-place-panel :is(header,footer) { display: flex; align-items: center; justify-content: space-between; gap: .65rem; flex-wrap: wrap; margin: 0; padding: .85rem 1rem; border-block: var(--rs-line); }
+.rs-place-panel::backdrop { background: var(--t-overlay); }
+.rs-studio-shell :is(.rs-access,.rs-create) .rs-place-panel :is(header,footer) { display: flex; align-items: center; justify-content: space-between; gap: .65rem; flex-wrap: wrap; margin: 0; padding: .85rem 1rem; border-block: var(--rs-line); }
 .rs-place-panel footer span { flex: 1; min-width: 8rem; }
 .rs-place-body { min-width: 0; overflow: auto; overscroll-behavior: contain; padding: 1rem; overflow-wrap: anywhere; }
 .rs-place-body li { padding: .65rem 0; border-bottom: var(--rs-line); }
 .rs-place-body :is(input:not([type=checkbox]),select,textarea) { display: block; width: 100%; box-sizing: border-box; margin-block: .4rem 1rem; }
-.rs-access fieldset.rs-place { grid-template-columns: 6rem 5rem minmax(10rem,2fr) minmax(7rem,1fr) auto; gap: .6rem; padding: .75rem; }
-.rs-access fieldset.rs-place:has([name=assignment]) { grid-template-columns: 6rem 5rem repeat(2,minmax(0,1fr)); }
+.rs-studio-shell :is(.rs-access,.rs-create) fieldset.rs-place { grid-template-columns: 6rem 5rem minmax(10rem,2fr) minmax(7rem,1fr) auto; gap: .6rem; padding: .75rem; }
+.rs-studio-shell :is(.rs-access,.rs-create) fieldset.rs-place:has([name=assignment]) { grid-template-columns: 6rem 5rem repeat(2,minmax(0,1fr)); }
 .rs-place legend { max-width: 100%; font-weight: 600; overflow-wrap: anywhere; color: var(--t-text); }
 .rs-place [data-remove] { justify-self: start; }
 .rs-place :is(input,select) { box-sizing: border-box; min-width: 0; }
 @media(max-width: 1050px) {
-    .rs-access fieldset.rs-place, .rs-access fieldset.rs-place:has([name=assignment]) { grid-template-columns: repeat(2,minmax(0,1fr)); }
-    .rs-access .rs-place label:has([name=subject],[name=assignment]) { grid-column: 1/-1; }
+    .rs-studio-shell #admin-main.rs-create .rs-create-grid { grid-template-columns: minmax(0,1fr); }
+    .rs-create-preview { position: static; }
+    .rs-studio-shell :is(.rs-access,.rs-create) fieldset.rs-place, .rs-studio-shell :is(.rs-access,.rs-create) fieldset.rs-place:has([name=assignment]) { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .rs-studio-shell :is(.rs-access,.rs-create) .rs-place label:has([name=subject],[name=assignment]) { grid-column: 1/-1; }
+}
+@media(max-width: 540px) {
+    .rs-create-preview { padding: .75rem; }
+    .rs-create-preview-sheet > summary { min-height: 2.75rem; display: flex; align-items: center; }
+    .rs-studio-shell #admin-main.rs-create .rs-create-grid { gap: .7rem; }
 }
 @media(prefers-reduced-motion:no-preference) {
     .rs-place-panel[open] { animation: rs-panel-enter .18s ease-out; }
