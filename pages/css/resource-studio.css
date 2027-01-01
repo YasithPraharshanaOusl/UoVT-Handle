@@ -722,3 +722,77 @@ html:has(.rs-studio-shell dialog[open]), .rs-studio-shell:has(dialog[open]) { ov
 #admin-main.rs-library .rs-feedback-up { color:var(--t-success,var(--t-accent-dark)); }
 #admin-main.rs-library .rs-feedback-down { color:var(--t-danger,var(--t-muted)); }
 #admin-main.rs-library .rs-feedback-youtube .rs-rating-track { margin-top:0; }
+
+
+/* Final Library visibility fix: legacy compact-list rules hid the Studio metadata cells. */
+#admin-main.rs-library .am-link-row > .rs-cell,
+#admin-main.rs-library .am-link-row > .rs-clicks,
+#admin-main.rs-library .am-link-row > .rs-rating {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    min-width:0;
+    box-sizing:border-box;
+}
+#admin-main.rs-library .am-link-row > .rs-cell {
+    grid-row:1;
+    overflow-wrap:anywhere;
+    text-align:center;
+}
+#admin-main.rs-library .am-link-row > .rs-category,
+#admin-main.rs-library .am-link-row > .rs-period,
+#admin-main.rs-library .am-link-row > .rs-platform,
+#admin-main.rs-library .am-link-row > .rs-date {
+    grid-row:1;
+}
+#admin-main.rs-library .am-link-row > .rs-clicks {
+    grid-column:9;
+    grid-row:1;
+}
+#admin-main.rs-library .am-link-row > .rs-rating {
+    grid-column:10;
+    grid-row:1;
+    width:100%;
+    max-width:94px;
+    justify-self:center;
+    margin:0;
+    padding-inline:0;
+}
+#admin-main.rs-library .am-link-row > .rs-category .rs-category-icon {
+    width:auto;
+    min-width:0;
+    height:auto;
+    gap:5px;
+}
+#admin-main.rs-library .am-link-row > .rs-period .rs-period-icon {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:5px;
+    white-space:nowrap;
+}
+#admin-main.rs-library .am-link-row > .rs-platform .rs-platform-icon {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    width:28px;
+    height:28px;
+}
+#admin-main.rs-library .am-link-row > .rs-date {
+    font-variant-numeric:tabular-nums;
+    white-space:nowrap;
+}
+#admin-main.rs-library .rs-feedback-youtube {
+    width:100%;
+    min-width:0;
+}
+@media (max-width:760px) {
+    #admin-main.rs-library .am-link-row > .rs-cell,
+    #admin-main.rs-library .am-link-row > .rs-clicks,
+    #admin-main.rs-library .am-link-row > .rs-rating {
+        justify-content:flex-start;
+        text-align:left;
+        grid-column:2;
+        grid-row:auto;
+    }
+}
