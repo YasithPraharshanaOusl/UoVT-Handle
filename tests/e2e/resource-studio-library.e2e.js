@@ -75,7 +75,8 @@ test('Resource Studio Library Inspector interactions preserve page state and bro
     const titleLine = firstRow.locator('.rs-title-line');
     const titleBox = await titleLine.locator('.rs-inspector-open').boundingBox();
     const infoBox = await titleLine.locator('.rs-metadata-info').boundingBox();
-    assert.ok(infoBox.x > titleBox.x && infoBox.y <= titleBox.y + 3, 'the info control sits neatly at the top-right of the resource title');
+    assert.ok(infoBox.x > titleBox.x && infoBox.y <= titleBox.y + titleBox.height, 'the info control stays alongside the resource title');
+    assert.ok(Math.abs((infoBox.y + infoBox.height / 2) - (titleBox.y + titleBox.height / 2)) <= 5, 'the info icon is visually centered against the title');
     assert.ok(infoBox.x - (titleBox.x + titleBox.width) <= 8, 'the info control stays immediately beside the title rather than at the far edge of the row');
     for (const selector of ['.rs-category', '.rs-period', '.rs-platform', '.rs-date', '.rs-clicks', '.rs-rating']) {
         assert.equal(await firstRow.locator(selector).isVisible(), true, `${selector} is visible in the Library row`);
