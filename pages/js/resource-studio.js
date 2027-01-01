@@ -161,7 +161,44 @@ if (inspector && main.classList.contains('rs-library')) {
         placementStatus.classList.remove('is-error');
         loadPlacementPage();
     }
-    inspector.addEventListener('drawer-filled', syncInspector);
+    inspector.addEventListener('drawer-filled', () => {
+        syncInspector();
+        renderAccessGrantCards();
+    });
+
+    function renderAccessGrantCards() {
+        const source = inspector.querySelector('[data-access-grant-source]');
+        const grid = inspector.querySelector('[data-access-grant-cards]');
+        const count = inspector.querySelector('[data-access-grant-count]');
+        const empty = inspector.querySelector('[data-access-grant-empty]');
+        if (!source || !grid || !count || !empty) return;
+        const entries = source.textContent.split(/\\n+/).map(value => value.trim()).filter(Boolean);
+        grid.replaceChildren();
+        count.textContent = entries.length ? entries.length + (entries.length === 1 ? ' segment' : ' segments') : '0 segments';
+        empty.hidden = entries.length > 0;
+        for (const entry of entries) {
+            const separator = entry.indexOf(' · ');
+            const type = separator < 0 ? 'Academic access' : entry.slice(0, separator).trim();
+            const destination = separator < 0 ? entry : entry.slice(separator + 3).trim();
+            const parts = destination.split(' → ').map(value => value.trim()).filter(Boolean);
+            const card = document.createElement('article');
+            card.className = 'rs-inspector-grant-card';
+            const label = document.createElement('span');
+            label.className = 'rs-inspector-grant-type';
+            label.textContent = type;
+            const target = document.createElement('strong');
+            target.className = 'rs-inspector-grant-target';
+            target.textContent = parts.pop() || destination;
+            card.append(label, target);
+            if (parts.length) {
+                const path = document.createElement('p');
+                path.className = 'rs-inspector-grant-path';
+                path.textContent = parts.join('  /  ');
+                card.append(path);
+            }
+            grid.append(card);
+        }
+    }
     if (!inspector.hidden) syncInspector();
     inspector.addEventListener('input', e => {
         if (e.target.name && e.target.type !== 'search') modified = true;
