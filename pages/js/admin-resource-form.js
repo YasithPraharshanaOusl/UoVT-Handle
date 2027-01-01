@@ -123,6 +123,7 @@ export function bindResourceWizard(form) {
             const titleText = title?.value.trim() || 'Your resource title';
             const categoryText = category?.selectedOptions[0]?.textContent || 'Category';
             const batch = form.querySelector('#batch')?.value.trim() || '';
+            const description = form.querySelector('#description')?.value.trim() || '';
             const linkType = form.querySelector('#linkType');
             const label = form.querySelector('#label')?.value.trim() || '';
             const urlValue = form.querySelector('#url')?.value.trim() || '';
@@ -131,6 +132,7 @@ export function bindResourceWizard(form) {
 
             if (activeStep === 3) renderStudentCardPreview(form.querySelector('[data-student-card-preview]'), {
                 title: titleText,
+                description,
                 picture,
                 category: category?.value,
                 linkType: linkType?.value,

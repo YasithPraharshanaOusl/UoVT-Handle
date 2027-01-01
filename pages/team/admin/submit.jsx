@@ -157,7 +157,7 @@ export default async function(req, res) {
                 message = `Bulk import complete: ${result.imported} imported, ${result.failed} failed.${result.errors?.length ? ' ' + result.errors.join(' ') : ''}`;
                 messageType = result.failed ? 'error' : 'success';
             }
-            const { pageClass, semNumber, title, label, url } = req.body || {};
+            const { pageClass, semNumber, title, description, label, url } = req.body || {};
             const linkType = resolveResourcePlatform(url, req.body?.linkType);
             const submittedSemester = req.body?.periodKind === 'common' ? '0'
                 : req.body?.periodKind === 'pre-academic' ? '9'
@@ -170,6 +170,7 @@ export default async function(req, res) {
             const validSubmission = categories.some(category => category.slug === pageClass)
                 && resolvedPeriod !== null
                 && typeof title === 'string' && title.trim().length > 0 && title.trim().length <= 160
+                && (description == null || (typeof description === 'string' && description.trim().length <= 600))
                 && LINK_TYPES.includes(linkType)
                 && typeof label === 'string' && label.trim().length > 0 && label.trim().length <= 120
                 && isValidUrl(url)
@@ -184,6 +185,7 @@ export default async function(req, res) {
                 messageType = 'error';
             } else if (await store.saveResource(pageClass, resolvedPeriod, {
                 title: title.trim(),
+                description: String(description || '').trim(),
                 link: { type: linkType, label: label.trim(), url: url.trim() },
                 batch: batchRead.value
             }, audience.visibility, { by: await adminUsername(store) || 'admin', role: 'admin', createOnly })) {
@@ -331,6 +333,9 @@ export default async function(req, res) {
                 <div class="admin-step-head"><span class="admin-step-num" aria-hidden="true">3</span><h2 id="stepLink">Link details</h2></div>
                 <div class="admin-form-group"><label for="title">Subject or title</label>
                     <input id="title" type="text" name="title" maxlength="160" placeholder="For example: Mathematics for IT (IT1101)" value="${escapeHtml(kept.title || '')}" required></div>
+                <div class="admin-form-group"><label for="description">Description <span class="admin-field-optional">Optional</span></label>
+                    <textarea id="description" name="description" rows="3" maxlength="600" placeholder="A short note to help students understand what this resource contains.">${escapeHtml(kept.description || '')}</textarea>
+                    <p class="admin-field-hint">Up to 600 characters. This appears with the resource in the student library.</p></div>
                 <div class="admin-form-group"><label for="url">Full link address</label>
                     <input id="url" aria-describedby="resourceUrlHint" type="url" name="url" maxlength="2048" inputmode="url" placeholder="https://..." value="${escapeHtml(kept.url || '')}" required>
                     <p class="admin-field-hint" id="resourceUrlHint" role="status">Paste a full HTTPS link to detect its platform.</p></div>

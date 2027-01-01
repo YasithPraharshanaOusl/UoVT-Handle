@@ -138,6 +138,7 @@ function buildSubjectCard(subject, buildItem, { includeInvalidLinks = false, cat
     const links = Array.isArray(subject.links) ? subject.links : [];
     const shown = links.filter(link => isSafeResourceUrl(link.url));
     if (shown.length > 1) heading.append(textNode('span', 'subject-count', shown.length + ' links'));
+    if (subject.description) card.append(textNode('p', 'subject-card-description', String(subject.description).slice(0, 600)));
     if (compact) {
         const header = textNode('div', 'subject-card-header', '');
         header.append(buildCompactPicture(subject, category), heading);

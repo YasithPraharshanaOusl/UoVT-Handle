@@ -262,7 +262,7 @@ function initCreate(panel) {
         } finally { clearTimeout(timer); }
     }
     another.addEventListener('click', open);
-    for (const link of document.querySelectorAll('a[href="' + endpoint + '"]:not([data-rs-full])')) {
+    for (const link of document.querySelectorAll('a[data-rs-modal][href="' + endpoint + '"]:not([data-rs-full])')) {
         link.setAttribute('aria-haspopup','dialog');
         link.setAttribute('data-no-loading','');
         link.addEventListener('click', e => {
