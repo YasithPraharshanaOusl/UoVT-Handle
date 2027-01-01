@@ -2,6 +2,15 @@
 
 Open `/team/resource-studio` as a system administrator. The workspace reuses existing creation, import, library, organisation and category pages. Covers supports retries. The overview reports resource counts.
 
+## Current workflow status
+
+- **Completed:** Add Resource validates the existing HTTPS/platform/resource fields, applies the selected Access grants, and previews the student card before saving. After a successful new save, **Continue to Academic access** opens the existing Access page with the resource title prefilled for optional placement setup. Existing grants are not changed by that follow-up.
+- **Completed:** Placement editing remains additive and separate from resource creation. Its save uses a row lock, explicit review, duplicate/academic-period checks, and a revision that detects changes to placement metadata as well as row IDs.
+- **Deferred:** Placement rows are not part of the initial Add Resource form or one transaction with resource creation. Configure them afterward through Academic access; no new schema or draft/review/publish state is introduced here.
+- **Schema limitation:** The academic hierarchy is university → faculty → department → degree. There is no campus entity in the live schema, so placement/access choices use that hierarchy and do not represent individual campuses.
+- **Verification limitation:** The mandatory remote preview URL was unavailable to the browser and URL fetch during this work. Treat the repository implementation and its tests as the verification source; do not infer unseen preview interactions.
+- **Checks run:** `npm ci` succeeded; focused Resource Studio tests passed (22/22); `npm test` passed (1,936 passed, 9 skipped); `npm run check` passed all three steps; `npm run audit` found 0 vulnerabilities. `ULLMS_TEST_SERVERS` was not configured, and the local MySQL check returned `ECONNREFUSED`, so no real database integration or migration was verified/applied.
+
 ## Enabling extra placements
 
 Leave `RESOURCE_PLACEMENTS` unset for existing university, faculty, department and degree access. The Access page can still search and edit link details. Custom placements are an additional access grant. Removing one does not revoke an existing broad grant.

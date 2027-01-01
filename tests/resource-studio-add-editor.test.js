@@ -30,4 +30,7 @@ test('Resource Studio Add Resource navigation opens the dedicated page, not the 
     assert.match(script, /a\[data-rs-modal\]\[href=/);
     const studio = read('lib/resource-studio.js');
     assert.match(studio, /const popup = slug === 'create' \? ''/);
+    const submit = read('pages/team/admin/submit.jsx');
+    assert.match(submit, /Continue to Academic access/);
+    assert.match(submit, /resource-studio\/access\?q=\$\{encodeURIComponent\(title\.trim\(\)\.slice\(0, 80\)\)\}/);
 });

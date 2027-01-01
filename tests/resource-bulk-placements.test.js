@@ -2,7 +2,7 @@ import test from 'node:test';
 import { searchResources, choices, detailsCard, mapImportedCard } from '../lib/resource-access-page.js';
 import { buildResourceFilter } from '../lib/resource-admin-store.js';
 import assert from 'node:assert/strict';
-import { periodError, savePlacements } from '../lib/resource-placements.js';
+import { periodError, revisionOf, savePlacements } from '../lib/resource-placements.js';
 import { addToMany } from '../lib/resource-bulk-placements.js';
 
 test('bulk mapping never picks among duplicate links', async () => {
@@ -30,6 +30,27 @@ test('a save from an out-of-date page changes nothing', async () => {
     const client = { release() {}, query: async sql => { seen.push(sql); return { rows: sql.includes('FOR UPDATE') ? [{ id: 1 }] : [{ id: 9 }] }; } };
     const done = await savePlacements({ connect: async () => client }, 1, [], null, '8');
     assert.match(done.error, /changed/);
+    assert.ok(!seen.some(sql => sql.startsWith('DELETE')));
+});
+
+test('placement revisions detect metadata edits even when row IDs stay the same', async () => {
+    const original = { id: 9, department_id: 3, degree_course_id: 7, study_year: 1, semester: 1, subject_title: 'Old title' };
+    const current = { ...original, subject_title: 'Updated title' };
+    assert.notEqual(revisionOf([original]), revisionOf([current]));
+
+    const seen = [];
+    const client = {
+        release() {},
+        query: async sql => {
+            seen.push(sql);
+            if (sql.includes('FOR UPDATE')) return { rows: [{ id: 1 }] };
+            if (sql.includes('portal_resource_placements')) return { rows: [current] };
+            return { rows: [] };
+        }
+    };
+    const done = await savePlacements({ connect: async () => client }, 1, [], null, revisionOf([original]));
+    assert.match(done.error, /changed/);
+    assert.ok(seen.includes('ROLLBACK'));
     assert.ok(!seen.some(sql => sql.startsWith('DELETE')));
 });
 

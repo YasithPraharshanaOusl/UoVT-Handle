@@ -86,7 +86,7 @@ export default async function(req, res) {
         // Two pages share this file: one link at a time, or a whole file (server.js sets req.resourceTab for /team/admin/import).
         const createOnly = req.resourceStudio === true;
         const importTab = req.resourceTab === 'import';
-        let message = ''; let importedLinks = [];
+        let message = ''; let importedLinks = []; let nextAction = '';
         let messageType = '';
         if (req.method === 'POST') {
             const audience = audienceOf(req.body);
@@ -192,6 +192,7 @@ export default async function(req, res) {
                 if (imageRead.value && typeof resolvedPeriod === 'string') await store.setSubjectImage?.(pageClass, resolvedPeriod, title.trim(), imageRead.value);
                 message = createOnly ? 'Resource saved with the selected access.' : 'Resource saved. Access was updated for the selected access groups without duplicating the link.';
                 messageType = 'success';
+                if (createOnly) nextAction = `/team/resource-studio/access?q=${encodeURIComponent(title.trim().slice(0, 80))}`;
             } else if (createOnly) {
                 message = 'This address already exists. Open the resource in Academic access to share it. Existing access is unchanged.';
                 messageType = 'error';
@@ -406,7 +407,7 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
             ? pageHeader({ title: 'Add learning resources', intro: 'Import many links at once from a CSV or Excel file. Only secure https:// links are accepted.' })
             : pageHeader({ title: 'Add learning resources', intro: 'Four short steps. Students see the link in their library straight away. Only secure https:// links are accepted.' })}
         ${sectionTabs('resources', importTab ? 'import' : 'single', {}, { noLoading: true })}
-        ${message ? `<div class="admin-alert ${messageType}" role="${messageType === 'success' ? 'status' : 'alert'}">${escapeHtml(message)}</div>` : ''}${mapImportedCard(importedLinks)}
+        ${message ? `<div class="admin-alert ${messageType}" role="${messageType === 'success' ? 'status' : 'alert'}">${escapeHtml(message)}${nextAction ? `<p><a class="admin-secondary-button" href="${escapeHtml(nextAction)}">Continue to Academic access</a></p>` : ''}</div>` : ''}${mapImportedCard(importedLinks)}
         ${importTab ? `        <section class="admin-bulk-import" aria-labelledby="bulkTitle">
             <h2 id="bulkTitle">Import a file</h2>
             <p class="admin-import-intro">Bring your learning links into one place. Review every row before importing; only secure HTTPS addresses are accepted.</p>
