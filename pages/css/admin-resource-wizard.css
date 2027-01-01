@@ -510,3 +510,101 @@
     #admin-main.admin-add-resource .admin-review-checklist li { grid-template-columns: 1.1rem minmax(0, 1fr) auto; }
     #admin-main.admin-add-resource .admin-review-checklist .admin-review-state { grid-column: 2; }
 }
+
+
+/* Resource Studio Add Resource — cohesive, focused editor skin. */
+.rs-studio-shell .admin-add-resource #resourceForm {
+    --add-line: var(--t-border, #3b3328);
+    --add-soft: var(--t-surface-muted, rgba(255,255,255,.035));
+    max-width: 1120px;
+    margin: 0 auto;
+    color: var(--t-text, inherit);
+}
+.rs-studio-shell .admin-add-resource .admin-resource-progress {
+    border: 1px solid var(--add-line);
+    border-radius: 18px;
+    padding: 18px 20px;
+    margin: 0 0 20px;
+    background: linear-gradient(135deg, var(--add-soft), transparent 72%);
+}
+.rs-studio-shell .admin-add-resource .admin-resource-progress-head {
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    margin-bottom:14px;
+}
+.rs-studio-shell .admin-add-resource .admin-resource-progress-head strong {
+    font-size:14px; letter-spacing:.02em;
+}
+.rs-studio-shell .admin-add-resource .admin-resource-progress ol {
+    display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px;
+    list-style:none; padding:0; margin:0;
+}
+.rs-studio-shell .admin-add-resource .admin-resource-progress li {
+    min-width:0; border:1px solid var(--add-line); border-radius:12px;
+    background:var(--t-surface, transparent); overflow:hidden;
+}
+.rs-studio-shell .admin-add-resource .admin-resource-progress li a {
+    min-height:58px; display:grid; grid-template-columns:30px minmax(0,1fr);
+    align-items:center; column-gap:9px; padding:9px 11px; text-decoration:none;
+}
+.rs-studio-shell .admin-add-resource .admin-progress-number {
+    grid-row:span 2; width:28px; height:28px; display:grid; place-items:center;
+    border-radius:9px; background:var(--add-soft); font-size:12px; font-weight:750;
+}
+.rs-studio-shell .admin-add-resource .admin-progress-label {font-size:13px;font-weight:700;min-width:0}
+.rs-studio-shell .admin-add-resource .admin-progress-state {font-size:11px;color:var(--t-muted, #999)}
+.rs-studio-shell .admin-add-resource .admin-resource-progress li.is-ready,
+.rs-studio-shell .admin-add-resource .admin-resource-progress li:has([aria-current="step"]) {
+    border-color:var(--t-accent, #d99a42);
+}
+.rs-studio-shell .admin-add-resource .admin-step {
+    border:1px solid var(--add-line); border-radius:18px; padding:clamp(18px,2.4vw,28px);
+    margin:0 0 18px; background:var(--t-surface, transparent);
+    box-shadow:0 8px 28px rgba(0,0,0,.07);
+}
+.rs-studio-shell .admin-add-resource .admin-step-head {
+    display:flex; align-items:center; gap:12px; margin:0 0 22px;
+}
+.rs-studio-shell .admin-add-resource .admin-step-num {
+    width:34px;height:34px;display:grid;place-items:center;border-radius:11px;
+    background:var(--add-soft);color:var(--t-accent, #d99a42);font-weight:800;
+}
+.rs-studio-shell .admin-add-resource .admin-step-head h2 {margin:0;font-size:clamp(17px,2vw,21px);letter-spacing:-.02em}
+.rs-studio-shell .admin-add-resource .admin-form-group {min-width:0;margin:0 0 18px}
+.rs-studio-shell .admin-add-resource .admin-form-group:last-child {margin-bottom:0}
+.rs-studio-shell .admin-add-resource input:not([type=checkbox]):not([type=radio]),
+.rs-studio-shell .admin-add-resource select,
+.rs-studio-shell .admin-add-resource textarea {
+    width:100%; min-width:0; min-height:46px; box-sizing:border-box;
+    border:1px solid var(--add-line); border-radius:11px; padding:11px 13px;
+    background:var(--t-surface-muted, transparent); color:var(--t-text, inherit);
+    font:inherit; font-size:14px;
+}
+.rs-studio-shell .admin-add-resource textarea {min-height:92px;resize:vertical;line-height:1.55}
+.rs-studio-shell .admin-add-resource input:focus-visible,
+.rs-studio-shell .admin-add-resource select:focus-visible,
+.rs-studio-shell .admin-add-resource textarea:focus-visible {
+    outline:2px solid var(--t-accent, #d99a42);outline-offset:2px;
+}
+.rs-studio-shell .admin-add-resource .admin-step-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.rs-studio-shell .admin-add-resource .admin-resource-footer {
+    position:sticky;bottom:10px;z-index:5;display:flex;align-items:center;justify-content:space-between;
+    gap:16px;padding:12px 14px;border:1px solid var(--add-line);border-radius:15px;
+    background:var(--t-surface, #201a12);box-shadow:0 12px 36px rgba(0,0,0,.2);
+}
+.rs-studio-shell .admin-add-resource .admin-resource-save-summary {margin:0;font-size:12px;color:var(--t-muted, #999)}
+.rs-studio-shell .admin-add-resource .admin-resource-footer-actions {display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.rs-studio-shell .admin-add-resource .admin-resource-footer-actions button,
+.rs-studio-shell .admin-add-resource .admin-resource-footer-actions a {min-height:42px}
+.rs-studio-shell .admin-add-resource .admin-field-optional {font-size:11px;font-weight:500;color:var(--t-muted, #999);margin-left:5px}
+.rs-studio-shell .admin-add-resource .subject-card-description {font-size:13px;line-height:1.5;color:var(--t-muted, #999);margin:5px 0 12px;overflow-wrap:anywhere}
+@media(max-width:700px) {
+    .rs-studio-shell .admin-add-resource .admin-resource-progress {padding:13px}
+    .rs-studio-shell .admin-add-resource .admin-resource-progress ol {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .rs-studio-shell .admin-add-resource .admin-step-grid {grid-template-columns:1fr}
+    .rs-studio-shell .admin-add-resource .admin-resource-footer {position:sticky;bottom:6px;align-items:stretch;flex-direction:column}
+    .rs-studio-shell .admin-add-resource .admin-resource-footer-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+    .rs-studio-shell .admin-add-resource .admin-resource-footer-actions > * {justify-content:center;text-align:center}
+}
+@media(prefers-reduced-motion:reduce) {
+    .rs-studio-shell .admin-add-resource * {scroll-behavior:auto!important;animation:none!important;transition:none!important}
+}
