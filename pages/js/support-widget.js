@@ -1,8 +1,4 @@
-/* Student and guest support chat panel. site-preferences.js loads this file (and support-widget.css) the first time the chat
-   button is pressed; this script then builds the panel next to the button and opens it. What the panel shows is worked out in
-   ONE place, render(), from the state object. Layout: header (fixed) / body (messages, quick questions, rating card: the only
-   part that scrolls) / foot (message box and buttons). fitPanel() gives the panel the room that is really free above the
-   floating buttons, so neither the header nor the last button can be pushed off the screen. */
+/* Support chat loads on first use. Only the conversation body scrolls. */
 (function initializeSupportWidget() {
     const controls = document.querySelector('.site-preference-controls');
     const supportTrigger = controls && controls.querySelector('.support-bot-trigger');
@@ -13,27 +9,22 @@
             <header class="support-head">
                 <span class="support-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M7 9h10M7 13h6"></path><path d="M5 19.5 6.5 16H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-7.5L5 19.5Z"></path></svg></span>
                 <div class="support-head-text"><h2>ULLMS Support</h2><p class="support-pill" data-support-pill>Checking…</p></div>
-                <button class="support-panel-close" type="button" aria-label="Close support chat"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
-            </header>
+                <button class="support-panel-close" type="button" aria-label="Close support chat"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></header>
             <div class="support-body" data-support-body>
                 <div class="support-log" data-support-log role="log" aria-live="polite" aria-relevant="additions"></div>
                 <div class="support-chips" data-support-chips role="group" aria-label="Quick questions" hidden></div>
                 <section class="support-team-rating" data-support-team-rating aria-label="Rate your support experience" hidden>
                     <p>How was your experience with the support team?</p>
                     <div class="support-team-rating-options" data-support-rating-options>${stars}</div>
-                    <p class="support-team-rating-message" data-support-rating-message role="status"></p>
-                </section>
+                    <p class="support-team-rating-message" data-support-rating-message role="status"></p></section>
             </div>
             <div class="support-foot">
                 <p class="support-state" data-support-message role="status">Checking support availability…</p>
                 <label class="support-field-label" data-support-email-label for="supportGuestEmail" hidden>Email address</label><input id="supportGuestEmail" class="support-email" data-support-email type="email" maxlength="200" placeholder="Your e-mail (so we can reply)" aria-label="Your e-mail" autocomplete="email" hidden>
-                <select class="support-email" data-support-category aria-label="Topic" hidden>
-                    <option value="other">Select a topic (optional)</option><option value="account">Topic: Account / login</option><option value="problem">Topic: Something is not working</option><option value="resources">Topic: Notes and resources</option>
-                </select>
+                <select class="support-email" data-support-category aria-label="Topic" hidden><option value="other">Select a topic (optional)</option><option value="account">Topic: Account / login</option><option value="problem">Topic: Something is not working</option><option value="resources">Topic: Notes and resources</option></select>
                 <form class="support-form" data-support-form hidden>
                     <textarea data-support-input rows="1" maxlength="1000" placeholder="Write your message…" aria-label="Your message" autocomplete="off" enterkeyhint="send"></textarea>
-                    <button class="support-send" type="submit" data-support-send disabled aria-label="Send message"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4 18-7Z"></path></svg></button>
-                </form>
+                    <button class="support-send" type="submit" data-support-send disabled aria-label="Send message"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4 18-7Z"></path></svg></button></form>
                 <p class="support-count" data-support-count hidden></p>
                 <div class="support-confirm" data-support-confirm role="group" aria-label="End this chat?" hidden><span>End this chat? You can start a new one any time.</span>
                     <button class="support-btn support-end" type="button" data-support-end-yes>End chat</button><button class="support-btn" type="button" data-support-end-no>Keep chatting</button></div>
@@ -42,9 +33,7 @@
                     <button class="support-btn" type="button" data-support-human hidden>Talk to the support team</button>
                     <button class="support-btn support-end" type="button" data-support-end hidden>End chat</button>
                     <button class="support-btn" type="button" data-support-retry hidden>Retry connection</button>
-                </div>
-            </div>
-        </section>`);
+                </div></div></section>`);
     supportTrigger.setAttribute('aria-controls', 'supportPanel');
     const pick = selector => controls.querySelector(selector);
     const supportPanel = pick('.support-panel');
@@ -71,11 +60,8 @@
     try { const saved = sessionStorage.getItem('ullms-support-email'); if (saved) supportEmail.value = saved; } catch { /* storage blocked */ }
     try { support.dismissed = Number(sessionStorage.getItem('ullms-support-dismissed')) || 0; } catch { /* storage blocked */ }
     const el = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text) node.textContent = text; return node; };
-    // A button that asks a question: the quick questions under the greeting and the "Did you mean" answers inside a bot message.
     const chipButton = label => { const chip = el('button', 'support-chip', label); chip.type = 'button'; chip.addEventListener('click', () => { sendText(label); }); return chip; };
     function setChips(titles) { supportChips.textContent = ''; titles.forEach(label => supportChips.append(chipButton(label))); } setChips(quickQuestions);
-    // Both the display-settings panel and this one grow upward from the button column, so "82 % of the screen" was too tall on short screens (the header went
-    // off the top and the last button was cut off). CSS reads --sw-room (the free height above the buttons) and --sw-bottom (phones, where the panel is fixed).
     function fitPanel() {
         const view = window.visualViewport;
         const viewportTop = view ? view.offsetTop : 0;
@@ -90,12 +76,7 @@
     }
     let fitFrame = 0;
     const fitSoon = () => { if (!supportPanel.hidden && !fitFrame) fitFrame = requestAnimationFrame(() => { fitFrame = 0; fitPanel(); }); };
-    ['resize', 'orientationchange', 'scroll'].forEach(name => window.addEventListener(name, fitSoon, { passive: true }));
-    if (window.visualViewport) {
-        window.visualViewport.addEventListener('resize', fitSoon);
-        window.visualViewport.addEventListener('scroll', fitSoon);
-    }
-    if (typeof ResizeObserver === 'function') new ResizeObserver(fitSoon).observe(controls);
+    window.ullmsDisplayPanel?.watchSize(controls, fitSoon);
     const nearEnd = () => supportBody.scrollHeight - supportBody.scrollTop - supportBody.clientHeight < 80;
     const scrollEnd = () => { supportBody.scrollTop = supportBody.scrollHeight; };
     function render() {
@@ -136,7 +117,6 @@
         fitSoon();
     }
     function setSupportMessage(message) { support.note = message || ''; render(); }
-    // The first useful control for the state on screen (a closed chat has no message box, so "Start a new chat" gets the focus).
     function focusFirst() { const target = [supportInput, supportNew, supportRetry].find(item => item && !item.closest('[hidden]') && !item.hidden); if (target) target.focus(); }
     function clearUnread() { support.unread = 0; supportTrigger.removeAttribute('data-unread'); supportTrigger.setAttribute('aria-label', 'Open support bot'); }
     function markUnread() {
@@ -159,7 +139,6 @@
             } else parent.append(part);
         });
     }
-    // 👍 / 👎 under a bot answer. One rating per answer: the server refuses a second one (409, which is fine here: it was rated in another tab).
     function ratingRow(m) {
         const rate = el('div', 'support-rate', '');
         rate.append(el('span', '', 'Was this helpful?'));
@@ -220,7 +199,6 @@
         supportLog.textContent = '';
         support.shown.clear(); addSupportBubble({ id: -1, from: 'bot', name: support.bot ? 'Assistant' : 'ULLMS Support', text: support.greeting || 'Hi! How can we help?' }); supportBody.scrollTop = 0;
     }
-    // Show the conversation the server sent (only called when something changed).
     function applyThread(data) {
         const conv = data.conversation;
         if (conv && conv.id === support.dismissed && conv.status === 'closed') { support.cid = conv.id; support.status = conv.status; support.rated = Boolean(conv.supportRating); return; } // the closed chat the person already left (a reopened one comes back)
@@ -366,14 +344,12 @@
         button.disabled = false; support.confirmEnd = false; support.idle = 0; render();
         await pollSupport(); focusFirst();
     });
-    // After a chat has ended the person can leave it behind and write a fresh one.
     supportNew.addEventListener('click', () => {
         support.dismissed = support.cid; support.active = false; support.note = '';
         try { sessionStorage.setItem('ullms-support-dismissed', String(support.cid)); } catch { /* storage blocked */ }
         resetLog(); render(); supportInput.focus();
     });
     supportRetry.addEventListener('click', () => { supportRetry.disabled = true; setSupportMessage('Reconnecting to support…'); checkSupportStatus().finally(() => { supportRetry.disabled = false; }); });
-    // The five stars: the stars up to the one under the pointer (or the focused one) light up before the choice is made.
     const paintStars = upTo => supportRatingOptions.querySelectorAll('button').forEach(item => { const on = Number(item.dataset.supportRating) <= upTo; item.classList.toggle('is-on', on); item.textContent = on ? '★' : '☆'; });
     ['pointerover', 'focusin'].forEach(name => supportRatingOptions.addEventListener(name, event => { const b = event.target.closest('[data-support-rating]'); if (b && !b.disabled) paintStars(Number(b.dataset.supportRating)); }));
     ['pointerleave', 'focusout'].forEach(name => supportRatingOptions.addEventListener(name, () => paintStars(0)));
@@ -397,7 +373,6 @@
         }
         render();
     });
-    // The display-settings panel and this one open in the same place, so only one can be open at a time (the 'ullms:panel-open' event).
     function closePanel() { supportTrigger.setAttribute('aria-expanded', 'false'); supportPanel.hidden = true; support.confirmEnd = false; pollSupport(); } // pollSupport keeps a light watch only while a chat is running
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { support.bgIdle = 0; pollSupport(); } });
     document.addEventListener('keydown', event => { // Escape first backs out of "End this chat?", then closes the panel
@@ -416,7 +391,6 @@
         } else closePanel();
     });
     supportClose.addEventListener('click', () => { closePanel(); supportTrigger.focus(); });
-    // The person already pressed the button once to get here, so open the panel now.
     supportTrigger.removeAttribute('aria-busy');
     supportTrigger.click();
 })();

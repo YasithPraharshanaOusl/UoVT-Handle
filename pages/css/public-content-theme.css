@@ -1,0 +1,268 @@
+/* Public CTA foreground and background must use the same theme pair. */
+:is(.services-button,.info-button,.home-button.primary) {
+    background: var(--t-accent, #1d4ed8);
+    color: var(--t-on-accent, #fff);
+    font-size: .9375rem;
+    font-weight: 700;
+    white-space: normal;
+    text-align: center;
+}
+html[data-theme="dark"] :is(.services-button,.info-button,.home-button.primary) {
+    background: var(--t-accent, #f0a24a);
+    color: var(--t-on-accent, #1a1208);
+}
+:is(.services-button,.info-button,.home-button.primary):is(:hover,:visited) {
+    color: var(--t-on-accent, #fff);
+}
+:is(.services-button,.info-button,.home-button.primary):focus-visible {
+    outline: 2px solid var(--t-focus, var(--t-accent));
+    outline-offset: 4px;
+}
+.services-cta { background: var(--t-surface, #fff); }
+.info-cta-links > a:not(.info-button) {
+    color: var(--t-accent-dark, #1d4ed8);
+    text-decoration: underline;
+    text-underline-offset: .2em;
+}
+
+/* Services: one semantic palette for the entire page. Scope above legacy
+   dark/link selectors in theme.css, which the server loads after content.css. */
+html[data-theme] body main.services-page {
+    background: var(--t-bg);
+    color: var(--t-text);
+    --services-text-scale: 1;
+}
+html[data-text-size="large"] body main.services-page { --services-text-scale: 1.125; }
+html[data-text-size="xlarge"] body main.services-page { --services-text-scale: 1.25; }
+html:lang(en):not([data-style]) body main.services-page {
+    font-family: Inter, "Segoe UI", system-ui, Arial, sans-serif;
+}
+html[data-theme] body main.services-page :is(.services-card, .services-steps li) {
+    background: var(--t-surface);
+    border-color: var(--t-border);
+    color: var(--t-text);
+}
+html[data-theme] body main.services-page .services-cta {
+    background: linear-gradient(120deg, var(--t-soft), var(--t-surface));
+    border-color: var(--t-border);
+    color: var(--t-text);
+    flex-wrap: wrap;
+}
+html[data-theme] body main.services-page .services-cta > div {
+    flex: 1 1 24rem;
+    min-width: 0;
+}
+html[data-theme] body main.services-page :is(h1, h2, h3) {
+    color: var(--t-text);
+}
+html[data-theme] body main.services-page :is(.services-eyebrow, .services-steps li > span) {
+    color: var(--t-accent-dark);
+    font-size: .8125rem;
+}
+html[data-theme] body main.services-page :is(.services-section-heading > p:not(.services-eyebrow), .services-card > p:not(.services-card-label), .services-card-label, .services-steps p, .services-access-note, .services-cta > div > p:not(.services-eyebrow), .services-hero-note) {
+    color: var(--t-muted);
+}
+html[data-theme] body main.services-page .services-icon {
+    background: var(--t-soft);
+    color: var(--t-accent-dark);
+    font-size: 1.25rem;
+}
+html[data-theme] body main.services-page :is(.services-card > a, .services-custom .info-text-link) {
+    color: var(--t-accent-dark);
+    font-size: .9375rem;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: .2em;
+    overflow-wrap: anywhere;
+}
+html[data-theme] body main.services-page :is(.services-hero, .services-cta) > a.services-button,
+html[data-theme] body main.services-page :is(.services-hero, .services-cta) > a.services-button:is(:hover, :focus-visible, :visited, :active) {
+    background: var(--t-accent);
+    color: var(--t-on-accent);
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.45;
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
+}
+html[data-theme] body main.services-page a:focus-visible {
+    outline: 2px solid var(--t-focus);
+    outline-offset: 3px;
+}
+/* Keep the existing grid, margins and heading hierarchy while allowing the
+   global text-size setting to scale even labels, counts and mobile text. */
+html[data-theme] body main.services-page .services-hero h1 {
+    font-size: clamp(2.375rem, calc(6vw * var(--services-text-scale)), 4rem);
+}
+html[data-theme] body main.services-page .services-hero > p:not(.services-eyebrow) {
+    font-size: 1.0625rem;
+}
+html[data-theme] body main.services-page .services-section-heading h2 {
+    font-size: clamp(1.6875rem, calc(4vw * var(--services-text-scale)), 2.375rem);
+}
+html[data-theme] body main.services-page .services-cta h2 {
+    font-size: clamp(1.5rem, calc(3vw * var(--services-text-scale)), 1.875rem);
+}
+html[data-theme] body main.services-page .services-card h3 { font-size: 1.25rem; }
+html[data-theme] body main.services-page .services-steps h3 { font-size: 1.0625rem; }
+html[data-theme] body main.services-page :is(.services-section-heading > p:not(.services-eyebrow), .services-card > p:not(.services-card-label), .services-steps p, .services-cta > div > p:not(.services-eyebrow)) {
+    font-size: 1rem;
+    line-height: 1.65;
+}
+html[data-theme] body main.services-page :is(.services-card-label, .services-access-note, .services-hero-note) {
+    font-size: .875rem;
+    line-height: 1.6;
+}
+html[data-theme] body main.services-page .services-card > .services-count {
+    font-size: .9375rem;
+    min-height: 0;
+    margin: 0 0 1rem;
+    opacity: 1;
+}
+html[data-theme] body main.services-page .services-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+html[data-theme] body main.services-page .services-card > a { margin-top: auto; }
+
+/* About and Contact: keep the full page in the same palette as its hero.
+   The compact info hero is used by Status/API and is not part of this change. */
+html[data-theme] body main.info-page:has(> .info-hero:not(.info-hero-compact)) {
+    background: var(--t-bg);
+    color: var(--t-text);
+    --info-text-scale: 1;
+}
+html[data-text-size="large"] body main.info-page { --info-text-scale: 1.125; }
+html[data-text-size="xlarge"] body main.info-page { --info-text-scale: 1.25; }
+html:lang(en):not([data-style]) body main.info-page:has(> .info-hero:not(.info-hero-compact)) {
+    font-family: Inter, "Segoe UI", system-ui, Arial, sans-serif;
+}
+html[data-theme] body main.info-page :is(.info-feature, .info-bottom-cta, .contact-card, .contact-side-note) {
+    background: var(--t-surface);
+    border-color: var(--t-border);
+    color: var(--t-text);
+}
+html[data-theme] body main.info-page .info-highlight {
+    background: linear-gradient(120deg, var(--t-soft), var(--t-surface));
+    border-color: var(--t-border);
+    color: var(--t-text);
+}
+html[data-theme] body main.info-page .contact-side-note {
+    /* This is an information card, not the full-height portal sidebar. */
+    min-height: 0;
+    height: auto;
+    align-self: start;
+    flex: none;
+}
+html[data-theme] body main.info-page :is(.info-highlight-icon, .contact-icon) {
+    background: var(--t-soft);
+    color: var(--t-accent-dark);
+    font-size: 1.25rem;
+}
+html[data-theme] body main.info-page :is(.info-hero:not(.info-hero-compact), .info-section, .info-highlight, .info-feature, .info-bottom-cta, .contact-card, .contact-side-note) :is(h1,h2,h3) {
+    color: var(--t-text);
+}
+html[data-theme] body main.info-page :is(.info-hero:not(.info-hero-compact), .info-content:not(.legal-content)) .info-eyebrow,
+html[data-theme] body main.info-page .info-feature > span {
+    color: var(--t-accent-dark);
+    font-size: .8125rem;
+}
+html[data-theme] body main.info-page :is(.info-section > p:not(.info-eyebrow), .info-story-text p, .info-highlight p, .info-feature p, .info-bottom-cta p, .contact-detail, .contact-side-note > p, .contact-row) {
+    color: var(--t-muted);
+    font-size: 1rem;
+    line-height: 1.7;
+}
+html[data-theme] body main.info-page .contact-unavailable {
+    background: var(--t-warning-soft);
+    color: var(--t-warning-text);
+    border-color: var(--t-warning);
+    font-size: .9375rem;
+    line-height: 1.7;
+}
+html[data-theme] body main.info-page .contact-row span {
+    opacity: 1;
+    color: var(--t-text);
+}
+html[data-theme] body main.info-page :is(.info-highlight a, .info-text-link, .contact-email-link, .contact-row a, .contact-side-note > a) {
+    color: var(--t-accent-dark);
+    font-size: .9375rem;
+    line-height: 1.55;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: .2em;
+    overflow-wrap: anywhere;
+}
+html[data-theme] body main.info-page :is(.info-hero:not(.info-hero-compact), .info-cta-links) a.info-button,
+html[data-theme] body main.info-page :is(.info-hero:not(.info-hero-compact), .info-cta-links) a.info-button:is(:hover, :focus-visible, :visited, :active) {
+    background: var(--t-accent);
+    color: var(--t-on-accent);
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.45;
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
+}
+html[data-theme] body main.info-page :is(.info-hero:not(.info-hero-compact), .info-content:not(.legal-content)) a:focus-visible {
+    outline: 2px solid var(--t-focus);
+    outline-offset: 3px;
+}
+html[data-theme] body main.info-page .info-hero:not(.info-hero-compact) h1 {
+    font-size: clamp(2.25rem, calc(6vw * var(--info-text-scale, 1)), 3.75rem);
+}
+html[data-theme] body main.info-page .info-hero:not(.info-hero-compact) > p:not(.info-eyebrow) {
+    font-size: 1.0625rem;
+}
+html[data-theme] body main.info-page .info-section h2 {
+    font-size: clamp(1.5rem, calc(3.5vw * var(--info-text-scale, 1)), 2rem);
+}
+html[data-theme] body main.info-page :is(.info-highlight, .info-bottom-cta, .contact-card, .contact-side-note) h2 {
+    font-size: 1.3125rem;
+    line-height: 1.35;
+}
+html[data-theme] body main.info-page .info-feature h3 { font-size: 1.125rem; }
+html[data-theme] body main.info-page .info-bottom-cta { flex-wrap: wrap; }
+html[data-theme] body main.info-page .info-cta-links { min-width: 0; max-width: 100%; }
+html[data-theme] body main.info-page .info-story-switch {
+    background: var(--t-surface);
+    border-color: var(--t-border);
+}
+html[data-theme] body main.info-page .info-story-switch button {
+    color: var(--t-text);
+}
+html[data-theme] body main.info-page .info-story-switch button[aria-pressed="true"],
+html[data-theme] body main.info-page .info-journey-n {
+    background: var(--t-accent);
+    color: var(--t-on-accent);
+}
+html[data-theme] body main.info-page .info-journey-text {
+    color: var(--t-text);
+    font-size: 1rem;
+}
+html[data-theme] body main.info-page .info-journey-text small {
+    color: var(--t-muted);
+    opacity: 1;
+    font-size: .875rem;
+}
+
+/* Apply the active palette even before public page content loads, and
+   contain the last section's margin so the old body colour cannot show. */
+html[data-theme] body:has(main[data-site-page="services"], main[data-site-page="about"], main[data-site-page="contact"], main.services-page, main.info-page > .info-hero:not(.info-hero-compact)) {
+    background-color: var(--t-bg);
+    color: var(--t-text);
+}
+html[data-theme] body main.services-page { display: flow-root; }
+html[data-theme] body main[data-site-page]:is([data-site-page="services"], [data-site-page="about"], [data-site-page="contact"]) .site-main-status {
+    color: var(--t-muted);
+    font-size: 1rem;
+    padding: 1rem 1.5rem;
+    margin: 0;
+}
+/* The generic portal aside palette must not leak into this public card. */
+html[data-theme] body main.info-page .contact-content > aside.contact-side-note {
+    background: var(--t-surface);
+    border-color: var(--t-border);
+    color: var(--t-text);
+}

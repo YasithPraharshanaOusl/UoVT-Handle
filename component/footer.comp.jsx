@@ -9,7 +9,7 @@ export default function Footer() {
                 <div class="public-footer-brand">
                     <a href="/" class="public-brand"><span class="public-brand-mark" aria-hidden="true">${safeMark}</span><span>${safeName}</span></a>
                     <p class="public-footer-full-name" lang="en" data-no-translate>University Learning Links Management Space</p>
-                    <small class="footer-built-by">Independent academic learning platform.</small>
+                    <small class="footer-built-by">Built by a university student, for university students.</small>
                 </div>
                 <nav class="footer-links" aria-label="Footer navigation">
                     <div class="public-footer-group">
@@ -29,7 +29,7 @@ export default function Footer() {
             <div class="public-footer-bottom">
                 <div class="public-footer-legal">
                     <small>© ${new Date().getFullYear()} ${safeName}. <span>All rights reserved.</span></small>
-                    <small class="public-footer-developer">Created by Yasith Praharshana · YP Creation Studio</small>
+                    <small class="public-footer-developer">Developed by YP Creation Studio · Yasith Praharshana</small>
                 </div>
                 <a class="public-footer-top" href="#top"><span aria-hidden="true">↑</span> Back to top</a>
             </div>
