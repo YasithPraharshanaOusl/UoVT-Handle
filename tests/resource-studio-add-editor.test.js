@@ -20,7 +20,7 @@ test('resource descriptions are optional, bounded, persisted and preserved when 
 test('student library cards render the saved description as text', () => {
     const store = read('lib/resource-store.js');
     const card = read('pages/js/library-card.js');
-    assert.match(store, /description: row\.description/);
+    assert.match(store, /row\.description && !subject\.description/);
     assert.match(card, /subject-card-description/);
     assert.match(card, /textNode\('p', 'subject-card-description'/);
 });
