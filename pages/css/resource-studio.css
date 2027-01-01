@@ -643,3 +643,82 @@ html:has(.rs-studio-shell dialog[open]), .rs-studio-shell:has(dialog[open]) { ov
 .rs-access .rs-grants .rs-place-panel form { display: block; }
 .rs-access .rs-grants { align-items: stretch; }
 .rs-access .rs-place-panel .rs-place-body { min-height: 0; }
+
+
+/* Resource Studio Library regression repair: restore a one-to-one header/row column map. */
+@media (min-width:761px) {
+    #admin-main.rs-library [data-bulk] :is(.am-listhead,.am-link-row) {
+        grid-template-columns: 1.3rem minmax(210px,1fr) 76px 58px 68px 88px 78px 96px 76px 94px 158px;
+        align-items: center;
+    }
+    #admin-main.rs-library .am-listhead > [data-column="resource"] { grid-column:2; }
+    #admin-main.rs-library .am-listhead > [data-column="category"] { grid-column:3; }
+    #admin-main.rs-library .am-listhead > [data-column="period"] { grid-column:4; }
+    #admin-main.rs-library .am-listhead > [data-column="platform"] { grid-column:5; }
+    #admin-main.rs-library .am-listhead > [data-column="access"] { grid-column:6; }
+    #admin-main.rs-library .am-listhead > [data-column="status"] { grid-column:7; }
+    #admin-main.rs-library .am-listhead > [data-column="date"] { grid-column:8; }
+    #admin-main.rs-library .am-listhead > [data-column="clicks"] { grid-column:9; }
+    #admin-main.rs-library .am-listhead > [data-column="feedback"] { grid-column:10; }
+    #admin-main.rs-library .am-listhead > [data-column="actions"] { grid-column:11; text-align:right; }
+
+    #admin-main.rs-library .am-link-row .rs-info,
+    #admin-main.rs-library .am-link-row .p2-thumb { grid-column:2; grid-row:1; }
+    #admin-main.rs-library .am-link-row .rs-category { grid-column:3; grid-row:1; }
+    #admin-main.rs-library .am-link-row .rs-period { grid-column:4; grid-row:1; }
+    #admin-main.rs-library .am-link-row .rs-platform { grid-column:5; grid-row:1; }
+    #admin-main.rs-library .am-link-row .am-audience { grid-column:6; grid-row:1; }
+    #admin-main.rs-library .am-link-row .am-row-meta { grid-column:7; grid-row:1; }
+    #admin-main.rs-library .am-link-row .rs-date { grid-column:8; grid-row:1; }
+    #admin-main.rs-library .am-link-row .rs-clicks { grid-column:9; grid-row:1; }
+    #admin-main.rs-library .am-link-row .rs-rating { grid-column:10; grid-row:1; max-width:94px; }
+    #admin-main.rs-library .am-link-row .am-row-actions { grid-column:11; grid-row:1; }
+    #admin-main.rs-library .am-listhead > [data-column]:not([data-column="resource"]) { text-align:center; }
+    #admin-main.rs-library .am-listhead > [data-column="actions"] { text-align:right; }
+}
+
+/* Show both feedback directions and their counts instead of hiding dislikes in a tooltip. */
+#admin-main.rs-library .rs-feedback-youtube {
+    display:grid;
+    grid-template-columns:1fr;
+    gap:5px;
+    text-align:left;
+    white-space:normal;
+}
+#admin-main.rs-library .rs-feedback-youtube .rs-feedback-percent {
+    display:block;
+    width:100%;
+    margin:0;
+    text-align:left;
+    font-size:.82rem;
+}
+#admin-main.rs-library .rs-feedback-counts {
+    display:flex;
+    align-items:center;
+    justify-content:flex-start;
+    gap:10px;
+    min-width:0;
+}
+#admin-main.rs-library .rs-feedback-counts > span {
+    display:inline-flex;
+    align-items:center;
+    gap:3px;
+    min-width:0;
+    font-size:.78rem;
+    line-height:1.2;
+    font-variant-numeric:tabular-nums;
+}
+#admin-main.rs-library .rs-feedback-counts svg {
+    width:13px;
+    height:13px;
+    flex:none;
+    fill:none;
+    stroke:currentColor;
+    stroke-width:1.7;
+    stroke-linecap:round;
+    stroke-linejoin:round;
+}
+#admin-main.rs-library .rs-feedback-counts b { font-weight:600; }
+#admin-main.rs-library .rs-feedback-up { color:var(--t-success,var(--t-accent-dark)); }
+#admin-main.rs-library .rs-feedback-down { color:var(--t-danger,var(--t-muted)); }
+#admin-main.rs-library .rs-feedback-youtube .rs-rating-track { margin-top:0; }
