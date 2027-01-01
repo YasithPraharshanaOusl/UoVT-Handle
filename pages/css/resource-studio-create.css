@@ -1,0 +1,55 @@
+/* Resource Studio · Add learning resource: focused one-page authoring layout. */
+.rs-create{--rs-create-gap:clamp(14px,1.5vw,22px);width:min(1500px,100%);max-width:1500px;padding:clamp(18px,2vw,30px) clamp(18px,2.4vw,36px) 44px}
+.rs-create>.admin-page-header,.rs-create>header:first-of-type{margin:0 0 18px;padding:0}
+.rs-create .admin-page-header h1,.rs-create h1{letter-spacing:-.035em}
+.rs-create .admin-page-header p{max-width:720px}
+.rs-create .admin-section-tabs{margin:0 0 20px}
+.rs-create-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,.78fr);align-items:start;gap:var(--rs-create-gap);min-width:0}
+.rs-create-main{min-width:0}
+.rs-create-main #resourceForm{display:grid;gap:16px;min-width:0}
+.rs-create-main .admin-resource-progress{display:none!important}
+.rs-create-main .admin-step[hidden]{display:block!important}
+.rs-create-main .admin-step{min-width:0;padding:clamp(17px,1.8vw,24px);border:1px solid var(--t-border);border-radius:var(--r-xl,18px);background:var(--t-surface);box-shadow:0 8px 28px color-mix(in srgb,var(--t-text) 4%,transparent)}
+.rs-create-main .admin-step-head{display:flex;align-items:center;gap:11px;margin:0 0 17px}
+.rs-create-main .admin-step-head h2{margin:0;font-size:clamp(17px,1.3vw,20px);letter-spacing:-.02em}
+.rs-create-main .admin-step-num{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border-radius:10px;background:var(--t-soft);color:var(--t-accent,var(--t-text));font-size:13px;font-weight:800}
+.rs-create-main .admin-visibility{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;padding:0;border:0}
+.rs-create-main .admin-visibility legend{margin:0 0 11px;color:var(--t-text);font-size:14px;font-weight:750}
+.rs-create-main .admin-visibility>.admin-choice{display:flex;align-items:center;min-height:48px;gap:9px;padding:10px 12px;border:1px solid var(--t-border);border-radius:12px;background:var(--t-surface-muted);color:var(--t-text);transition:border-color var(--dur-fast,120ms) ease,background var(--dur-fast,120ms) ease}
+.rs-create-main .admin-visibility>.admin-choice:has(input:checked){border-color:var(--t-accent);background:var(--t-soft)}
+.rs-create-main .admin-visibility>.admin-choice span{font-size:13px;font-weight:650}
+.rs-create-main .admin-audience-trigger{grid-column:1/-1}
+.rs-create-main .resource-presets{margin-top:14px}
+.rs-create-main .resource-presets>summary{width:fit-content;color:var(--t-accent,var(--t-text));font-weight:700;cursor:pointer}
+.rs-create-main .admin-scope-picker{margin:0 0 17px;padding:14px;border:1px solid var(--t-border);border-radius:14px;background:var(--t-surface-muted)}
+.rs-create-main .admin-scope-picker legend{padding:0 7px;color:var(--t-muted);font-size:12px;font-weight:700}
+.rs-create-main .admin-scope-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.rs-create-main .admin-scope-choice{min-width:0;min-height:84px;padding:12px;border:1px solid var(--t-border);border-radius:12px;background:var(--t-surface)}
+.rs-create-main .admin-scope-choice:has(input:checked){border-color:var(--t-accent);background:var(--t-soft)}
+.rs-create-main .admin-scope-choice strong{display:block;font-size:13px}
+.rs-create-main .admin-scope-choice small{display:block;margin-top:5px;color:var(--t-muted);line-height:1.4}
+.rs-create-main .admin-step-grid{gap:14px}
+.rs-create-main .admin-form-group{min-width:0}
+.rs-create-main .admin-form-group>label{margin-bottom:7px;color:var(--t-text);font-size:13px;font-weight:700}
+.rs-create-main input:not([type=checkbox]):not([type=radio]),.rs-create-main select,.rs-create-main textarea{min-width:0;min-height:44px;border-radius:10px;background:var(--t-bg)}
+.rs-create-main textarea{min-height:88px;resize:vertical}
+.rs-create-main .admin-field-hint{margin-top:6px;font-size:12px;line-height:1.5}
+.rs-create-main .admin-resource-footer{position:sticky;z-index:5;bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0;padding:12px 14px;border:1px solid var(--t-border);border-radius:14px;background:var(--t-surface);box-shadow:0 10px 30px color-mix(in srgb,var(--t-text) 10%,transparent)}
+.rs-create-main .admin-resource-save-summary{min-width:0;margin:0;color:var(--t-muted);font-size:12px}
+.rs-create-main .admin-resource-footer-actions{display:flex;flex:0 0 auto;align-items:center;gap:8px}
+.rs-create-main [data-wizard-back],.rs-create-main [data-wizard-next]{display:none!important}
+.rs-create-main [data-wizard-save]{display:inline-flex!important}
+.rs-create-main [data-wizard-save]:disabled{opacity:.48;cursor:not-allowed}
+.rs-create-main .admin-step-last,.rs-create-main .admin-review-grid{display:none!important}
+.rs-create-main+.rs-create-preview{position:sticky;top:94px;max-height:calc(100vh - 120px);overflow:auto;padding:16px;border:1px solid var(--t-border);border-radius:var(--r-xl,18px);background:var(--t-surface);box-shadow:0 8px 28px color-mix(in srgb,var(--t-text) 5%,transparent)}
+.rs-create-preview-sheet{border:0}
+.rs-create-preview-sheet>summary{display:flex;align-items:center;gap:9px;margin-bottom:13px;color:var(--t-text);font-size:16px;font-weight:800;cursor:pointer}
+.rs-create-preview-card{display:grid;gap:12px}
+.rs-create-preview-card>p{margin:0;color:var(--t-muted);font-size:13px;line-height:1.5}
+.rs-create-preview-card [data-student-card-preview]{min-width:0}
+.rs-create-preview-note{margin:13px 0 0;padding-top:12px;border-top:1px solid var(--t-border);color:var(--t-muted);font-size:11px;line-height:1.5}
+.rs-create .admin-alert{margin:0 0 16px}
+@media(max-width:1050px){.rs-create-grid{grid-template-columns:minmax(0,1fr) minmax(270px,.72fr)}.rs-create-main .admin-visibility{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:780px){.rs-create{padding:16px 14px 32px}.rs-create-grid{grid-template-columns:minmax(0,1fr)}.rs-create-main+.rs-create-preview{position:static;max-height:none}.rs-create-main .admin-resource-footer{position:sticky;bottom:8px;align-items:stretch;flex-direction:column}.rs-create-main .admin-resource-footer-actions{width:100%}.rs-create-main [data-wizard-save]{width:100%;justify-content:center}}
+@media(max-width:520px){.rs-create-main .admin-visibility,.rs-create-main .admin-scope-options,.rs-create-main .admin-step-grid{grid-template-columns:minmax(0,1fr)}.rs-create-main .admin-step{padding:15px}}
+@media(prefers-reduced-motion:reduce){.rs-create-main .admin-visibility>.admin-choice{transition:none}}

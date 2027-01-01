@@ -226,7 +226,7 @@ export default async function(req, res) {
             <p class="admin-field-hint" data-placement-save-status role="status">${retainedPlacements.length ? 'Review the retained placements before saving.' : 'No additional semester placements selected. Resource Access remains controlled by the selections above.'}</p>
             <div hidden><select data-place-targets>${placementChoices(placementTargets)}</select></div>
             ${placementEditor({ id: 0, subject_title: String(kept.title || '').slice(0, 200) }, placementTargets, retainedPlacements, '', placementTeachers, { inline: true })}` : '';
-        const previewPanel = placementEnabled && !importTab ? `<aside class="rs-create-preview" aria-label="Live Student preview and Access">
+        const previewPanel = req.resourceStudio === true && !importTab ? `<aside class="rs-create-preview" aria-label="Live Student preview and Access">
             <details class="rs-create-preview-sheet" open><summary>Student preview</summary>
             <div class="rs-create-preview-card"><span class="admin-preview-badge">SIMULATED STUDENT PREVIEW</span>
                 <p data-rs-preview-meta>Category · Semester</p><div data-student-card-preview></div>
@@ -420,6 +420,7 @@ ${adminHead('Add learning resource')}
 <link href="/css/admin-resource-entry.css" rel="stylesheet">
 ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : ''}
 <link href="/css/admin-resource-wizard.css" rel="stylesheet">
+${createOnly ? '<link href="/css/resource-studio-create.css" rel="stylesheet">' : ''}
 <link href="/css/library-cards.css" rel="stylesheet">
 </head>
 <body>
@@ -427,7 +428,7 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
     <main id="admin-main" tabindex="-1" class="admin-container admin-form-container admin-add-resource">
         ${importTab
             ? pageHeader({ title: 'Add learning resources', intro: 'Import many links at once from a CSV or Excel file. Only secure https:// links are accepted.' })
-            : pageHeader({ title: 'Add learning resources', intro: 'Four short steps. Students see the link in their library straight away. Only secure https:// links are accepted.' })}
+            : pageHeader({ title: createOnly ? 'Add learning resource' : 'Add learning resources', intro: createOnly ? 'Create a clear, well-organised resource and check how students will see it before saving.' : 'Four short steps. Students see the link in their library straight away. Only secure https:// links are accepted.' })}
         ${sectionTabs('resources', importTab ? 'import' : 'single', {}, { noLoading: true })}
         ${message ? `<div class="admin-alert ${messageType}" role="${messageType === 'success' ? 'status' : 'alert'}">${escapeHtml(message)}${nextAction ? `<p><a class="admin-secondary-button" href="${escapeHtml(nextAction)}">Continue to Academic access</a></p>` : ''}</div>` : ''}${mapImportedCard(importedLinks)}
         ${importTab ? `        <section class="admin-bulk-import" aria-labelledby="bulkTitle">
