@@ -84,6 +84,7 @@ export default async function(req, res) {
         }
 
         // Two pages share this file: one link at a time, or a whole file (server.js sets req.resourceTab for /team/admin/import).
+        const createOnly = req.resourceStudio === true;
         const importTab = req.resourceTab === 'import';
         let message = ''; let importedLinks = [];
         let messageType = '';
@@ -128,12 +129,13 @@ export default async function(req, res) {
                     else invalidRows.push(`Row ${index + 2}: invalid category, semester, title, label, URL, or visibility.`);
                 });
                 const result = entries.length
-                    ? await store.bulkSaveResources(entries, audience.visibility, { by: await adminUsername(store) || 'admin', role: 'import' })
+                    ? await store.bulkSaveResources(entries, audience.visibility, { by: await adminUsername(store) || 'admin', role: 'import', createOnly })
                     : { imported: 0, failed: 0, errors: [] };
                 if (result.imported && store.setSubjectImage) {
                     const seenPictures = new Set();
+                    const savedLinks = new Set(result.importedLinks);
                     for (const entry of entries) {
-                        if (!entry.subjectImageUrl) continue;
+                        if ((createOnly && !savedLinks.delete(entry.link.url)) || !entry.subjectImageUrl) continue;
                         const picKey = `${entry.category}\u0000${entry.semester}\u0000${String(entry.title).trim().toLowerCase()}`;
                         if (seenPictures.has(picKey)) continue;
                         seenPictures.add(picKey);
@@ -148,7 +150,10 @@ export default async function(req, res) {
                         ? 'Imports are limited to 2,000 resource rows. Split this file into smaller imports and try again.'
                         : 'No rows were found. Use the documented column names and secure HTTPS URLs.'];
                 }
-                if (result.imported) importedLinks = result.importedLinks || [];
+                if (result.imported) {
+                    importedLinks = result.importedLinks || [];
+                    store.clearMemo?.();
+                }
                 message = `Bulk import complete: ${result.imported} imported, ${result.failed} failed.${result.errors?.length ? ' ' + result.errors.join(' ') : ''}`;
                 messageType = result.failed ? 'error' : 'success';
             }
@@ -181,10 +186,13 @@ export default async function(req, res) {
                 title: title.trim(),
                 link: { type: linkType, label: label.trim(), url: url.trim() },
                 batch: batchRead.value
-            }, audience.visibility, { by: await adminUsername(store) || 'admin', role: 'admin' })) {
+            }, audience.visibility, { by: await adminUsername(store) || 'admin', role: 'admin', createOnly })) {
                 if (imageRead.value && typeof resolvedPeriod === 'string') await store.setSubjectImage?.(pageClass, resolvedPeriod, title.trim(), imageRead.value);
-                message = 'Resource saved. Access was updated for the selected access groups without duplicating the link.';
+                message = createOnly ? 'Resource saved with the selected access.' : 'Resource saved. Access was updated for the selected access groups without duplicating the link.';
                 messageType = 'success';
+            } else if (createOnly) {
+                message = 'This address already exists. Open the resource in Academic access to share it. Existing access is unchanged.';
+                messageType = 'error';
             }
         }
 
@@ -397,6 +405,7 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
         ${importTab ? `        <section class="admin-bulk-import" aria-labelledby="bulkTitle">
             <h2 id="bulkTitle">Import a file</h2>
             <p class="admin-import-intro">Bring your learning links into one place. Review every row before importing; only secure HTTPS addresses are accepted.</p>
+            ${createOnly ? '<p class="admin-field-hint">Import new links here. For existing links, <a href="/team/resource-studio/access">add access or map semesters</a> without replacing current selections.</p>' : ''}
             <form method="POST" action="/team/admin/import" enctype="multipart/form-data" data-bulk-import-form>
                 <input type="hidden" name="action" value="bulk-import">
                 <nav class="admin-import-stepper" aria-label="Import progress" data-import-stepper>
@@ -483,7 +492,7 @@ ${importTab ? '<link href="/css/admin-resource-import.css" rel="stylesheet">' : 
                             <label><span>Find</span><input type="text" data-replace-find></label>
                             <label><span>Replace with</span><input type="text" data-replace-value></label>
                             <button class="admin-secondary-button" type="button" data-replace-all disabled>Replace all</button>
-                            <label><span>Duplicate URLs</span><select data-duplicate-mode><option value="update">Update matching resource</option><option value="skip">Skip repeats in this file</option><option value="allow">Keep separate resource rows</option></select></label>
+                            <label><span>Duplicate URLs</span><select data-duplicate-mode>${createOnly ? '<option value="skip">Skip repeated and saved URLs</option>' : '<option value="update">Update matching resource</option><option value="skip">Skip repeats in this file</option><option value="allow">Keep separate resource rows</option>'}</select></label>
                             <label class="admin-auto-tag"><input type="checkbox" data-auto-tag checked> Suggest link type from URL</label>
                         </div>
                         <div class="admin-import-counts" data-preview-counts aria-live="polite"></div>
