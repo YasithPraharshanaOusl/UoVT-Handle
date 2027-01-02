@@ -88,7 +88,7 @@ ULLMS has separate Admin, Management, Moderator, Support, and user-facing areas.
 
 For all Resource Studio routes, use one reusable server-rendered workspace shell, one shared navigation configuration and shared CSS/JS behavior. Use the Add Resource redesign from PR #124 and the original Studio shell as references; retain existing routes, permissions and working controls.
 
-- Measure the actual old and redesigned topbar heights at equivalent desktop viewport and theme settings. Set the shared height to their arithmetic mean, using a single scoped CSS custom property for the header and all dependent offsets. Do not invent measured values.
+- Use a compact 52px desktop topbar as the baseline at 100% browser zoom and 100% OS display scaling. The previous arithmetic-mean height was temporary and is retired. Use a single scoped CSS custom property for header height and dependent offsets. Do not enlarge the default layout to compensate for higher display scaling.
 - Combine the original sidebar's functional navigation with the redesigned sidebar's compact visual hierarchy, consistent icons, grouping, active route, hover/focus states and collapse behavior. Keep existing destinations and permission filtering.
 - Apply the same shell to Overview, Library, Add resource, Bulk import, Covers, Reports, Analytics, Organisation, Document categories and Academic access, plus future Studio pages. Keep page-specific toolbars and content separate.
 - Preserve working breadcrumb, search, theme, notification, profile and help controls where supported; do not introduce nonfunctional controls.
