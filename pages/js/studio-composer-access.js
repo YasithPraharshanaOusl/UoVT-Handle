@@ -16,22 +16,17 @@ const path = (key) =>
         .map((n) => n.name)
         .join(' / ');
 const unit = (key) => chain(key)[0]?.name || 'Unavailable';
-const initials = (name) =>
-    /^(?:the )?open university of sri lanka$/i.test(name)
-        ? 'OUSL'
-        : /^(?:the )?university of vocational technology$/i.test(name)
-          ? 'UoVT'
-          : name === 'University of Sri Jayewardenepura'
-            ? 'USJ'
-            : !name.trim().includes(' ')
-              ? name
-              : name
-                    .split(/\s+/)
-                    .filter((w) => !['of', 'the', 'and'].includes(w.toLowerCase()))
-                    .map((w) => (/^\d+$/.test(w) ? w : w[0]))
-                    .join('')
-                    .slice(0, 8)
-                    .toUpperCase();
+// Derive short labels from the catalogue. Only the full hierarchy IDs identify a destination.
+const initials = (name) => {
+    const words = name.trim().replace(/^the\s+/i, '').split(/\s+/);
+    if (words.length === 1) return name;
+    const keepOf = /^university of /i.test(name) && !/\bsri\b/i.test(name);
+    return words
+        .filter((word) => !/^(the|and)$/i.test(word) && (keepOf || !/^of$/i.test(word)))
+        .map((word) => (/^\d+$/.test(word) ? word : /^of$/i.test(word) ? 'o' : word[0].toUpperCase()))
+        .join('')
+        .slice(0, 10);
+};
 const campus = (key) => initials(unit(key));
 for (const node of config.nodes)
     node.search = [campus(node.key), path(node.key), level[node.key[0]]].join(' ').toLowerCase();

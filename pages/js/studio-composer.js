@@ -51,8 +51,21 @@ let busy = false,
     timer,
     version = 0,
     labelEdited = false;
+function warnUnsaved(event) {
+    if (!dirty && !busy) return;
+    event.preventDefault();
+    event.returnValue = '';
+}
+function updateGuard() {
+    if (dirty || busy) window.addEventListener('beforeunload', warnUnsaved);
+    else window.removeEventListener('beforeunload', warnUnsaved);
+}
+function setDirty(value) {
+    dirty = value;
+    updateGuard();
+}
 const access = accessControls(data, (i) => {
-    dirty = true;
+    setDirty(true);
     previewIndex = data.rows[i] ? i : 0;
     refresh();
 });
@@ -181,7 +194,7 @@ function cover() {
 }
 function setCover(image) {
     data.image = image;
-    dirty = true;
+    setDirty(true);
     dialog.close();
     updateCard();
 }
@@ -252,7 +265,7 @@ $('#admin-main').addEventListener('input', (e) => {
     const { id, value } = e.target;
     if (!['title', 'url', 'category', 'batch', 'description', 'label', 'linkType'].includes(id)) return;
     data[id] = value;
-    dirty = true;
+    setDirty(true);
     if (id === 'url') updateLink();
     if (id === 'label') labelEdited = !!value;
     updateCard();
@@ -296,13 +309,14 @@ async function submit() {
         return;
     }
     busy = true;
+    updateGuard();
     const button = dialog.querySelector('[data-do="submit"]');
     button.disabled = true;
     button.textContent = 'Saving…';
     try {
         const result = await post('studio-create', data);
         if (!result.saved) throw Error('Save not confirmed. Check your Library.');
-        dirty = false;
+        setDirty(false);
         version++;
         try {
             sessionStorage.removeItem(storageKey);
@@ -325,12 +339,13 @@ async function submit() {
         $('#problem').scrollIntoView({ block: 'nearest' });
     } finally {
         busy = false;
+        updateGuard();
     }
 }
 function draft() {
     try {
         sessionStorage.setItem(storageKey, JSON.stringify(data));
-        dirty = false;
+        setDirty(false);
         toast('Draft saved in this tab');
         if (!$('#draftTools [data-do="restore"]')) $('#draftTools').insertAdjacentHTML('beforeend', restoreButton());
     } catch {
@@ -357,7 +372,7 @@ function restore() {
         for (const k of Object.keys(blank())) data[k] = d[k];
         labelEdited = data.label !== verbs[data.linkType];
         previewIndex = 0;
-        dirty = false;
+        setDirty(false);
         render();
         toast('Draft restored');
     } catch {
@@ -369,17 +384,11 @@ function reset() {
     Object.assign(data, blank());
     labelEdited = false;
     previewIndex = 0;
-    dirty = false;
+    setDirty(false);
     dialog.close();
     render();
     $('#url').focus();
 }
-window.addEventListener('beforeunload', (e) => {
-    if (dirty || busy) {
-        e.preventDefault();
-        e.returnValue = '';
-    }
-});
 initialize(
     {
         ...access.actions,
@@ -392,7 +401,7 @@ initialize(
         blank: reset,
         clearLink() {
             $('#url').value = '';
-            dirty = true;
+            setDirty(true);
             updateLink();
             updateCard();
             $('#url').focus();
@@ -418,12 +427,12 @@ initialize(
         },
         visible() {
             data.hidden = false;
-            dirty = true;
+            setDirty(true);
             refresh();
         },
         hidden() {
             data.hidden = true;
-            dirty = true;
+            setDirty(true);
             refresh();
         }
     },

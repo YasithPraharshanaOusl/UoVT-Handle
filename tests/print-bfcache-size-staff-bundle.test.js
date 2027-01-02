@@ -64,9 +64,14 @@ test('beforeunload is limited to content editors and guards unsaved text', () =>
     for (const file of sourceFiles.filter((f) => /\.(js|jsx)$/.test(f))) {
         if (/beforeunload/.test(read(file))) hits.push(file);
     }
-    assert.deepEqual(hits.sort(), ['admin-phrase-library.js', 'admin-priority.js', 'resource-access.js', 'resource-studio.js', 'translator-phrases.js', 'translator-resources.js', 'translator-studio.js'].map(name => path.join('pages', 'js', name)));
+    assert.deepEqual(hits.sort(), ['admin-phrase-library.js', 'admin-priority.js', 'resource-access.js', 'resource-studio.js', 'studio-composer.js', 'translator-phrases.js', 'translator-resources.js', 'translator-studio.js'].map(name => path.join('pages', 'js', name)));
     assert.match(read('pages/js/translator-resources.js'), /if \(edits.some\(changed\)\) window.addEventListener/);
     assert.match(read('pages/js/resource-access.js'), /if \(!dirty.size\) window.removeEventListener/);
+    const composer = read('pages/js/studio-composer.js');
+    assert.match(composer, /if \(dirty \|\| busy\) window.addEventListener\('beforeunload', warnUnsaved\)/);
+    assert.match(composer, /else window.removeEventListener\('beforeunload', warnUnsaved\)/);
+    assert.match(composer, /busy = false;\s*updateGuard\(\)/);
+    assert.match(composer, /sessionStorage.setItem\(storageKey, JSON.stringify\(data\)\);\s*setDirty\(false\)/);
     const studio = read('pages/js/resource-studio.js');
     assert.match(studio, /if [(]value[)] window.addEventListener[(]'beforeunload', warn[)]/);
     assert.match(studio, /else window.removeEventListener[(]'beforeunload', warn[)]/);
