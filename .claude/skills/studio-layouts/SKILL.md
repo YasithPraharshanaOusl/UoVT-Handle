@@ -5,7 +5,7 @@ description: Use when designing or rebuilding ULLMS Resource Studio or admin pag
 
 # Studio layouts
 
-Pick one blueprint, fill it with real content, then measure it. Read the layout-design and theme-design skills first. The Resource Studio shared navigation contract takes precedence over suggested dimensions. Do not change student/user or other workspace shells as a side effect.
+Pick one blueprint, fill it with real content, then measure it. Read the layout-design and theme-design skills first. The Resource Studio shared navigation contract governs shared dimensions. Do not change student/user or other workspace shells as a side effect.
 
 ## Before designing
 - Read real routes, CSS, JS, field names, permissions and behavior.
@@ -13,8 +13,8 @@ Pick one blueprint, fill it with real content, then measure it. Read the layout-
 - Preserve existing search, theme, notifications, profile, guide and collapse controls.
 
 ## Height budget
-Design first for 1280 × 610 CSS pixels (1920 × 1080 at 150% Windows scaling), then 1920 × 950, 900 × 700 and 390 × 760.
-- Topbar plus page header: target at most 110px. Prefer a compact 52px bar where compatible with the shared measured header contract.
+Design first at 100% browser zoom and 100% OS display scaling: 1920 × 1080 and 1366 × 768 desktop screens (actual CSS viewport excludes browser chrome), then 900 × 700 and 390 × 760. Treat 150% scaling as an accessibility/responsive regression check, not the design baseline. Do not enlarge default typography, controls or spacing to compensate for scaling.
+- Topbar plus page header: target at most 110px. Use a compact 52px desktop topbar.
 - Main task starts within 120px where feasible. Aim for six visible list rows and short forms without scrolling.
 - Avoid heroes, long subtitle paragraphs and oversized summary cards.
 - Aim for 32px sidebar rows and compact group labels; allow scrolling when necessary to preserve access to every item.
@@ -59,4 +59,4 @@ Title and Add action; tree/list around 16rem and editor with Cancel/Save. Keep s
 - Scope CSS under .rs-studio-shell or appropriate page root. Preserve shared shell and avoid raw hex.
 
 ## Verification
-Render at 1280×610, 900×700 and 390×760. Check document.documentElement.scrollWidth - innerWidth equals zero, primary action is visible or reachable, and sidebar items remain reachable. Inspect screenshots for clipping, alignment and wasted space. Run npm test and npm run check, plus applicable repository checks. Report unverified layouts explicitly.
+Render at 100% zoom using desktop viewports 1920×950 and 1366×650, then 900×700 and 390×760. Also check higher zoom/scaling for clipping and reachability without changing baseline dimensions. Check document.documentElement.scrollWidth - innerWidth equals zero, primary action is visible or reachable, and sidebar items remain reachable. Inspect screenshots for clipping, alignment and wasted space. Run npm test and npm run check, plus applicable repository checks. Report unverified layouts explicitly.
