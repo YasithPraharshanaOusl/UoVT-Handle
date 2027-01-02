@@ -65,8 +65,12 @@ test('Studio popup and standalone page share the authenticated resource form and
     assert.match(form, /Campus &amp; Centre/);
     assert.doesNotMatch(form, /<script|<body/);
     assert.deepEqual(termMap, []);
+    const editor = await (await fetch(base + '/create', { headers })).text();
+    assert.match(editor, /id="studio-editor"/);
+    assert.match(editor, /studio-composer.js/);
+    assert.match(editor, /Resource Studio sections/);
     for (const page of ['create', 'import']) {
-        const html = await (await fetch(base + '/' + page, { headers })).text();
+        const html = await (await fetch(base + '/' + page + (page === 'create' ? '?classic=1' : ''), { headers })).text();
         assert.match(html, /js\/admin-resource-entry.js/);
         assert.match(html, /Resource Studio sections/);
         if (page === 'create') {

@@ -30,7 +30,7 @@ function isSafeResourceUrl(value) {
 
 function explicitPicture(subject) {
     const given = typeof subject.image === 'string' ? subject.image.trim() : '';
-    const usable = /^https:\/\/[^\s"'<>]+$/.test(given) || /^\/subject-images\/[a-z]+\.svg$/.test(given);
+    const usable = /^https:\/\/[^\s"'<>]+$/.test(given) || /^\/subject-images\/(?:[a-z]+\.svg|studio-(?:waves|code|mathematics|electricity|landscape|structures|layers|science)\.svg|studio-water\.webp)$/.test(given);
     if (!usable || given === DEFAULT_PICTURE) return '';
     if (given.startsWith('/')) return given;
     try { const u = new URL(given); return !u.username && !u.password ? given : ''; } catch { return ''; }
