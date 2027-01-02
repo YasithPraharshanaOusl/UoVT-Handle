@@ -84,6 +84,19 @@ ULLMS has separate Admin, Management, Moderator, Support, and user-facing areas.
 - Do not let a drawer cover its own close control or appear behind the topbar.
 - Keep the page usable when the sidebar is collapsed or unavailable.
 
+## 4.1 Resource Studio shared navigation contract
+
+For all Resource Studio routes, use one reusable server-rendered workspace shell, one shared navigation configuration and shared CSS/JS behavior. Use the Add Resource redesign from PR #124 and the original Studio shell as references; retain existing routes, permissions and working controls.
+
+- Measure the actual old and redesigned topbar heights at equivalent desktop viewport and theme settings. Set the shared height to their arithmetic mean, using a single scoped CSS custom property for the header and all dependent offsets. Do not invent measured values.
+- Combine the original sidebar's functional navigation with the redesigned sidebar's compact visual hierarchy, consistent icons, grouping, active route, hover/focus states and collapse behavior. Keep existing destinations and permission filtering.
+- Apply the same shell to Overview, Library, Add resource, Bulk import, Covers, Reports, Analytics, Organisation, Document categories and Academic access, plus future Studio pages. Keep page-specific toolbars and content separate.
+- Preserve working breadcrumb, search, theme, notification, profile and help controls where supported; do not introduce nonfunctional controls.
+- Centralize sidebar widths, header height, gutters, breakpoints, stacking and scroll ownership. Avoid per-page shell overrides or duplicate navigation markup.
+- Support light/dark themes, keyboard navigation, mobile drawer behavior and long translated labels. Verify expanded/collapsed sidebar and drawer offsets without layout shifts.
+- Scope this contract to Resource Studio only. Student/user-facing layouts and other staff workspaces retain their own independent shells, dimensions, navigation and theme behavior. Do not apply Studio CSS globally or change public/student navigation as a side effect.
+- Before marking implementation complete, compare every Studio page at desktop, tablet and mobile widths, verify actual navigation and permissions, and run repository checks. A skill update alone does not implement or verify the runtime shell.
+
 ## 5. Forms and account-creation layouts
 
 For forms such as staff, representative, or moderator creation:
